@@ -1,0 +1,128 @@
+# Feature parity matrix
+
+Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One row per working upstream feature, built from the M0 audits (`docs/audit/`). Upstreams: **AW** AgriWorld, **ZHE** Zero Hunger Explorer, **FTN** Food Trade Navigator, **ACE** AgriClimate Explorer.
+
+- **Disposition:** reuse (copy with light changes), refactor (port logic and tests, restructure), reimplement (rebuild in the AgriNexus stack), defer (later milestone; impact stated), exclude (with reason).
+- **Module:** `overview`, `agriculture`, `food-security`, `trade`, `climate`, `compare`, `profile`, `catalogue`, `build`, or `shared` (`src/app`, `src/core`, `src/data`, `src/geo`, `src/ui`, `src/i18n`, `pipeline/`).
+- **Test ID:** acceptance test reserved for the feature (`T-<area>-<nn>`); written in the target milestone. None exist yet.
+- **Status:** every row is `planned` at M0. Status changes only with test evidence.
+
+## Shared
+
+| ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
+|---|---|---|---|---|---|---|---|---|---|
+| P-SH-01 | Choropleth world map, no basemap tiles, no-data colour | AW, ZHE, ACE | refactor | shared (`src/geo`) | P0 | T-GEO-01 | M1 | planned | Three near-identical MapLibre setups; keep one |
+| P-SH-02 | SVG / low-bandwidth map fallback and WebGL-failure fallback | ZHE, FTN | refactor | shared (`src/geo`) | P0 | T-GEO-02 | M1 | planned | R-UX-06; ZHE has a tested SVG mode, FTN a d3-geo renderer |
+| P-SH-03 | Accessible table equivalent for every map | ZHE, ACE | refactor | shared (`src/ui`) | P0 | T-A11Y-01 | M1 | planned | R-STAT-05, R-UX-06. AW lacks one |
+| P-SH-04 | Legend: quantile and diverging breaks, censored and no-data chips, mixed-period warning | AW, ZHE, ACE | refactor | shared (`src/ui`, `src/core`) | P0 | T-CORE-01 | M1 | planned | Merge AW `stats.ts`, ZHE `formatters.ts`, ACE `stats.ts` with their test vectors |
+| P-SH-05 | Proportional symbols scaled by area | AW, ZHE | refactor | shared (`src/geo`) | P0 | T-GEO-03 | M2 | planned | Drop ZHE's 3.5 px floor that breaks area proportionality (R-STAT-05) |
+| P-SH-06 | Synchronised comparison maps (linked camera, year, selection) | ACE | refactor | shared (`src/geo`) | P0 | T-GEO-04 | M4 | planned | Add the missing unit test; block, not just warn, on different baselines or scopes (R-STAT-03) |
+| P-SH-07 | Globe projection toggle | AW, ACE | reuse | shared (`src/geo`) | P1 | T-GEO-05 | M5 | planned | MapLibre native, no extra dependency |
+| P-SH-08 | Time machine (period slider, playback) | AW, ZHE | refactor | shared (`src/ui`) | P0 | T-UI-01 | M2 | planned | Playback is P1; slider is P0 |
+| P-SH-09 | Universal search (country, indicator, commodity) | AW, FTN | reimplement | shared (`src/app`) | P0 | T-UI-02 | M1 | planned | One search over the catalogue (R-UX-01) |
+| P-SH-10 | EN/FR interface with key parity tests and French typography | AW, ZHE, FTN, ACE | reimplement | shared (`src/i18n`) | P0 | T-I18N-01 | M1 | planned | i18next with typed dictionaries; migrate upstream strings (R-UX-07) |
+| P-SH-11 | Share URL with validated parameters and release pin | AW, ZHE, FTN, ACE | reimplement | shared (`src/app`) | P0 | T-URL-01 | M1 | planned | ADR 0003; port ACE's rejection-list tests |
+| P-SH-12 | CSV export with metadata JSON, citation, formula-injection guard | AW, ZHE, FTN, ACE | refactor | shared (`src/core`) | P0 | T-EXP-01 | M1 | planned | Use FTN `csvCell` rules (leading whitespace, BOM, control characters) (R-EXP-02, R-EXP-03) |
+| P-SH-13 | SVG/PNG chart and map export with source caption | AW, FTN | refactor | shared (`src/ui`) | P1 | T-EXP-02 | M5 | planned | R-EXP-04 |
+| P-SH-14 | Print-friendly country brief | AW, ZHE, FTN | reimplement | profile | P1 | T-PROF-04 | M5 | planned | R-PROF-04 |
+| P-SH-15 | Light/dark theme, high contrast, reduced motion, 360 px mobile layout | AW, ACE | reimplement | shared (`src/ui`) | P0 | T-A11Y-02 | M1 | planned | Design tokens (R-UX-06) |
+| P-SH-16 | Low-bandwidth mode (`saveData`) | AW, ZHE | refactor | shared (`src/app`) | P0 | T-PERF-01 | M2 | planned | R-GOAL-04 |
+| P-SH-17 | Release loader: LRU cache, request de-duplication, abort, mixed-release detection | ACE | refactor | shared (`src/data`) | P0 | T-DATA-01 | M1 | planned | Matches R-REL-03, R-UX-05 |
+| P-SH-18 | Data error recovery and empty/loading states | ZHE, ACE | refactor | shared (`src/ui`) | P0 | T-UI-03 | M1 | planned | ZHE e2e test 6 is the model |
+| P-SH-19 | Glossary / almanac of indicators and sources | AW, ZHE | reimplement | catalogue | P0 | T-CAT-01 | M5 | planned | Folded into the Data Catalogue (R-FAO-01) |
+| P-SH-20 | Rankings with ties, aggregates excluded, censored never ranked | AW, ZHE, ACE | refactor | shared (`src/core`) | P0 | T-CORE-02 | M1 | planned | Use AW competition ranks; ZHE ignores ties |
+| P-SH-21 | Change maps (percent, pp, absolute; zero-centred palette) | AW, FTN, ACE | refactor | shared (`src/core`) | P0 | T-CORE-03 | M2 | planned | R-CMP-04; port ACE change rules with tests |
+
+## Agriculture (AW, ACE)
+
+| ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
+|---|---|---|---|---|---|---|---|---|---|
+| P-AG-01 | Crop production, area, published yield (17 crops + cereals) | AW, ACE | refactor | agriculture | P0 | T-AG-01 | M1 (cereals), M2 (rest) | planned | M1 vertical slice is QCL cereal production (OV-01) |
+| P-AG-02 | Recomputed yield as a separate derived series | ACE | refactor | agriculture | P0 | T-AG-02 | M2 | planned | R-STAT-04 (OV-04) |
+| P-AG-03 | Livestock stocks and products | AW | refactor | agriculture | P0 | T-AG-03 | M2 | planned | Stock vs flow concept kept |
+| P-AG-04 | Land use: agricultural land, cropland, arable, permanent crops, pasture, forest | AW, ACE | refactor | agriculture / climate | P0 | T-AG-04 | M2 | planned | OV-05, OV-06 |
+| P-AG-05 | Inputs: fertiliser and pesticide use per ha, irrigation | AW, ACE | refactor | agriculture | P0 | T-AG-05 | M2 | planned | OV-07 |
+| P-AG-06 | Farm structure: employment, rural population, census holdings | AW | refactor | agriculture | P0 | T-AG-06 | M2 | planned | OA and OEA third-party estimates (L-03, L-04) labelled with source; census periods not annualised |
+| P-AG-07 | Share of world and per-capita derived series | AW | refactor | agriculture | P0 | T-AG-07 | M2 | planned | Label as derived with method (R-BRAND-06) |
+| P-AG-08 | Multi-country comparison (2–5 countries) | AW, ZHE | reimplement | compare | P0 | T-CMP-01 | M2 | planned | One comparison set in global state (R-UX-02) |
+| P-AG-09 | Adviser questions (computed narratives) | AW | defer | agriculture | P1 | T-STORY-02 | M5 | planned | Becomes rule-based story presets (R-STORY); impact: no guided Q&A before M5 |
+| P-AG-10 | Data stories (four) | AW, ZHE | reimplement | compare | P1 | T-STORY-01 | M5 | planned | Merged into R-STORY presets with fact checks |
+| P-AG-11 | Decorative hex "atlas texture" | AW | exclude | — | — | — | — | — | Visual only; no analytical value |
+
+## Food security and nutrition (ZHE, AW)
+
+| ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
+|---|---|---|---|---|---|---|---|---|---|
+| P-FS-01 | PoU prevalence and counts, three-year periods | ZHE, AW | refactor | food-security | P0 | T-FS-01 | M2 | planned | OV-09, OV-10; censored `<2.5` kept |
+| P-FS-02 | FIES moderate+severe and severe, with 95% CIs | ZHE, AW | refactor | food-security | P0 | T-FS-02 | M2 | planned | OV-11; keep ZHE's bounds |
+| P-FS-03 | FIES sex breakdown with published uncertainty | ZHE | refactor | food-security | P0 | T-FS-03 | M2 | planned | Supplement items 210091F/M, 210401F/M |
+| P-FS-04 | Healthy-diet cost, unaffordability (% and millions), food-group costs | ZHE, AW | refactor | food-security | P0 | T-FS-04 | M2 | planned | OV-15; CAHD co-published with World Bank (L-05) |
+| P-FS-05 | JME stunting, wasting, overweight; modelled vs survey distinct | ZHE | refactor | food-security | P0 | T-FS-05 | M2 | planned | Fix "95% CI" label for model bounds, mixed year/month wasting periods, mislabelled 210250 (OV-18). JME attribution to UNICEF, WHO, World Bank (L-07) |
+| P-FS-06 | Women's anaemia, DES adequacy, DES, protein and fat supply | ZHE, AW | refactor | food-security | P0 | T-FS-06 | M2 | planned | OV-12, OV-13 |
+| P-FS-07 | SDG 2 tracker (change since baseline, pp) | ZHE | refactor | food-security | P0 | T-FS-07 | M2 | planned | Remove silent fallback when baseline absent; no attainment claims (R-STAT-01) |
+| P-FS-08 | Food CPI and supply context | ZHE | refactor | food-security | P0 | T-FS-08 | M2 | planned | Publish monthly CP; annual mean labelled derived (OV-21) |
+| P-FS-09 | Headline KPI cards (World) | ZHE | reimplement | overview | P0 | T-UI-04 | M2 | planned | Each card shows period, unit, flag, source (R-PROF-02) |
+| P-FS-10 | Coverage display per indicator | ZHE | refactor | food-security | P0 | T-FS-09 | M2 | planned | |
+| P-FS-11 | Scenario Lab (budget share, affordability gap) | ZHE | defer | food-security | P1 | T-FS-10 | M5 | planned | Hypothetical arithmetic; impact: no scenarios before M5. Labelled hypothetical when ported |
+| P-FS-12 | IPC/CH acute observatory | ZHE | refactor (status and links only) | food-security | P0 (status), P1 (data) | T-FS-11 | M2 | planned | IPC data needs an API token (L-08); never inferred from PoU/FIES |
+| P-FS-13 | National observatory toolkit and disclosure validator | ZHE | defer | build | P1 | T-PACK-01 | M7 | planned | Belongs to R-PACK |
+
+## Trade and markets (FTN, AW)
+
+| ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
+|---|---|---|---|---|---|---|---|---|---|
+| P-TR-01 | National trade totals (TCL) map and rankings, quantity/value toggle | FTN, AW | refactor | trade | P0 | T-TR-01 | M3 | planned | OV-16, OV-17 |
+| P-TR-02 | Bilateral flow map with direction preserved | FTN | refactor (logic), reimplement (UI) | trade | P0 | T-TR-02 | M3 | planned | TM cleared by owner decision (L-02, OD-01); third-party note in exports |
+| P-TR-03 | Partner rankings and full tables | FTN | reimplement | trade | P0 | T-TR-03 | M3 | planned | |
+| P-TR-04 | Coverage of partner sum vs official total; unknown and unallocated partners | FTN | refactor | trade | P0 | T-TR-04 | M3 | planned | Add the missing "unallocated = total − known" figure (R-STAT-02) |
+| P-TR-05 | Mirror declarations (descriptive gap) | FTN | refactor | trade | P0 | T-TR-05 | M3 | planned | Port `mirrorDiscrepancy` with tests |
+| P-TR-06 | Concentration: HHI (scale stated) and top-three share, withheld below 90 % coverage | FTN | refactor | trade | P0 | T-TR-06 | M3 | planned | State 0–1 scale and both denominators; filter reporter = partner rows |
+| P-TR-07 | FBS import dependency and self-sufficiency | FTN | refactor | trade | P0 | T-TR-07 | M3 | planned | Port `foodRatios`; butter (886) has no FBS group, document |
+| P-TR-08 | Trends, CAGR with gap count, unit value | FTN | refactor | trade | P0 | T-TR-08 | M3 | planned | |
+| P-TR-09 | Regional within/outside shares (M49) | FTN | refactor | trade | P0 | T-TR-09 | M3 | planned | |
+| P-TR-10 | Trade balance (derived) | AW, FTN | refactor | trade | P0 | T-TR-10 | M3 | planned | Labelled derived |
+| P-TR-11 | Change map (year-on-year) | FTN | refactor | trade | P0 | T-CORE-03 | M3 | planned | Uses P-SH-21 |
+| P-TR-12 | Supplier-loss scenario (static) | FTN | defer | trade | P1 | T-TR-11 | M5 | planned | Story preset 5; no substitution or price forecast |
+| P-TR-13 | Year animation, top-five grouped columns, bar race | FTN | defer | trade | P1 | T-TR-12 | M7 | planned | Brief P1 |
+| P-TR-14 | Video export (MediaRecorder) | FTN | defer | trade | P1 | T-TR-13 | M7 | planned | Ship only where tested, with fallback (R-EXP-04) |
+| P-TR-15 | Label collision placement for flows | FTN | reuse | shared (`src/geo`) | P0 | T-GEO-06 | M3 | planned | Tested upstream (`labels.test.ts`) |
+| P-TR-16 | Streamlit dashboard | FTN | exclude | — | — | — | — | — | Brief excludes it as a public entry point; not static |
+| P-TR-17 | National CSV trade adapter | FTN | defer | build | P1 | T-PACK-02 | M7 | planned | R-PACK |
+
+## Climate and resources (ACE, AW)
+
+| ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
+|---|---|---|---|---|---|---|---|---|---|
+| P-CL-01 | Temperature change (ET, 1951–1980 baseline) | ACE | refactor | climate | P0 | T-CL-01 | M4 | planned | Baseline carried per series (R-STAT-03) |
+| P-CL-02 | Emissions: farm-gate and agrifood-system totals; IPCC agriculture; enteric | ACE, AW | refactor | climate | P0 | T-CL-02 | M4 | planned | OV-08; never add scopes; resolve flag F precedence |
+| P-CL-03 | Water stress (SDG 6.4.2) and water-use efficiency (6.4.1) | ACE | refactor | climate | P0 | T-CL-03 | M4 | planned | Values above 100 % are valid |
+| P-CL-04 | Irrigation equipped and actually irrigated | ACE, AW | refactor | climate | P0 | T-CL-04 | M4 | planned | OV-07; AQUASTAT origin noted |
+| P-CL-05 | Presets with "can/cannot reveal" notes | ACE | refactor | climate | P0 | T-CL-05 | M4 | planned | |
+| P-CL-06 | Scatter with Pearson/Spearman, n ≥ 10, non-causal note | ACE, ZHE | refactor | compare | P0 | T-CMP-02 | M5 | planned | R-CMP-03; show excluded observations |
+| P-CL-07 | MODIS land cover (LC) | ACE | defer | climate | P1 | T-CL-06 | M4 | planned | Experimental; labelled |
+| P-CL-08 | CHIRPS precipitation, anomalies, SPI | ACE | defer | climate | P1 | T-CL-07 | M7 | planned | Rights cleared by owner decision (L-09); still experimental and labelled |
+| P-CL-09 | Crop-season rainfall (Crop Calendar, CROPGRIDS) | ACE | defer | climate | P1 | T-CL-08 | M7 | planned | Rights cleared by owner decision (L-10, L-11); experimental |
+| P-CL-10 | Yield outlier flag (for example Azerbaijan 2024 millet) | none (gap) | reimplement | pipeline | P0 | T-QA-05 | M2 | planned | QA warning only; never alters published values |
+
+## Country profile, catalogue, build
+
+| ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
+|---|---|---|---|---|---|---|---|---|---|
+| P-PR-01 | Country profile across themes | AW, ZHE, FTN, ACE | reimplement | profile | P0 | T-PROF-01 | M2 (first), M5 (full) | planned | R-PROF-01; one geography across themes |
+| P-PR-02 | Profile CSV export and print | ZHE, AW | refactor | profile | P0 | T-PROF-02 | M5 | planned | |
+| P-CA-01 | Indicator catalogue with source codes and links | AW, ZHE (almanac) | reimplement | catalogue | P0 | T-CAT-02 | M5 | planned | R-FAO-01, R-EXP-01 |
+| P-BU-01 | Bulk-download and pipeline recipes | AW, FTN (docs) | reimplement | build | P0 | T-BUILD-01 | M5 | planned | R-FAO-03 |
+| P-BU-02 | National data adapters with disclosure control | AW, ACE, ZHE | defer | build | P1 | T-PACK-03 | M7 | planned | R-PACK |
+
+## Pipeline capabilities
+
+| ID | Capability | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
+|---|---|---|---|---|---|---|---|---|---|
+| P-PL-01 | Conditional, resumable bulk download with receipts (ETag, SHA-256, UTC time) | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-01 | M1 | planned | R-DATA-02; ZHE and ACE lack ETag, AW has it |
+| P-PL-02 | Safe ZIP extraction, host allowlist, credential stripping | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-PL-02 | M1 | planned | R-SEC-01 |
+| P-PL-03 | Flag → status, censored parsing, period parsing | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-03 | M1 | planned | Add flag `T`; fix ZHE month-end and empty-status defaults (R-DATA-10) |
+| P-PL-04 | Geography crosswalk with disputed areas, historical entities, aggregates | AW, ACE, FTN | refactor | pipeline | P0 | T-PL-04 | M1 | planned | R-DATA-07 |
+| P-PL-05 | Validation gates and seeded reconciliation sample | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-QA-01 | M1 | planned | R-GATE reconciliation |
+| P-PL-06 | Release diff and change log | FTN | refactor | pipeline | P0 | T-PL-05 | M6 | planned | `data-release.yml` |
+| P-PL-07 | Source approval lock (catalogue date + hash) | FTN | refactor | pipeline | P0 | T-PL-06 | M1 | planned | Plus raw-archive retention (ADR 0002) |
+| P-PL-08 | Secret scanning script | ZHE, FTN, ACE | reuse | `scripts/` | P0 | T-SEC-01 | M1 | planned | R-SEC-03 |
