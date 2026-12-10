@@ -272,3 +272,21 @@ def test_reconciliation_counts_bound_rows(tmp_path: Path) -> None:
     extra = _triple("9.9", "9.0", "10.8", **{"Year Code": "20212023", "Year": "2021-2023"})[1:]
     out = _reconcile(tmp_path, published, ROWS + extra)
     assert any(e.startswith("bound row count: 8 source bound rows, 3 published") for e in out["examples"])
+
+
+def test_shard_paths_are_lower_case_and_case_collisions_are_refused() -> None:
+    """FIES by sex has upper-case item codes (210091F); manifest paths allow lower case only."""
+    from agrinexus.harmonise import Harmonised
+    from agrinexus.release import _shards
+
+    obs, _ = run(*_triple("41.2", "38.7", "43.8"))
+    o = {**obs[0], "series_id": "faostat.fs.210091F.6121"}
+    h = Harmonised(observations=[o], periods={"2023-2025": {"start": "2023-01-01"}})
+    issues = Issues()
+    [(entry, shard)] = _shards(h, "r-1", True, issues)
+    assert entry["path"] == "shards/faostat.fs.210091f.6121/2020-2029.json"
+    assert shard["series_id"] == entry["series_id"] == "faostat.fs.210091F.6121"
+    h.observations.append({**o, "series_id": "faostat.fs.210091f.6121"})
+    issues = Issues()
+    _shards(h, "r-1", True, issues)
+    assert "shard_path_collision" in issues.errors

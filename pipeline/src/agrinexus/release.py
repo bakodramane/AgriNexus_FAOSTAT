@@ -10,7 +10,7 @@ Layout of ``<out>/<release_id>/``::
     catalogue/source-releases.json        [SourceRelease]
     catalogue/geometries.json             [Geometry] (only when the release has boundaries)
     geometry/<geometry_id>.json           TopoJSON Topology named by a Geometry record (ADR 0004)
-    shards/<series_id>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
+    shards/<series_id, lower case>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
 
 and ``<out>/current.json`` (ReleasePointer). Release data never goes into Git (ADR 0002).
 
@@ -415,6 +415,13 @@ def _shards(
         start_year = int(h.periods[o["period_id"]]["start"][:4])
         groups.setdefault((o["series_id"], decade(start_year)[0]), []).append(o)
 
+    # Paths are lower case (manifest contract; case-insensitive file systems): series ids such as
+    # faostat.fs.210091F.6121 keep their case in the records, and the app reads paths from the manifest.
+    owners: dict[str, str] = {}
+    for sid in sorted({sid for sid, _ in groups}):
+        other = owners.setdefault(sid.lower(), sid)
+        if other != sid:
+            issues.error("shard_path_collision", "Two series ids differ only by case.", f"{other} / {sid}")
     out = []
     for (sid, start), obs in sorted(groups.items()):
         obs.sort(key=lambda o: (o["geo_id"], h.periods[o["period_id"]]["start"], o["period_id"]))
@@ -428,7 +435,7 @@ def _shards(
                 issues.error("shard_roundtrip", "A shard row does not expand to its observation.", sid)
             _check("observation", expanded, issues, f"shards/{sid}")
         end = start + 9
-        path = f"shards/{sid}/{start}-{end}.json"
+        path = f"shards/{sid.lower()}/{start}-{end}.json"
         shard = {
             "shard_id": f"{sid}@{start}-{end}",
             "release_id": release_id,
