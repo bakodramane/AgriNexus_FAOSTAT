@@ -78,6 +78,7 @@ Two loading orders were tried and changed:
 
 ## Next
 
+- **M2-02 check (10 December 2026, mid-tier, 3 runs each, same host):** release `2026-12-agri-fs-1` (97 series, 328 areas, 580 shards): cold time to a usable map p50 4.74 s, **p95 5.27 s (over the 5 s budget)**; data on a cold load 248.9 KiB, against 202.2 KiB for `2026-12-qcl-cereals-1`, which measured p50 4.41 s, p95 4.41 s in the same session. The extra bytes are mostly the manifest (298 KiB raw, 41 KiB compressed), which lists every file and must load before any shard. Filter response p95 241 ms (pass); first-map bytes 425.5 KiB (pass). Nothing is deployed. The formal re-measure and any ADR are M2-12.
 - Re-measure when M2 adds series and domains (larger catalogues and shards), and when trade flows arrive (M3).
 - If a later release brings the cold time over 5 s, the next steps are: fixed-scale breaks computed by the pipeline (so the default map needs only the newest shard), a more compact shard encoding, and preloading the agriculture chunk.
 - Measure on a physical mid-tier phone over a throttled connection, and against the deployed GitHub Pages site (HTTP/2), once it exists.

@@ -278,7 +278,57 @@ def test_release_selection_refuses_a_series_named_twice_or_not_ready() -> None:
     with pytest.raises(series.SeriesRegisterError, match="already selects"):
         series.release_series(reg, ["faostat.qcl.1717.5510", "agriculture.production.cereals"])
     with pytest.raises(series.SeriesRegisterError, match="not release-ready"):
-        series.release_series(reg, ["faostat.qcl.15.5510"])
+        series.release_series(reg, ["faostat.oa.3010.511"])  # projections wait for M2-03
+
+
+def test_a_release_ready_entry_needs_a_definition_and_a_known_unit(tmp_path: Path) -> None:
+    d = _copy_register(tmp_path)
+
+    def strip(r: dict) -> None:
+        r.pop("definition_template")
+        _entry(r, "faostat.rl.6620.5110")["release"]["label"] = {"en": "x", "fr": "x"}
+
+    _edit(d / "faostat-rl.yaml", strip)
+    _edit(
+        d / "faostat-oa.yaml",
+        lambda r: _entry(r, "faostat.oa.3010.511").update(release={"label": {"en": "x", "fr": "x"}}),
+    )
+    with pytest.raises(series.SeriesRegisterError) as exc:
+        series.load(d)
+    text = str(exc.value)
+    assert "faostat.rl.6620.5110 has no definition and its file no definition_template" in text
+    assert "faostat.oa.3010.511 has no definition" in text and "is not in config/units.yaml" in text
+
+
+def test_a_definition_template_with_an_unknown_placeholder_is_refused(tmp_path: Path) -> None:
+    d = _copy_register(tmp_path)
+    _edit(d / "faostat-rl.yaml", lambda r: r["definition_template"].update(en="Item {item_name}."))
+    with pytest.raises(series.SeriesRegisterError, match="definition_template en has an unknown placeholder"):
+        series.load(d)
+
+
+def test_release_selection_takes_unit_and_precision_from_the_units_register() -> None:
+    entry = series.release_series(series.load(), ["faostat.rl.6620.5110"])["series"][0]
+    assert entry["source_unit"] == "1000 ha"
+    assert entry["unit"] == {
+        "code": "1000 ha",
+        "label": {"en": "thousand hectares", "fr": "milliers d\u2019hectares"},
+        "multiplier": 1000,
+    }
+    assert entry["display_precision"] == 1
+    assert set(entry["definition"]) == {"template"}
+
+
+def test_definition_text_keeps_french_no_break_spaces() -> None:
+    entry = {
+        "item": {"code": "56", "label": {"en": "Maize  (corn)", "fr": "Maïs"}},
+        "element": {"code": "5510", "label": {"en": "Production", "fr": "Production"}},
+        "definition": {
+            "template": {"en": "Item\n  {item_label} ({item}).", "fr": "Produit «\u00a0{item_label}\u00a0»."}
+        },
+    }
+    series.definition_text(entry)
+    assert entry["definition"] == {"en": "Item Maize (corn) (56).", "fr": "Produit «\u00a0Maïs\u00a0»."}
 
 
 def test_release_selection_refuses_dimensions_and_bounds_until_they_are_carried(tmp_path: Path) -> None:

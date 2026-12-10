@@ -1,0 +1,125 @@
+# First multi-domain release (M2-02): agriculture and food security series from six FAOSTAT domains,
+# with Natural Earth boundaries. Built by `agrinexus release --config config/releases/2026-12-agri-fs-1.yaml`
+# from archives fetched with `agrinexus fetch faostat --domain <D>` and `--labels fr` for each domain below,
+# and `agrinexus fetch boundaries`.
+#
+# Series are selected from the series register (config/series/) and defined there. Left out of this
+# release, with the task that brings them in: series with bounds (FIES, M2-04), OA population
+# (projections, M2-03), OEA employment (dimensions), WCAD census rounds and CP monthly prices (periods,
+# M2-03). No figure is written here.
+synthetic: false
+release_id: 2026-12-agri-fs-1
+title:
+  en: FAOSTAT agriculture and food security (first multi-domain release)
+  fr: FAOSTAT, agriculture et sécurité alimentaire (première version multidomaine)
+domains: [QCL, RL, RFN, RP, FS, CAHD]
+all_geographies: true
+boundaries: true
+reconciliation:
+  seed: 20261210
+  per_stratum: 25
+
+series:
+  # QCL
+  - faostat.qcl.1717.5510
+  - faostat.qcl.1717.5312
+  - faostat.qcl.1717.5412
+  - faostat.qcl.15.5510
+  - faostat.qcl.15.5312
+  - faostat.qcl.15.5412
+  - faostat.qcl.27.5510
+  - faostat.qcl.27.5312
+  - faostat.qcl.27.5412
+  - faostat.qcl.56.5510
+  - faostat.qcl.56.5312
+  - faostat.qcl.56.5412
+  - faostat.qcl.83.5510
+  - faostat.qcl.83.5312
+  - faostat.qcl.83.5412
+  - faostat.qcl.79.5510
+  - faostat.qcl.79.5312
+  - faostat.qcl.79.5412
+  - faostat.qcl.125.5510
+  - faostat.qcl.125.5312
+  - faostat.qcl.125.5412
+  - faostat.qcl.116.5510
+  - faostat.qcl.116.5312
+  - faostat.qcl.116.5412
+  - faostat.qcl.236.5510
+  - faostat.qcl.236.5312
+  - faostat.qcl.236.5412
+  - faostat.qcl.156.5510
+  - faostat.qcl.156.5312
+  - faostat.qcl.156.5412
+  - faostat.qcl.328.5510
+  - faostat.qcl.328.5312
+  - faostat.qcl.328.5412
+  - faostat.qcl.656.5510
+  - faostat.qcl.656.5312
+  - faostat.qcl.656.5412
+  - faostat.qcl.661.5510
+  - faostat.qcl.661.5312
+  - faostat.qcl.661.5412
+  - faostat.qcl.254.5510
+  - faostat.qcl.254.5312
+  - faostat.qcl.254.5412
+  - faostat.qcl.486.5510
+  - faostat.qcl.486.5312
+  - faostat.qcl.486.5412
+  - faostat.qcl.242.5510
+  - faostat.qcl.242.5312
+  - faostat.qcl.242.5412
+  - faostat.qcl.388.5510
+  - faostat.qcl.388.5312
+  - faostat.qcl.388.5412
+  - faostat.qcl.866.5111
+  - faostat.qcl.976.5111
+  - faostat.qcl.1016.5111
+  - faostat.qcl.1034.5111
+  - faostat.qcl.946.5111
+  - faostat.qcl.1126.5111
+  - faostat.qcl.1057.5112
+  - faostat.qcl.1765.5510
+  - faostat.qcl.1780.5510
+  - faostat.qcl.1783.5510
+  # RL
+  - faostat.rl.6601.5110
+  - faostat.rl.6610.5110
+  - faostat.rl.6620.5110
+  - faostat.rl.6621.5110
+  - faostat.rl.6646.5110
+  - faostat.rl.6650.5110
+  - faostat.rl.6655.5110
+  - faostat.rl.6690.5110
+  - faostat.rl.6610.7209
+  - faostat.rl.6646.7209
+  - faostat.rl.6690.7252
+  - faostat.rl.6620.7277
+  # RFN
+  - faostat.rfn.3102.5159
+  - faostat.rfn.3103.5159
+  - faostat.rfn.3104.5159
+  - faostat.rfn.3102.5157
+  # RP
+  - faostat.rp.1357.5159
+  - faostat.rp.1357.5157
+  # FS
+  - faostat.fs.210041.6121
+  - faostat.fs.210011.6132
+  - faostat.fs.21010.6121
+  - faostat.fs.22000.6128
+  - faostat.fs.21013.6123
+  - faostat.fs.21061.6123
+  - faostat.fs.21035.6121
+  - faostat.fs.21043.6121
+  - faostat.fs.210250.6132
+  # CAHD
+  - faostat.cahd.70040.6226
+  - faostat.cahd.7005.6121
+  - faostat.cahd.7006.6132
+  - faostat.cahd.70070.6226
+  - faostat.cahd.70080.6226
+  - faostat.cahd.70090.6226
+  - faostat.cahd.70100.6226
+  - faostat.cahd.70110.6226
+  - faostat.cahd.70120.6226

@@ -113,14 +113,28 @@ def value_fields(raw: Any, flag: str | None) -> dict[str, Any]:
     }
 
 
+_M49_VARIANT = re.compile(r"^\d{3}\.\d{2,4}$")
+
+
 def clean_m49(raw: Any) -> str | None:
-    """FAOSTAT writes M49 codes with a leading apostrophe (``'004``). Returns 3 digits or None."""
+    """FAOSTAT writes M49 codes with a leading apostrophe (``'004``). Returns 3 digits or None.
+
+    Some area lists (RFN, 2026-07-30) also carry regional variants such as ``'002.03`` for "Africa
+    (excluding intra-trade)". They are returned unchanged; :func:`is_m49_variant` tells them apart, and
+    the geography table accepts them only on aggregates, which never carry an M49 code (D-22).
+    """
     s = str(raw if raw is not None else "").strip().lstrip("'").strip()
     if not s:
         return None
+    if _M49_VARIANT.match(s):
+        return s
     if not s.isdigit() or len(s) > 3:
         raise ParseError(f"unreadable M49 code {raw!r}")
     return s.zfill(3)
+
+
+def is_m49_variant(m49: str | None) -> bool:
+    return m49 is not None and bool(_M49_VARIANT.match(m49))
 
 
 def clean_code(raw: Any) -> str | None:

@@ -1,14 +1,60 @@
 # Project status
 
-Updated: 10 December 2026, M2-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M2-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. **M2-01 (series register)** is on branch `claude/m2-01-series-registry`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 (series register) is merged as PR 16. **M2-02 (multi-domain release)** is on branch `claude/m2-02-multi-domain-release`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M2-01 Series register and identity (done)
+## M2-02 Multi-domain release (done)
+
+Requirements: R-DATA-01 to R-DATA-03, R-DATA-05 to R-DATA-07, R-REL-01, R-REL-04. Decisions D-33, D-34, D-35.
+
+- **Release `2026-12-agri-fs-1`** (`config/releases/2026-12-agri-fs-1.yaml`) was built from six FAOSTAT domains with Natural Earth boundaries. It has 0 errors and passes `verify_release`. It was built in this sandbox only; nothing is published.
+
+  | Count | Value |
+  |---|---|
+  | Series | 97 (QCL 61, RL 12, FS 9, CAHD 9, RFN 4, RP 2) |
+  | Areas | 328, one table across the six domains |
+  | Periods | 89 (annual and three-year windows) |
+  | Observations | 854,276 |
+  | By status | observed 432,829; estimated 321,716; imputed 85,768; not applicable 6,501; censored 3,486; missing 2,357; suppressed 1,614; provisional 5 |
+  | Shards | 580, 135 MB raw, 10.8 MB gzip; largest 429 KB raw, 35 KB gzip |
+  | Build | 1,013 s, peak memory 2.9 GB (4-core sandbox) |
+
+- **Reconciliation:** 929 of 854,276 observations were sampled and re-read from the source ZIPs, with 0 mismatches. The row counts match. Every domain, flag, and period type now has its own stratum. Sampled per domain: QCL 415, RL 152, FS 200, RFN 73, CAHD 48, RP 41. Multi-year observations: 172 sampled.
+- **One area table (D-33):** areas are joined on the FAOSTAT area code. There were no M49 conflicts. 14 label differences are warnings, and in each the newest edition's label is used. Examples:
+  - 148 "Naoero" from FS replaces "Nauru".
+  - "Tchécoslovaquie" from RL replaces the truncated "Tchécoslovaq".
+  - CAHD's French list labels 5859 "Pays à revenu moyen", although its English label is "Lower-middle-income economies". It also gives English text for 9010 and 9011. FS, which is newer, has the correct French. This supports the newest-edition rule, and it is also why every difference is listed.
+- **RFN regional M49 variants** such as `'002.03` ("excluding intra-trade") are now read verbatim, and allowed only on aggregates. The RFN French label fetch used to stop on them.
+- **Series wording from the register:**
+  - Units come from `config/units.yaml` (D-34).
+  - Definitions come from one template per domain, filled from FAOSTAT's EN/FR code lists (D-35). No per-series definition is hand-typed.
+  - A release-ready series without a definition or a known unit stops the register from loading.
+- **Left out, with the task that brings each in:**
+  - FIES series with confidence-interval bounds: M2-04.
+  - OA population (projections to 2050 and 2100): M2-03.
+  - OEA employment (sex and source dimensions): M2-03.
+  - WCAD census rounds and CP monthly prices (periods): M2-03.
+- **Performance (not an M2-02 gate; recorded for M2-12):** on the mid-tier profile, the cold time to a usable map is p50 4.74 s and p95 **5.27 s, over the 5 s budget**. The cereal release measured 4.41 s in the same session. The cause is the manifest, which lists all 587 files (41 KiB gzip) and loads before any shard. Details are in `docs/PERFORMANCE.md`. The budget is unchanged; M2-12 re-measures it and needs an ADR if it still fails.
+- **App:** unchanged. The agriculture module still shows QCL series only; the indicator view for any series is M2-07.
+
+| Check (in this sandbox) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 368/368 (11 new: merged areas, M49 variants, units, templates, readiness, strata, and a two-domain real release on synthetic fixtures) |
+| `ruff check`, `ruff format --check` | pass |
+| `agrinexus series` | 118 series, 97 release-ready |
+| `agrinexus release --fixtures` | written; differs from `main` only in the FS fixture's source release id (three items added to its code list, which its data already used) |
+| `agrinexus release --config config/releases/2026-12-agri-fs-1.yaml` | written, 0 errors, reconciliation 0 mismatches |
+| Cereal release rebuild | data and catalogue files identical; only the build time and commit differ |
+| `npm run build`, `npm run perf` (mid-tier, 3 runs) | built; cold p95 5.27 s (fail), filter p95 241 ms (pass), first-map bytes 425.5 KiB (pass) |
+
+Not run here: `npm test`, e2e, and the audits. This task changed no TypeScript, schema, or npm dependency, and CI runs them on the PR.
+
+## M2-01 Series register and identity (done, merged)
 
 Requirements: R-DATA-06, R-DATA-08, R-DATA-09, R-GATE uniqueness. Decisions D-31, D-32.
 
@@ -530,11 +576,12 @@ Nothing blocks M1.
 
 ## Next
 
-**M2-02, multi-domain release** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-01 to R-DATA-03, R-DATA-07, R-REL-01, R-REL-04). Steps:
+**M2-03, statistical integrity in the pipeline** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-10 to R-DATA-12, R-STAT-01, R-STAT-04). Steps:
 
-1. Give the selected register series release blocks: label, definition, and unit.
-2. Harmonise the non-standard layouts (OEA indicators and dimensions, WCAD census years, CP months), or leave those series out of the first multi-domain release and say so.
-3. Merge the area tables across domains, reporting conflicts.
-4. Build `2026-12-agri-fs-1` with a reconciliation sample in every domain, and record shard sizes.
-
-The archive layouts are already inspected (D-32).
+1. Add fixtures and tests for every value status.
+2. Add the unit-conversion register (display only), the aggregation guard, and multi-year period identity.
+3. Bring in the series M2-02 left out:
+   - OA, with projections excluded by period
+   - OEA, with its sex and source dimensions
+   - WCAD census rounds
+   - CP monthly prices

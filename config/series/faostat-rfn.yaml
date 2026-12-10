@@ -6,6 +6,24 @@
 # checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
 source_id: faostat
 domain: RFN
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), as published
+    by FAO in the Fertilizers by nutrient domain. Regional and world totals are FAO''s own aggregates.', fr: 'Produit
+    FAOSTAT « {item_label} » ({item}), élément « {element_label} » ({element}), tel que publié par la FAO dans le
+    domaine Engrais par élément nutritif. Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
 series:
 - series_id: faostat.rfn.3102.5159
   item: '3102'
@@ -15,6 +33,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.inputs.nitrogen_per_ha]
   upstream: ['AW:RFN.3102.5159']
+  release:
+    label: {en: Nitrogen use per area of cropland, fr: Azote utilisé par unité de surface cultivée}
 - series_id: faostat.rfn.3103.5159
   item: '3103'
   element: '5159'
@@ -23,6 +43,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.inputs.phosphate_per_ha]
   upstream: ['AW:RFN.3103.5159']
+  release:
+    label: {en: Phosphate (P₂O₅) use per area of cropland, fr: Phosphate (P₂O₅) utilisé par unité de surface cultivée}
 - series_id: faostat.rfn.3104.5159
   item: '3104'
   element: '5159'
@@ -31,6 +53,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.inputs.potash_per_ha]
   upstream: ['AW:RFN.3104.5159']
+  release:
+    label: {en: Potash (K₂O) use per area of cropland, fr: Potasse (K₂O) utilisée par unité de surface cultivée}
 - series_id: faostat.rfn.3102.5157
   item: '3102'
   element: '5157'
@@ -39,3 +63,5 @@ series:
   modules: [agriculture]
   aliases: [agriculture.inputs.nitrogen_use]
   upstream: ['AW:RFN.3102.5157']
+  release:
+    label: {en: Nitrogen used in agriculture, fr: Azote utilisé en agriculture}

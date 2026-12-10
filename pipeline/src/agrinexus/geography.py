@@ -30,6 +30,7 @@ import yaml
 from agrinexus import registry
 from agrinexus.harmonise import Issues
 from agrinexus.labels import CodeList
+from agrinexus.parse import is_m49_variant
 
 # UN M49 codes of geographical regions and groupings (never individual reporting areas). AgriWorld.
 M49_AGGREGATE_CODES = frozenset(
@@ -98,6 +99,63 @@ def classify(code: str, m49: str | None, cfg: GeoConfig) -> str:
     return "country"
 
 
+@dataclass(frozen=True)
+class AreaList:
+    """One domain's area code lists, with the edition they come from."""
+
+    domain: str
+    edition: str
+    en: CodeList
+    fr: CodeList
+
+
+def merge_area_lists(lists: Sequence[AreaList], issues: Issues) -> tuple[CodeList, CodeList]:
+    """One area table for a release built from several domains (R-DATA-07, M2-02, D-33).
+
+    Areas are joined on the FAOSTAT area code, never on names. Every domain must give an area the same
+    M49 code (or none); a disagreement is an error, so no two areas are silently made one. Labels may
+    differ between editions (FAO renames areas and corrects truncated French labels); the label of the
+    newest edition is used (ties: the order of the release's domains) and every difference is listed
+    as a warning.
+    """
+    order = {a.domain: i for i, a in enumerate(lists)}
+    newest_first = sorted(lists, key=lambda a: (a.edition, -order[a.domain]), reverse=True)
+    en: dict[str, str] = {}
+    fr: dict[str, str] = {}
+    m49: dict[str, str | None] = {}
+    source: dict[str, str] = {}
+    for a in newest_first:
+        for code, label in a.en.labels.items():
+            code_m49 = a.en.m49.get(code)
+            if code not in source:
+                en[code], fr[code], m49[code], source[code] = (
+                    label,
+                    a.fr.labels.get(code, ""),
+                    code_m49,
+                    a.domain,
+                )
+                continue
+            if code_m49 != m49[code]:
+                issues.error(
+                    "area_m49_conflict",
+                    "Two domains give one FAOSTAT area code different M49 codes.",
+                    f"{code}: {source[code]} {m49[code]} vs {a.domain} {code_m49}",
+                )
+            for lang, chosen, other in (("en", en[code], label), ("fr", fr[code], a.fr.labels.get(code, ""))):
+                if chosen != other:
+                    issues.warning(
+                        "area_label_differs",
+                        "Domains label an area differently; the newest edition's label is used.",
+                        f"{code} {lang}: {a.domain} {other!r} -> {source[code]} {chosen!r}",
+                    )
+    codes = sorted(en, key=int)
+    fr_out = {c: fr[c] for c in codes if fr[c]}
+    return (
+        CodeList({c: en[c] for c in codes}, {c: m49[c] for c in codes}),
+        CodeList(fr_out, {c: m49[c] for c in fr_out}),
+    )
+
+
 def area_entries(en: CodeList, fr: CodeList, cfg: GeoConfig, issues: Issues) -> list[dict[str, Any]]:
     """Geography entries (the ``geographies.yaml`` shape read by ``harmonise.geography_table``)."""
     entries: list[dict[str, Any]] = []
@@ -107,6 +165,13 @@ def area_entries(en: CodeList, fr: CodeList, cfg: GeoConfig, issues: Issues) -> 
         m49 = en.m49.get(code)
         geo_type = classify(code, m49, cfg)
         types[code] = geo_type
+        if is_m49_variant(m49) and geo_type != "aggregate":
+            issues.error(
+                "m49_variant_on_area",
+                "A regional M49 variant (such as 002.03) is given to a non-aggregate.",
+                code,
+            )
+            continue
         label_fr = fr.labels.get(code)
         if not label_fr:
             issues.error("missing_french_label", "An area has no French label in the code list.", code)

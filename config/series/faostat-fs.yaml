@@ -6,6 +6,26 @@
 # checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
 source_id: faostat
 domain: FS
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), as published
+    by FAO in the Suite of food security indicators domain. Values for a three-year period are averages over those
+    years, as published. Regional and world totals are FAO''s own aggregates.', fr: 'Produit FAOSTAT « {item_label} »
+    ({item}), élément « {element_label} » ({element}), tel que publié par la FAO dans le domaine Ensemble d’indicateurs
+    de la sécurité alimentaire. Les valeurs d’une période de trois ans sont des moyennes sur ces années, telles
+    que publiées. Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
 series:
 - series_id: faostat.fs.210041.6121
   item: '210041'
@@ -16,6 +36,8 @@ series:
   aliases: [food_security.pou, agriculture.context.pou]
   upstream: ['AW:FS.210041.6121', 'ZHE:pou_3yr_pct']
   overlap: OV-09
+  release:
+    label: {en: Prevalence of undernourishment, fr: Prévalence de la sous-alimentation}
 - series_id: faostat.fs.210011.6132
   item: '210011'
   element: '6132'
@@ -25,6 +47,8 @@ series:
   aliases: [food_security.pou_count]
   upstream: ['AW:FS.210011.6132', 'ZHE:pou_3yr_millions']
   overlap: OV-10
+  release:
+    label: {en: Number of undernourished people, fr: Nombre de personnes sous-alimentées}
 - series_id: faostat.fs.210091.6121
   item: '210091'
   element: '6121'
@@ -109,6 +133,8 @@ series:
   upstream: ['AW:FS.21010.6121', 'ZHE:des_adequacy_3yr_pct']
   overlap: OV-12
   note: Supply as a percentage of the average requirement; values above 100 are valid (AW unbounded_percent).
+  release:
+    label: {en: Average dietary energy supply adequacy, fr: Adéquation des apports énergétiques alimentaires moyens}
 - series_id: faostat.fs.22000.6128
   item: '22000'
   element: '6128'
@@ -118,6 +144,8 @@ series:
   aliases: [food_security.des, agriculture.context.des]
   upstream: ['AW:FS.22000.6128', 'ZHE:context_extra:des_kcal']
   overlap: OV-13
+  release:
+    label: {en: Dietary energy supply, fr: Apports énergétiques alimentaires}
 - series_id: faostat.fs.21013.6123
   item: '21013'
   element: '6123'
@@ -126,6 +154,8 @@ series:
   modules: [food_security]
   aliases: [food_security.protein_supply]
   upstream: ['AW:FS.21013.6123']
+  release:
+    label: {en: Average protein supply, fr: Apports protéiques moyens}
 - series_id: faostat.fs.21061.6123
   item: '21061'
   element: '6123'
@@ -134,6 +164,8 @@ series:
   modules: [food_security]
   aliases: [food_security.fat_supply]
   upstream: ['AW:FS.21061.6123']
+  release:
+    label: {en: Average fat supply, fr: Apports moyens en lipides}
 - series_id: faostat.fs.21035.6121
   item: '21035'
   element: '6121'
@@ -144,6 +176,8 @@ series:
   upstream: ['AW:FS.21035.6121', 'ZHE:context_extra:cereal_import_dep']
   overlap: OV-14
   note: FS definition; distinct from the FBS dependency M/(P+M-X) of OV-20. Values above 100 are valid (AW unbounded_percent).
+  release:
+    label: {en: Cereal import dependency ratio, fr: Taux de dépendance aux importations de céréales}
 - series_id: faostat.fs.21043.6121
   item: '21043'
   element: '6121'
@@ -152,6 +186,8 @@ series:
   modules: [food_security]
   aliases: [food_security.anaemia_women]
   upstream: ['ZHE:women_anaemia_15_49_pct']
+  release:
+    label: {en: Anaemia among women aged 15 to 49, fr: Anémie chez les femmes de 15 à 49 ans}
 - series_id: faostat.fs.210250.6132
   item: '210250'
   element: '6132'
@@ -163,3 +199,6 @@ series:
   overlap: OV-18
   note: Published by FAOSTAT (FS), not taken from the JME SDMX feed; ZHE named and grouped it as JME. The JME rate
     is a separate series (M2-05).
+  release:
+    label: {en: Stunted children under 5 (number), fr: Enfants de moins de 5 ans présentant un retard de croissance
+        (nombre)}
