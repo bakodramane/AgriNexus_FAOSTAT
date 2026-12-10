@@ -26,10 +26,12 @@ describe('app shell', () => {
     expect(fr).toHaveTextContent('projet indépendant et open source de Dramane Bako');
   });
 
-  it('states that no data is loaded rather than showing placeholder statistics (R-GOAL-03)', () => {
+  it('states that no data is loaded rather than showing placeholder statistics (R-GOAL-03)', async () => {
     renderWithI18n(<App />);
     expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('no data release is loaded');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the data release');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('No data release is available yet'));
+    expect(screen.queryByTestId('release-panel')).toBeNull();
   });
 
   it('links prominently to the official FAOSTAT portal (R-BRAND-01)', () => {
@@ -43,7 +45,7 @@ describe('routing and navigation (R-UX-01, ADR 0003)', () => {
     at('#/trade/m49:854?v=1');
     expect(screen.getByRole('heading', { level: 1, name: 'Trade' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Trade' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('status')).toHaveTextContent('This module is not built yet');
+    expect(screen.getByText(/This module is not built yet/)).toBeInTheDocument();
   });
 
   it('module links keep the current selections and lead to the module', async () => {
@@ -96,8 +98,9 @@ describe('language switch (R-UX-07)', () => {
     expect(toFrench).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
 
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('No data release is available yet'));
     await user.click(toFrench);
-    expect(screen.getByRole('status')).toHaveTextContent('aucune publication de données n’est encore chargée');
+    expect(screen.getByRole('status')).toHaveTextContent('Aucune publication de données n’est encore disponible');
     expect(screen.getByRole('group', { name: 'Langue' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Modules' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'FAOSTAT' })).toHaveAttribute('href', 'https://www.fao.org/faostat/fr/');
@@ -108,15 +111,15 @@ describe('language switch (R-UX-07)', () => {
     expect(screen.getByTestId('disclaimer-fr')).toHaveTextContent('projet indépendant');
 
     await user.click(screen.getByRole('button', { name: 'English' }));
-    expect(screen.getByRole('status')).toHaveTextContent('no data release is loaded');
+    expect(screen.getByRole('status')).toHaveTextContent('No data release is available yet');
     expect(document.documentElement.lang).toBe('en');
     expect(window.location.hash).toBe('#/overview?v=1&lang=en');
   });
 
-  it('the language in the link wins over the given default', () => {
+  it('the language in the link wins over the given default', async () => {
     at('#/overview?v=1&lang=fr', 'en');
     // Raw textContent: toHaveTextContent collapses no-break spaces, which French typography needs.
-    expect(screen.getByRole('status').textContent).toContain('En construction : aucune publication');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('disponible\u202f; aucune donnée'));
     expect(document.documentElement.lang).toBe('fr');
   });
 

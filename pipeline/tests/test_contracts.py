@@ -159,6 +159,6 @@ def test_typeddict_matches_schema(schema: str) -> None:
 def test_shard_columns_match_schema_and_typescript() -> None:
     shard = json.loads((ROOT / "schemas" / "shard.schema.json").read_text(encoding="utf-8"))
     assert list(contracts.SHARD_COLUMNS) == shard["properties"]["columns"]["const"]
-    ts = (ROOT / "src" / "core" / "contracts" / "index.ts").read_text(encoding="utf-8")
+    ts = (ROOT / "src" / "core" / "contracts" / "constants.ts").read_text(encoding="utf-8")
     block = ts.split("export const SHARD_COLUMNS = [", 1)[1].split("] as const;", 1)[0]
     assert [c.strip().strip(",'") for c in block.split("\n") if c.strip()] == list(contracts.SHARD_COLUMNS)

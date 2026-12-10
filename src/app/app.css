@@ -160,3 +160,22 @@ a:focus-visible {
   border-radius: 0.25rem;
   cursor: pointer;
 }
+
+.release__synthetic {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid currentColor;
+}
+
+.release__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.release__facts dt {
+  font-weight: 600;
+}
+
+.release__facts dd {
+  margin: 0;
+}

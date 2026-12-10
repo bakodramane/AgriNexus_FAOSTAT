@@ -1,10 +1,12 @@
 // Application shell (R-UX-01, ADR 0003): persistent module navigation, hash routes, language switch,
 // a notice for ignored link settings (R-UX-04), and the bilingual disclaimer (R-BRAND-02).
 // Modules render plainly as "not built yet" until their milestone lands (R-GOAL-03).
-import { useEffect, useRef } from 'react';
-import { MODULES, serialiseHash, type UrlIssue } from '@/core';
+import { useEffect, useRef, useState } from 'react';
+import { MODULES, releasePinStatus, serialiseHash, type UrlIssue, validateAgainstCatalogue } from '@/core';
+import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
 import { useView } from './context';
+import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 
 const FAOSTAT_URL = { en: 'https://www.fao.org/faostat/en/', fr: 'https://www.fao.org/faostat/fr/' } as const;
 
@@ -14,6 +16,9 @@ export function App() {
   const update = useView((s) => s.update);
   const issues = useView((s) => s.issues);
   const dismissIssues = useView((s) => s.dismissIssues);
+  const loadView = useView((s) => s.load);
+  const releaseState = useReleaseState();
+  const release = releaseState.release;
   const heading = useRef<HTMLHeadingElement>(null);
   const previousModule = useRef(view.module);
 
@@ -25,6 +30,17 @@ export function App() {
   useEffect(() => {
     document.title = `${t(`modules.${view.module}`)} · ${t('app.name')} — ${t('app.subtitle')}`;
   }, [t, lang, view.module]);
+
+  // Once a release is loaded, drop link settings it does not contain and say so (R-UX-04).
+  useEffect(() => {
+    if (!release) return;
+    const { state, issues: unknown } = validateAgainstCatalogue(view, {
+      geographies: new Set(release.geoById.keys()),
+      periods: new Set(release.periodById.keys()),
+      series: new Set(release.seriesById.keys()),
+    });
+    if (unknown.length > 0) loadView(state, [...issues, ...unknown]);
+  }, [release, view, issues, loadView]);
 
   // Move focus to the new page heading after navigation (not on first load).
   useEffect(() => {
@@ -76,12 +92,14 @@ export function App() {
       </header>
 
       {issues.length > 0 && <IgnoredSettings issues={issues} onDismiss={dismissIssues} />}
+      {release && <PinNotice pinned={view.release} loaded={release.pointer.release_id} />}
 
       <main className="shell__main" id="main">
         <h1 ref={heading} tabIndex={-1}>
           {t(`modules.${view.module}`)}
         </h1>
-        <p role="status">{view.module === 'overview' ? t('shell.noRelease') : t('shell.notBuilt')}</p>
+        <ReleaseStatus state={releaseState} />
+        {view.module === 'overview' ? <ReleasePanel state={releaseState} /> : <p>{t('shell.notBuilt')}</p>}
         <p>
           {t('shell.officialPrefix')}{' '}
           <a href={FAOSTAT_URL[lang]} rel="noopener noreferrer">
@@ -113,6 +131,25 @@ function IgnoredSettings({ issues, onDismiss }: { issues: UrlIssue[]; onDismiss:
     <div className="shell__notice" role="alert" data-testid="link-notice">
       <p>{message}</p>
       <button type="button" onClick={onDismiss}>
+        {t('link.dismiss')}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * A link pinned to another release (R-REL-03, P-SH-11). Only the current release is published for
+ * now, so any other pin is reported as unavailable and the current release is shown.
+ */
+function PinNotice({ pinned, loaded }: { pinned: string | null; loaded: string }) {
+  const { t } = useLang();
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const status = releasePinStatus(pinned, loaded, new Set([loaded]));
+  if (status === 'unpinned' || status === 'current' || pinned === null || dismissed === pinned) return null;
+  return (
+    <div className="shell__notice" role="alert" data-testid="pin-notice">
+      <p>{t('link.pinUnavailable', { pinned, loaded })}</p>
+      <button type="button" onClick={() => setDismissed(pinned)}>
         {t('link.dismiss')}
       </button>
     </div>
