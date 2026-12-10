@@ -1,0 +1,36 @@
+{
+  "synthetic": true,
+  "schema": "trade-observation",
+  "description": "A bilateral import flow, reporter perspective.",
+  "instance": {
+    "record_type": "bilateral",
+    "reporter_geo_id": "m49:818",
+    "partner_geo_id": "m49:643",
+    "period_id": "2024",
+    "commodity_id": "faostat_item:15",
+    "direction": "import",
+    "measure": "value",
+    "unit": {
+      "code": "1000 USD",
+      "label": {
+        "en": "thousand US dollars",
+        "fr": "milliers de dollars des États-Unis"
+      },
+      "multiplier": 1000
+    },
+    "source_release_id": "faostat:TM:2025-12-23",
+    "original_codes": {
+      "reporter_code": "59",
+      "partner_code": "185",
+      "item_code": "15",
+      "element_code": "5622"
+    },
+    "raw_value": "1234",
+    "numeric_value": 1234,
+    "status": "observed",
+    "qualifier": null,
+    "flags": [
+      "A"
+    ]
+  }
+}

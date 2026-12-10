@@ -1,0 +1,43 @@
+{
+  "synthetic": true,
+  "schema": "derived-indicator",
+  "description": "Method record for recomputed yield.",
+  "instance": {
+    "method_id": "yield_recomputed",
+    "method_version": "1.0.0",
+    "output_series_id": "derived.yield_recomputed.56",
+    "label": {
+      "en": "Recomputed yield",
+      "fr": "Rendement recalculé"
+    },
+    "formula": "production_t / area_harvested_ha",
+    "inputs": [
+      {
+        "role": "numerator",
+        "series_id": "faostat.qcl.56.5510",
+        "source_release_id": "faostat:QCL:2025-12-31"
+      },
+      {
+        "role": "denominator",
+        "series_id": "faostat.qcl.56.5312",
+        "source_release_id": "faostat:QCL:2025-12-31"
+      }
+    ],
+    "unit_conversions": [],
+    "denominator": {
+      "en": "Area harvested",
+      "fr": "Superficie récoltée"
+    },
+    "validity_checks": [
+      "denominator > 0, else null",
+      "inputs share geo, period, and source release"
+    ],
+    "assumptions": [
+      {
+        "en": "Published yield (element 5412) is kept as a separate series.",
+        "fr": "Le rendement publié (élément 5412) reste une série distincte."
+      }
+    ],
+    "status": "stable"
+  }
+}

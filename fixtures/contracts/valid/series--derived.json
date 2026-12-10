@@ -1,0 +1,60 @@
+{
+  "synthetic": true,
+  "schema": "series",
+  "description": "A series derived by AgriNexus, naming its method.",
+  "instance": {
+    "series_id": "derived.yield_recomputed.56",
+    "provenance_class": "derived",
+    "source_id": null,
+    "domain": null,
+    "item": {
+      "code": "56",
+      "label": {
+        "en": "Maize (corn)",
+        "fr": "Maïs"
+      },
+      "taxonomy": "faostat_item"
+    },
+    "element": null,
+    "label": {
+      "en": "Maize yield, recomputed",
+      "fr": "Rendement du maïs, recalculé"
+    },
+    "definition": {
+      "en": "Synthetic fixture definition.",
+      "fr": "Définition synthétique de test."
+    },
+    "unit": {
+      "code": "t/ha",
+      "label": {
+        "en": "tonnes per hectare",
+        "fr": "tonnes par hectare"
+      },
+      "multiplier": 1
+    },
+    "denominator": {
+      "en": "Area harvested",
+      "fr": "Superficie récoltée"
+    },
+    "dimensions": [],
+    "allowed_geo_types": [
+      "country",
+      "territory",
+      "aggregate",
+      "historical"
+    ],
+    "period_frequency": "annual",
+    "aggregation_rule": "none",
+    "map_eligible": true,
+    "rank_eligible": true,
+    "comparable_series_ids": [],
+    "uncertainty_type": null,
+    "baseline": null,
+    "display_precision": 2,
+    "citation": "FAO. 2025. FAOSTAT: Crops and livestock products.",
+    "licence_id": "L-01",
+    "permission_status": "cleared",
+    "derived_method_id": "yield_recomputed",
+    "status": "stable"
+  }
+}

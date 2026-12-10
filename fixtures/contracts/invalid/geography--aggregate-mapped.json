@@ -1,0 +1,30 @@
+{
+  "synthetic": true,
+  "schema": "geography",
+  "description": "An aggregate drawn on a polygon.",
+  "instance": {
+    "geo_id": "fao:5000",
+    "source_codes": [
+      {
+        "namespace": "faostat_area",
+        "code": "5000"
+      }
+    ],
+    "iso3": null,
+    "m49": "001",
+    "label": {
+      "en": "World",
+      "fr": "Monde"
+    },
+    "geo_type": "aggregate",
+    "valid_from": null,
+    "valid_to": null,
+    "parent_geo_ids": [],
+    "successor_geo_ids": [],
+    "boundary": {
+      "boundary_id": "x",
+      "vintage": "y"
+    },
+    "mapping_status": "mapped"
+  }
+}

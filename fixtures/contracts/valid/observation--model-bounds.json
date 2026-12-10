@@ -1,0 +1,25 @@
+{
+  "synthetic": true,
+  "schema": "observation",
+  "description": "Modelled estimate with model uncertainty bounds (not a CI).",
+  "instance": {
+    "series_id": "unicef.jme.NT_ANT_HAZ_NE2_MOD",
+    "geo_id": "m49:854",
+    "period_id": "2024",
+    "dimensions": {},
+    "source_release_id": "unicef:NUTRITION:2025-07",
+    "raw_value": "12.3",
+    "numeric_value": 12.3,
+    "status": "modelled",
+    "qualifier": null,
+    "flags": [],
+    "lower_bound": 10.0,
+    "upper_bound": 14.0,
+    "uncertainty": {
+      "type": "model_bounds",
+      "level": null
+    },
+    "source_row_ref": "Production_Crops_Livestock_E_All_Data_(Normalized).csv:row-12",
+    "transformation_id": null
+  }
+}

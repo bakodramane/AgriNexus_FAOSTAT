@@ -72,6 +72,7 @@ npm run e2e -- <spec>                         # Playwright + axe
 uv run --project pipeline pytest <path>       # pipeline tests
 uv run --project pipeline agrinexus release --fixtures   # build fixture release (from M1-07)
 npm run build && npm run size                 # production build and size budget
+npm run schemas:types                         # regenerate TS contract types after editing schemas/ (schemas:check verifies)
 uv run --project pipeline ruff check pipeline && uv run --project pipeline pip-audit   # pipeline lint, audit
 ```
 

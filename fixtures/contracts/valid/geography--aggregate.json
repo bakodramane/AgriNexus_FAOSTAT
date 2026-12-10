@@ -1,0 +1,27 @@
+{
+  "synthetic": true,
+  "schema": "geography",
+  "description": "A publisher aggregate, never drawn on polygons.",
+  "instance": {
+    "geo_id": "fao:5000",
+    "source_codes": [
+      {
+        "namespace": "faostat_area",
+        "code": "5000"
+      }
+    ],
+    "iso3": null,
+    "m49": "001",
+    "label": {
+      "en": "World",
+      "fr": "Monde"
+    },
+    "geo_type": "aggregate",
+    "valid_from": null,
+    "valid_to": null,
+    "parent_geo_ids": [],
+    "successor_geo_ids": [],
+    "boundary": null,
+    "mapping_status": "not_mappable_aggregate"
+  }
+}

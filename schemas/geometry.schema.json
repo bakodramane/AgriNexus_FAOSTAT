@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/geometry.schema.json",
+  "title": "Geometry",
+  "description": "A boundary file and its mapping to geographies (R-DATA-05, R-STAT-05).",
+  "type": "object",
+  "properties": {
+    "geometry_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "source_url": {
+      "$ref": "common.schema.json#/$defs/HttpsUrl"
+    },
+    "boundary_vintage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resolution": {
+      "enum": [
+        "1:10m",
+        "1:50m",
+        "1:110m"
+      ]
+    },
+    "format": {
+      "enum": [
+        "topojson",
+        "geojson"
+      ]
+    },
+    "checksum": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "licence_id": {
+      "$ref": "common.schema.json#/$defs/LicenceId"
+    },
+    "attribution": {
+      "$ref": "common.schema.json#/$defs/LocalisedText"
+    },
+    "disclaimer": {
+      "$ref": "common.schema.json#/$defs/LocalisedText"
+    },
+    "feature_mapping": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "feature_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "geo_id": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/GeoId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "treatment": {
+            "enum": [
+              "value",
+              "disputed_no_value",
+              "no_data"
+            ]
+          }
+        },
+        "required": [
+          "feature_id",
+          "geo_id",
+          "treatment"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "geometry_id",
+    "source_url",
+    "boundary_vintage",
+    "resolution",
+    "format",
+    "checksum",
+    "licence_id",
+    "attribution",
+    "disclaimer",
+    "feature_mapping"
+  ],
+  "additionalProperties": false
+}

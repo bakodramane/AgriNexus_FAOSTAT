@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/period.schema.json",
+  "title": "Period",
+  "description": "A reference period (R-DATA-05). Multi-year periods stay multi-year; annual values never match rolling estimates by label (R-CMP-02).",
+  "type": "object",
+  "properties": {
+    "period_id": {
+      "$ref": "common.schema.json#/$defs/PeriodId"
+    },
+    "start": {
+      "$ref": "common.schema.json#/$defs/IsoDate"
+    },
+    "end": {
+      "$ref": "common.schema.json#/$defs/IsoDate"
+    },
+    "frequency": {
+      "enum": [
+        "annual",
+        "monthly",
+        "multi_year",
+        "census_round",
+        "survey"
+      ]
+    },
+    "label": {
+      "$ref": "common.schema.json#/$defs/LocalisedText"
+    },
+    "reference_year_policy": {
+      "enum": [
+        "calendar_year",
+        "end_year",
+        "mid_year",
+        "start_year",
+        "survey_fieldwork",
+        "not_applicable"
+      ]
+    },
+    "window_years": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 2,
+      "description": "Length of a multi-year window; null otherwise."
+    },
+    "calendar": {
+      "enum": [
+        "gregorian",
+        "meteorological_year",
+        "split_year",
+        "crop_season"
+      ]
+    },
+    "season": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "common.schema.json#/$defs/LocalisedText"
+            },
+            "months": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "minItems": 1,
+              "maxItems": 12
+            }
+          },
+          "required": [
+            "name",
+            "months"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "period_id",
+    "start",
+    "end",
+    "frequency",
+    "label",
+    "reference_year_policy",
+    "window_years",
+    "calendar",
+    "season"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "frequency": {
+            "const": "multi_year"
+          }
+        },
+        "required": [
+          "frequency"
+        ]
+      },
+      "then": {
+        "properties": {
+          "window_years": {
+            "type": "integer"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "window_years": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

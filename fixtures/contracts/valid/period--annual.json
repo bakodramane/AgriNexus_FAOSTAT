@@ -1,0 +1,19 @@
+{
+  "synthetic": true,
+  "schema": "period",
+  "description": "An annual period.",
+  "instance": {
+    "period_id": "2024",
+    "start": "2024-01-01",
+    "end": "2024-12-31",
+    "frequency": "annual",
+    "label": {
+      "en": "2024",
+      "fr": "2024"
+    },
+    "reference_year_policy": "calendar_year",
+    "window_years": null,
+    "calendar": "gregorian",
+    "season": null
+  }
+}

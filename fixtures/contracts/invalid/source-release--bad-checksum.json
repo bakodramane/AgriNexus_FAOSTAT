@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "schema": "source-release",
+  "description": "Checksum not SHA-256 hex.",
+  "instance": {
+    "source_release_id": "faostat:QCL:2025-12-31",
+    "source_id": "faostat",
+    "publisher": "FAO",
+    "domain": "QCL",
+    "source_url": "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip",
+    "edition": "2025-12-31",
+    "retrieval_utc": "2026-12-10T10:00:00Z",
+    "checksum": {
+      "algorithm": "sha256",
+      "value": "abc"
+    },
+    "bytes": 1000,
+    "etag": null,
+    "licence_id": "L-01",
+    "licence": "CC BY 4.0",
+    "citation": "FAO. 2025. FAOSTAT: Crops and livestock products. Accessed on 10 December 2026. https://www.fao.org/faostat/en/#data/QCL Licence: CC-BY-4.0.",
+    "permission_status": "cleared",
+    "methodology_url": "https://www.fao.org/faostat/en/#data/QCL",
+    "release_id": "fixture-0001"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/observation.schema.json",
+  "title": "Observation",
+  "description": "One value of one series (R-DATA-05, R-DATA-10).",
+  "$comment": "Identity (R-DATA-06): series_id, geo_id, period_id, dimensions, source_release_id. Uniqueness is checked per release by the pipeline QA.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/ValueFields"
+    }
+  ],
+  "properties": {
+    "series_id": {
+      "$ref": "common.schema.json#/$defs/SeriesId"
+    },
+    "geo_id": {
+      "$ref": "common.schema.json#/$defs/GeoId"
+    },
+    "period_id": {
+      "$ref": "common.schema.json#/$defs/PeriodId"
+    },
+    "dimensions": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "source_release_id": {
+      "$ref": "common.schema.json#/$defs/SourceReleaseId"
+    },
+    "lower_bound": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "upper_bound": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "uncertainty": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "common.schema.json#/$defs/UncertaintyType"
+            },
+            "level": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            }
+          },
+          "required": [
+            "type",
+            "level"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_row_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "transformation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "series_id",
+    "geo_id",
+    "period_id",
+    "dimensions",
+    "source_release_id",
+    "lower_bound",
+    "upper_bound",
+    "uncertainty",
+    "source_row_ref",
+    "transformation_id"
+  ],
+  "unevaluatedProperties": false,
+  "if": {
+    "properties": {
+      "uncertainty": {
+        "type": "null"
+      }
+    },
+    "required": [
+      "uncertainty"
+    ]
+  },
+  "then": {
+    "$comment": "Bounds always state what they are: no bounds without an uncertainty type.",
+    "properties": {
+      "lower_bound": {
+        "type": "null"
+      },
+      "upper_bound": {
+        "type": "null"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "lower_bound": {
+        "type": "number"
+      },
+      "upper_bound": {
+        "type": "number"
+      }
+    }
+  }
+}
