@@ -1,0 +1,229 @@
+// Hash URL codec for the view state (ADR 0003, R-UX-04): #/<module>/<geography>?v=1&r=<release>&…
+// Parsing never trusts input: each value is checked against a pattern, enum, or range, and every
+// rejected value is reported with a reason so the UI can say what was ignored.
+// Rejection vectors are ported from AgriClimate Explorer frontend/src/state/url.ts and AgriWorld
+// src/utils/url.ts (see tests/unit/state/url.test.ts for citations and SHAs).
+import {
+  type Camera,
+  COMPARE_MAX,
+  COMPARE_MIN,
+  DEFAULT_VIEW,
+  MAP_MODES,
+  MAX_SERIES_ID_LENGTH,
+  type ModuleId,
+  MODULES,
+  PATTERNS,
+  PERIOD_POLICIES,
+  SCALES,
+  type ViewState,
+} from './model';
+
+export const URL_VERSION = 1;
+/** Links longer than this are refused outright. */
+export const MAX_HASH_LENGTH = 2048;
+
+/** Query keys in canonical order. */
+export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'cam'] as const;
+export type ParamKey = (typeof PARAM_KEYS)[number];
+
+export type UrlIssueReason =
+  | 'too_long'
+  | 'unsupported_version'
+  | 'unknown_module'
+  | 'invalid_geography'
+  | 'unknown_parameter'
+  | 'duplicate_parameter'
+  | 'invalid_value'
+  | 'conflict';
+
+export interface UrlIssue {
+  /** Path segment ("module", "geography") or query key. Never echoes the rejected value. */
+  key: string;
+  reason: UrlIssueReason;
+}
+
+export interface ParsedUrl {
+  state: ViewState;
+  issues: UrlIssue[];
+}
+
+const isOneOf = <T extends string>(list: readonly T[], v: string): v is T => (list as readonly string[]).includes(v);
+
+function parseCamera(raw: string): Camera | null {
+  const parts = raw.split(',');
+  if (parts.length !== 3 || parts.some((p) => !/^-?\d{1,3}(\.\d{1,6})?$/.test(p))) return null;
+  const [lon, lat, zoom] = parts.map(Number) as [number, number, number];
+  if (lon < -180 || lon > 180 || lat < -85 || lat > 85 || zoom < 0 || zoom > 12) return null;
+  return { lon, lat, zoom };
+}
+
+const round = (x: number, digits: number) => {
+  const r = Number(x.toFixed(digits));
+  return Object.is(r, -0) ? 0 : r;
+};
+
+/** Parse a location hash ("#/trade/m49:854?v=1&…"). Unknown or invalid parts fall back to defaults. */
+export function parseHash(hash: string): ParsedUrl {
+  const state: ViewState = { ...DEFAULT_VIEW, compare: [] };
+  const issues: UrlIssue[] = [];
+  if (hash.length > MAX_HASH_LENGTH) return { state, issues: [{ key: 'url', reason: 'too_long' }] };
+
+  const body = hash.replace(/^#/, '');
+  const q = body.indexOf('?');
+  const path = q === -1 ? body : body.slice(0, q);
+  const query = q === -1 ? '' : body.slice(q + 1);
+
+  // Path: /<module>/<geography>
+  const segments = path.split('/').filter(Boolean);
+  let decoded: string[] = [];
+  try {
+    decoded = segments.map((s) => decodeURIComponent(s));
+  } catch {
+    issues.push({ key: 'module', reason: 'unknown_module' });
+  }
+  const [mod, geo, ...extra] = decoded;
+  if (mod !== undefined) {
+    if (isOneOf<ModuleId>(MODULES, mod)) state.module = mod;
+    else issues.push({ key: 'module', reason: 'unknown_module' });
+  }
+  if (geo !== undefined) {
+    if (PATTERNS.geo.test(geo)) state.geography = geo;
+    else issues.push({ key: 'geography', reason: 'invalid_geography' });
+  }
+  if (extra.length > 0) issues.push({ key: 'path', reason: 'invalid_value' });
+
+  // Query
+  const params = new URLSearchParams(query);
+  const seen = new Map<string, string>();
+  for (const [key, value] of params) {
+    if (!isOneOf<ParamKey>(PARAM_KEYS, key)) {
+      if (!issues.some((i) => i.key === key && i.reason === 'unknown_parameter')) {
+        issues.push({ key: safeKey(key), reason: 'unknown_parameter' });
+      }
+      continue;
+    }
+    if (seen.has(key)) {
+      issues.push({ key, reason: 'duplicate_parameter' });
+      seen.set(key, '\u0000duplicate');
+      continue;
+    }
+    seen.set(key, value);
+  }
+  const get = (k: ParamKey): string | undefined => {
+    const v = seen.get(k);
+    return v === '\u0000duplicate' ? undefined : v;
+  };
+  const bad = (key: ParamKey) => issues.push({ key, reason: 'invalid_value' });
+
+  const v = get('v');
+  if (v !== undefined && v !== String(URL_VERSION)) {
+    // A future or unknown version: keep the route, ignore every parameter rather than misread it.
+    return { state, issues: [...issues, { key: 'v', reason: 'unsupported_version' }] };
+  }
+
+  const r = get('r');
+  if (r !== undefined) {
+    if (PATTERNS.release.test(r)) state.release = r;
+    else bad('r');
+  }
+  const lang = get('lang');
+  if (lang !== undefined) {
+    if (lang === 'en' || lang === 'fr') state.lang = lang;
+    else bad('lang');
+  }
+  const cmp = get('cmp');
+  if (cmp !== undefined) {
+    const ids = cmp.split(',');
+    const distinct = new Set(ids);
+    if (
+      ids.length >= COMPARE_MIN &&
+      ids.length <= COMPARE_MAX &&
+      distinct.size === ids.length &&
+      ids.every((id) => PATTERNS.geo.test(id))
+    ) {
+      state.compare = ids;
+    } else bad('cmp');
+  }
+  const p = get('p');
+  if (p !== undefined) {
+    if (PATTERNS.period.test(p)) state.period = p;
+    else bad('p');
+  }
+  const pp = get('pp');
+  if (pp !== undefined) {
+    if (!isOneOf(PERIOD_POLICIES, pp)) bad('pp');
+    else if (state.period !== null) issues.push({ key: 'pp', reason: 'conflict' });
+    else state.periodPolicy = pp;
+  }
+  const i = get('i');
+  if (i !== undefined) {
+    if (i.length <= MAX_SERIES_ID_LENGTH && PATTERNS.series.test(i)) state.indicator = i;
+    else bad('i');
+  }
+  const c = get('c');
+  if (c !== undefined) {
+    if (PATTERNS.commodity.test(c)) state.commodity = c;
+    else bad('c');
+  }
+  const pt = get('pt');
+  if (pt !== undefined) {
+    if (PATTERNS.geo.test(pt)) state.partner = pt;
+    else bad('pt');
+  }
+  const m = get('m');
+  if (m !== undefined) {
+    if (PATTERNS.measure.test(m)) state.measure = m;
+    else bad('m');
+  }
+  const mm = get('mm');
+  if (mm !== undefined) {
+    if (isOneOf(MAP_MODES, mm)) state.mapMode = mm;
+    else bad('mm');
+  }
+  const s = get('s');
+  if (s !== undefined) {
+    if (isOneOf(SCALES, s)) state.scale = s;
+    else bad('s');
+  }
+  const cam = get('cam');
+  if (cam !== undefined) {
+    const parsed = parseCamera(cam);
+    if (parsed) state.camera = parsed;
+    else bad('cam');
+  }
+  return { state, issues };
+}
+
+/** Keys from the URL are shown to the reader; keep only short, plain ones. */
+function safeKey(key: string): string {
+  return /^[A-Za-z0-9_-]{1,16}$/.test(key) ? key : '…';
+}
+
+/** Canonical hash for a state: fixed key order, defaults omitted, version always present. */
+export function serialiseHash(state: ViewState): string {
+  const path = state.geography ? `#/${state.module}/${state.geography}` : `#/${state.module}`;
+  const p = new URLSearchParams();
+  p.set('v', String(URL_VERSION));
+  if (state.release) p.set('r', state.release);
+  if (state.lang) p.set('lang', state.lang);
+  if (state.compare.length > 0) p.set('cmp', state.compare.join(','));
+  if (state.period) p.set('p', state.period);
+  else if (state.periodPolicy !== DEFAULT_VIEW.periodPolicy) p.set('pp', state.periodPolicy);
+  if (state.indicator) p.set('i', state.indicator);
+  if (state.commodity) p.set('c', state.commodity);
+  if (state.partner) p.set('pt', state.partner);
+  if (state.measure) p.set('m', state.measure);
+  if (state.mapMode !== DEFAULT_VIEW.mapMode) p.set('mm', state.mapMode);
+  if (state.scale !== DEFAULT_VIEW.scale) p.set('s', state.scale);
+  if (state.camera) {
+    const { lon, lat, zoom } = state.camera;
+    p.set('cam', `${round(lon, 4)},${round(lat, 4)},${round(zoom, 2)}`);
+  }
+  // Commas and colons are safe in a fragment; keep them readable.
+  return `${path}?${p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':')}`;
+}
+
+/** True when two states differ only in the camera (history uses replace, not push, for those). */
+export function onlyCameraChanged(a: ViewState, b: ViewState): boolean {
+  return serialiseHash({ ...a, camera: null }) === serialiseHash({ ...b, camera: null });
+}
