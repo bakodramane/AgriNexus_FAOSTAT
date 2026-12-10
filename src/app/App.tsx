@@ -1,43 +1,58 @@
-// Application shell placeholder for M1-01. Routing, URL state, and i18n arrive in M1-04/M1-05;
-// until then the page states plainly that no data is loaded (R-GOAL-03: no pretend features).
+// Application shell. Routing and URL state (including the language parameter) arrive in M1-05;
+// until a release loads, the page states plainly that no data is loaded (R-GOAL-03).
+import { useEffect } from 'react';
+import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
 
-const FAOSTAT_URL = 'https://www.fao.org/faostat/en/';
+const FAOSTAT_URL = { en: 'https://www.fao.org/faostat/en/', fr: 'https://www.fao.org/faostat/fr/' } as const;
 
 export function App() {
+  const { t, lang, setLang, fixedT } = useLang();
+
+  useEffect(() => {
+    document.title = `${t('app.name')} — ${t('app.subtitle')}`;
+  }, [t, lang]);
+
   return (
     <div className="shell">
       <header className="shell__header">
-        <h1>AgriNexus</h1>
-        <p className="shell__subtitle">
-          Exploring the Power of FAOSTAT Data
-          <span lang="fr"> · Explorer le potentiel des données FAOSTAT</span>
-        </p>
+        <div className="shell__bar">
+          <h1>{t('app.name')}</h1>
+          <div role="group" aria-label={t('language.label')} className="shell__lang">
+            {LANGS.map((l) => (
+              <button
+                key={l}
+                type="button"
+                lang={l}
+                aria-pressed={l === lang}
+                onClick={() => setLang(l)}
+                data-testid={`lang-${l}`}
+              >
+                {t(`language.names.${l}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="shell__subtitle">{t('app.subtitle')}</p>
       </header>
 
       <main className="shell__main" id="main">
-        <p role="status">
-          Under construction: no data release is loaded yet.
-          <span lang="fr"> En construction : aucune publication de données n’est encore chargée.</span>
-        </p>
+        <p role="status">{t('shell.noRelease')}</p>
         <p>
-          For official statistics, visit{' '}
-          <a href={FAOSTAT_URL} rel="noopener noreferrer">
-            FAOSTAT
+          {t('shell.officialPrefix')}{' '}
+          <a href={FAOSTAT_URL[lang]} rel="noopener noreferrer">
+            {t('shell.officialLinkLabel')}
           </a>
-          .
+          {t('shell.officialSuffix')}
         </p>
       </main>
 
       <footer className="shell__footer">
-        <p data-testid="disclaimer-en">
-          AgriNexus is an independent open-source project by Dramane Bako. It is not an official product of the Food
-          and Agriculture Organization of the United Nations (FAO) or the United Nations, and is not endorsed by them.
-        </p>
-        <p lang="fr" data-testid="disclaimer-fr">
-          AgriNexus est un projet indépendant et open source de Dramane Bako. Ce n’est pas un produit officiel de
-          l’Organisation des Nations Unies pour l’alimentation et l’agriculture (FAO) ni des Nations Unies, et il
-          n’est pas approuvé par elles.
-        </p>
+        {/* Always bilingual (R-BRAND-02), whatever the interface language. */}
+        {LANGS.map((l) => (
+          <p key={l} lang={l} data-testid={`disclaimer-${l}`}>
+            {fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })}
+          </p>
+        ))}
       </footer>
     </div>
   );
