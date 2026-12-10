@@ -6,6 +6,28 @@
 # checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
 source_id: faostat
 domain: OEA
+definition_template: {en: 'FAOSTAT indicator "{item_label}" ({item}), element "{element_label}" ({element}), as
+    published by FAO in the Employment indicators: agriculture and agrifood systems domain. Figures are ILO modelled
+    estimates for both sexes, which FAO describes as including projections; only years up to the last estimate are
+    published. Regional and world totals are FAO''s own aggregates.', fr: 'Indicateur FAOSTAT « {item_label} » ({item}),
+    élément « {element_label} » ({element}), tel que publié par la FAO dans le domaine Indicateurs de l’emploi :
+    agriculture et systèmes agroalimentaires. Les chiffres sont des estimations modélisées de l’OIT pour les deux
+    sexes, qui selon la FAO comprennent des projections ; seules les années jusqu’à la dernière estimation sont
+    publiées. Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
 series:
 - series_id: faostat.oea.21144.6199.sex-1.source-3043
   item: '21144'
@@ -16,6 +38,11 @@ series:
   modules: [agriculture]
   aliases: [agriculture.farm_structure.employment]
   upstream: ['AW:OEA.21144.6199']
+  period_limit: {last_year: null, verified: false, basis: 'FAO catalogue (2026-06-17): ILO modelled estimates and
+      projections (ILOEST); the archive does not mark projections and the split year is to be read from ILO documentation'}
+  release:
+    label: {en: 'Employment in agriculture, forestry, and fishing', fr: 'Emploi dans l’agriculture, la sylviculture
+        et la pêche'}
 - series_id: faostat.oea.21156.6121.sex-1.source-3043
   item: '21156'
   element: '6121'
@@ -25,6 +52,11 @@ series:
   modules: [agriculture]
   aliases: [agriculture.farm_structure.employment_share]
   upstream: ['AW:OEA.21156.6121']
+  period_limit: {last_year: null, verified: false, basis: 'FAO catalogue (2026-06-17): ILO modelled estimates and
+      projections (ILOEST); the archive does not mark projections and the split year is to be read from ILO documentation'}
+  release:
+    label: {en: 'Share of employment in agriculture, forestry, and fishing', fr: 'Part de l’emploi dans l’agriculture,
+        la sylviculture et la pêche'}
 - series_id: faostat.oea.21085.6228.sex-1.source-3047
   item: '21085'
   element: '6228'
@@ -35,3 +67,9 @@ series:
   aliases: [agriculture.farm_structure.value_added_per_worker]
   upstream: ['AW:OEA.21085.6228']
   note: Constant 2015 US dollars (indicator label).
+  period_limit: {last_year: null, verified: false, basis: 'FAO catalogue (2026-06-17): ILO modelled estimates and
+      projections (ILOEST); the archive does not mark projections and the split year is to be read from ILO documentation'}
+  unit_kind: rate
+  release:
+    label: {en: Agricultural value added per worker (constant 2015 US dollars), fr: Valeur ajoutée agricole par
+        travailleur (dollars des États-Unis constants de 2015)}

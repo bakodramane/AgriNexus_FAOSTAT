@@ -278,7 +278,7 @@ def test_release_selection_refuses_a_series_named_twice_or_not_ready() -> None:
     with pytest.raises(series.SeriesRegisterError, match="already selects"):
         series.release_series(reg, ["faostat.qcl.1717.5510", "agriculture.production.cereals"])
     with pytest.raises(series.SeriesRegisterError, match="not release-ready"):
-        series.release_series(reg, ["faostat.oa.3010.511"])  # projections wait for M2-03
+        series.release_series(reg, ["faostat.fs.210091.6121"])  # FIES by sex: no release block yet (M2-04)
 
 
 def test_a_release_ready_entry_needs_a_definition_and_a_known_unit(tmp_path: Path) -> None:
@@ -289,15 +289,20 @@ def test_a_release_ready_entry_needs_a_definition_and_a_known_unit(tmp_path: Pat
         _entry(r, "faostat.rl.6620.5110")["release"]["label"] = {"en": "x", "fr": "x"}
 
     _edit(d / "faostat-rl.yaml", strip)
-    _edit(
-        d / "faostat-oa.yaml",
-        lambda r: _entry(r, "faostat.oa.3010.511").update(release={"label": {"en": "x", "fr": "x"}}),
-    )
+
+    def bare_cp(r: dict) -> None:
+        r.pop("definition_template")
+        e = _entry(r, "faostat.cp.23013.6125")
+        e.pop("unit_kind")
+        e["release"] = {"label": {"en": "x", "fr": "x"}}
+
+    _edit(d / "faostat-cp.yaml", bare_cp)
     with pytest.raises(series.SeriesRegisterError) as exc:
         series.load(d)
     text = str(exc.value)
     assert "faostat.rl.6620.5110 has no definition and its file no definition_template" in text
-    assert "faostat.oa.3010.511 has no definition" in text and "is not in config/units.yaml" in text
+    assert "faostat.cp.23013.6125 has no definition" in text and "unit '' is not in config/units.yaml" in text
+    assert "faostat.cp.23013.6125 needs a unit_kind" in text
 
 
 def test_a_definition_template_with_an_unknown_placeholder_is_refused(tmp_path: Path) -> None:
@@ -331,7 +336,7 @@ def test_definition_text_keeps_french_no_break_spaces() -> None:
     assert entry["definition"] == {"en": "Item Maize (corn) (56).", "fr": "Produit «\u00a0Maïs\u00a0»."}
 
 
-def test_release_selection_refuses_dimensions_and_bounds_until_they_are_carried(tmp_path: Path) -> None:
+def test_release_selection_refuses_bounds_until_they_are_carried(tmp_path: Path) -> None:
     d = _copy_register(tmp_path)
     ready = {
         "label": {"en": "x", "fr": "x"},
@@ -340,8 +345,28 @@ def test_release_selection_refuses_dimensions_and_bounds_until_they_are_carried(
         "display_precision": 1,
     }
     _edit(d / "faostat-fs.yaml", lambda r: _entry(r, "faostat.fs.210091.6121").update(release=ready))
-    with pytest.raises(series.SeriesRegisterError, match=r"M2-02, M2-04"):
+    with pytest.raises(
+        series.SeriesRegisterError, match=r"has bounds, not carried by releases yet \(M2-04\)"
+    ):
         series.release_series(series.load(d), ["faostat.fs.210091.6121"])
+
+
+def test_release_selection_carries_fixed_dimensions(tmp_path: Path) -> None:
+    d = _copy_register(tmp_path)
+    ready = {"label": {"en": "x", "fr": "x"}, "definition": {"en": "x", "fr": "x"}}
+    sid = "faostat.oea.21156.6121.sex-1.source-3043"
+    _edit(
+        d / "faostat-oea.yaml",
+        lambda r: _entry(r, sid).update(
+            release=ready, period_limit={"last_year": 2024, "basis": "test", "verified": True}
+        ),
+    )
+    (entry,) = series.release_series(series.load(d), [sid])["series"]
+    assert entry["dimensions"] == [{"name": "sex", "values": ["1"]}, {"name": "source", "values": ["3043"]}]
+    (sd,) = series_defs(
+        {"series": [{**entry, "provenance_class": "faostat", "source_id": "faostat"}]}
+    ).values()
+    assert sd.dims == (("sex", "1"), ("source", "3043")) and sd.series_id == sid
 
 
 def test_a_real_release_config_may_not_define_series_inline(tmp_path: Path) -> None:

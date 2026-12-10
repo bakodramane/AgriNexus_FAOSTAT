@@ -24,15 +24,69 @@ from typing import Any
 
 import polars as pl
 
-from agrinexus.parse import ParseError, clean_code, parse_period, value_fields
+from agrinexus.parse import (
+    ParseError,
+    clean_code,
+    parse_census_period,
+    parse_month_period,
+    parse_period,
+    value_fields,
+)
+
+Dims = tuple[tuple[str, str], ...]
+SeriesKey = tuple[str, str, str, Dims]
 
 
-def canonical_id(source_id: str, domain: str, item: str, element: str) -> str:
-    """Series id derived from its codes; :func:`agrinexus.series.canonical_id` adds fixed dimensions."""
-    return f"{source_id}.{domain.lower()}.{item}.{element}"
+def canonical_id(
+    source_id: str, domain: str, item: str, element: str, dimensions: Iterable[tuple[str, str]] = ()
+) -> str:
+    """Series id derived from its codes and fixed dimensions (M2-01): ``faostat.oea.21144.6199.sex-1``."""
+    suffix = "".join(f".{name}-{code}" for name, code in sorted(dimensions))
+    return f"{source_id}.{domain.lower()}.{item}.{element}{suffix}"
 
 
-REQUIRED_COLUMNS = ("Area Code", "Item Code", "Element Code", "Year Code", "Year", "Unit", "Value", "Flag")
+REQUIRED_COLUMNS = ("Area Code", "Element Code", "Unit", "Value", "Flag")
+
+# Non-standard FAOSTAT layouts (D-32, M2-03), told apart by their columns, which the fetch step checks
+# against the layout recorded in config/sources.yaml before an archive is used:
+# - OEA names its items "indicators" and adds sex and source columns, which are series dimensions;
+# - WCAD gives census years ("1996", "1985/86", "2004-2008") in place of years;
+# - CP gives a year and a month code (7001 January to 7012 December).
+ITEM_COLUMNS = ("Item Code", "Indicator Code")
+DIMENSION_COLUMNS = {"sex": "Sex Code", "source": "Source Code"}
+
+
+def item_column(columns: Iterable[str]) -> str | None:
+    cols = set(columns)
+    return next((c for c in ITEM_COLUMNS if c in cols), None)
+
+
+def _period_columns(columns: Iterable[str]) -> tuple[str, ...]:
+    cols = set(columns)
+    if "Census Year" in cols:
+        return ("Census Year", "Census Year Code")
+    if "Months Code" in cols:
+        return ("Year", "Year Code", "Months Code")
+    return ("Year", "Year Code")
+
+
+def _dims_of(columns: Iterable[str]) -> list[tuple[str, str]]:
+    cols = set(columns)
+    return sorted((name, col) for name, col in DIMENSION_COLUMNS.items() if col in cols)
+
+
+def row_period(row: Mapping[str, Any]) -> dict[str, Any]:
+    if "Census Year" in row:
+        return parse_census_period(row["Census Year"], row["Census Year Code"])
+    if "Months Code" in row:
+        return parse_month_period(row["Year"], row["Months Code"], row["Year Code"])
+    return parse_period(row["Year"], row["Year Code"])
+
+
+def row_dims(row: Mapping[str, Any]) -> Dims:
+    return tuple((name, clean_code(row[col]) or "") for name, col in _dims_of(row.keys()))
+
+
 MAX_EXAMPLES = 10
 
 
@@ -95,32 +149,51 @@ class SeriesDef:
 
     record: dict[str, Any]
     source_unit: str
+    last_year: int | None = None  # register period_limit: later rows are not published (M2-03)
 
     @property
     def series_id(self) -> str:
         return str(self.record["series_id"])
 
     @property
-    def key(self) -> tuple[str, str, str]:
+    def dims(self) -> Dims:
+        """Fixed dimensions (one value each), sorted by name: rows must carry exactly these codes."""
+        return tuple(
+            sorted((str(d["name"]), str(d["values"][0])) for d in self.record.get("dimensions") or [])
+        )
+
+    @property
+    def key(self) -> SeriesKey:
         return (
             str(self.record["domain"]),
             str(self.record["item"]["code"]),
             str(self.record["element"]["code"]),
+            self.dims,
         )
 
 
-def series_defs(raw: Mapping[str, Any]) -> dict[tuple[str, str, str], SeriesDef]:
+def series_defs(raw: Mapping[str, Any]) -> dict[SeriesKey, SeriesDef]:
     """Read ``series.yaml``: ``defaults`` merged into each entry. Duplicate ids or keys raise."""
     defaults = raw.get("defaults") or {}
-    out: dict[tuple[str, str, str], SeriesDef] = {}
+    out: dict[SeriesKey, SeriesDef] = {}
     ids: set[str] = set()
     for entry in raw.get("series") or []:
         merged = {**copy.deepcopy(defaults), **copy.deepcopy(entry)}
         record = {"series_id": merged.pop("series_id", None), **merged}
         source_unit = record.pop("source_unit", None)
-        if not source_unit:
+        # An empty string is a real published unit (CP 23013, an index, leaves Unit empty); a missing
+        # key is a forgotten one.
+        if source_unit is None:
             raise ValueError(f"series {record.get('series_id')} has no source_unit")
-        sd = SeriesDef(record, str(source_unit))
+        for d in record.get("dimensions") or []:
+            if len(d.get("values") or []) != 1:
+                raise ValueError(
+                    f"series {record.get('series_id')}: dimension {d.get('name')} must fix one value"
+                )
+            if d.get("name") not in DIMENSION_COLUMNS:
+                raise ValueError(f"series {record.get('series_id')}: unknown dimension {d.get('name')!r}")
+        last_year = record.pop("last_year", None)
+        sd = SeriesDef(record, str(source_unit), int(last_year) if last_year is not None else None)
         if record.get("provenance_class") == "faostat":
             want = canonical_id(str(record.get("source_id")), *sd.key)
             if sd.series_id != want:
@@ -180,45 +253,64 @@ class Harmonised:
 
 
 def row_ref(domain: str, row: Mapping[str, Any]) -> str:
-    """Stable reference back to the source row: domain, area, item, element, and year code."""
-    parts = [row["Area Code"], row["Item Code"], row["Element Code"], row["Year Code"]]
-    return ":".join([domain, *(clean_code(p) or "" for p in parts)])
+    """Stable reference back to the source row: domain, area, item, element, period codes, dimensions.
+
+    ``QCL:233:56:5510:2020``; ``CP:233:23013:6125:2024:7003``; ``WCAD:33:27002:60850:201112``;
+    ``OEA:233:21144:6199:2020:sex-1:source-3043``.
+    """
+    item = item_column(row.keys()) or "Item Code"
+    period = [c for c in _period_columns(row.keys()) if c.endswith("Code")]
+    parts = [row["Area Code"], row[item], row["Element Code"], *(row[c] for c in period)]
+    dims = [f"{name}-{code}" for name, code in row_dims(row)]
+    return ":".join([domain, *(clean_code(p) or "" for p in parts), *dims])
 
 
 def harmonise(
     df: pl.DataFrame,
     domain: str,
     source_release_id: str,
-    series: Mapping[tuple[str, str, str], SeriesDef],
+    series: Mapping[SeriesKey, SeriesDef],
     geographies: Mapping[str, dict[str, Any]],
     issues: Issues,
     into: Harmonised | None = None,
 ) -> Harmonised:
     """Turn one domain's normalised rows (all strings, from ``faostat.read_data``) into contract records."""
     out = into or Harmonised()
-    missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
+    item_col = item_column(df.columns)
+    missing = [c for c in (*REQUIRED_COLUMNS, *_period_columns(df.columns)) if c not in df.columns] + (
+        [] if item_col else ["Item Code"]
+    )
     if missing:
         issues.error(
             "missing_columns", "The data file lacks required columns.", f"{domain}:{','.join(missing)}"
         )
         return out
 
-    keys = sorted(f"{item}|{element}" for (d, item, element) in series if d == domain)
+    def _code(col: str) -> pl.Expr:
+        return pl.col(col).str.strip_chars().str.strip_chars_start("'")
+
+    dims = _dims_of(df.columns)
+    keys = sorted(
+        f"{item}|{element}|{'.'.join(f'{n}-{c}' for n, c in kd)}"
+        for (d, item, element, kd) in series
+        if d == domain
+    )
+    dim_expr = (
+        pl.concat_str([pl.lit(f"{name}-") + _code(col) for name, col in dims], separator=".")
+        if dims
+        else pl.lit("")
+    )
     wanted = df.select(
-        pl.concat_str(
-            [
-                pl.col("Item Code").str.strip_chars().str.strip_chars_start("'"),
-                pl.col("Element Code").str.strip_chars().str.strip_chars_start("'"),
-            ],
-            separator="|",
-        ).is_in(keys)
+        pl.concat_str([_code(item_col), _code("Element Code"), dim_expr], separator="|").is_in(keys)
     ).to_series()
-    _count_skipped(domain, df.filter(~wanted), issues)
+    _count_skipped(domain, df.filter(~wanted), issues, item_col)
 
     seen: set[tuple[str, str, str, str]] = set()
     for row in df.filter(wanted).iter_rows(named=True):
         ref = row_ref(domain, row)
-        sd = series[(domain, clean_code(row["Item Code"]) or "", clean_code(row["Element Code"]) or "")]
+        sd = series[
+            (domain, clean_code(row[item_col]) or "", clean_code(row["Element Code"]) or "", row_dims(row))
+        ]
         area = clean_code(row["Area Code"]) or ""
         geo = geographies.get(area)
         if geo is None:
@@ -244,9 +336,16 @@ def harmonise(
             )
             continue
         try:
-            period = parse_period(row["Year"], row["Year Code"])
+            period = row_period(row)
         except ParseError as exc:
             issues.error("unreadable_period", "Year or Year Code cannot be read.", f"{ref}: {exc}")
+            continue
+        if sd.last_year is not None and int(period["start"][:4]) > sd.last_year:
+            issues.skip(
+                "after_last_published_year",
+                "Rows after a series' last published year (projections) are not published.",
+                f"{sd.series_id}>{sd.last_year}",
+            )
             continue
         if period["frequency"] != sd.record["period_frequency"]:
             issues.error(
@@ -260,7 +359,12 @@ def harmonise(
         except ParseError as exc:
             issues.error("unreadable_value", "Value or flag cannot be read.", f"{ref}: {exc}")
             continue
-        identity = (sd.series_id, geo["geo_id"], period["period_id"], "")
+        identity = (
+            sd.series_id,
+            geo["geo_id"],
+            period["period_id"],
+            ".".join(f"{n}-{c}" for n, c in sd.dims),
+        )
         if identity in seen:
             issues.error("duplicate_observation", "Two rows give the same series, area, and period.", ref)
             continue
@@ -270,7 +374,7 @@ def harmonise(
                 "series_id": sd.series_id,
                 "geo_id": geo["geo_id"],
                 "period_id": period["period_id"],
-                "dimensions": {},
+                "dimensions": dict(sd.dims),
                 "source_release_id": source_release_id,
                 **values,
                 "lower_bound": None,
@@ -286,13 +390,11 @@ def harmonise(
     return out
 
 
-def _count_skipped(domain: str, rest: pl.DataFrame, issues: Issues) -> None:
+def _count_skipped(domain: str, rest: pl.DataFrame, issues: Issues, item_col: str = "Item Code") -> None:
     if rest.height == 0:
         return
     groups = (
-        rest.group_by(["Item Code", "Element Code"], maintain_order=True)
-        .len()
-        .sort(["Item Code", "Element Code"])
+        rest.group_by([item_col, "Element Code"], maintain_order=True).len().sort([item_col, "Element Code"])
     )
     for item, element, n in groups.iter_rows():
         issues.skip(

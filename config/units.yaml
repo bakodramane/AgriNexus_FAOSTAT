@@ -1,19 +1,36 @@
-# Units register (M2-02): how each Unit string, exactly as FAOSTAT publishes it, is shown and exported.
-# Values are stored as published; `multiplier` converts a stored number to the base unit (1000 for
-# "1000 ha": a stored 12.5 is 12,500 ha). Nothing is converted for display here; conversions for
-# display come with the unit-conversion register (M2-03). French labels follow the interface style:
-# typographic apostrophe, non-breaking spaces where French typography needs them.
-version: 1
+# Units register (M2-02, M2-03): how each Unit string, exactly as FAOSTAT publishes it, is shown and exported.
+# Schema: config/units.schema.json. Values are stored as published; `multiplier` converts a stored number to
+# the unit's `base` (1000 for "1000 ha": a stored 12.5 is 12,500 ha).
+#
+# Display conversions (M2-03, R-DATA-11) are derived, never typed: a value may be shown in any other
+# registered unit with the same `base`, by the exact factor multiplier(from) / multiplier(to), which is
+# reversible. They change what is displayed only; shards and exports keep the published value and unit.
+# Units of different bases are never converted (value against quantity, count against rate, land area
+# against harvested area: different bases).
+#
+# `kind` says how a value may be combined (R-DATA-12): quantity, count, area, and currency values may be
+# summed across countries where a series allows it; rate (including shares, yields, and per-person values)
+# and index values never are. A series may give a narrower kind (`unit_kind`) when its unit hides a rate,
+# for example an average holding size published in "ha".
+#
+# French labels follow the interface style: typographic apostrophe, non-breaking spaces where French
+# typography needs them.
+version: 2
 units:
-  't': {label: {en: tonnes, fr: tonnes}, multiplier: 1, display_precision: 0}
-  'ha': {label: {en: hectares, fr: hectares}, multiplier: 1, display_precision: 0}
-  'kg/ha': {label: {en: kilograms per hectare, fr: kilogrammes par hectare}, multiplier: 1, display_precision: 0}
-  'An': {label: {en: head, fr: têtes}, multiplier: 1, display_precision: 0}
-  '1000 An': {label: {en: thousand head, fr: milliers de têtes}, multiplier: 1000, display_precision: 0}
-  '1000 ha': {label: {en: thousand hectares, fr: milliers d’hectares}, multiplier: 1000, display_precision: 1}
-  '%': {label: {en: per cent, fr: pour cent}, multiplier: 1, display_precision: 1}
-  'ha/cap': {label: {en: hectares per person, fr: hectares par habitant}, multiplier: 1, display_precision: 2}
-  'million No': {label: {en: million, fr: millions}, multiplier: 1000000, display_precision: 1}
-  'kcal/cap/d': {label: {en: kilocalories per person per day, fr: kilocalories par personne et par jour}, multiplier: 1, display_precision: 0}
-  'g/cap/d': {label: {en: grams per person per day, fr: grammes par personne et par jour}, multiplier: 1, display_precision: 1}
-  'Int$ (PPP) per person per day': {label: {en: international dollars (PPP) per person per day, fr: dollars internationaux (PPA) par personne et par jour}, multiplier: 1, display_precision: 2}
+  't': {label: {en: tonnes, fr: tonnes}, base: t, multiplier: 1, kind: quantity, display_precision: 0}
+  '1000 t': {label: {en: thousand tonnes, fr: milliers de tonnes}, base: t, multiplier: 1000, kind: quantity, display_precision: 1}
+  'ha': {label: {en: hectares, fr: hectares}, base: ha, multiplier: 1, kind: area, display_precision: 0}
+  '1000 ha': {label: {en: thousand hectares, fr: milliers d’hectares}, base: ha, multiplier: 1000, kind: area, display_precision: 1}
+  'kg/ha': {label: {en: kilograms per hectare, fr: kilogrammes par hectare}, base: kg/ha, multiplier: 1, kind: rate, display_precision: 0}
+  't/ha': {label: {en: tonnes per hectare, fr: tonnes par hectare}, base: kg/ha, multiplier: 1000, kind: rate, display_precision: 2}
+  'An': {label: {en: head, fr: têtes}, base: An, multiplier: 1, kind: count, display_precision: 0}
+  '1000 An': {label: {en: thousand head, fr: milliers de têtes}, base: An, multiplier: 1000, kind: count, display_precision: 0}
+  'No': {label: {en: number, fr: nombre}, base: 'No', multiplier: 1, kind: count, display_precision: 0}
+  '1000 No': {label: {en: thousand, fr: milliers}, base: 'No', multiplier: 1000, kind: count, display_precision: 0}
+  'million No': {label: {en: million, fr: millions}, base: 'No', multiplier: 1000000, kind: count, display_precision: 1}
+  '%': {label: {en: per cent, fr: pour cent}, base: '%', multiplier: 1, kind: rate, display_precision: 1}
+  'ha/cap': {label: {en: hectares per person, fr: hectares par habitant}, base: ha/cap, multiplier: 1, kind: rate, display_precision: 2}
+  'kcal/cap/d': {label: {en: kilocalories per person per day, fr: kilocalories par personne et par jour}, base: kcal/cap/d, multiplier: 1, kind: rate, display_precision: 0}
+  'g/cap/d': {label: {en: grams per person per day, fr: grammes par personne et par jour}, base: g/cap/d, multiplier: 1, kind: rate, display_precision: 1}
+  'Int$ (PPP) per person per day': {label: {en: international dollars (PPP) per person per day, fr: dollars internationaux (PPA) par personne et par jour}, base: Int$ (PPP) per person per day, multiplier: 1, kind: rate, display_precision: 2}
+  'USD': {label: {en: US dollars, fr: dollars des États-Unis}, base: USD, multiplier: 1, kind: currency, display_precision: 0}

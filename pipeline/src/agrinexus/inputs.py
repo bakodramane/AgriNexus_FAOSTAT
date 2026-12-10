@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import tempfile
 import time
@@ -398,7 +399,7 @@ def build_real_release(
 
     areas = {area: geo["geo_id"] for area, geo in table.items()}
     keyed = {
-        d: {(k[1], k[2]): (sd.series_id, sd.source_unit) for k, sd in series.items() if k[0] == d}
+        d: {(k[1], k[2], k[3]): (sd.series_id, sd.source_unit) for k, sd in series.items() if k[0] == d}
         for d in cfg["domains"]
     }
     recon_files = [
@@ -409,7 +410,10 @@ def build_real_release(
     rc = cfg.get("reconciliation") or {}
 
     def reconciler(published: Sequence[dict[str, Any]]) -> dict[str, Any]:
-        starts = {str(o["period_id"]): {"start": f"{str(o['period_id'])[:4]}-01-01"} for o in published}
+        starts = {
+            str(o["period_id"]): {"start": f"{re.search(r'[0-9]{4}', str(o['period_id'])).group()}-01-01"}  # type: ignore[union-attr]
+            for o in published
+        }
         geography.check_historical_years(published, starts, entries, geo_cfg, issues)
         return reconcile.reconcile(
             published,

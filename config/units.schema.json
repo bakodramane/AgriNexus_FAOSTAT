@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Units register",
+  "description": "config/units.yaml (M2-02, M2-03): published Unit strings with labels, base, multiplier, kind, and display precision.",
+  "type": "object",
+  "properties": {
+    "version": {"const": 2},
+    "units": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "object",
+            "properties": {"en": {"type": "string", "minLength": 1}, "fr": {"type": "string", "minLength": 1}},
+            "required": ["en", "fr"],
+            "additionalProperties": false
+          },
+          "base": {"type": "string", "minLength": 1},
+          "multiplier": {"type": "number", "exclusiveMinimum": 0},
+          "kind": {"enum": ["quantity", "count", "area", "currency", "rate", "index"]},
+          "display_precision": {"type": "integer", "minimum": 0, "maximum": 6}
+        },
+        "required": ["label", "base", "multiplier", "kind", "display_precision"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["version", "units"],
+  "additionalProperties": false
+}

@@ -117,6 +117,14 @@ export type Series = {
   label: LocalisedText;
   definition: LocalisedText;
   unit: Unit;
+  /**
+   * Other units the value may be shown in (M2-03, R-DATA-11): a stored value times factor is the value in that unit. Derived from the units register (same base, exact factor), for display only; shards and exports keep the published value and unit. Optional (from 1.4.0).
+   */
+  display_units?: {
+    code: string;
+    label: LocalisedText;
+    factor: number;
+  }[];
   denominator: LocalisedText | null;
   dimensions: {
     name: string;

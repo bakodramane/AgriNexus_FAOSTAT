@@ -42,6 +42,7 @@ CHECKED_FIELDS = [
     "series",
     "area",
     "period",
+    "dimensions",
     "unit",
     "raw_value",
     "numeric_value",
@@ -61,7 +62,8 @@ class SourceFile:
     archive: Path
     member: str
     limits: ArchiveLimits
-    series: Mapping[tuple[str, str], tuple[str, str]]  # (item, element) -> (series_id, source unit)
+    # (item, element, fixed dimensions) -> (series_id, source unit)
+    series: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], tuple[str, str]]
     areas: Mapping[str, str]  # FAOSTAT area code -> geo_id
 
 
@@ -69,9 +71,44 @@ def _strip(code: str) -> str:
     return code.strip().lstrip("'").strip()
 
 
+# Read here without the build code (M2-03 layouts): OEA's indicator, sex, and source columns; WCAD's
+# census years; CP's month codes.
+_DIMENSIONS = (("sex", "Sex Code"), ("source", "Source Code"))
+
+
+def _row_key(row: Mapping[str, str]) -> tuple[str, str, tuple[tuple[str, str], ...]]:
+    item = row["Indicator Code"] if "Indicator Code" in row else row["Item Code"]
+    dims = tuple((name, _strip(row[col])) for name, col in _DIMENSIONS if col in row)
+    return _strip(item), _strip(row["Element Code"]), dims
+
+
+def _period_codes(row: Mapping[str, str]) -> list[str]:
+    if "Census Year Code" in row:
+        return [_strip(row["Census Year Code"])]
+    if "Months Code" in row:
+        return [_strip(row["Year Code"]), _strip(row["Months Code"])]
+    return [_strip(row["Year Code"])]
+
+
+def _period_id(row: Mapping[str, str]) -> str:
+    if "Census Year" in row:
+        return "census-" + row["Census Year"].strip().replace("/", "-")
+    if "Months Code" in row:
+        return f"{row['Year'].strip()}-{int(_strip(row['Months Code'])) - 7000:02d}"
+    return row["Year"].strip()
+
+
 def _name(kind: str, value: str) -> str:
     """A stratum name the validation contract accepts (lower case, letters, digits, underscores)."""
     return f"{kind}_{re.sub(r'[^a-z0-9]+', '_', value.lower()).strip('_') or 'other'}"
+
+
+def _first_year(period_id: str) -> int:
+    """First year in a period id: 2024, 2000-2002, 2024-03, census-1985-86."""
+    m = re.search(r"\d{4}", period_id)
+    if m is None:
+        raise ValueError(f"period id {period_id!r} names no year")
+    return int(m.group())
 
 
 def _period_kind(period_id: str) -> str:
@@ -82,6 +119,8 @@ def _period_kind(period_id: str) -> str:
         return "multi_year"
     if re.fullmatch(r"\d{4}-\d{2}", period_id):
         return "monthly"
+    if period_id.startswith("census-"):
+        return "census_round"
     return "other"
 
 
@@ -102,7 +141,7 @@ def strata(observations: Sequence[Mapping[str, Any]], geo_types: Mapping[str, st
         for flag in o["flags"] or [""]:
             add(_name("flag", flag or "none"), i)
         add(f"period_{_period_kind(str(o['period_id']))}", i)
-        year = int(str(o["period_id"])[:4])
+        year = int(re.search(r"\d{4}", str(o["period_id"])).group())  # 2024, 2000-2002, census-1985-86
         add(f"decade_{year - year % 10}", i)
         if o["numeric_value"] == 0:
             add("zero", i)
@@ -155,17 +194,30 @@ def reconcile(
         with open_member(src.archive, src.member, src.limits) as fh:
             text = io.TextIOWrapper(io.BufferedReader(fh, 1 << 20), encoding="utf-8-sig", newline="")
             for row in csv.DictReader(text):
-                key = (_strip(row["Item Code"]), _strip(row["Element Code"]))
+                key = _row_key(row)
                 if key not in src.series or _strip(row["Area Code"]) not in src.areas:
                     continue
                 source_rows += 1
                 ref = ":".join(
-                    [src.domain, _strip(row["Area Code"]), key[0], key[1], _strip(row["Year Code"])]
+                    [
+                        src.domain,
+                        _strip(row["Area Code"]),
+                        key[0],
+                        key[1],
+                        *_period_codes(row),
+                        *(f"{n}-{c}" for n, c in key[2]),
+                    ]
                 )
                 if ref in wanted:
                     if ref in found:
                         problems.append(f"{ref}: source row appears twice")
-                    found[ref] = {**row, "_series": src.series[key][0], "_unit": src.series[key][1]}
+                    found[ref] = {
+                        **row,
+                        "_series": src.series[key][0],
+                        "_unit": src.series[key][1],
+                        "_period": _period_id(row),
+                        "_dims": dict(key[2]),
+                    }
                     found[ref]["_geo"] = src.areas[_strip(row["Area Code"])]
     if source_rows != len(observations):
         problems.append(f"row count: {source_rows} source rows, {len(observations)} published observations")
@@ -180,7 +232,8 @@ def reconcile(
         checks = {
             "series": (o["series_id"], row["_series"]),
             "area": (o["geo_id"], row["_geo"]),
-            "period": (o["period_id"], row["Year"].strip()),
+            "period": (o["period_id"], row["_period"]),
+            "dimensions": (o["dimensions"], row["_dims"]),
             "unit": (row["_unit"], row["Unit"].strip()),
             "raw_value": (o["raw_value"], raw),
             "flag": (o["flags"], [row["Flag"].strip()]),

@@ -74,6 +74,21 @@
         },
         "overlap": {"type": "string", "pattern": "^OV-[0-9]{2}$"},
         "note": {"type": "string", "minLength": 1},
+        "unit_kind": {
+          "description": "How values may be combined, when narrower than the unit's kind in config/units.yaml (an average holding size in ha is a rate). M2-03.",
+          "enum": ["quantity", "count", "area", "currency", "rate", "index"]
+        },
+        "period_limit": {
+          "description": "Last period a release may publish (M2-03): later rows are projections or otherwise not observations. Refused by releases until verified against the source's own documentation.",
+          "type": "object",
+          "properties": {
+            "last_year": {"type": ["integer", "null"], "minimum": 1900, "maximum": 2100, "description": "null while the split between estimates and projections is not yet known"},
+            "basis": {"type": "string", "minLength": 1},
+            "verified": {"type": "boolean"}
+          },
+          "required": ["last_year", "basis", "verified"],
+          "additionalProperties": false
+        },
         "release": {
           "description": "Series contract fields a release needs beyond the identity. Present only once a release may publish the series. Without definition the file's definition_template applies; without unit and display_precision, config/units.yaml.",
           "type": "object",
@@ -81,7 +96,10 @@
             "label": {"$ref": "#/$defs/text"},
             "definition": {"$ref": "#/$defs/text"},
             "unit": {"type": "object"},
-            "display_precision": {"type": "integer", "minimum": 0, "maximum": 6}
+            "display_precision": {"type": "integer", "minimum": 0, "maximum": 6},
+            "aggregation_rule": {"enum": ["sum", "weighted_mean", "publisher_aggregates_only", "none"]},
+            "map_eligible": {"type": "boolean"},
+            "rank_eligible": {"type": "boolean"}
           },
           "required": ["label"],
           "additionalProperties": false

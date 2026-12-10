@@ -6,6 +6,7 @@ Fixtures are excluded from production builds by the production allowlist (R-REL-
 
 - `faostat/<domain>/`: synthetic English bulk archive members; `faostat/QCL-fr/`: synthetic French code lists (labels only) for the range-request reader and the geography crosswalk tests.
 - `release/`: inputs of the synthetic fixture release (`agrinexus release --fixtures`), including `boundaries-countries.geojson` and `boundaries-disputed.geojson` (made-up boxes, not real borders) and `geography.yaml`, which maps them like the real Natural Earth files.
+- `statistics/value-status-cases.json`: one case per value status (zero, missing, suppressed, censored, estimated, provisional, not applicable), read by both the pytest and Vitest suites (M2-03).
 - `contracts/valid/<schema>--<case>.json`: instances that must validate against `schemas/<schema>.schema.json`.
 - `contracts/invalid/<schema>--<case>.json`: instances that break exactly one rule and must be rejected.
 
