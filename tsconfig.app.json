@@ -36,6 +36,7 @@
     "tests/unit"
   ],
   "exclude": [
-    "tests/unit/module-boundaries.test.ts"
+    "tests/unit/module-boundaries.test.ts",
+    "tests/unit/contracts.test.ts"
   ]
 }

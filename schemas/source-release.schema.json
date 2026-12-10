@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/source-release.schema.json",
+  "title": "SourceRelease",
+  "description": "One version of one source dataset as retrieved (R-DATA-02, R-DATA-05). Built from the fetch receipt.",
+  "type": "object",
+  "properties": {
+    "source_release_id": {
+      "$ref": "common.schema.json#/$defs/SourceReleaseId"
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "publisher": {
+      "type": "string",
+      "minLength": 1
+    },
+    "domain": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Publisher domain code, for example QCL; null for sources without domains."
+    },
+    "source_url": {
+      "$ref": "common.schema.json#/$defs/HttpsUrl"
+    },
+    "edition": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Publisher's edition or last-update date."
+    },
+    "retrieval_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "checksum": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "const": "sha256"
+        },
+        "value": {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        }
+      },
+      "required": [
+        "algorithm",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "etag": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "licence_id": {
+      "$ref": "common.schema.json#/$defs/LicenceId"
+    },
+    "licence": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Licence name, for example CC BY 4.0."
+    },
+    "citation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "permission_status": {
+      "$ref": "common.schema.json#/$defs/PermissionStatus"
+    },
+    "methodology_url": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/HttpsUrl"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "release_id": {
+      "$ref": "common.schema.json#/$defs/ReleaseId"
+    }
+  },
+  "required": [
+    "source_release_id",
+    "source_id",
+    "publisher",
+    "domain",
+    "source_url",
+    "edition",
+    "retrieval_utc",
+    "checksum",
+    "bytes",
+    "etag",
+    "licence_id",
+    "licence",
+    "citation",
+    "permission_status",
+    "methodology_url",
+    "release_id"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,24 @@
+{
+  "synthetic": true,
+  "schema": "observation",
+  "description": "Bounds with no uncertainty type.",
+  "instance": {
+    "series_id": "faostat.qcl.1717.5510",
+    "geo_id": "m49:854",
+    "period_id": "2024",
+    "dimensions": {},
+    "source_release_id": "faostat:QCL:2025-12-31",
+    "raw_value": "1234.5",
+    "numeric_value": 1234.5,
+    "status": "observed",
+    "qualifier": null,
+    "flags": [
+      "A"
+    ],
+    "lower_bound": 1.0,
+    "upper_bound": 2.0,
+    "uncertainty": null,
+    "source_row_ref": "Production_Crops_Livestock_E_All_Data_(Normalized).csv:row-12",
+    "transformation_id": null
+  }
+}

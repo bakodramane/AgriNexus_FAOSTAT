@@ -1,0 +1,143 @@
+"""Contracts: same fixtures as tests/unit/contracts.test.ts, plus schema/TypedDict drift checks."""
+
+from __future__ import annotations
+
+import json
+import types
+import typing
+from pathlib import Path
+from typing import Any, get_args, get_origin, get_type_hints, is_typeddict
+
+import pytest
+
+from agrinexus import contracts
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / "fixtures" / "contracts"
+
+
+def _fixtures(kind: str) -> list[tuple[str, dict[str, Any]]]:
+    return [
+        (p.name, json.loads(p.read_text(encoding="utf-8"))) for p in sorted((FIXTURES / kind).glob("*.json"))
+    ]
+
+
+VALID = _fixtures("valid")
+INVALID = _fixtures("invalid")
+
+
+def test_schema_files_match_entity_list() -> None:
+    found = {p.name.removesuffix(".schema.json") for p in contracts.SCHEMA_DIR.glob("*.schema.json")}
+    assert found == {*contracts.ENTITY_SCHEMAS, "common"}
+
+
+def test_schema_family_version_is_recorded_in_common_schema() -> None:
+    common = json.loads((contracts.SCHEMA_DIR / "common.schema.json").read_text(encoding="utf-8"))
+    assert f"Schema family version {contracts.SCHEMA_FAMILY_VERSION}." in common["description"]
+
+
+@pytest.mark.parametrize(("name", "fixture"), VALID, ids=[n for n, _ in VALID])
+def test_valid_fixture_is_accepted(name: str, fixture: dict[str, Any]) -> None:
+    assert fixture["synthetic"] is True
+    assert name.startswith(f"{fixture['schema']}--")
+    assert contracts.errors(fixture["schema"], fixture["instance"]) == []
+
+
+@pytest.mark.parametrize(("name", "fixture"), INVALID, ids=[n for n, _ in INVALID])
+def test_invalid_fixture_is_rejected(name: str, fixture: dict[str, Any]) -> None:
+    assert fixture["synthetic"] is True
+    assert name.startswith(f"{fixture['schema']}--")
+    assert contracts.errors(fixture["schema"], fixture["instance"]) != []
+
+
+def test_validate_raises_contract_error() -> None:
+    path = FIXTURES / "invalid" / "observation--missing-as-zero.json"
+    missing_as_zero = json.loads(path.read_text(encoding="utf-8"))["instance"]
+    with pytest.raises(contracts.ContractError, match="observation"):
+        contracts.validate("observation", missing_as_zero)
+
+
+def test_formats_are_checked() -> None:
+    record = json.loads((FIXTURES / "valid" / "period--annual.json").read_text())["instance"]
+    record["start"] = "2024-02-30"
+    assert contracts.errors("period", record) != []
+
+
+# --- Drift between JSON Schemas and TypedDicts ---------------------------------------------------
+
+
+def _resolve(schema: dict[str, Any], base: str) -> tuple[dict[str, Any], str]:
+    """Follow $ref (relative to base), allOf composition, and nullable oneOf to an object schema."""
+    registry = contracts._registry()
+    while "$ref" in schema:
+        ref = schema["$ref"]
+        url, _, pointer = ref.partition("#")
+        doc_url = base if not url else contracts.SCHEMA_BASE + url
+        resolved: Any = registry.contents(doc_url)
+        for part in [p for p in pointer.split("/") if p]:
+            resolved = resolved[part]
+        schema, base = resolved, doc_url
+    if "oneOf" in schema:
+        non_null = [s for s in schema["oneOf"] if s.get("type") != "null"]
+        if len(non_null) == 1:
+            return _resolve(non_null[0], base)
+    return schema, base
+
+
+def _object_shape(schema: dict[str, Any], base: str) -> tuple[set[str], set[str]] | None:
+    schema, base = _resolve(schema, base)
+    props: set[str] = set(schema.get("properties", {}))
+    required: set[str] = set(schema.get("required", []))
+    for part in schema.get("allOf", []):
+        sub, _ = _resolve(part, base)
+        props |= set(sub.get("properties", {}))
+        required |= set(sub.get("required", []))
+    if not props:
+        return None
+    return props, required
+
+
+def _unwrap(tp: Any) -> Any:
+    """Strip Optional and list[] to reach a TypedDict, if any."""
+    origin = get_origin(tp)
+    if origin in (typing.Union, types.UnionType):
+        args = [a for a in get_args(tp) if a is not type(None)]
+        return _unwrap(args[0]) if len(args) == 1 else tp
+    if origin is list:
+        return _unwrap(get_args(tp)[0])
+    return tp
+
+
+def _compare(td: type, schema: dict[str, Any], base: str, path: str, problems: list[str]) -> None:
+    shape = _object_shape(schema, base)
+    assert shape is not None, path
+    props, required = shape
+    hints = get_type_hints(td)
+    if set(hints) != props:
+        schema_only, type_only = props - set(hints), set(hints) - props
+        problems.append(f"{path}: keys differ, schema-only {schema_only}, type-only {type_only}")
+    if set(td.__required_keys__) != required:  # type: ignore[attr-defined]
+        problems.append(f"{path}: required keys differ from schema")
+    resolved, resolved_base = _resolve(schema, base)
+    # Each property keeps the document it was defined in, so its own relative $refs resolve.
+    all_props = {k: (v, resolved_base) for k, v in resolved.get("properties", {}).items()}
+    for part in resolved.get("allOf", []):
+        sub, part_base = _resolve(part, resolved_base)
+        all_props.update({k: (v, part_base) for k, v in sub.get("properties", {}).items()})
+    for key, (sub_schema, prop_base) in all_props.items():
+        inner = _unwrap(hints.get(key))
+        sub_resolved, sub_base = _resolve(sub_schema, prop_base)
+        if sub_resolved.get("type") == "array" and "items" in sub_resolved:
+            sub_resolved, sub_base = _resolve(sub_resolved["items"], sub_base)
+        if is_typeddict(inner):
+            _compare(inner, sub_resolved, sub_base, f"{path}.{key}", problems)
+        elif _object_shape(sub_resolved, sub_base) is not None:
+            problems.append(f"{path}.{key}: schema has an object, TypedDict has {inner!r}")
+
+
+@pytest.mark.parametrize("schema", contracts.ENTITY_SCHEMAS)
+def test_typeddict_matches_schema(schema: str) -> None:
+    url = f"{contracts.SCHEMA_BASE}{schema}.schema.json"
+    problems: list[str] = []
+    _compare(contracts.RECORD_TYPES[schema], contracts._registry().contents(url), url, schema, problems)
+    assert problems == []

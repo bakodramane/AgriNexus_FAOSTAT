@@ -1,0 +1,33 @@
+{
+  "synthetic": true,
+  "schema": "geography",
+  "description": "A mapped geography with no boundary.",
+  "instance": {
+    "geo_id": "m49:854",
+    "source_codes": [
+      {
+        "namespace": "faostat_area",
+        "code": "233"
+      },
+      {
+        "namespace": "m49",
+        "code": "854"
+      }
+    ],
+    "iso3": "BFA",
+    "m49": "854",
+    "label": {
+      "en": "Burkina Faso",
+      "fr": "Burkina Faso"
+    },
+    "geo_type": "country",
+    "valid_from": null,
+    "valid_to": null,
+    "parent_geo_ids": [
+      "m49:011"
+    ],
+    "successor_geo_ids": [],
+    "boundary": null,
+    "mapping_status": "mapped"
+  }
+}

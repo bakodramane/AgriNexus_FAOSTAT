@@ -1,10 +1,24 @@
 # Project status
 
-Updated: 10 December 2026, M1-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 documents in PR bakodramane/AgriNexus_FAOSTAT#1 (awaiting merge). M1-01 (scaffold) done, see below.
+**M1 — Foundation and vertical slice.** M0 documents in PR bakodramane/AgriNexus_FAOSTAT#1 (awaiting merge). M1-01 (scaffold, landing on `main` via PR bakodramane/AgriNexus_FAOSTAT#3) and M1-02 (contracts) done, see below.
+
+## M1-02 contracts (done)
+
+JSON Schemas for the eight R-DATA-05 entities plus shared definitions (`schemas/`, family version 1.0.0, versioning rules in `schemas/README.md`). TypeScript types generated into `src/core/contracts/`; Python `TypedDict`s and a validator in `pipeline/src/agrinexus/contracts.py`. 19 valid and 26 invalid synthetic fixtures in `fixtures/contracts/`, each invalid one a valid base with a single change.
+
+| Check | Result |
+|---|---|
+| `npm test` | 58/58 (49 contract cases, 6 boundary, 3 shell) |
+| `uv run --project pipeline pytest` | 59/59 (45 fixture cases, 8 schema/TypedDict drift checks, format, error, version, CLI) |
+| Drift checks are load-bearing | removing a top-level and a nested `TypedDict` field fails both drift tests; editing the generated TS file makes `schemas:check` fail |
+| Typecheck, lint, ruff, build, size | pass; shell unchanged at 67.5 KiB gzip |
+| `npm audit`, `pip-audit` | 0 vulnerabilities; none known |
+
+Both languages accept and reject the same 45 fixtures. Rules that span records (identity uniqueness, period ordering) are left to pipeline QA (M1-06, M2).
 
 ## M1-01 scaffold (done)
 
@@ -79,4 +93,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-02** (JSON Schemas and matching TS/Python types), then M1-03 (`src/core` with ported test vectors), M1-04 (i18n). M1-09 (real QCL slice) is unblocked.
+**M1-03** (`src/core`: observation model, statistics, CSV export, with ported upstream test vectors), then M1-04 (i18n), M1-05 (shell, routing, URL state). M1-09 (real QCL slice) is unblocked.

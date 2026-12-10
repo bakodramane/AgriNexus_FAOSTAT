@@ -1,0 +1,24 @@
+{
+  "synthetic": true,
+  "schema": "observation",
+  "description": "Missing value stored as zero.",
+  "instance": {
+    "series_id": "faostat.qcl.1717.5510",
+    "geo_id": "m49:854",
+    "period_id": "2024",
+    "dimensions": {},
+    "source_release_id": "faostat:QCL:2025-12-31",
+    "raw_value": null,
+    "numeric_value": 0,
+    "status": "missing",
+    "qualifier": null,
+    "flags": [
+      "A"
+    ],
+    "lower_bound": null,
+    "upper_bound": null,
+    "uncertainty": null,
+    "source_row_ref": "Production_Crops_Livestock_E_All_Data_(Normalized).csv:row-12",
+    "transformation_id": null
+  }
+}

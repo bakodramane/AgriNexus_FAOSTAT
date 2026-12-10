@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/geography.schema.json",
+  "title": "Geography",
+  "description": "A geography with its source codes (R-DATA-05, R-DATA-07). Aggregates are never mapped onto country polygons (R-STAT-05).",
+  "type": "object",
+  "properties": {
+    "geo_id": {
+      "$ref": "common.schema.json#/$defs/GeoId"
+    },
+    "source_codes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "enum": [
+              "faostat_area",
+              "m49",
+              "iso3",
+              "unicef",
+              "natural_earth"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "namespace",
+          "code"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "iso3": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Z]{3}$"
+    },
+    "m49": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{3}$"
+    },
+    "label": {
+      "$ref": "common.schema.json#/$defs/LocalisedText"
+    },
+    "geo_type": {
+      "enum": [
+        "country",
+        "territory",
+        "aggregate",
+        "historical",
+        "custom"
+      ]
+    },
+    "valid_from": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/IsoDate"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "valid_to": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/IsoDate"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "parent_geo_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/GeoId"
+      },
+      "uniqueItems": true
+    },
+    "successor_geo_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/GeoId"
+      },
+      "uniqueItems": true
+    },
+    "boundary": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "boundary_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "vintage": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "boundary_id",
+            "vintage"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mapping_status": {
+      "enum": [
+        "mapped",
+        "no_geometry",
+        "disputed",
+        "not_mappable_aggregate",
+        "historical"
+      ]
+    }
+  },
+  "required": [
+    "geo_id",
+    "source_codes",
+    "iso3",
+    "m49",
+    "label",
+    "geo_type",
+    "valid_from",
+    "valid_to",
+    "parent_geo_ids",
+    "successor_geo_ids",
+    "boundary",
+    "mapping_status"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$comment": "Aggregates are never drawn on polygons.",
+      "if": {
+        "properties": {
+          "geo_type": {
+            "const": "aggregate"
+          }
+        },
+        "required": [
+          "geo_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "mapping_status": {
+            "const": "not_mappable_aggregate"
+          },
+          "boundary": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "$comment": "A mapped geography names its boundary and vintage.",
+      "if": {
+        "properties": {
+          "mapping_status": {
+            "const": "mapped"
+          }
+        },
+        "required": [
+          "mapping_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "boundary": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

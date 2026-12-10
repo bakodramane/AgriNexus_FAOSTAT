@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/series.schema.json",
+  "title": "Series",
+  "description": "A statistical series (R-DATA-05). Derived series name their method; supplementary series name their source (R-BRAND-06).",
+  "type": "object",
+  "properties": {
+    "series_id": {
+      "$ref": "common.schema.json#/$defs/SeriesId"
+    },
+    "provenance_class": {
+      "$ref": "common.schema.json#/$defs/ProvenanceClass"
+    },
+    "source_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "domain": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        "taxonomy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Item classification, for example faostat_item_cpc."
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "taxonomy"
+      ],
+      "additionalProperties": false
+    },
+    "element": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "$ref": "common.schema.json#/$defs/LocalisedText"
+            }
+          },
+          "required": [
+            "code",
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "label": {
+      "$ref": "common.schema.json#/$defs/LocalisedText"
+    },
+    "definition": {
+      "$ref": "common.schema.json#/$defs/LocalisedText"
+    },
+    "unit": {
+      "$ref": "common.schema.json#/$defs/Unit"
+    },
+    "denominator": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "allowed_geo_types": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "country",
+          "territory",
+          "aggregate",
+          "historical",
+          "custom"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "period_frequency": {
+      "enum": [
+        "annual",
+        "monthly",
+        "multi_year",
+        "census_round",
+        "survey"
+      ]
+    },
+    "aggregation_rule": {
+      "enum": [
+        "sum",
+        "weighted_mean",
+        "publisher_aggregates_only",
+        "none"
+      ],
+      "description": "Rates are never summed; prefer publisher aggregates (R-DATA-12)."
+    },
+    "map_eligible": {
+      "type": "boolean"
+    },
+    "rank_eligible": {
+      "type": "boolean"
+    },
+    "comparable_series_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/SeriesId"
+      },
+      "uniqueItems": true
+    },
+    "uncertainty_type": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/UncertaintyType"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "baseline": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Baseline or scope that limits comparison, for example 1951-1980 (R-STAT-03)."
+    },
+    "display_precision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+    },
+    "citation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "licence_id": {
+      "$ref": "common.schema.json#/$defs/LicenceId"
+    },
+    "permission_status": {
+      "$ref": "common.schema.json#/$defs/PermissionStatus"
+    },
+    "derived_method_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "status": {
+      "enum": [
+        "stable",
+        "experimental",
+        "deprecated"
+      ]
+    }
+  },
+  "required": [
+    "series_id",
+    "provenance_class",
+    "source_id",
+    "domain",
+    "item",
+    "element",
+    "label",
+    "definition",
+    "unit",
+    "denominator",
+    "dimensions",
+    "allowed_geo_types",
+    "period_frequency",
+    "aggregation_rule",
+    "map_eligible",
+    "rank_eligible",
+    "comparable_series_ids",
+    "uncertainty_type",
+    "baseline",
+    "display_precision",
+    "citation",
+    "licence_id",
+    "permission_status",
+    "derived_method_id",
+    "status"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "$comment": "Derived series name their method and carry the derived. prefix; others have no method.",
+      "if": {
+        "properties": {
+          "provenance_class": {
+            "const": "derived"
+          }
+        },
+        "required": [
+          "provenance_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "derived_method_id": {
+            "type": "string"
+          },
+          "series_id": {
+            "pattern": "^derived\\.",
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "derived_method_id": {
+            "type": "null"
+          },
+          "source_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Published FAOSTAT series name their domain and element.",
+      "if": {
+        "properties": {
+          "provenance_class": {
+            "const": "faostat"
+          }
+        },
+        "required": [
+          "provenance_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "element": {
+            "type": "object"
+          },
+          "series_id": {
+            "pattern": "^faostat\\.",
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

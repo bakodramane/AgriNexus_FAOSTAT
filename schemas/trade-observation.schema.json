@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/trade-observation.schema.json",
+  "title": "TradeObservation",
+  "description": "A national trade total or a bilateral flow, always from the reporter's perspective (R-DATA-05, R-STAT-02).",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/ValueFields"
+    }
+  ],
+  "properties": {
+    "record_type": {
+      "enum": [
+        "total",
+        "bilateral"
+      ]
+    },
+    "reporter_geo_id": {
+      "$ref": "common.schema.json#/$defs/GeoId"
+    },
+    "partner_geo_id": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/GeoId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "period_id": {
+      "$ref": "common.schema.json#/$defs/PeriodId"
+    },
+    "commodity_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "direction": {
+      "enum": [
+        "import",
+        "export"
+      ]
+    },
+    "measure": {
+      "enum": [
+        "quantity",
+        "value"
+      ]
+    },
+    "unit": {
+      "$ref": "common.schema.json#/$defs/Unit"
+    },
+    "source_release_id": {
+      "$ref": "common.schema.json#/$defs/SourceReleaseId"
+    },
+    "original_codes": {
+      "type": "object",
+      "properties": {
+        "reporter_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "partner_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "item_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "element_code": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "reporter_code",
+        "partner_code",
+        "item_code",
+        "element_code"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "record_type",
+    "reporter_geo_id",
+    "partner_geo_id",
+    "period_id",
+    "commodity_id",
+    "direction",
+    "measure",
+    "unit",
+    "source_release_id",
+    "original_codes"
+  ],
+  "unevaluatedProperties": false,
+  "if": {
+    "properties": {
+      "record_type": {
+        "const": "total"
+      }
+    },
+    "required": [
+      "record_type"
+    ]
+  },
+  "then": {
+    "$comment": "A reported total has no partner; it is never a sum of partners.",
+    "properties": {
+      "partner_geo_id": {
+        "type": "null"
+      },
+      "original_codes": {
+        "properties": {
+          "partner_code": {
+            "type": "null"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "partner_geo_id": {
+        "type": "string"
+      },
+      "original_codes": {
+        "properties": {
+          "partner_code": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    }
+  }
+}
