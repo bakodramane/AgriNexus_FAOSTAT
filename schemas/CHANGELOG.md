@@ -1,5 +1,9 @@
 # Schema changelog
 
+## 1.2.0 — 10 December 2026 (M1-09)
+
+Additive: `release-manifest` files may be `kind: geometry` with `schema: geojson` (a boundary file) and `schema: geometry` (the `catalogue/geometries.json` list of `Geometry` records); `ValidationReport` gains an optional `reconciliation` block (seeded stratified sample, strata, checked fields, mismatches); `Geometry` gains optional caution `notes`. 1.1.0 instances stay valid.
+
 ## 1.1.0 — 10 December 2026 (M1-07)
 
 Additive: `release-manifest` (with `$defs.ValidationReport` and `$defs.ReleasePointer` for `current.json`) and `shard`. Existing schemas unchanged; 1.0.0 instances stay valid.

@@ -12,6 +12,7 @@ refused and paths are kept.
 
 from __future__ import annotations
 
+import io
 import stat
 import zipfile
 import zlib
@@ -105,13 +106,23 @@ def inspect(
         ) from exc
 
 
-class _CappedReader:
-    """File-like wrapper that refuses to read past a byte cap (members that lie about their size)."""
+class _CappedReader(io.RawIOBase):
+    """File-like wrapper that refuses to read past a byte cap (members that lie about their size).
+
+    A raw stream, so that :class:`io.BufferedReader` and :class:`io.TextIOWrapper` can wrap it.
+    """
 
     def __init__(self, raw: IO[bytes], cap: int, name: str) -> None:
+        super().__init__()
         self._raw, self._left, self._name = raw, cap, name
 
-    def read(self, n: int = -1) -> bytes:
+    def readinto(self, b: bytearray | memoryview) -> int:  # type: ignore[override]
+        chunk = self.read(len(b))
+        b[: len(chunk)] = chunk
+        return len(chunk)
+
+    def read(self, n: int | None = -1) -> bytes:
+        n = -1 if n is None else n
         try:
             chunk = self._raw.read(n)
         except (zipfile.BadZipFile, zlib.error, EOFError) as exc:

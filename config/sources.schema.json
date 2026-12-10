@@ -56,6 +56,12 @@
         "adapter": { "enum": ["faostat_bulk", null] },
         "access": { "enum": ["bulk", "api"] },
         "catalogue_url": { "type": "string", "pattern": "^https://" },
+        "label_catalogues": {
+          "type": "object",
+          "description": "Catalogues of the same archives in other languages, read only for their code lists.",
+          "propertyNames": { "enum": ["fr"] },
+          "additionalProperties": { "type": "string", "pattern": "^https://" }
+        },
         "allowed_hosts": { "type": "array", "items": { "$ref": "#/$defs/Host" }, "minItems": 1, "uniqueItems": true },
         "expected_format": { "type": "string" },
         "request_interval_seconds": { "type": "number", "minimum": 0 },

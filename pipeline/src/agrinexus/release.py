@@ -8,6 +8,8 @@ Layout of ``<out>/<release_id>/``::
     catalogue/geographies.json            [Geography]
     catalogue/periods.json                [Period]
     catalogue/source-releases.json        [SourceRelease]
+    catalogue/geometries.json             [Geometry] (only when the release has boundaries)
+    geometry/<geometry_id>.json           GeoJSON FeatureCollection named by a Geometry record
     shards/<series_id>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
 
 and ``<out>/current.json`` (ReleasePointer). Release data never goes into Git (ADR 0002).
@@ -24,7 +26,7 @@ import json
 import os
 import shutil
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -65,6 +67,17 @@ class SourceInput:
 
     record: dict[str, Any]  # contract SourceRelease
     data: pl.DataFrame
+
+
+@dataclass(frozen=True)
+class GeometryInput:
+    """A boundary file for the release: its record (without checksum) and its feature collection."""
+
+    record: dict[str, Any]  # contract Geometry, ``checksum`` filled in by the builder
+    collection: dict[str, Any]
+
+
+Reconciler = Callable[[Sequence[dict[str, Any]]], dict[str, Any]]
 
 
 @dataclass(frozen=True)
@@ -166,8 +179,21 @@ def build_release(
     upstreams: Sequence[dict[str, Any]],
     licences: Mapping[str, Licence],
     out_dir: Path,
+    extra_sources: Sequence[dict[str, Any]] = (),
+    geometry: GeometryInput | None = None,
+    all_geographies: bool = False,
+    reconciler: Reconciler | None = None,
+    issues: Issues | None = None,
 ) -> BuildResult:
-    issues = Issues()
+    """Build and write one release.
+
+    ``extra_sources`` are source records without rows (boundary files). ``all_geographies`` publishes
+    every geography of the table, not only those with observations, so that the map can name areas
+    without data. ``reconciler`` receives the published observations and returns the reconciliation
+    block of the validation report; any mismatch is an error. ``issues`` carries findings made while
+    preparing the inputs (geography table, boundaries) into the same report.
+    """
+    issues = issues if issues is not None else Issues()
     if synthetic != release_id.startswith(FIXTURE_PREFIX):
         issues.error(
             "release_identity",
@@ -177,15 +203,15 @@ def build_release(
 
     # Licences: from the register only (R-DATA-04).
     used_licences: dict[str, Licence] = {}
-    for s in sources:
-        lid = s.record["licence_id"]
+    for rec in [*(s.record for s in sources), *extra_sources]:
+        lid = rec["licence_id"]
         try:
             used_licences[lid] = require_publishable(dict(licences), lid, synthetic=synthetic)
         except LicenceError as exc:
             issues.error(
                 "licence_not_publishable", "A source's licence does not allow this release.", str(exc)
             )
-        if s.record["release_id"] != release_id:
+        if rec["release_id"] != release_id:
             issues.error("source_release_mismatch", "Source record names another release.", lid)
 
     h = Harmonised()
@@ -211,9 +237,14 @@ def build_release(
                 "permission_status": lic.permission_status if lic else "pending",
             }
         )
+    if all_geographies:
+        for geo in geographies.values():
+            h.geographies.setdefault(geo["geo_id"], geo)
     geo_records = [h.geographies[g] for g in sorted(h.geographies)]
     period_records = sorted(h.periods.values(), key=lambda p: (p["start"], p["end"], p["period_id"]))
-    source_records = sorted((s.record for s in sources), key=lambda r: r["source_release_id"])
+    source_records = sorted(
+        [*(s.record for s in sources), *extra_sources], key=lambda r: r["source_release_id"]
+    )
 
     catalogue = {
         "catalogue/series.json": ("series", series_records),
@@ -225,13 +256,25 @@ def build_release(
         for rec in records:
             _check(schema, rec, issues, path)
 
+    geometry_files = _geometry_files(geometry, set(h.geographies), issues)
     shards = _shards(h, release_id, synthetic, issues)
-    report = issues.report(release_id, synthetic)
+    reconciliation = None
+    if reconciler is not None and issues.ok:
+        published = [expand_row(entry["series_id"], row) for entry, shard in shards for row in shard["rows"]]
+        reconciliation = reconciler(published)
+        if reconciliation["mismatches"]:
+            issues.error(
+                "reconciliation_mismatch",
+                "Published observations differ from their source rows.",
+                "; ".join(reconciliation["examples"][:3]),
+                reconciliation["mismatches"],
+            )
+    report = _report(issues, release_id, synthetic, reconciliation)
     _check("validation-report", report, issues, "validation.json")
     if not issues.ok:
-        return BuildResult(False, release_id, issues.report(release_id, synthetic))
+        return BuildResult(False, release_id, _report(issues, release_id, synthetic, reconciliation))
 
-    files: dict[str, tuple[str, str, bytes]] = {}  # path -> (kind, schema, bytes)
+    files: dict[str, tuple[str, str, bytes]] = dict(geometry_files)  # path -> (kind, schema, bytes)
     for path, (schema, records) in catalogue.items():
         files[path] = ("catalogue", schema, dumps(records))
     for entry, shard in shards:
@@ -288,6 +331,40 @@ def build_release(
     }
     contracts.validate("release-manifest", manifest)
     return _write(out_dir, release_id, synthetic, files, manifest, report)
+
+
+def _report(
+    issues: Issues, release_id: str, synthetic: bool, reconciliation: dict[str, Any] | None
+) -> dict[str, Any]:
+    report = issues.report(release_id, synthetic)
+    if reconciliation is not None:
+        report["reconciliation"] = reconciliation
+    return report
+
+
+def _geometry_files(
+    geometry: GeometryInput | None, published_geo_ids: set[str], issues: Issues
+) -> dict[str, tuple[str, str, bytes]]:
+    if geometry is None:
+        return {}
+    body = dumps(geometry.collection)
+    record = {**geometry.record, "checksum": sha256_bytes(body)}
+    gid = record["geometry_id"]
+    _check("geometry", record, issues, "catalogue/geometries.json")
+    for m in record["feature_mapping"]:
+        if m["geo_id"] is not None and m["geo_id"] not in published_geo_ids:
+            issues.error(
+                "geometry_unknown_geography",
+                "A boundary feature names a geography that is not in the release.",
+                f"{m['feature_id']} -> {m['geo_id']}",
+            )
+    ids = [f.get("id") for f in geometry.collection.get("features") or []]
+    if sorted(ids) != sorted(m["feature_id"] for m in record["feature_mapping"]):
+        issues.error("geometry_mapping_mismatch", "Boundary features and the feature mapping differ.", gid)
+    return {
+        f"geometry/{gid}.json": ("geometry", "geojson", body),
+        "catalogue/geometries.json": ("catalogue", "geometry", dumps([record])),
+    }
 
 
 def _domain_built(sd: SeriesDef, sources: Sequence[SourceInput]) -> bool:

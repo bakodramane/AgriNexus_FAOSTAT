@@ -340,7 +340,7 @@ export interface DerivedIndicator {
   status: "stable" | "experimental" | "deprecated";
 }
 /**
- * A boundary file and its mapping to geographies (R-DATA-05, R-STAT-05).
+ * A boundary file and its mapping to geographies (R-DATA-05, R-STAT-05). In a release, catalogue/geometries.json lists these records and each boundary file is a GeoJSON FeatureCollection whose features carry id = feature_id and properties geo_id and treatment.
  */
 export interface Geometry {
   geometry_id: string;
@@ -367,6 +367,13 @@ export interface Geometry {
       treatment: "value" | "disputed_no_value" | "no_data";
     }[]
   ];
+  /**
+   * Caution notes on polygons whose extent differs from the area they show (R-STAT-05).
+   */
+  notes?: {
+    geo_id: GeoId;
+    text: LocalisedText;
+  }[];
 }
 /**
  * Manifest of one immutable data release, releases/<release_id>/manifest.json (R-REL-01). Every file the app may read is listed with its hash and size; nothing outside this list belongs to the release.
@@ -463,8 +470,9 @@ export interface ReleaseManifest {
        * Path relative to the release directory; no parent segments.
        */
       path: string;
-      kind: "catalogue" | "shard" | "report";
-      schema: "series" | "geography" | "period" | "source-release" | "shard" | "validation-report";
+      kind: "catalogue" | "shard" | "report" | "geometry";
+      schema:
+        "series" | "geography" | "period" | "source-release" | "shard" | "validation-report" | "geometry" | "geojson";
       sha256: Sha256;
       bytes: number;
     },
@@ -473,8 +481,9 @@ export interface ReleaseManifest {
        * Path relative to the release directory; no parent segments.
        */
       path: string;
-      kind: "catalogue" | "shard" | "report";
-      schema: "series" | "geography" | "period" | "source-release" | "shard" | "validation-report";
+      kind: "catalogue" | "shard" | "report" | "geometry";
+      schema:
+        "series" | "geography" | "period" | "source-release" | "shard" | "validation-report" | "geometry" | "geojson";
       sha256: Sha256;
       bytes: number;
     }[]
@@ -567,6 +576,43 @@ export interface ValidationReport {
       | [string, string, string, string, string, string, string, string, string]
       | [string, string, string, string, string, string, string, string, string, string];
   }[];
+  /**
+   * Seeded stratified sample of published observations re-read from the source file by an independent reader (R-GATE). Real releases only.
+   */
+  reconciliation?: {
+    method: string;
+    seed: number;
+    /**
+     * Published observations the sample was drawn from.
+     */
+    population: number;
+    sample_size: number;
+    strata: {
+      stratum: string;
+      population: number;
+      sampled: number;
+    }[];
+    /**
+     * @minItems 1
+     */
+    checked_fields: [string, ...string[]];
+    mismatches: number;
+    /**
+     * @maxItems 10
+     */
+    examples:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string, string];
+  };
 }
 /**
  * releases/current.json: names the release the app loads. The app reads the manifest at <release_id>/manifest.json and checks its hash before trusting it (R-REL-01, R-REL-03).

@@ -13,6 +13,9 @@ sources:
     adapter: faostat_bulk
     access: bulk
     catalogue_url: https://bulks-faostat.fao.org/production/datasets_E.json
+    # French code lists (labels only) are read by range requests from the French archives (M1-09).
+    label_catalogues:
+      fr: https://bulks-faostat.fao.org/production/datasets_F.json
     allowed_hosts: [bulks-faostat.fao.org]
     expected_format: zip/csv (FAOSTAT normalised bulk download, UTF-8)
     request_interval_seconds: 2
@@ -94,7 +97,7 @@ sources:
 
   natural_earth:
     publisher: Natural Earth
-    adapter: null   # planned (M1-09/M3): Admin 0 boundaries
+    adapter: null   # files and URLs in config/geography.yaml (M1-09): the v5.1.2 tag of the Natural Earth repository
     access: bulk
-    allowed_hosts: [www.naturalearthdata.com]
+    allowed_hosts: [raw.githubusercontent.com]
     licence: L-12

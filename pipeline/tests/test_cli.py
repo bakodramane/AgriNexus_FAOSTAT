@@ -72,8 +72,31 @@ def test_release_fixtures_builds_and_rebuilds(tmp_path, capsys: pytest.CaptureFi
     assert json.loads(capsys.readouterr().out)["status"] == "unchanged"
 
 
-def test_release_requires_fixtures_mode(capsys: pytest.CaptureFixture[str]) -> None:
+def test_release_requires_one_mode(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit_info:
         main(["release"])
     assert exit_info.value.code == 2
-    assert "--fixtures" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "--fixtures" in err and "--config" in err
+    with pytest.raises(SystemExit):
+        main(["release", "--fixtures", "--config", "x.yaml"])
+
+
+def test_real_release_without_fetched_inputs_is_a_source_problem(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import json
+
+    from agrinexus.registry import CONFIG_DIR
+
+    config = CONFIG_DIR / "releases" / "2026-12-qcl-cereals-1.yaml"
+    args = ["release", "--config", str(config), "--out", str(tmp_path / "r"), "--data-dir", str(tmp_path)]
+    assert main(args) == 3
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "error" and "agrinexus fetch faostat --domain QCL" in out["reason"]
+    assert not (tmp_path / "r" / "current.json").exists()
+
+
+def test_fetch_faostat_needs_a_domain(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["fetch", "faostat"]) == 3
+    assert "--domain is required" in capsys.readouterr().out

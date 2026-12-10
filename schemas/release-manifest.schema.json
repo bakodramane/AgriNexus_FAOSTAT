@@ -284,7 +284,8 @@
             "enum": [
               "catalogue",
               "shard",
-              "report"
+              "report",
+              "geometry"
             ]
           },
           "schema": {
@@ -294,7 +295,9 @@
               "period",
               "source-release",
               "shard",
-              "validation-report"
+              "validation-report",
+              "geometry",
+              "geojson"
             ]
           },
           "sha256": {
@@ -485,6 +488,85 @@
             "additionalProperties": false
           },
           "description": "Rows deliberately not used (for example items without a series definition); informational."
+        },
+        "reconciliation": {
+          "type": "object",
+          "description": "Seeded stratified sample of published observations re-read from the source file by an independent reader (R-GATE). Real releases only.",
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "population": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Published observations the sample was drawn from."
+            },
+            "sample_size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "strata": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "stratum": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  "population": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sampled": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "stratum",
+                  "population",
+                  "sampled"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "checked_fields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "mismatches": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "examples": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10
+            }
+          },
+          "required": [
+            "method",
+            "seed",
+            "population",
+            "sample_size",
+            "strata",
+            "checked_fields",
+            "mismatches",
+            "examples"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

@@ -82,6 +82,19 @@ def check_url(url: str, allowed_hosts: Iterable[str]) -> None:
         raise DownloadError(f"host {parts.hostname!r} is not allowed for this source")
 
 
+_CONTENT_RANGE = re.compile(r"^bytes (\d+)-(\d+)/(\d+)$")
+
+
+@dataclass(frozen=True)
+class RangeResult:
+    """Result of :meth:`Http.get_range`."""
+
+    body: bytes
+    total: int
+    etag: str | None
+    last_modified: str | None
+
+
 @dataclass
 class Fetched:
     """Result of :meth:`Http.download`."""
@@ -216,6 +229,39 @@ class Http:
         finally:
             response.close()
 
+    def get_range(self, url: str, start: int, end: int, *, if_match: str | None = None) -> RangeResult:
+        """Bytes ``start``..``end`` (inclusive) of ``url``; the server must answer 206 with that range.
+
+        ``if_match`` pins the representation: if the ETag changes between requests (the publisher
+        replaced the file mid-read), the read fails rather than mixing bytes from two versions.
+        """
+        if start < 0 or end < start:
+            raise DownloadError(f"bad byte range {start}-{end}")
+        response = self._send(url, {"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"})
+        try:
+            if response.status_code != 206:
+                raise DownloadError(
+                    f"GET {redact(url)} returned HTTP {response.status_code} to a range request"
+                )
+            match = _CONTENT_RANGE.match(response.headers.get("Content-Range", ""))
+            if not match or int(match[1]) != start or int(match[2]) != end:
+                raise DownloadError(f"{redact(url)} answered a different range than requested")
+            total = int(match[3])
+            etag = response.headers.get("ETag")
+            if if_match is not None and etag != if_match:
+                raise DownloadError(f"{redact(url)} changed during a ranged read (ETag differs)")
+            want = end - start + 1
+            body = bytearray()
+            for chunk in response.iter_bytes(CHUNK):
+                body.extend(chunk)
+                if len(body) > want:
+                    raise DownloadError(f"{redact(url)} sent more bytes than the range")
+            if len(body) != want:
+                raise DownloadError(f"{redact(url)} sent {len(body)} of {want} range bytes")
+            return RangeResult(bytes(body), total, etag, response.headers.get("Last-Modified"))
+        finally:
+            response.close()
+
     def download(
         self,
         url: str,
@@ -232,13 +278,15 @@ class Http:
         """
         dest.parent.mkdir(parents=True, exist_ok=True)
         part = dest.with_name(dest.name + ".part")
-        headers: dict[str, str] = {}
+        # Identity encoding: the saved bytes, their SHA-256, and Content-Length then all describe the
+        # publisher's file (a gzip transfer would make Content-Length the compressed size).
+        headers: dict[str, str] = {"Accept-Encoding": "identity"}
         if etag:
             headers["If-None-Match"] = etag
         if last_modified:
             headers["If-Modified-Since"] = last_modified
         offset = part.stat().st_size if part.is_file() else 0
-        if offset and not headers:
+        if offset and not (etag or last_modified):
             headers["Range"] = f"bytes={offset}-"
 
         response = self._send(url, headers)
@@ -254,7 +302,12 @@ class Http:
             if response.status_code == 200:
                 offset = 0
             declared = response.headers.get("Content-Length")
-            expected_total = int(declared) + offset if declared and declared.isdigit() else None
+            encoded = response.headers.get("Content-Encoding", "identity").lower() not in ("", "identity")
+            if encoded and offset:
+                raise DownloadError(f"{redact(url)} answered a resumed request with an encoded body")
+            expected_total = (
+                int(declared) + offset if declared and declared.isdigit() and not encoded else None
+            )
             if expected_total is not None and expected_total > max_bytes:
                 raise DownloadError(
                     f"{redact(url)} declares {expected_total} bytes, above the {max_bytes} limit"

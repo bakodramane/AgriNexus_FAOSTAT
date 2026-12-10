@@ -11,9 +11,19 @@
     "data/*/manifest.json",
     "data/*/validation.json",
     "data/*/catalogue/*.json",
+    "data/*/geometry/*.json",
     "data/*/shards/**/*.json"
   ],
-  "forbidden_segments": ["fixture", "fixtures", "synthetic"],
-  "forbidden_text": ["fixtures/faostat", "fixtures/release", "fixtures/contracts", "Synthetic test data"],
+  "forbidden_segments": [
+    "fixture",
+    "fixtures",
+    "synthetic"
+  ],
+  "forbidden_text": [
+    "fixtures/faostat",
+    "fixtures/release",
+    "fixtures/contracts",
+    "Synthetic test data"
+  ],
   "licence_register": "docs/LICENCE_REGISTER.md"
 }

@@ -7,11 +7,14 @@ registered from a local file) cannot enter a real release. The fixture release d
 
 from __future__ import annotations
 
+import copy
 import json
+import os
 import shutil
 import tempfile
+import time
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -19,10 +22,18 @@ from typing import Any
 
 import yaml
 
-from agrinexus import faostat, licences, registry
-from agrinexus.harmonise import geography_table, series_defs
+from agrinexus import boundaries, faostat, geography, labels, licences, reconcile, registry
+from agrinexus.harmonise import Issues, geography_table, series_defs
+from agrinexus.labels import CodeList
 from agrinexus.licences import Licence
-from agrinexus.release import BuildResult, SourceInput, build_release, epoch_from_utc
+from agrinexus.release import (
+    BuildResult,
+    GeometryInput,
+    SourceInput,
+    build_release,
+    epoch_from_utc,
+    utc_from_epoch,
+)
 
 FIXTURES_DIR = registry.REPO_ROOT / "fixtures"
 FIXTURE_RELEASE_DIR = FIXTURES_DIR / "release"
@@ -197,4 +208,184 @@ def summary(result: BuildResult) -> str:
             "warnings": [{k: w[k] for k in ("code", "count")} for w in result.report["warnings"]],
         },
         ensure_ascii=False,
+    )
+
+
+# -- real releases (M1-09) ---------------------------------------------------------------------------
+
+
+def _source_epoch() -> tuple[str, int]:
+    env = os.environ.get("SOURCE_DATE_EPOCH")
+    epoch = int(env) if env and env.isdigit() else int(time.time())
+    return utc_from_epoch(epoch), epoch
+
+
+def _fill_code_labels(raw: dict[str, Any], en: Mapping[str, CodeList], fr: Mapping[str, CodeList]) -> None:
+    """Item and element labels from FAOSTAT's code lists, never typed by hand."""
+    for entry in raw.get("series") or []:
+        for kind, field_name in (("items", "item"), ("elements", "element")):
+            code = str(entry[field_name]["code"])
+            en_label, fr_label = en[kind].labels.get(code), fr[kind].labels.get(code)
+            if not (en_label and fr_label):
+                raise InputError(f"{entry['series_id']}: {field_name} {code} is not in both code lists")
+            if "label" in entry[field_name]:
+                raise InputError(f"{entry['series_id']}: {field_name} label must come from the code lists")
+            entry[field_name]["label"] = {"en": en_label, "fr": fr_label}
+
+
+def boundary_sources(
+    receipt: boundaries.BoundaryReceipt, release_id: str, licence: Licence
+) -> list[dict[str, Any]]:
+    edition = receipt.vintage.removeprefix("Natural Earth ").strip()
+    out = []
+    for name, f in sorted(receipt.files.items()):
+        out.append(
+            {
+                "source_release_id": f"natural_earth:admin0-{name}:{edition}",
+                "source_id": "natural_earth",
+                "publisher": "Natural Earth",
+                "domain": None,
+                "source_url": str(f["url"]),
+                "edition": edition,
+                "retrieval_utc": receipt.retrieved_at_utc,
+                "checksum": {"algorithm": "sha256", "value": str(f["sha256"])},
+                "bytes": int(str(f["bytes"])),
+                "etag": f.get("etag"),  # type: ignore[dict-item]
+                "licence_id": licence.licence_id,
+                "licence": licence.licence,
+                "citation": licence.citation,
+                "permission_status": licence.permission_status,
+                "methodology_url": None,
+                "release_id": release_id,
+            }
+        )
+    return out
+
+
+def build_real_release(
+    config_path: Path,
+    out_dir: Path,
+    data_dir: Path,
+    *,
+    repository_commit: str | None = None,
+    geography_config: Path | None = None,
+) -> BuildResult:
+    """Build a real release from fetched archives, French code lists, and boundaries (R-REL-01)."""
+    cfg = _yaml(config_path)
+    if cfg.get("synthetic") is not False:
+        raise InputError(f"{config_path} must declare synthetic: false")
+    release_id = str(cfg["release_id"])
+    source = registry.faostat()
+    lic_table = licences.load()
+    issues = Issues()
+    built_at, epoch = _source_epoch()
+
+    inputs: list[SourceInput] = []
+    recon_files: list[reconcile.SourceFile] = []
+    en_lists: dict[str, dict[str, CodeList]] = {}
+    fr_lists: dict[str, dict[str, CodeList]] = {}
+    for code in cfg["domains"]:
+        domain = source.domain(str(code))
+        found = faostat.latest_receipt(data_dir, domain.code)
+        if found is None:
+            raise InputError(
+                f"no intact {domain.code} archive; run `agrinexus fetch faostat --domain {domain.code}`"
+            )
+        receipt, archive = found
+        lic = licences.require_publishable(lic_table, domain.licence, synthetic=False)
+        record = source_record(receipt, release_id=release_id, licence=lic, synthetic=False)
+        limits = faostat.archive_limits(source)
+        df = faostat.read_data(archive, domain, limits)
+        en = labels.english_code_lists(archive, receipt.members, limits)
+        problems = labels.check_against_data(df, en)
+        if problems:
+            raise InputError(f"{domain.code}: code-list labels differ from the data file: {problems[:3]}")
+        fr_receipt, fr = labels.load_french(data_dir, domain.code)
+        if (fr_receipt.catalogue_date_update or "")[:10] != (receipt.catalogue_date_update or "")[:10]:
+            issues.warning(
+                "label_edition_differs",
+                "The French code lists come from a different edition than the data.",
+                f"{domain.code}: {fr_receipt.catalogue_date_update} vs {receipt.catalogue_date_update}",
+            )
+        en_lists[domain.code], fr_lists[domain.code] = en, fr
+        inputs.append(SourceInput(record, df))
+        recon_files.append(reconcile.SourceFile(domain.code, archive, domain.data_member, limits, {}, {}))
+
+    if len(cfg["domains"]) != 1:
+        raise InputError("M1-09 builds one domain per release; several domains need a merged area table")
+    code = str(cfg["domains"][0])
+    raw_series = copy.deepcopy(cfg["series"])
+    _fill_code_labels(raw_series, en_lists[code], fr_lists[code])
+    series = series_defs(raw_series)
+
+    geo_cfg = geography.load_config(geography_config) if geography_config else geography.load_config()
+    entries = geography.area_entries(en_lists[code]["areas"], fr_lists[code]["areas"], geo_cfg, issues)
+    extra: list[dict[str, Any]] = []
+    geometry_input = None
+    if cfg.get("boundaries"):
+        b_receipt, b_dir = boundaries.load(geo_cfg, data_dir)
+        cap = int(geo_cfg.boundary.get("max_bytes", 20_000_000))
+        build = geography.build_geometry(
+            geography.load_geojson(b_dir / "countries.geojson", cap),
+            geography.load_geojson(b_dir / "disputed.geojson", cap),
+            entries,
+            geo_cfg,
+            issues,
+        )
+        geography.apply_geometry(entries, build, geo_cfg)
+        known = {e["geo_id"] for e in entries}
+        record = geography.geometry_record(geo_cfg, build, checksum="0" * 64)
+        notes = [
+            {"geo_id": f"m49:{m49}", "text": {k: " ".join(v.split()) for k, v in text.items()}}
+            for m49, text in sorted(geo_cfg.boundary_notes.items())
+            if f"m49:{m49}" in known
+        ]
+        if notes:
+            record["notes"] = notes
+        geometry_input = GeometryInput(record, build.collection)
+        b_lic = licences.require_publishable(lic_table, str(geo_cfg.boundary["licence_id"]), synthetic=False)
+        extra = boundary_sources(b_receipt, release_id, b_lic)
+    table = geography_table({"geographies": entries})
+
+    areas = {area: geo["geo_id"] for area, geo in table.items()}
+    keyed = {
+        d: {(k[1], k[2]): (sd.series_id, sd.source_unit) for k, sd in series.items() if k[0] == d}
+        for d in cfg["domains"]
+    }
+    recon_files = [
+        reconcile.SourceFile(f.domain, f.archive, f.member, f.limits, keyed[f.domain], areas)
+        for f in recon_files
+    ]
+    geo_types = {geo["geo_id"]: geo["geo_type"] for geo in table.values()}
+    rc = cfg.get("reconciliation") or {}
+
+    def reconciler(published: Sequence[dict[str, Any]]) -> dict[str, Any]:
+        starts = {str(o["period_id"]): {"start": f"{str(o['period_id'])[:4]}-01-01"} for o in published}
+        geography.check_historical_years(published, starts, entries, geo_cfg, issues)
+        return reconcile.reconcile(
+            published,
+            recon_files,
+            geo_types,
+            seed=int(rc.get("seed", 0)),
+            per_stratum=int(rc.get("per_stratum", reconcile.PER_STRATUM)),
+        )
+
+    return build_release(
+        release_id=release_id,
+        synthetic=False,
+        title=dict(cfg["title"]),
+        built_at=built_at,
+        source_date_epoch=epoch,
+        repository_commit=repository_commit,
+        sources=inputs,
+        series=series,
+        geographies=table,
+        upstreams=upstreams(),
+        licences=lic_table,
+        out_dir=out_dir,
+        extra_sources=extra,
+        geometry=geometry_input,
+        all_geographies=bool(cfg.get("all_geographies")),
+        reconciler=reconciler,
+        issues=issues,
     )

@@ -19,10 +19,12 @@ from agrinexus import contracts, faostat, inputs, licences, registry
 from agrinexus.harmonise import geography_table, series_defs
 from agrinexus.release import (
     DISCLAIMER,
+    GeometryInput,
     ReleaseError,
     SourceInput,
     build_release,
     expand_row,
+    sha256_bytes,
     shard_rows,
     verify_release,
 )
@@ -315,4 +317,103 @@ def test_release_gate_rejects_observations_that_break_the_contract(
     kwargs["out_dir"].mkdir()
     result = build_release(**kwargs)
     assert not result.ok and "contract_violation" in _codes(result.report)
+    assert list(kwargs["out_dir"].iterdir()) == []
+
+
+def _geometry(geo_id: str | None = "m49:854", extra_feature: bool = False) -> GeometryInput:
+    shape = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]}
+    features = [
+        {
+            "type": "Feature",
+            "id": "ne:BFA",
+            "properties": {"geo_id": geo_id, "treatment": "value"},
+            "geometry": shape,
+        }
+    ]
+    if extra_feature:
+        features.append({"type": "Feature", "id": "ne:XXX", "properties": {}, "geometry": shape})
+    record = {
+        "geometry_id": "test-boundaries",
+        "source_url": "https://example.org/b.geojson",
+        "boundary_vintage": "test",
+        "resolution": "1:50m",
+        "format": "geojson",
+        "licence_id": "L-14",
+        "attribution": {"en": "Synthetic", "fr": "Synthétique"},
+        "disclaimer": {"en": "Display only.", "fr": "Affichage seulement."},
+        "feature_mapping": [{"feature_id": "ne:BFA", "geo_id": geo_id, "treatment": "value"}],
+    }
+    return GeometryInput(record, {"type": "FeatureCollection", "features": features})
+
+
+def test_geometry_is_written_with_its_checksum(tmp_path: Path) -> None:
+    kwargs = _fixture_inputs(tmp_path)
+    result = build_release(**kwargs, geometry=_geometry())
+    assert result.ok, result.report["errors"]
+    rel = result.path
+    assert rel is not None and verify_release(rel) == []
+    body = (rel / "geometry/test-boundaries.json").read_bytes()
+    record = json.loads((rel / "catalogue/geometries.json").read_text(encoding="utf-8"))[0]
+    assert record["checksum"] == sha256_bytes(body)
+
+
+@pytest.mark.parametrize(
+    ("geometry", "code"),
+    [
+        (_geometry(geo_id="m49:999"), "geometry_unknown_geography"),
+        (_geometry(extra_feature=True), "geometry_mapping_mismatch"),
+    ],
+)
+def test_geometry_must_match_the_release(tmp_path: Path, geometry: GeometryInput, code: str) -> None:
+    kwargs = _fixture_inputs(tmp_path)
+    kwargs["out_dir"].mkdir()
+    result = build_release(**kwargs, geometry=geometry)
+    assert not result.ok and code in _codes(result.report)
+    assert list(kwargs["out_dir"].iterdir()) == []
+
+
+def test_all_geographies_publishes_areas_without_rows(tmp_path: Path) -> None:
+    kwargs = _fixture_inputs(tmp_path)
+    kwargs["geographies"] = {
+        **kwargs["geographies"],
+        "999": {**next(iter(kwargs["geographies"].values())), "geo_id": "m49:999"},
+    }
+    result = build_release(**kwargs, all_geographies=True)
+    assert result.ok and result.path is not None
+    geos = json.loads((result.path / "catalogue/geographies.json").read_text(encoding="utf-8"))
+    assert "m49:999" in {g["geo_id"] for g in geos}
+
+
+def test_reconciliation_is_reported_and_a_mismatch_writes_nothing(tmp_path: Path) -> None:
+    seen: list[int] = []
+
+    def ok(published: Any) -> dict[str, Any]:
+        seen.append(len(published))
+        return {
+            "method": "test",
+            "seed": 1,
+            "population": len(published),
+            "sample_size": len(published),
+            "strata": [],
+            "checked_fields": ["raw_value"],
+            "mismatches": 0,
+            "examples": [],
+        }
+
+    kwargs = _fixture_inputs(tmp_path)
+    result = build_release(**kwargs, reconciler=ok)
+    assert result.ok and result.path is not None
+    assert result.manifest is not None and seen == [result.manifest["counts"]["observations"]]
+    report = json.loads((result.path / "validation.json").read_text(encoding="utf-8"))
+    assert report["reconciliation"]["mismatches"] == 0
+
+    def bad(published: Any) -> dict[str, Any]:
+        return {**ok(published), "mismatches": 1, "examples": ["QCL:233:56:5510:2024: raw_value differs"]}
+
+    (tmp_path / "second").mkdir()
+    kwargs = _fixture_inputs(tmp_path / "second")
+    kwargs["out_dir"].mkdir()
+    result = build_release(**kwargs, reconciler=bad)
+    assert not result.ok and "reconciliation_mismatch" in _codes(result.report)
+    assert result.report["reconciliation"]["mismatches"] == 1
     assert list(kwargs["out_dir"].iterdir()) == []
