@@ -1,0 +1,112 @@
+# Continuous integration (BUILD_BRIEF 10.1, R-SEC-03). Runs on every pull request and on main, with no
+# credentials: read-only token, no secrets, actions pinned by commit SHA (version in the comment).
+# The commands are the ones listed under "Commands" in CLAUDE.md; pipeline/tests/test_workflows.py
+# keeps the two in step.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: "0.11.32"
+
+jobs:
+  web:
+    name: web (types, lint, unit, build, budgets)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: npm audit
+        run: npm audit --audit-level=moderate
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Contract types up to date
+        run: npm run schemas:check
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Initial shell size budget
+        run: npm run size
+      - name: Production allowlist
+        run: npm run check:dist
+
+  pipeline:
+    name: pipeline (lint, tests, audit, fixture release)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - run: uv sync --locked --project pipeline
+      - run: uv run --project pipeline ruff check pipeline
+      - run: uv run --project pipeline ruff format --check pipeline
+      - name: Pipeline tests (fixtures only)
+        run: uv run --project pipeline pytest pipeline
+      - name: pip-audit
+        run: uv run --project pipeline pip-audit --skip-editable
+      - name: Fixture release builds
+        run: uv run --project pipeline agrinexus release --fixtures --out "$RUNNER_TEMP/releases"
+
+  e2e:
+    name: e2e (Playwright and axe, desktop and 360 px)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Runners have no preinstalled Chromium at the sandbox path; use Playwright's own.
+      PW_USE_BUNDLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - run: npm ci
+      - run: uv sync --locked --project pipeline
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests with axe (builds the fixture release first)
+        run: npm run e2e
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
