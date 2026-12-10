@@ -4,7 +4,7 @@ Updated: 10 December 2026, end of the M0 session. Read this first in every sessi
 
 ## Current milestone
 
-**M0 — Audit and decisions: exit documents written; awaiting owner review of the M0 PR.** M1 code has not started.
+**M0 — Audit and decisions: exit documents written, owner decisions recorded, M0 PR opened.** M1 code has not started.
 
 ## Done in M0 (with evidence)
 
@@ -34,24 +34,31 @@ Updated: 10 December 2026, end of the M0 session. Read this first in every sessi
 - Zero Hunger `test_real_validated_release_integrity`: needs a git-ignored parquet (also skipped in its CI).
 - No AgriNexus code exists yet, so the commands in `CLAUDE.md` cannot run. They become true in M1-01.
 
+## Owner decisions received (10 December 2026)
+
+| Topic | Decision | Recorded in |
+|---|---|---|
+| Network | New personal environment `AgriNexus_FAOSTAT` approved and in use; FAO bulk, FAO terms, data.fao.org, UNICEF SDMX, Natural Earth, GitHub docs all return HTTP 200 | OD-02 |
+| Data rights | Granted for all registered datasets | OD-01, `docs/LICENCE_REGISTER.md` |
+| Naming | Keep "FAOSTAT" in the naming for now | D-12 |
+| Credit line | Dramane Bako | D-11 |
+| Scope | Exclusions and deferrals confirmed | D-10 |
+| AgriClimate live-site note | Acknowledged | — |
+
+FAO Database Terms of Use were read in this session: FAOSTAT is CC BY 4.0 with a no-endorsement clause and a fixed citation format (L-01, verified). This resolves the CC BY 4.0 vs CC BY-NC-SA 3.0 IGO conflict found in the audit.
+
 ## Blocked
 
-| Item | Reason | Unblocked by |
-|---|---|---|
-| FAO terms and naming review (R-BRAND-04, D-12) | `www.fao.org` blocked by sandbox network policy | Owner: allow host, or review yourself |
-| Every licence register entry (nothing `cleared`) | Evidence pages unreachable | Owner: allow hosts or review |
-| M1-09 real QCL slice | `bulks-faostat.fao.org` blocked | Owner: allow host |
+Nothing blocks M1.
 
-## Owner actions
+## Owner actions (open)
 
-1. **Network:** allow `bulks-faostat.fao.org` (M1), `www.fao.org` and `data.fao.org` (terms and licence evidence), `sdmx.data.unicef.org` (M2) in this environment. Later, only after rights review: `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org`.
-2. **Data rights (checkpoint):** review TM (L-02), CHIRPS (L-09), Crop Calendar (L-10), CROPGRIDS (L-11), IPC/CH (L-08). Resolve the CC BY 4.0 vs CC BY-NC-SA 3.0 IGO conflict for FAOSTAT (L-01).
-3. **Naming (checkpoint):** decide on "FAOSTAT" in the repository name and subtitle after the terms review (D-12).
-4. **Credit line:** confirm developer credit wording (D-11).
-5. **Confirm or revise** proposed exclusions and deferrals (D-10), flag F handling (D-09), manual-only refreshes (D-14).
-6. **Outside this repository (information only):** AgriClimate Explorer's README says its live site includes the unverified CHIRPS and Crop Calendar series; its STATUS doc says they are not published. You may wish to check the live site.
-7. **Toolchain:** the build sandbox has Node 22.23 (CI will pin Node 24). Optional: add Node 24 to the environment setup script.
+1. **Evidence follow-up (non-blocking):** rows L-02 to L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset.
+2. **IPC/CH:** supply an IPC API token as a GitHub Actions secret if IPC data is wanted (P1).
+3. **Later hosts:** `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when climate rainfall work starts (M4/M7).
+4. **Still proposed:** flag F handling for emissions (D-09, M4 statistical review); manual-only data refreshes (D-14).
+5. **Toolchain (optional):** the sandbox runs Node 22.23; CI will pin Node 24.
 
 ## Next
 
-**M1-01** (scaffold) from `docs/IMPLEMENTATION_PLAN.md`, then M1-02 to M1-08 on fixtures. M1-09 waits for network access. Proposed first three tasks of M1: M1-01 scaffold and boundaries, M1-02 schemas and types, M1-03 `src/core` with ported test vectors.
+**M1-01** (scaffold) from `docs/IMPLEMENTATION_PLAN.md`, then M1-02 to M1-08 on fixtures. M1-09 (real QCL slice) is now unblocked. Proposed first three tasks of M1: M1-01 scaffold and boundaries, M1-02 schemas and types, M1-03 `src/core` with ported test vectors.

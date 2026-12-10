@@ -42,7 +42,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-AG-03 | Livestock stocks and products | AW | refactor | agriculture | P0 | T-AG-03 | M2 | planned | Stock vs flow concept kept |
 | P-AG-04 | Land use: agricultural land, cropland, arable, permanent crops, pasture, forest | AW, ACE | refactor | agriculture / climate | P0 | T-AG-04 | M2 | planned | OV-05, OV-06 |
 | P-AG-05 | Inputs: fertiliser and pesticide use per ha, irrigation | AW, ACE | refactor | agriculture | P0 | T-AG-05 | M2 | planned | OV-07 |
-| P-AG-06 | Farm structure: employment, rural population, census holdings | AW | refactor | agriculture | P0 | T-AG-06 | M2 | planned | OA and OEA rights `pending` (L-03, L-04); census periods not annualised |
+| P-AG-06 | Farm structure: employment, rural population, census holdings | AW | refactor | agriculture | P0 | T-AG-06 | M2 | planned | OA and OEA third-party estimates (L-03, L-04) labelled with source; census periods not annualised |
 | P-AG-07 | Share of world and per-capita derived series | AW | refactor | agriculture | P0 | T-AG-07 | M2 | planned | Label as derived with method (R-BRAND-06) |
 | P-AG-08 | Multi-country comparison (2–5 countries) | AW, ZHE | reimplement | compare | P0 | T-CMP-01 | M2 | planned | One comparison set in global state (R-UX-02) |
 | P-AG-09 | Adviser questions (computed narratives) | AW | defer | agriculture | P1 | T-STORY-02 | M5 | planned | Becomes rule-based story presets (R-STORY); impact: no guided Q&A before M5 |
@@ -56,15 +56,15 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-FS-01 | PoU prevalence and counts, three-year periods | ZHE, AW | refactor | food-security | P0 | T-FS-01 | M2 | planned | OV-09, OV-10; censored `<2.5` kept |
 | P-FS-02 | FIES moderate+severe and severe, with 95% CIs | ZHE, AW | refactor | food-security | P0 | T-FS-02 | M2 | planned | OV-11; keep ZHE's bounds |
 | P-FS-03 | FIES sex breakdown with published uncertainty | ZHE | refactor | food-security | P0 | T-FS-03 | M2 | planned | Supplement items 210091F/M, 210401F/M |
-| P-FS-04 | Healthy-diet cost, unaffordability (% and millions), food-group costs | ZHE, AW | refactor | food-security | P0 | T-FS-04 | M2 | planned | OV-15; CAHD rights `pending` (L-05) |
-| P-FS-05 | JME stunting, wasting, overweight; modelled vs survey distinct | ZHE | refactor | food-security | P0 | T-FS-05 | M2 | planned | Fix "95% CI" label for model bounds, mixed year/month wasting periods, mislabelled 210250 (OV-18). JME rights `pending` (L-07) |
+| P-FS-04 | Healthy-diet cost, unaffordability (% and millions), food-group costs | ZHE, AW | refactor | food-security | P0 | T-FS-04 | M2 | planned | OV-15; CAHD co-published with World Bank (L-05) |
+| P-FS-05 | JME stunting, wasting, overweight; modelled vs survey distinct | ZHE | refactor | food-security | P0 | T-FS-05 | M2 | planned | Fix "95% CI" label for model bounds, mixed year/month wasting periods, mislabelled 210250 (OV-18). JME attribution to UNICEF, WHO, World Bank (L-07) |
 | P-FS-06 | Women's anaemia, DES adequacy, DES, protein and fat supply | ZHE, AW | refactor | food-security | P0 | T-FS-06 | M2 | planned | OV-12, OV-13 |
 | P-FS-07 | SDG 2 tracker (change since baseline, pp) | ZHE | refactor | food-security | P0 | T-FS-07 | M2 | planned | Remove silent fallback when baseline absent; no attainment claims (R-STAT-01) |
 | P-FS-08 | Food CPI and supply context | ZHE | refactor | food-security | P0 | T-FS-08 | M2 | planned | Publish monthly CP; annual mean labelled derived (OV-21) |
 | P-FS-09 | Headline KPI cards (World) | ZHE | reimplement | overview | P0 | T-UI-04 | M2 | planned | Each card shows period, unit, flag, source (R-PROF-02) |
 | P-FS-10 | Coverage display per indicator | ZHE | refactor | food-security | P0 | T-FS-09 | M2 | planned | |
 | P-FS-11 | Scenario Lab (budget share, affordability gap) | ZHE | defer | food-security | P1 | T-FS-10 | M5 | planned | Hypothetical arithmetic; impact: no scenarios before M5. Labelled hypothetical when ported |
-| P-FS-12 | IPC/CH acute observatory | ZHE | refactor (status and links only) | food-security | P0 (status), P1 (data) | T-FS-11 | M2 | planned | IPC `restricted` (L-08); never inferred from PoU/FIES |
+| P-FS-12 | IPC/CH acute observatory | ZHE | refactor (status and links only) | food-security | P0 (status), P1 (data) | T-FS-11 | M2 | planned | IPC data needs an API token (L-08); never inferred from PoU/FIES |
 | P-FS-13 | National observatory toolkit and disclosure validator | ZHE | defer | build | P1 | T-PACK-01 | M7 | planned | Belongs to R-PACK |
 
 ## Trade and markets (FTN, AW)
@@ -72,7 +72,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
 | P-TR-01 | National trade totals (TCL) map and rankings, quantity/value toggle | FTN, AW | refactor | trade | P0 | T-TR-01 | M3 | planned | OV-16, OV-17 |
-| P-TR-02 | Bilateral flow map with direction preserved | FTN | refactor (logic), reimplement (UI) | trade | P0 | T-TR-02 | M3 | planned | TM rights `pending` (L-02): owner checkpoint before public release |
+| P-TR-02 | Bilateral flow map with direction preserved | FTN | refactor (logic), reimplement (UI) | trade | P0 | T-TR-02 | M3 | planned | TM cleared by owner decision (L-02, OD-01); third-party note in exports |
 | P-TR-03 | Partner rankings and full tables | FTN | reimplement | trade | P0 | T-TR-03 | M3 | planned | |
 | P-TR-04 | Coverage of partner sum vs official total; unknown and unallocated partners | FTN | refactor | trade | P0 | T-TR-04 | M3 | planned | Add the missing "unallocated = total − known" figure (R-STAT-02) |
 | P-TR-05 | Mirror declarations (descriptive gap) | FTN | refactor | trade | P0 | T-TR-05 | M3 | planned | Port `mirrorDiscrepancy` with tests |
@@ -100,8 +100,8 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-CL-05 | Presets with "can/cannot reveal" notes | ACE | refactor | climate | P0 | T-CL-05 | M4 | planned | |
 | P-CL-06 | Scatter with Pearson/Spearman, n ≥ 10, non-causal note | ACE, ZHE | refactor | compare | P0 | T-CMP-02 | M5 | planned | R-CMP-03; show excluded observations |
 | P-CL-07 | MODIS land cover (LC) | ACE | defer | climate | P1 | T-CL-06 | M4 | planned | Experimental; labelled |
-| P-CL-08 | CHIRPS precipitation, anomalies, SPI | ACE | defer (quarantined) | climate | P1 | T-CL-07 | M7 | planned | Rights `pending` (L-09); owner checkpoint; quarantine tested by allowlist |
-| P-CL-09 | Crop-season rainfall (Crop Calendar, CROPGRIDS) | ACE | defer (quarantined) | climate | P1 | T-CL-08 | M7 | planned | Rights `pending` (L-10, L-11) |
+| P-CL-08 | CHIRPS precipitation, anomalies, SPI | ACE | defer | climate | P1 | T-CL-07 | M7 | planned | Rights cleared by owner decision (L-09); still experimental and labelled |
+| P-CL-09 | Crop-season rainfall (Crop Calendar, CROPGRIDS) | ACE | defer | climate | P1 | T-CL-08 | M7 | planned | Rights cleared by owner decision (L-10, L-11); experimental |
 | P-CL-10 | Yield outlier flag (for example Azerbaijan 2024 millet) | none (gap) | reimplement | pipeline | P0 | T-QA-05 | M2 | planned | QA warning only; never alters published values |
 
 ## Country profile, catalogue, build

@@ -6,11 +6,11 @@ Derived from BUILD_BRIEF section 11 and the M0 audit. Each task is one PR. Task 
 
 | Needed for | Owner action |
 |---|---|
-| M1 real slice (M1-09 onwards) | Allow `bulks-faostat.fao.org` in the build environment's network policy |
-| Terms check (R-BRAND-04), licence evidence (L-01) | Allow `www.fao.org` and `data.fao.org`, or record the terms review yourself |
-| M2 JME | Allow `sdmx.data.unicef.org` |
+| M1 real slice, terms check, M2 JME | Done: environment `AgriNexus_FAOSTAT` allows the FAO, UNICEF, and boundary hosts (OD-02) |
+| CHIRPS, CROPGRIDS, Crop Calendar refresh (M4/M7) | Add `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when needed |
+| IPC/CH data | IPC API token as a GitHub Actions secret |
 | Boundaries | `raw.githubusercontent.com` is already reachable (Natural Earth v5.1.2 tag) |
-| Any public release | Licence register entries `cleared`; GitHub Pages and the `github-pages` environment enabled by the owner |
+| Any public release | GitHub Pages and the `github-pages` environment enabled by the owner (rights: OD-01) |
 
 Without the hosts, work continues on fixtures; the real slice is marked `blocked`, never faked.
 
@@ -26,7 +26,7 @@ Without the hosts, work continues on fixtures; the real slice is marked `blocked
 | M1-06 | `pipeline/`: source registry `config/sources.yaml`, FAOSTAT bulk adapter (conditional download, receipts, safe ZIP, offline mode, quarantine on schema change), flag/period/censor parsing | R-DATA-01, R-DATA-02, R-DATA-03, R-SEC-01; P-PL-01..03 | pytest with recorded fixture archives |
 | M1-07 | Fixture release: `agrinexus release --fixtures` builds a synthetic, labelled release (manifest, shards); production allowlist excludes fixtures | R-REL-01, R-REL-05 | Allowlist test fails if a fixture path reaches `dist/` |
 | M1-08 | `src/data` + `src/geo`: manifest reader, shard loader (LRU, abort), MapLibre map with SVG and table fallback, Natural Earth v5.1.2 geometry with crosswalk | R-REL-03, R-UX-05, R-STAT-05, D-04; P-SH-01..03, P-SH-17 | Vitest + Playwright/axe smoke on fixture release |
-| M1-09 | Real slice: QCL cereal production (item 1717, element 5510) from bulk download to map, country trend, table, CSV + metadata export, with reconciliation sample | R-GOAL-03, R-GATE reconciliation; P-AG-01 | Blocked until `bulks-faostat.fao.org` is allowed |
+| M1-09 | Real slice: QCL cereal production (item 1717, element 5510) from bulk download to map, country trend, table, CSV + metadata export, with reconciliation sample | R-GOAL-03, R-GATE reconciliation; P-AG-01 | Slice works end to end on a real release; reconciliation sample passes |
 | M1-10 | CI (`ci.yml`): typecheck, lint, unit, pipeline tests, fixture build, Playwright + axe smoke, size budget; actions pinned by SHA, least privilege | R-CI, R-SEC-03, R-PERF | Green run on the PR |
 | M1-11 | Budgets measured and recorded in `docs/PERFORMANCE.md` | R-PERF | Measured numbers |
 
@@ -36,11 +36,11 @@ Port AW and ZHE series via one adapter per source with deduplication and aliases
 
 ## M3 — Trade
 
-Trade grain and partitions; port FTN `metrics.ts` and tests; add unallocated-partner figure, HHI scale label, self-pair filter; production–trade pathway. TM stays out of public releases until L-02 is cleared (D-15). Parity rows P-TR-*.
+Trade grain and partitions; port FTN `metrics.ts` and tests; add unallocated-partner figure, HHI scale label, self-pair filter; production–trade pathway. TM cleared by owner decision (D-15, OD-01); exports carry the third-party note. Parity rows P-TR-*.
 
 ## M4 — Climate and resources
 
-ET, GT, SDGB, RL water and irrigation, synchronised maps with a hard block on different baselines or scopes; quarantine test for CHIRPS and Crop Calendar. Parity rows P-CL-*.
+ET, GT, SDGB, RL water and irrigation, synchronised maps with a hard block on different baselines or scopes; CHIRPS and Crop Calendar cleared by owner decision (OD-01) but remain experimental and labelled; the allowlist test still guards anything marked experimental or synthetic. Parity rows P-CL-*.
 
 ## M5 — Integrated analysis and FAOSTAT toolkit
 
