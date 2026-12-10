@@ -273,12 +273,14 @@ def test_release_selection_rebuilds_the_m1_series_definition() -> None:
     assert "aliases" not in rec and "modules" not in rec  # register fields stay out of the contract
 
 
-def test_release_selection_refuses_a_series_named_twice_or_not_ready() -> None:
+def test_release_selection_refuses_a_series_named_twice_or_not_ready(tmp_path: Path) -> None:
     reg = series.load()
     with pytest.raises(series.SeriesRegisterError, match="already selects"):
         series.release_series(reg, ["faostat.qcl.1717.5510", "agriculture.production.cereals"])
+    d = _copy_register(tmp_path)
+    _edit(d / "faostat-fs.yaml", lambda r: _entry(r, "faostat.fs.210091F.6121").pop("release"))
     with pytest.raises(series.SeriesRegisterError, match="not release-ready"):
-        series.release_series(reg, ["faostat.fs.210091.6121"])  # FIES by sex: no release block yet (M2-04)
+        series.release_series(series.load(d), ["faostat.fs.210091F.6121"])
 
 
 def test_a_release_ready_entry_needs_a_definition_and_a_known_unit(tmp_path: Path) -> None:
@@ -336,7 +338,7 @@ def test_definition_text_keeps_french_no_break_spaces() -> None:
     assert entry["definition"] == {"en": "Item Maize (corn) (56).", "fr": "Produit «\u00a0Maïs\u00a0»."}
 
 
-def test_release_selection_refuses_bounds_until_they_are_carried(tmp_path: Path) -> None:
+def test_release_selection_carries_bounds_with_their_type(tmp_path: Path) -> None:
     d = _copy_register(tmp_path)
     ready = {
         "label": {"en": "x", "fr": "x"},
@@ -345,10 +347,9 @@ def test_release_selection_refuses_bounds_until_they_are_carried(tmp_path: Path)
         "display_precision": 1,
     }
     _edit(d / "faostat-fs.yaml", lambda r: _entry(r, "faostat.fs.210091.6121").update(release=ready))
-    with pytest.raises(
-        series.SeriesRegisterError, match=r"has bounds, not carried by releases yet \(M2-04\)"
-    ):
-        series.release_series(series.load(d), ["faostat.fs.210091.6121"])
+    [entry] = series.release_series(series.load(d), ["faostat.fs.210091.6121"])["series"]
+    assert entry["bounds"] == {"lower": "61211", "upper": "61212", "type": "confidence_interval"}
+    assert entry["uncertainty_type"] == "confidence_interval"
 
 
 def test_release_selection_carries_fixed_dimensions(tmp_path: Path) -> None:

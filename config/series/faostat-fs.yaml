@@ -55,6 +55,8 @@ series:
   source_unit: '%'
   period_frequency: multi_year
   bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  release:
+    label: {en: Prevalence of moderate or severe food insecurity, fr: Prévalence de l’insécurité alimentaire modérée ou grave}
   modules: [food_security]
   aliases: [food_security.fies.moderate_or_severe]
   upstream: ['AW:FS.210091.6121', 'ZHE:fies_mod_sev_3yr_pct']
@@ -65,6 +67,8 @@ series:
   source_unit: million No
   period_frequency: multi_year
   bounds: {lower: '61321', upper: '61322', type: confidence_interval}
+  release:
+    label: {en: Number of moderately or severely food insecure people, fr: Nombre de personnes en situation d’insécurité alimentaire modérée ou grave}
   modules: [food_security]
   aliases: [food_security.fies_count.moderate_or_severe]
   upstream: ['ZHE:fies_mod_sev_3yr_millions']
@@ -74,6 +78,8 @@ series:
   source_unit: '%'
   period_frequency: multi_year
   bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  release:
+    label: {en: Prevalence of severe food insecurity, fr: Prévalence de l’insécurité alimentaire grave}
   modules: [food_security]
   aliases: [food_security.fies.severe]
   upstream: ['AW:FS.210401.6121', 'ZHE:fies_sev_3yr_pct']
@@ -84,6 +90,8 @@ series:
   source_unit: million No
   period_frequency: multi_year
   bounds: {lower: '61321', upper: '61322', type: confidence_interval}
+  release:
+    label: {en: Number of severely food insecure people, fr: Nombre de personnes en situation d’insécurité alimentaire grave}
   modules: [food_security]
   aliases: [food_security.fies_count.severe]
   upstream: ['ZHE:fies_sev_3yr_millions']
@@ -93,6 +101,8 @@ series:
   source_unit: '%'
   period_frequency: multi_year
   bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  release:
+    label: {en: Prevalence of moderate or severe food insecurity (adult women), fr: Prévalence de l’insécurité alimentaire modérée ou grave (femmes adultes)}
   modules: [food_security]
   aliases: [food_security.fies.moderate_or_severe.female_adult]
   upstream: ['ZHE:fies_disagg:210091F']
@@ -102,6 +112,8 @@ series:
   source_unit: '%'
   period_frequency: multi_year
   bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  release:
+    label: {en: Prevalence of moderate or severe food insecurity (adult men), fr: Prévalence de l’insécurité alimentaire modérée ou grave (hommes adultes)}
   modules: [food_security]
   aliases: [food_security.fies.moderate_or_severe.male_adult]
   upstream: ['ZHE:fies_disagg:210091M']
@@ -111,6 +123,8 @@ series:
   source_unit: '%'
   period_frequency: multi_year
   bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  release:
+    label: {en: Prevalence of severe food insecurity (adult women), fr: Prévalence de l’insécurité alimentaire grave (femmes adultes)}
   modules: [food_security]
   aliases: [food_security.fies.severe.female_adult]
   upstream: ['ZHE:fies_disagg:210401F']
@@ -120,6 +134,8 @@ series:
   source_unit: '%'
   period_frequency: multi_year
   bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  release:
+    label: {en: Prevalence of severe food insecurity (adult men), fr: Prévalence de l’insécurité alimentaire grave (hommes adultes)}
   modules: [food_security]
   aliases: [food_security.fies.severe.male_adult]
   upstream: ['ZHE:fies_disagg:210401M']

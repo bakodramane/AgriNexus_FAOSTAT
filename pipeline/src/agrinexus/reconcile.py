@@ -9,10 +9,14 @@ polars path used by the build. Each sampled observation is checked for:
 - unit (the series' source unit against the row's ``Unit``);
 - the raw value string, exactly as published (empty stays empty: missing is not zero);
 - the numeric value (the float of the raw string, or none for an empty or non-numeric cell);
-- the flag.
+- the flag;
+- for a series with bounds (M2-04), the lower and upper bound rows of the same area and period: the
+  published bound is the float of the raw string, none for an empty cell, and none with the comparator
+  and bound kept for a censored cell (``<0.5``).
 
 The reader also counts every source row of the released series and mapped areas; the count must equal
-the number of published observations, so no row is dropped or duplicated unnoticed.
+the number of published observations, so no row is dropped or duplicated unnoticed. Bound rows are
+counted apart: there must be exactly two for each published observation of a series with bounds.
 
 Strata cover statuses, exact zeros, missing values, geography types, decades, and the top and bottom 1%
 of values per series, so that rare cases are sampled even when the sample is small. Any mismatch is an
@@ -49,10 +53,14 @@ CHECKED_FIELDS = [
     "numeric_value",
     "flag",
     "status",
+    "lower_bound",
+    "upper_bound",
     "row_count",
+    "bound_row_count",
 ]
 PER_STRATUM = 25
 _NUMBER = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
+_CENSORED = re.compile(r"^(<=|>=|<|>)\s*(\d+(?:\.\d+)?)$")
 
 
 @dataclass(frozen=True)
@@ -68,6 +76,10 @@ class SourceFile:
     areas: Mapping[str, str]  # FAOSTAT area code -> geo_id
     # series_id -> last published year (D-39): later rows are projections, never published
     last_years: Mapping[str, int] = dataclasses.field(default_factory=dict)
+    # (item, bound element, fixed dimensions) -> (value element, "lower" or "upper") (M2-04)
+    bounds: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], tuple[str, str]] = dataclasses.field(
+        default_factory=dict
+    )
 
 
 def _strip(code: str) -> str:
@@ -150,6 +162,10 @@ def strata(observations: Sequence[Mapping[str, Any]], geo_types: Mapping[str, st
             add("zero", i)
         if o["raw_value"] is None:
             add("empty_cell", i)
+        if o.get("uncertainty") is not None:
+            add("bounds", i)
+        if o.get("bound_qualifiers"):
+            add("bounds_censored", i)
         if o["numeric_value"] is not None:
             by_series.setdefault(o["series_id"], []).append(i)
     for idx in by_series.values():
@@ -178,6 +194,15 @@ def _expected(row: Mapping[str, str]) -> tuple[str | None, float | None]:
     return raw, float(raw) if _NUMBER.match(raw) else None
 
 
+def _expected_bound(row: Mapping[str, str] | None) -> tuple[float | None, dict[str, Any] | None]:
+    """A bound cell as published: its number, or none with its qualifier when censored (``<0.5``)."""
+    raw = (row or {}).get("Value", "").strip()
+    m = _CENSORED.match(raw)
+    if m:
+        return None, {"comparator": m.group(1), "bound": float(m.group(2))}
+    return (float(raw) if _NUMBER.match(raw) else None), None
+
+
 def reconcile(
     observations: Sequence[Mapping[str, Any]],
     sources: Iterable[SourceFile],
@@ -196,14 +221,41 @@ def reconcile(
     sample = draw(groups, seed, per_stratum)
     wanted = {str(observations[i]["source_row_ref"]): i for i in sample}
     found: dict[str, dict[str, str]] = {}
+    found_bounds: dict[str, dict[str, dict[str, str]]] = {}
+    bounded: set[str] = set()
+    bound_rows = 0
     source_rows = 0
     excluded = 0
     problems: list[str] = []
     for src in sources:
         with open_member(src.archive, src.member, src.limits) as fh:
             text = io.TextIOWrapper(io.BufferedReader(fh, 1 << 20), encoding="utf-8-sig", newline="")
+            for (item, _b, dims), (element, _side) in src.bounds.items():
+                bounded.add(src.series[(item, element, dims)][0])
             for row in csv.DictReader(text):
                 key = _row_key(row)
+                if key in src.bounds and _strip(row["Area Code"]) in src.areas:
+                    element, side = src.bounds[key]
+                    value_key = (key[0], element, key[2])
+                    last_year = src.last_years.get(src.series[value_key][0])
+                    if last_year is not None and _first_year(_period_id(row)) > last_year:
+                        continue
+                    bound_rows += 1
+                    ref = ":".join(
+                        [
+                            src.domain,
+                            _strip(row["Area Code"]),
+                            key[0],
+                            element,
+                            *_period_codes(row),
+                            *(f"{n}-{c}" for n, c in key[2]),
+                        ]
+                    )
+                    if ref in wanted:
+                        if side in found_bounds.setdefault(ref, {}):
+                            problems.append(f"{ref}: {side} bound row appears twice")
+                        found_bounds[ref][side] = row
+                    continue
                 if key not in src.series or _strip(row["Area Code"]) not in src.areas:
                     continue
                 last_year = src.last_years.get(src.series[key][0])
@@ -234,6 +286,12 @@ def reconcile(
                     found[ref]["_geo"] = src.areas[_strip(row["Area Code"])]
     if source_rows != len(observations):
         problems.append(f"row count: {source_rows} source rows, {len(observations)} published observations")
+    with_bounds = sum(1 for o in observations if o["series_id"] in bounded)
+    if bound_rows != 2 * with_bounds:
+        problems.append(
+            f"bound row count: {bound_rows} source bound rows, {with_bounds} published observations "
+            "of series with bounds (two each)"
+        )
     if excluded_expected is not None and excluded != excluded_expected:
         problems.append(
             f"rows after the last published year: {excluded} in the source, "
@@ -262,6 +320,19 @@ def reconcile(
         checks["numeric_value"] = (o["numeric_value"], number if numeric else None)
         if raw is None:
             checks["status"] = ("numeric" if numeric else "value-free", "value-free")
+        if o["series_id"] in bounded:
+            sides = found_bounds.get(ref, {})
+            quals = o.get("bound_qualifiers") or {}
+            for side in ("lower", "upper"):
+                if side not in sides:
+                    problems.append(f"{ref}: no {side} bound row")
+                    continue
+                number, qualifier = _expected_bound(sides[side])
+                checks[f"{side}_bound"] = ((o[f"{side}_bound"], quals.get(side)), (number, qualifier))
+            empty = all(not r.get("Value", "").strip() for r in sides.values())
+            checks["uncertainty"] = (o["uncertainty"] is None, empty)
+        elif any(o.get(f) is not None for f in ("uncertainty", "lower_bound", "upper_bound")):
+            problems.append(f"{ref}: bounds published for a series without bound rows")
         for field, (published, source) in checks.items():
             if published != source:
                 problems.append(f"{ref}: {field} published {published!r}, source {source!r}")
