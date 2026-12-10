@@ -44,6 +44,7 @@ SERIES_DIR = registry.CONFIG_DIR / "series"
 UNITS_PATH = units_register.UNITS_PATH
 TEMPLATE_FIELDS = ("item", "item_label", "element", "element_label")
 SCHEMA_PATH = registry.CONFIG_DIR / "series.schema.json"
+ITEM_TAXONOMY = {"faostat": "faostat_item", "unicef_jme": "unicef_sdmx_indicator"}
 OVERLAP_MATRIX = registry.REPO_ROOT / "docs" / "DATA_OVERLAP_MATRIX.csv"
 
 # Columns that carry a fixed dimension of a series, by dimension name (shared with harmonisation).
@@ -84,6 +85,7 @@ class Entry:
     definition_template: Mapping[str, str] | None = None
     unit_kind: str | None = None
     period_limit: Mapping[str, Any] | None = None
+    status_if_empty: str | None = None  # M2-05: what an empty publisher status means, with its basis
 
     @property
     def identity(self) -> tuple[str, str, str, str, tuple[tuple[str, str], ...]]:
@@ -168,6 +170,7 @@ def _entries(data: Mapping[str, Any], where: str) -> list[Entry]:
                 definition_template=data.get("definition_template"),
                 unit_kind=raw.get("unit_kind"),
                 period_limit=raw.get("period_limit"),
+                status_if_empty=raw.get("status_if_empty"),
             )
         )
     return out
@@ -210,7 +213,7 @@ def identity_problems(
             upstream_owner.setdefault(ref, e.series_id)
         if known_overlaps is not None and e.overlap and e.overlap not in known_overlaps:
             problems.append(f"{e.file}: {e.series_id} cites {e.overlap}, which is not in the overlap matrix")
-        if known_domains is not None and e.domain not in known_domains:
+        if known_domains is not None and f"{e.source_id}:{e.domain}" not in known_domains:
             problems.append(f"{e.file}: domain {e.domain} is not in config/sources.yaml")
         if e.bounds and e.element in (e.bounds["lower"], e.bounds["upper"]):
             problems.append(f"{e.file}: {e.series_id} names its own element as a bound")
@@ -273,7 +276,9 @@ def load(directory: Path | None = None, *, overlap_matrix: Path | None = None) -
             problems.append(f"{path.name}: {key[0]} {key[1]} is already registered in {domains_seen[key]}")
         domains_seen.setdefault(key, path.name)
         entries.extend(_entries(data, path.name))
-    known_domains = set(registry.faostat().domains)
+    known_domains = {f"faostat:{d}" for d in registry.faostat().domains} | {
+        f"{sid}:{src.dataflow}" for sid, src in registry.sdmx_sources().items()
+    }
     problems.extend(
         identity_problems(entries, known_overlaps=overlap_ids(overlap_matrix), known_domains=known_domains)
     )
@@ -319,8 +324,13 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
         rel = copy.deepcopy(dict(e.release or {}))
         entry: dict[str, Any] = {"series_id": e.series_id, **copy.deepcopy(dict(e.release_defaults))}
         entry["domain"] = e.domain
-        entry["item"] = {"code": e.item, "taxonomy": "faostat_item"}
+        entry["item"] = {"code": e.item, "taxonomy": ITEM_TAXONOMY[e.source_id]}
         entry["element"] = {"code": e.element}
+        item_label = rel.pop("item_label", None)
+        if item_label is not None:  # SDMX: checked against the codelist when the release is built
+            entry["item"]["label"] = dict(item_label)
+        if e.status_if_empty:
+            entry["status_if_empty"] = e.status_if_empty
         entry["label"] = rel.pop("label")
         if "definition" in rel:
             entry["definition"] = rel.pop("definition")
@@ -409,7 +419,11 @@ def verify(register: Register, data_dir: Path, domains: Iterable[str] | None = N
         if e.domain in wanted:
             by_domain[e.domain].append(e)
     report: dict[str, Any] = {"archives": {}, "series": [], "problems": []}
+    flows = {src.dataflow: src for src in registry.sdmx_sources().values()}
     for domain in sorted(by_domain):
+        if domain in flows:
+            _verify_sdmx(flows[domain], by_domain[domain], data_dir, report)
+            continue
         receipt, archive, df = _domain_frame(source, domain, data_dir)
         limits = faostat.archive_limits(source)
         prefix = source.domain(domain).prefix
@@ -429,6 +443,84 @@ def verify(register: Register, data_dir: Path, domains: Iterable[str] | None = N
             )
     report["problems"].sort()
     return report
+
+
+SDMX_PERIODS = {"annual": re.compile(r"^\d{4}$"), "survey": re.compile(r"^\d{4}(-\d{2})?$")}
+
+
+def _verify_sdmx(
+    src: registry.SdmxSource, entries: Sequence[Entry], data_dir: Path, report: dict[str, Any]
+) -> None:
+    """Check SDMX series (M2-05) against the fetched data file and its structure message."""
+    from agrinexus import jme, unicef
+
+    found = unicef.latest(data_dir, src)
+    if found is None:
+        raise SeriesRegisterError(
+            f"no intact {src.source_id} download; run `agrinexus fetch {src.source_id}`"
+        )
+    receipt, path = found
+    structure = unicef.load_structure(path, src)
+    report["archives"][src.dataflow] = {
+        "version": receipt.version,
+        "retrieved_at_utc": receipt.retrieved_at_utc,
+        "sha256": receipt.sha256,
+        "rows": receipt.rows,
+    }
+    totals: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for row in unicef.iter_rows(path):
+        if jme.is_total(row):
+            totals[row["INDICATOR"]].append(row)
+    for e in entries:
+
+        def bad(msg: str, e: Entry = e) -> None:
+            report["problems"].append(f"{e.series_id}: {msg}")
+
+        names = structure.codes.get("INDICATOR", {}).get(e.item)
+        if names is None:
+            bad(f"indicator {e.item} is not in the INDICATOR codelist")
+        if e.element not in structure.attribute_codes.get("UNIT_MEASURE", {}):
+            bad(f"unit {e.element} is not in the UNIT_MEASURE codelist")
+        rows = totals.get(e.item, [])
+        if not rows:
+            bad("no total rows in the data file")
+        units = sorted({r["UNIT_MEASURE"] for r in rows})
+        if units and units != [e.source_unit]:
+            bad(f"units {units} differ from the registered {e.source_unit!r}")
+        periods = [r["TIME_PERIOD"] for r in rows]
+        odd = sorted({p for p in periods if not SDMX_PERIODS[e.period_frequency].match(p)})
+        if odd:
+            bad(f"{len(odd)} period values do not read as {e.period_frequency}: {odd[:3]}")
+        statuses = Counter((r["REPORTING_LVL"], r["OBS_STATUS"]) for r in rows)
+        unknown = sorted({st for (_lvl, st) in statuses if st and st not in jme.OBS_STATUS})
+        if unknown:
+            bad(f"OBS_STATUS codes without a mapping: {unknown}")
+        if any(st == "" and lvl == "C" for (lvl, st) in statuses) and not e.status_if_empty:
+            bad("country rows with an empty OBS_STATUS, and the register does not say what it means")
+        kept = [r for r in rows if not (e.period_frequency == "survey" and r["DATA_SOURCE_PRIORITY"] == "0")]
+        keys = Counter((r["REF_AREA"], r["TIME_PERIOD"]) for r in kept)
+        dupes = sum(n - 1 for n in keys.values() if n > 1)
+        if dupes:
+            bad(f"{dupes} total rows repeat an area and period")
+        one_sided = sum(1 for r in rows if bool(r["LOWER_BOUND"]) != bool(r["UPPER_BOUND"]))
+        if one_sided:
+            bad(f"{one_sided} rows give one bound without the other")
+        report["series"].append(
+            {
+                "series_id": e.series_id,
+                "item_label": (names or {}).get("en"),
+                "element_label": structure.attribute_codes.get("UNIT_MEASURE", {})
+                .get(e.element, {})
+                .get("en"),
+                "rows": len(rows),
+                "units": units,
+                "first_period": min(periods) if periods else None,
+                "last_period": max(periods) if periods else None,
+                "distinct_periods": len(set(periods)),
+                "statuses": {f"{lvl}:{st or 'empty'}": n for (lvl, st), n in sorted(statuses.items())},
+                "rows_with_bounds": sum(1 for r in rows if r["LOWER_BOUND"]),
+            }
+        )
 
 
 def _verify_one(

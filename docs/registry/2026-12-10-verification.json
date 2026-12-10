@@ -18,6 +18,12 @@
    "sha256": "dc5b604debef710317979d563028b13daf2b8a0e1d5b6a9d2761c1001e114a9b",
    "rows": 286185
   },
+  "NUTRITION": {
+   "version": "2026-12-10_abb30fa9d706",
+   "retrieved_at_utc": "2026-12-10T22:21:20Z",
+   "sha256": "abb30fa9d70654bfcd202bf25623c14a80d188eeb4117dc871eb392d6c26bbf7",
+   "rows": 50092
+  },
   "OA": {
    "version": "2026-03-09_e2781a554d4e",
    "catalogue_date_update": "2026-03-09T00:00:00",
@@ -429,6 +435,63 @@
    "first_period": "2000",
    "last_period": "2024",
    "distinct_periods": 25
+  },
+  {
+   "series_id": "unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT",
+   "item_label": "Height-for-age <-2 SD (stunting), Modeled Estimates",
+   "element_label": "%",
+   "rows": 7950,
+   "units": [
+    "PCNT"
+   ],
+   "first_period": "2000",
+   "last_period": "2024",
+   "distinct_periods": 25,
+   "statuses": {
+    "C:empty": 4050,
+    "G:empty": 25,
+    "R:empty": 3875
+   },
+   "rows_with_bounds": 4050
+  },
+  {
+   "series_id": "unicef_jme.nutrition.NT_ANT_WHZ_PO2_MOD.PCNT",
+   "item_label": "Weight-for-height >+2 SD (overweight), Modeled Estimates",
+   "element_label": "%",
+   "rows": 7975,
+   "units": [
+    "PCNT"
+   ],
+   "first_period": "2000",
+   "last_period": "2024",
+   "distinct_periods": 25,
+   "statuses": {
+    "C:empty": 4075,
+    "G:empty": 25,
+    "R:empty": 3875
+   },
+   "rows_with_bounds": 4075
+  },
+  {
+   "series_id": "unicef_jme.nutrition.NT_ANT_WHZ_NE2.PCNT",
+   "item_label": "Weight-for-height <-2 SD (wasting)",
+   "element_label": "%",
+   "rows": 2578,
+   "units": [
+    "PCNT"
+   ],
+   "first_period": "1983",
+   "last_period": "2024",
+   "distinct_periods": 118,
+   "statuses": {
+    "C:AD": 167,
+    "C:ER": 48,
+    "C:RA": 858,
+    "C:RP": 105,
+    "G:empty": 25,
+    "R:empty": 1375
+   },
+   "rows_with_bounds": 769
   },
   {
    "series_id": "faostat.oa.3010.511",

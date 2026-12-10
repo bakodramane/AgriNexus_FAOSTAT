@@ -1,0 +1,267 @@
+{
+ "meta": {
+  "synthetic": true,
+  "description": "Synthetic test data: a minimal SDMX-JSON structure message"
+ },
+ "data": {
+  "dataflows": [
+   {
+    "id": "NUTRITION",
+    "version": "1.0",
+    "structure": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=UNICEF:DSD_NUTRITION(1.0)"
+   }
+  ],
+  "dataStructures": [
+   {
+    "id": "DSD_NUTRITION",
+    "version": "1.0",
+    "dataStructureComponents": {
+     "dimensionList": {
+      "dimensions": [
+       {
+        "id": "REF_AREA",
+        "position": 1,
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_REF_AREA(1.0)"
+        }
+       },
+       {
+        "id": "INDICATOR",
+        "position": 2,
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_INDICATOR(1.0)"
+        }
+       },
+       {
+        "id": "SEX",
+        "position": 3,
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_SEX(1.0)"
+        }
+       },
+       {
+        "id": "AGE",
+        "position": 4,
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_AGE(1.0)"
+        }
+       },
+       {
+        "id": "WEALTH_QUINTILE",
+        "position": 5,
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_WEALTH_QUINTILE(1.0)"
+        }
+       },
+       {
+        "id": "RESIDENCE",
+        "position": 6,
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_RESIDENCE(1.0)"
+        }
+       },
+       {
+        "id": "MATERNAL_EDU_LVL",
+        "position": 7,
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_MATERNAL_EDU_LVL(1.0)"
+        }
+       },
+       {
+        "id": "HEAD_OF_HOUSE",
+        "position": 8,
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_HEAD_OF_HOUSE(1.0)"
+        }
+       }
+      ]
+     },
+     "attributeList": {
+      "attributes": [
+       {
+        "id": "UNIT_MEASURE",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_UNIT_MEASURE(1.0)"
+        }
+       },
+       {
+        "id": "OBS_STATUS",
+        "localRepresentation": {
+         "enumeration": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=UNICEF:CL_OBS_STATUS(1.0)"
+        }
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "codelists": [
+   {
+    "id": "CL_REF_AREA",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "BFA",
+      "names": {
+       "en": "Burkina Faso",
+       "fr": "Burkina Faso"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_INDICATOR",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "NT_ANT_HAZ_NE2_MOD",
+      "names": {
+       "en": "Height-for-age <-2 SD (stunting), Modeled Estimates"
+      }
+     },
+     {
+      "id": "NT_ANT_WHZ_PO2_MOD",
+      "names": {
+       "en": "Weight-for-height >+2 SD (overweight), Modeled Estimates"
+      }
+     },
+     {
+      "id": "NT_ANT_WHZ_NE2",
+      "names": {
+       "en": "Weight-for-height <-2 SD (wasting)",
+       "fr": "Poids-pour-taille <-2 SD (émaciation)"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_SEX",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "_T",
+      "names": {
+       "en": "Total",
+       "fr": "Total"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_AGE",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "_T",
+      "names": {
+       "en": "Total"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_WEALTH_QUINTILE",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "_T",
+      "names": {
+       "en": "Total"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_RESIDENCE",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "_T",
+      "names": {
+       "en": "Total"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_MATERNAL_EDU_LVL",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "_T",
+      "names": {
+       "en": "Total"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_HEAD_OF_HOUSE",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "_T",
+      "names": {
+       "en": "Total"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_UNIT_MEASURE",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "PCNT",
+      "names": {
+       "en": "%",
+       "fr": "%"
+      }
+     }
+    ]
+   },
+   {
+    "id": "CL_OBS_STATUS",
+    "version": "1.0",
+    "codes": [
+     {
+      "id": "RA",
+      "names": {
+       "en": "RA"
+      }
+     },
+     {
+      "id": "RP",
+      "names": {
+       "en": "RP"
+      }
+     },
+     {
+      "id": "ER",
+      "names": {
+       "en": "ER"
+      }
+     },
+     {
+      "id": "AD",
+      "names": {
+       "en": "AD"
+      }
+     },
+     {
+      "id": "MD",
+      "names": {
+       "en": "MD"
+      }
+     },
+     {
+      "id": "U",
+      "names": {
+       "en": "U"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

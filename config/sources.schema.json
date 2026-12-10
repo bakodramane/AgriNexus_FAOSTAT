@@ -22,6 +22,12 @@
       "type": "object",
       "properties": {
         "max_download_bytes": { "type": "integer", "minimum": 1 },
+        "aggregates": {
+          "description": "Aggregate area codes of the source that may be published, mapped to a FAOSTAT area code of the same geography.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "additionalProperties": { "type": "string", "pattern": "^[0-9]+$" }
+        },
         "max_uncompressed_bytes": { "type": "integer", "minimum": 1 },
         "max_member_bytes": { "type": "integer", "minimum": 1 },
         "max_compression_ratio": { "type": "number", "exclusiveMinimum": 1 },
@@ -53,7 +59,7 @@
       "type": "object",
       "properties": {
         "publisher": { "type": "string", "minLength": 1 },
-        "adapter": { "enum": ["faostat_bulk", null] },
+        "adapter": { "enum": ["faostat_bulk", "unicef_sdmx", null] },
         "access": { "enum": ["bulk", "api"] },
         "catalogue_url": { "type": "string", "pattern": "^https://" },
         "label_catalogues": {
@@ -71,12 +77,53 @@
           "type": "object",
           "propertyNames": { "pattern": "^[A-Z][A-Z0-9]{0,9}$" },
           "additionalProperties": { "$ref": "#/$defs/Domain" }
-        }
+        },
+        "api_base": { "type": "string", "pattern": "^https://[^?#]+[^/?#]$" },
+        "dataflow": {
+          "type": "object",
+          "properties": {
+            "agency": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+            "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+            "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" }
+          },
+          "required": ["agency", "id", "version"],
+          "additionalProperties": false
+        },
+        "dimensions": {
+          "description": "Key dimensions in the order of the dataflow's data structure definition, as read from the API's structure message.",
+          "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }, "minItems": 1, "uniqueItems": true
+        },
+        "key": {
+          "description": "Codes requested per key dimension; a dimension left out is not filtered.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "additionalProperties": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }, "minItems": 1, "uniqueItems": true }
+        },
+        "max_download_bytes": { "type": "integer", "minimum": 1 },
+        "aggregates": {
+          "description": "Aggregate area codes of the source that may be published, mapped to a FAOSTAT area code of the same geography.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "additionalProperties": { "type": "string", "pattern": "^[0-9]+$" }
+        },
+        "columns": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true },
+        "inspected": { "type": "string", "format": "date" }
       },
       "required": ["publisher", "adapter", "access", "allowed_hosts"],
-      "if": { "properties": { "adapter": { "const": "faostat_bulk" } } },
-      "then": { "required": ["catalogue_url", "expected_format", "request_interval_seconds", "limits", "domains"] },
-      "else": { "required": ["licence"] },
+      "allOf": [
+        {
+          "if": { "properties": { "adapter": { "const": "faostat_bulk" } } },
+          "then": { "required": ["catalogue_url", "expected_format", "request_interval_seconds", "limits", "domains"] },
+          "else": { "required": ["licence"] }
+        },
+        {
+          "if": { "properties": { "adapter": { "const": "unicef_sdmx" } }, "required": ["adapter"] },
+          "then": {
+            "required": ["api_base", "dataflow", "dimensions", "key", "expected_format", "request_interval_seconds",
+                         "max_download_bytes", "columns", "inspected"]
+          }
+        }
+      ],
       "additionalProperties": false
     }
   }

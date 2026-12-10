@@ -1,0 +1,95 @@
+# Series register (R-DATA-08, R-DATA-09; M2-05): UNICEF, WHO, and World Bank Joint Malnutrition Estimates (JME),
+# from UNICEF's SDMX dataflow UNICEF:NUTRITION(1.0) (config/sources.yaml, source unicef_jme). The item is the
+# SDMX indicator code and the element the unit code (UNIT_MEASURE), so the series_id is derived as for FAOSTAT.
+# Codes, units, periods, statuses, and bounds were checked against the data and structure fetched on
+# 2026-12-10. Only totals are published (every disaggregation _T). No figure is written here.
+#
+# Modelled and survey series are kept apart (R-STAT-01): stunting and overweight are JME's annual modelled
+# estimates, with model uncertainty bounds; wasting is the survey series, with the surveys' confidence
+# intervals. Neither carries a stated confidence level, so none is published. The FAOSTAT count of stunted
+# children (FS 210250) is a FAOSTAT series and stays one (OV-18).
+source_id: unicef_jme
+domain: NUTRITION
+release_defaults:
+  provenance_class: supplementary
+  source_id: unicef_jme
+  denominator: null
+  dimensions: []
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  baseline: null
+  derived_method_id: null
+  status: experimental
+series:
+- series_id: unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT
+  item: NT_ANT_HAZ_NE2_MOD
+  element: PCNT
+  source_unit: PCNT
+  period_frequency: annual
+  unit_kind: rate
+  status_if_empty: modelled
+  status_basis: OBS_STATUS is empty on every row of this indicator, which CL_UNICEF_INDICATOR (UNICEF, 1.0) names
+    "Height-for-age <-2 SD (stunting), Modeled Estimates".
+  bounds: {lower: LOWER_BOUND, upper: UPPER_BOUND, type: model_bounds}
+  modules: [food_security]
+  aliases: [food_security.stunting_rate]
+  upstream: ['ZHE:jme_stunting_u5_pct']
+  overlap: OV-18
+  release:
+    label: {en: Stunting among children under 5 (modelled), fr: Retard de croissance chez les enfants de moins de 5 ans
+        (estimations modélisées)}
+    definition:
+      en: 'Percentage of under-fives falling below minus 2 standard deviations (moderate and severe) from the median height-for-age of the reference population. JME country model estimates, one value per year, with the model''s uncertainty bounds. Source: UNICEF, WHO, and World Bank Joint Malnutrition Estimates (UNICEF SDMX dataflow NUTRITION, indicator NT_ANT_HAZ_NE2_MOD).'
+      fr: 'Pourcentage des enfants de moins de 5 ans dont la taille pour l’âge est inférieure de plus de 2 écarts types (forme modérée et sévère) à la médiane de la population de référence. Estimations du modèle de pays des JME, une valeur par an, avec les bornes d’incertitude du modèle. Source : estimations conjointes de la malnutrition de l’UNICEF, de l’OMS et de la Banque mondiale (flux SDMX NUTRITION de l’UNICEF, indicateur NT_ANT_HAZ_NE2_MOD).'
+    item_label: {en: 'Height-for-age <-2 SD (stunting), Modeled Estimates', fr: 'Taille-pour-âge <-2 ET (retard de croissance),
+        estimations modélisées'}
+    unit: {code: '%', label: {en: per cent, fr: pour cent}, multiplier: 1}
+    display_precision: 1
+    allowed_geo_types: [country, aggregate]
+- series_id: unicef_jme.nutrition.NT_ANT_WHZ_PO2_MOD.PCNT
+  item: NT_ANT_WHZ_PO2_MOD
+  element: PCNT
+  source_unit: PCNT
+  period_frequency: annual
+  unit_kind: rate
+  status_if_empty: modelled
+  status_basis: OBS_STATUS is empty on every row of this indicator, which CL_UNICEF_INDICATOR (UNICEF, 1.0) names
+    "Weight-for-height >+2 SD (overweight), Modeled Estimates".
+  bounds: {lower: LOWER_BOUND, upper: UPPER_BOUND, type: model_bounds}
+  modules: [food_security]
+  aliases: [food_security.overweight_rate]
+  upstream: ['ZHE:jme_overweight_u5_pct']
+  release:
+    label: {en: Overweight among children under 5 (modelled), fr: Surpoids chez les enfants de moins de 5 ans (estimations
+        modélisées)}
+    definition:
+      en: 'Prevalence of overweight (weight for height >+2 standard deviation from the median of the World Health Organization (WHO) Child Growth Standards) among children under 5 years of age. JME country model estimates, one value per year, with the model''s uncertainty bounds. Source: UNICEF, WHO, and World Bank Joint Malnutrition Estimates (UNICEF SDMX dataflow NUTRITION, indicator NT_ANT_WHZ_PO2_MOD).'
+      fr: 'Prévalence du surpoids (poids pour la taille supérieur de plus de 2 écarts types à la médiane des normes de croissance de l’enfant de l’Organisation mondiale de la Santé (OMS)) chez les enfants de moins de 5 ans. Estimations du modèle de pays des JME, une valeur par an, avec les bornes d’incertitude du modèle. Source : estimations conjointes de la malnutrition de l’UNICEF, de l’OMS et de la Banque mondiale (flux SDMX NUTRITION de l’UNICEF, indicateur NT_ANT_WHZ_PO2_MOD).'
+    item_label: {en: 'Weight-for-height >+2 SD (overweight), Modeled Estimates', fr: 'Poids-pour-taille >+2 ET (surpoids),
+        estimations modélisées'}
+    unit: {code: '%', label: {en: per cent, fr: pour cent}, multiplier: 1}
+    display_precision: 1
+    allowed_geo_types: [country, aggregate]
+- series_id: unicef_jme.nutrition.NT_ANT_WHZ_NE2.PCNT
+  item: NT_ANT_WHZ_NE2
+  element: PCNT
+  source_unit: PCNT
+  period_frequency: survey
+  unit_kind: rate
+  bounds: {lower: LOWER_BOUND, upper: UPPER_BOUND, type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.wasting_rate]
+  upstream: ['ZHE:jme_wasting_u5_pct']
+  note: National surveys only. JME's regional and global wasting figures are modelled (empty OBS_STATUS, footnote
+    "Estimate from 2025 JME modeling") and are not part of this series.
+  release:
+    label: {en: Wasting among children under 5 (surveys), fr: Émaciation chez les enfants de moins de 5 ans (enquêtes)}
+    definition:
+      en: 'Percentage of children under 5 years of age falling below -2 standard deviations (moderate and severe) from the median weight-for-height of the reference population. National survey estimates, dated by the middle of fieldwork (year, or year and month), with the survey''s confidence interval where published. Source: UNICEF, WHO, and World Bank Joint Malnutrition Estimates (UNICEF SDMX dataflow NUTRITION, indicator NT_ANT_WHZ_NE2).'
+      fr: 'Pourcentage des enfants de moins de 5 ans dont le poids pour la taille est inférieur de plus de 2 écarts types (forme modérée et sévère) à la médiane de la population de référence. Estimations d’enquêtes nationales, datées du milieu de la collecte (année, ou année et mois), avec l’intervalle de confiance de l’enquête lorsqu’il est publié. Source : estimations conjointes de la malnutrition de l’UNICEF, de l’OMS et de la Banque mondiale (flux SDMX NUTRITION de l’UNICEF, indicateur NT_ANT_WHZ_NE2).'
+    unit: {code: '%', label: {en: per cent, fr: pour cent}, multiplier: 1}
+    display_precision: 1
+    allowed_geo_types: [country]
+    aggregation_rule: none

@@ -63,10 +63,19 @@ class ReleaseError(RuntimeError):
 
 @dataclass(frozen=True)
 class SourceInput:
-    """One source release and its normalised rows."""
+    """One source release and its rows.
+
+    FAOSTAT sources give their normalised rows (``data``), harmonised by :func:`harmonise`. A source with
+    another layout gives its own ``harmoniser`` instead (M2-05: UNICEF SDMX), called with the series,
+    the geography table, the issues, and the shared :class:`Harmonised`.
+    """
 
     record: dict[str, Any]  # contract SourceRelease
-    data: pl.DataFrame
+    data: pl.DataFrame | None = None
+    harmoniser: (
+        Callable[[Mapping[SeriesKey, SeriesDef], Mapping[str, dict[str, Any]], Issues, Harmonised], None]
+        | None
+    ) = None
 
 
 @dataclass(frozen=True)
@@ -239,6 +248,11 @@ def build_release(
 
     h = Harmonised()
     for s in sources:
+        if s.harmoniser is not None:
+            s.harmoniser(series, geographies, issues, h)
+            continue
+        if s.data is None:
+            raise ValueError(f"{s.record['source_release_id']}: a source needs rows or a harmoniser")
         harmonise(
             s.data, str(s.record["domain"]), s.record["source_release_id"], series, geographies, issues, h
         )

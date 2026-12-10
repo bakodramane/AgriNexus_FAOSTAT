@@ -25,7 +25,9 @@ def test_runs_as_module_on_python_312() -> None:
 def test_sources_lists_the_register(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["sources"]) == 0
     out = capsys.readouterr().out
-    assert "QCL   L-01" in out and "layout inspected" in out and "unicef_jme" in out and "[planned]" in out
+    assert (
+        "QCL   L-01" in out and "layout inspected" in out and "unicef_jme" in out and "[unicef_sdmx]" in out
+    )
 
 
 def test_fetch_offline_registers_and_reports_json(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:

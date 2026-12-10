@@ -10,6 +10,12 @@ licences:
   L-03:
     licence: CC BY 4.0
     citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0. Estimates from United Nations, Department of Economic and Social Affairs, Population Division: World Population Prospects 2024 and World Urbanization Prospects 2018."
+  L-07:
+    # The licence UNICEF applies to this data could not be read: data.unicef.org answers automated reads
+    # with a bot challenge (2026-12-10). Publication rests on the owner's decision (OD-01); the name says so
+    # rather than repeat the upstream app's unsourced "CC BY 3.0 IGO".
+    licence: Owner permission (OD-01); UNICEF terms of use not yet verified
+    citation: "UNICEF, WHO, and World Bank. Joint Child Malnutrition Estimates (JME). UNICEF SDMX dataflow {dataflow}. Accessed on {accessed}. {url}"
   L-05:
     licence: CC BY 4.0
     citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0."
