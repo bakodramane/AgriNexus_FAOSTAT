@@ -65,14 +65,17 @@ config/ schemas/ fixtures/ tests/ docs/ docs/adr/ scripts/
 
 ```
 npm ci && uv sync --project pipeline          # install
-npm run dev                                   # dev server (fixture release)
+npm run dev                                   # dev server (fixture release from M1-07)
 npm run typecheck && npm run lint             # static checks
 npm test -- <pattern>                         # unit tests (Vitest)
 npm run e2e -- <spec>                         # Playwright + axe
 uv run --project pipeline pytest <path>       # pipeline tests
-uv run --project pipeline agrinexus release --fixtures   # build fixture release
+uv run --project pipeline agrinexus release --fixtures   # build fixture release (from M1-07)
 npm run build && npm run size                 # production build and size budget
+uv run --project pipeline ruff check pipeline && uv run --project pipeline pip-audit   # pipeline lint, audit
 ```
+
+Set `AGRINEXUS_BASE=/AgriNexus_FAOSTAT/` for a GitHub Pages build (ADR 0003). Playwright uses a preinstalled Chromium when present (`PW_CHROMIUM_PATH`, default `/opt/pw-browsers/chromium`); set `PW_USE_BUNDLED=1` to use Playwright's own download.
 
 Keep this list true. If you add or rename a script, update it here in the same commit.
 
