@@ -39,10 +39,10 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 |---|---|---|---|---|---|---|---|---|---|
 | P-AG-01 | Crop production, area, published yield (17 crops + cereals) | AW, ACE | refactor | agriculture | P0 | T-AG-01 | M1 (cereals), M2 (rest) | in progress (M1-09: QCL cereal production released and shown as map, trend, table, and exports; other crops M2) | M1 vertical slice is QCL cereal production (OV-01) |
 | P-AG-02 | Recomputed yield as a separate derived series | ACE | refactor | agriculture | P0 | T-AG-02 | M2 | planned | R-STAT-04 (OV-04) |
-| P-AG-03 | Livestock stocks and products | AW | refactor | agriculture | P0 | T-AG-03 | M2 | planned | Stock vs flow concept kept |
-| P-AG-04 | Land use: agricultural land, cropland, arable, permanent crops, pasture, forest | AW, ACE | refactor | agriculture / climate | P0 | T-AG-04 | M2 | planned | OV-05, OV-06 |
-| P-AG-05 | Inputs: fertiliser and pesticide use per ha, irrigation | AW, ACE | refactor | agriculture | P0 | T-AG-05 | M2 | planned | OV-07 |
-| P-AG-06 | Farm structure: employment, rural population, census holdings | AW | refactor | agriculture | P0 | T-AG-06 | M2 | planned | OA and OEA third-party estimates (L-03, L-04) labelled with source; census periods not annualised |
+| P-AG-03 | Livestock stocks and products | AW | refactor | agriculture | P0 | T-AG-03 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | Stock vs flow concept kept |
+| P-AG-04 | Land use: agricultural land, cropland, arable, permanent crops, pasture, forest | AW, ACE | refactor | agriculture / climate | P0 | T-AG-04 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | OV-05, OV-06 |
+| P-AG-05 | Inputs: fertiliser and pesticide use per ha, irrigation | AW, ACE | refactor | agriculture | P0 | T-AG-05 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | OV-07 |
+| P-AG-06 | Farm structure: employment, rural population, census holdings | AW | refactor | agriculture | P0 | T-AG-06 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | OA and OEA third-party estimates (L-03, L-04) labelled with source; census periods not annualised |
 | P-AG-07 | Share of world and per-capita derived series | AW | refactor | agriculture | P0 | T-AG-07 | M2 | planned | Label as derived with method (R-BRAND-06) |
 | P-AG-08 | Multi-country comparison (2–5 countries) | AW, ZHE | reimplement | compare | P0 | T-CMP-01 | M2 | planned | One comparison set in global state (R-UX-02) |
 | P-AG-09 | Adviser questions (computed narratives) | AW | defer | agriculture | P1 | T-STORY-02 | M5 | planned | Becomes rule-based story presets (R-STORY); impact: no guided Q&A before M5 |
@@ -53,14 +53,14 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-FS-01 | PoU prevalence and counts, three-year periods | ZHE, AW | refactor | food-security | P0 | T-FS-01 | M2 | planned | OV-09, OV-10; censored `<2.5` kept |
-| P-FS-02 | FIES moderate+severe and severe, with 95% CIs | ZHE, AW | refactor | food-security | P0 | T-FS-02 | M2 | planned | OV-11; keep ZHE's bounds |
-| P-FS-03 | FIES sex breakdown with published uncertainty | ZHE | refactor | food-security | P0 | T-FS-03 | M2 | planned | Supplement items 210091F/M, 210401F/M |
-| P-FS-04 | Healthy-diet cost, unaffordability (% and millions), food-group costs | ZHE, AW | refactor | food-security | P0 | T-FS-04 | M2 | planned | OV-15; CAHD co-published with World Bank (L-05) |
+| P-FS-01 | PoU prevalence and counts, three-year periods | ZHE, AW | refactor | food-security | P0 | T-FS-01 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | OV-09, OV-10; censored `<2.5` kept |
+| P-FS-02 | FIES moderate+severe and severe, with 95% CIs | ZHE, AW | refactor | food-security | P0 | T-FS-02 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | OV-11; keep ZHE's bounds |
+| P-FS-03 | FIES sex breakdown with published uncertainty | ZHE | refactor | food-security | P0 | T-FS-03 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | Supplement items 210091F/M, 210401F/M |
+| P-FS-04 | Healthy-diet cost, unaffordability (% and millions), food-group costs | ZHE, AW | refactor | food-security | P0 | T-FS-04 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | OV-15; CAHD co-published with World Bank (L-05) |
 | P-FS-05 | JME stunting, wasting, overweight; modelled vs survey distinct | ZHE | refactor | food-security | P0 | T-FS-05 | M2 | planned | Fix "95% CI" label for model bounds, mixed year/month wasting periods, mislabelled 210250 (OV-18). JME attribution to UNICEF, WHO, World Bank (L-07) |
-| P-FS-06 | Women's anaemia, DES adequacy, DES, protein and fat supply | ZHE, AW | refactor | food-security | P0 | T-FS-06 | M2 | planned | OV-12, OV-13 |
+| P-FS-06 | Women's anaemia, DES adequacy, DES, protein and fat supply | ZHE, AW | refactor | food-security | P0 | T-FS-06 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | OV-12, OV-13 |
 | P-FS-07 | SDG 2 tracker (change since baseline, pp) | ZHE | refactor | food-security | P0 | T-FS-07 | M2 | planned | Remove silent fallback when baseline absent; no attainment claims (R-STAT-01) |
-| P-FS-08 | Food CPI and supply context | ZHE | refactor | food-security | P0 | T-FS-08 | M2 | planned | Publish monthly CP; annual mean labelled derived (OV-21) |
+| P-FS-08 | Food CPI and supply context | ZHE | refactor | food-security | P0 | T-FS-08 | M2 | in progress (series registered and checked against the archive in M2-01, D-31) | Publish monthly CP; annual mean labelled derived (OV-21) |
 | P-FS-09 | Headline KPI cards (World) | ZHE | reimplement | overview | P0 | T-UI-04 | M2 | planned | Each card shows period, unit, flag, source (R-PROF-02) |
 | P-FS-10 | Coverage display per indicator | ZHE | refactor | food-security | P0 | T-FS-09 | M2 | planned | |
 | P-FS-11 | Scenario Lab (budget share, affordability gap) | ZHE | defer | food-security | P1 | T-FS-10 | M5 | planned | Hypothetical arithmetic; impact: no scenarios before M5. Labelled hypothetical when ported |
