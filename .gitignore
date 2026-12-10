@@ -1,0 +1,33 @@
+# Dependencies and environments (R-ARCH-07)
+node_modules/
+.venv/
+pipeline/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Build and test output
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Data: never in Git (ADR 0002). Releases are GitHub Release assets.
+releases/
+data/raw/
+data/cache/
+data/interim/
+data/processed/
+*.zip
+*.parquet
+*.tar.zst
+
+# Local secrets and editor files
+.env
+.env.*
+*.local
+.DS_Store
+.idea/
+.vscode/

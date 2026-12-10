@@ -1,10 +1,28 @@
 # Project status
 
-Updated: 10 December 2026, end of the M0 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M0 — Audit and decisions: exit documents written, owner decisions recorded, M0 PR opened.** M1 code has not started.
+**M1 — Foundation and vertical slice.** M0 documents in PR bakodramane/AgriNexus_FAOSTAT#1 (awaiting merge). M1-01 (scaffold) done, see below.
+
+## M1-01 scaffold (done)
+
+| Check | Command | Result (sandbox: Node 22.23.5, Python 3.12.3) |
+|---|---|---|
+| Typecheck | `npm run typecheck` | pass |
+| Lint, incl. module boundaries | `npm run lint` | pass |
+| Unit tests | `npm test` | 9/9 pass: 3 shell tests (disclaimer, no-data status, FAOSTAT link), 6 boundary tests |
+| Boundary rules are load-bearing | disable `import-x/no-restricted-paths`, rerun boundary test | 3 tests fail as expected; config restored |
+| Production build | `npm run build` (also with `AGRINEXUS_BASE=/AgriNexus_FAOSTAT/`) | pass; asset URLs carry the Pages base path |
+| Size budget | `npm run size` | 67.5 KiB gzip initial shell, within 500 KiB (R-PERF) |
+| E2E + axe (WCAG 2.2 AA tags) | `CI=1 npm run e2e` | 2/2 pass (desktop, 360 px), no violations |
+| npm audit | `npm audit` | 0 vulnerabilities |
+| Pipeline tests | `uv run --project pipeline pytest` | 2/2 pass |
+| Ruff | `ruff check`, `ruff format --check` | pass |
+| pip-audit | `uv run --project pipeline pip-audit` | no known vulnerabilities |
+
+Not yet: CI workflow (M1-10), so nothing has run on GitHub Actions.
 
 ## Done in M0 (with evidence)
 
@@ -32,7 +50,7 @@ Updated: 10 December 2026, end of the M0 session. Read this first in every sessi
 
 - Upstream e2e and statistics tests needing real data (AgriWorld 54 pytest + 19 e2e; Food Trade Navigator 10 e2e): source hosts blocked.
 - Zero Hunger `test_real_validated_release_integrity`: needs a git-ignored parquet (also skipped in its CI).
-- No AgriNexus code exists yet, so the commands in `CLAUDE.md` cannot run. They become true in M1-01.
+- (M0) No AgriNexus code existed, so the `CLAUDE.md` commands could not run; they run from M1-01, except `agrinexus release --fixtures` (M1-07).
 
 ## Owner decisions received (10 December 2026)
 
@@ -61,4 +79,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-01** (scaffold) from `docs/IMPLEMENTATION_PLAN.md`, then M1-02 to M1-08 on fixtures. M1-09 (real QCL slice) is now unblocked. Proposed first three tasks of M1: M1-01 scaffold and boundaries, M1-02 schemas and types, M1-03 `src/core` with ported test vectors.
+**M1-02** (JSON Schemas and matching TS/Python types), then M1-03 (`src/core` with ported test vectors), M1-04 (i18n). M1-09 (real QCL slice) is unblocked.
