@@ -117,3 +117,43 @@ test('French, and only files the manifest lists are requested', async ({ page })
   expect(requested.filter((p) => !listed.has(p))).toEqual([]);
   expect(requested).toContain('/data/fixture-0001/geometry/fixture-boxes.json');
 });
+
+/** Steps through the areas with Page Down until the focused one is named `name`. */
+async function focusArea(page: Page, name: string) {
+  const status = page.getByTestId('map-focus');
+  await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 10 && !((await status.textContent()) ?? '').startsWith(name); i += 1) await page.keyboard.press('PageDown');
+  await expect(status).toContainText(name);
+}
+
+test('the simple map can be used from the keyboard alone', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
+  await simpleMap(page);
+  const target = page.getByRole('application', { name: /^Map of Maize production/ });
+  await target.focus();
+  await expect(target).toBeFocused();
+  await focusArea(page, 'Burkina Faso');
+  await expect(page.getByTestId('map-focused')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/agriculture\/m49:854\?/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Maize production in Burkina Faso' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('map-focused')).toHaveCount(0);
+  await expectNoAxeViolations(page);
+});
+
+test('the interactive map can be used from the keyboard alone', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
+  await expect(page.getByTestId('values-table')).toBeVisible();
+  test.skip(!(await page.getByTestId('map-interactive').isVisible()), 'this browser offers no WebGL; the simple map is covered above');
+  await expect(page.getByTestId('gl-map')).toHaveAttribute('data-ready', 'true');
+  const canvas = page.getByRole('application', { name: /^Map of Maize production/ });
+  await canvas.focus();
+  await focusArea(page, 'Burkina Faso');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/agriculture\/m49:854\?/);
+  await page.keyboard.press('+');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(page.getByTestId('map-focus')).toContainText('Burkina Faso');
+  await expectNoAxeViolations(page);
+});

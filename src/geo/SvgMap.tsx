@@ -3,47 +3,41 @@
 // Used when WebGL is unavailable or fails, and whenever the reader picks the simple map. Ported from
 // the d3-geo pattern of Zero Hunger Explorer src/components/map/WorldMap.tsx (geoEqualEarth, fitSize)
 // at the SHA pinned in docs/UPSTREAM_AUDIT.md.
-import { geoArea, geoEqualEarth, type GeoPermissibleObjects, geoPath } from 'd3-geo';
-import { type PointerEvent, useId, useMemo, useRef, useState } from 'react';
-import type { BoundaryCollection, BoundaryFeature, BoundaryGeometry, PolygonCoords } from '@/core';
+import { geoEqualEarth, type GeoPermissibleObjects, geoPath } from 'd3-geo';
+import { type KeyboardEvent, type PointerEvent, useId, useMemo, useRef, useState } from 'react';
+import type { BoundaryCollection, BoundaryFeature } from '@/core';
 import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES } from './palette';
+import { rewindForD3 } from './rewind';
+import { FocusStatus } from './FocusStatus';
 import { MapTooltip, type TooltipState } from './Tooltip';
-import { featureColour, isReported, type MapViewProps } from './types';
+import { featureColour, isReported, type RendererProps } from './types';
+import { useAreaKeyboard } from './useAreaKeyboard';
 
 const WIDTH = 960;
 const HEIGHT = 470;
-
-/**
- * d3-geo reads rings on the sphere, where a ring's winding says which side is inside. GeoJSON files
- * use the opposite winding from d3, which would turn each country into "the whole world except it".
- * A polygon covering more than a hemisphere is therefore reversed.
- */
-function rewindPolygon(rings: PolygonCoords): PolygonCoords {
-  const area = geoArea({ type: 'Polygon', coordinates: rings });
-  return area > 2 * Math.PI ? rings.map((r) => [...r].reverse()) : rings;
-}
-
-export function rewindForD3(geometry: BoundaryGeometry): BoundaryGeometry {
-  return geometry.type === 'Polygon'
-    ? { type: 'Polygon', coordinates: rewindPolygon(geometry.coordinates) }
-    : { type: 'MultiPolygon', coordinates: geometry.coordinates.map(rewindPolygon) };
-}
 
 interface Shape {
   feature: BoundaryFeature;
   d: string;
 }
 
+/**
+ * Projection cost matters on a phone (R-PERF): the frame is fitted to the outline of the globe, which
+ * costs nothing, instead of projecting every feature twice; adaptive resampling is off, because the
+ * boundary lines are already dense; and path coordinates keep one decimal of a 960-unit frame.
+ */
 function project(collection: BoundaryCollection): Shape[] {
   const features = collection.features.map((f) => ({ ...f, geometry: rewindForD3(f.geometry) }));
-  const projection = geoEqualEarth().fitExtent(
-    [
-      [4, 4],
-      [WIDTH - 4, HEIGHT - 4],
-    ],
-    { type: 'FeatureCollection', features } as unknown as GeoPermissibleObjects,
-  );
-  const path = geoPath(projection);
+  const projection = geoEqualEarth()
+    .precision(0)
+    .fitExtent(
+      [
+        [4, 4],
+        [WIDTH - 4, HEIGHT - 4],
+      ],
+      { type: 'Sphere' },
+    );
+  const path = geoPath(projection).digits(1);
   return features.map((feature) => ({ feature, d: path(feature as unknown as GeoPermissibleObjects) ?? '' }));
 }
 
@@ -56,8 +50,8 @@ function Hatch({ id, angle, background, line }: { id: string; angle: number; bac
   );
 }
 
-export default function SvgMap(props: MapViewProps) {
-  const { collection, fills, scheme, selected, onSelect, describe, label } = props;
+export default function SvgMap(props: RendererProps) {
+  const { collection, fills, scheme, selected, onSelect, describe, label, text } = props;
   const palette = PALETTES[scheme];
   const uid = useId().replace(/:/g, '');
   const reportedId = `${HATCH_REPORTED}-${uid}`;
@@ -65,6 +59,15 @@ export default function SvgMap(props: MapViewProps) {
   const shapes = useMemo(() => project(collection), [collection]);
   const box = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<TooltipState | null>(null);
+  const keys = useAreaKeyboard(collection, selected, onSelect);
+  const helpId = `${uid}-keys`;
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (keys.onKey(e)) {
+      e.preventDefault();
+      setTip(null);
+    }
+  };
 
   const fillOf = (f: BoundaryFeature): string => {
     if (f.properties.treatment === 'disputed_no_value') return `url(#${disputedId})`;
@@ -84,35 +87,56 @@ export default function SvgMap(props: MapViewProps) {
     ...shapes.filter((s) => s.feature.properties.treatment === 'disputed_no_value'),
   ];
   const chosen = selected ? shapes.filter((s) => s.feature.properties.geo_id === selected) : [];
+  const focusedId = keys.focused?.id;
+  const focused = focusedId !== undefined ? shapes.filter((s) => s.feature.id === focusedId) : [];
 
   return (
     <div className="geo-map geo-map--svg" ref={box} onPointerLeave={() => setTip(null)}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label} data-testid="svg-map">
-        <defs>
-          <Hatch id={reportedId} angle={45} background={palette.noData} line={palette.hatch} />
-          <Hatch id={disputedId} angle={135} background={palette.noData} line={palette.hatch} />
-        </defs>
-        {ordered.map(({ feature: f, d }) => {
-          const clickable = f.properties.treatment === 'value' && f.properties.geo_id !== null;
-          return (
-            <path
-              key={f.id}
-              d={d}
-              fill={fillOf(f)}
-              stroke={palette.outline}
-              strokeWidth={0.5}
-              data-feature={f.id}
-              data-geo={f.properties.geo_id ?? undefined}
-              className={clickable ? 'geo-map__area geo-map__area--selectable' : 'geo-map__area'}
-              onPointerMove={(e) => hover(e, f)}
-              onClick={clickable ? () => onSelect(f.properties.geo_id as string) : undefined}
-            />
-          );
-        })}
-        {chosen.map(({ feature: f, d }) => (
-          <path key={`sel-${f.id}`} d={d} fill="none" stroke={palette.selected} strokeWidth={2} pointerEvents="none" data-testid="map-selected" />
-        ))}
-      </svg>
+      {/* One tab stop; "application" passes the arrow keys to the map instead of the screen reader. */}
+      <div
+        className="geo-map__focus-target"
+        role="application"
+        aria-label={label}
+        aria-describedby={helpId}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onBlur={keys.clear}
+        data-testid="map-keyboard"
+      >
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" focusable="false" data-testid="svg-map">
+          <defs>
+            <Hatch id={reportedId} angle={45} background={palette.noData} line={palette.hatch} />
+            <Hatch id={disputedId} angle={135} background={palette.noData} line={palette.hatch} />
+          </defs>
+          {ordered.map(({ feature: f, d }) => {
+            const clickable = f.properties.treatment === 'value' && f.properties.geo_id !== null;
+            return (
+              <path
+                key={f.id}
+                d={d}
+                fill={fillOf(f)}
+                stroke={palette.outline}
+                strokeWidth={0.5}
+                data-feature={f.id}
+                data-geo={f.properties.geo_id ?? undefined}
+                className={clickable ? 'geo-map__area geo-map__area--selectable' : 'geo-map__area'}
+                onPointerMove={(e) => hover(e, f)}
+                onClick={clickable ? () => onSelect(f.properties.geo_id as string) : undefined}
+              />
+            );
+          })}
+          {chosen.map(({ feature: f, d }) => (
+            <path key={`sel-${f.id}`} d={d} fill="none" stroke={palette.selected} strokeWidth={2} pointerEvents="none" data-testid="map-selected" />
+          ))}
+          {focused.map(({ feature: f, d }) => (
+            <g key={`focus-${f.id}`} pointerEvents="none" data-testid="map-focused" data-focused={f.id}>
+              <path d={d} fill="none" stroke={palette.surface} strokeWidth={5} />
+              <path d={d} fill="none" stroke={palette.selected} strokeWidth={2.5} strokeDasharray="4 2" />
+            </g>
+          ))}
+        </svg>
+      </div>
+      <FocusStatus helpId={helpId} help={text.help} focused={keys.focused} describe={describe} />
       <MapTooltip tip={tip} />
     </div>
   );

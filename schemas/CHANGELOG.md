@@ -1,5 +1,9 @@
 # Schema changelog
 
+## 1.3.0 — 10 December 2026 (M1-11)
+
+Additive: `release-manifest` files may have `schema: topojson`, a boundary file published as a TopoJSON `Topology` (ADR 0004). Its single object, `boundaries`, is a `GeometryCollection` whose geometries carry the feature `id` and `properties` (`geo_id`, `treatment`, and the optional label point and name), and its `Geometry` record has `format: topojson`. GeoJSON boundary files stay valid; 1.2.0 instances stay valid.
+
 ## 1.2.0 — 10 December 2026 (M1-09)
 
 Additive: `release-manifest` files may be `kind: geometry` with `schema: geojson` (a boundary file) and `schema: geometry` (the `catalogue/geometries.json` list of `Geometry` records); `ValidationReport` gains an optional `reconciliation` block (seeded stratified sample, strata, checked fields, mismatches); `Geometry` gains optional caution `notes`. 1.1.0 instances stay valid.

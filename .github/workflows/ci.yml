@@ -100,6 +100,9 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests with axe (builds the fixture release first)
         run: npm run e2e
+      # Keeps the profiler working; budgets are measured on the real release (docs/PERFORMANCE.md).
+      - name: Performance profile, one run on the synthetic fixture release
+        run: npm run perf -- --release fixture-0001 --releases node_modules/.cache/agrinexus-e2e/releases --profile desktop --runs 1
       - name: Keep the report of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

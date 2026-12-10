@@ -37,3 +37,4 @@ export type {
 } from './boundary';
 export { NUMERIC_STATUSES, SCHEMA_FAMILY_VERSION, SHARD_COLUMNS } from './constants';
 export { expandShardRow, ShardRowError } from './shard';
+export { decodeBoundaryTopology, TOPOLOGY_OBJECT, TopologyError } from './topology';

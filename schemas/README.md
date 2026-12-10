@@ -24,7 +24,7 @@ Rules that need more than one record (uniqueness of identities, period start bef
 
 ## Versioning and migration
 
-The schemas form one family with one version, `SCHEMA_FAMILY_VERSION` (currently **1.1.0**), recorded in `common.schema.json`, `src/core/contracts/constants.ts`, and `pipeline/src/agrinexus/contracts.py`. The release manifest (M1-07) records the version it was built with.
+The schemas form one family with one version, `SCHEMA_FAMILY_VERSION` (currently **1.3.0**), recorded in `common.schema.json`, `src/core/contracts/constants.ts`, and `pipeline/src/agrinexus/contracts.py`. The release manifest (M1-07) records the version it was built with.
 
 - **Patch** (1.0.x): descriptions, comments, or fixes that accept and reject exactly the same instances.
 - **Minor** (1.x.0): additive and backward compatible, for example a new optional property or a new enum value that old readers can ignore. Old releases stay valid.

@@ -297,7 +297,8 @@
               "shard",
               "validation-report",
               "geometry",
-              "geojson"
+              "geojson",
+              "topojson"
             ]
           },
           "sha256": {

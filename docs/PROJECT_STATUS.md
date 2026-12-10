@@ -1,12 +1,54 @@
 # Project status
 
-Updated: 10 December 2026, M1-10 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-11 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-09 merged to `main`. **M1-10 (CI)** is on branch `claude/m1-10-ci`, see below. Next: M1-11 (budgets).
+**M1 — Foundation and vertical slice.** M0 to M1-10 merged to `main`. **M1-11 (budgets)** is on branch `claude/m1-11-budgets`, see below. Merging it closes M1.
 
-## M1-10 CI (done; green on GitHub Actions)
+M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M1-11 Budgets, boundary format, and map keyboard access (done)
+
+Requirements: R-PERF (BUILD_BRIEF 9.1), R-UX-06 (WCAG 2.1.1, 2.4.7, 4.1.3), R-STAT-05, R-DATA-05. Decisions D-27 to D-30; ADR 0004.
+
+- **Performance profiles:** `npm run perf` (`scripts/perf.mjs`, helpers in `scripts/perf/stats.mjs`) serves `dist/` and a release as GitHub Pages does and records, per profile, cold and warm time to a usable map, the interactive map's own time, filter response on both maps, transferred bytes by class, CPU, and heap, with p50 and p95 and budget verdicts. CI runs it once on the fixture release after e2e. Results and method: `docs/PERFORMANCE.md`; raw report `docs/perf/2026-12-10-m1-11.json`.
+- **Measured first, then fixed.** The M1-09 code missed the time budget: 6.8 s cold on the mid-tier profile against 5 s. Changes:
+  - Boundaries are TopoJSON (ADR 0004, contracts **1.3.0**, additive). There is a pipeline encoder (`agrinexus.topology`) and a browser decoder (`src/core/contracts/topology.ts`); the grid comes from the data, so no position changes. The real file went from 428.3 KiB to 176.9 KiB transferred.
+  - The boundary file is fetched alongside its catalogue record.
+  - The simple map projects with less work: no adaptive resampling, the frame fitted to the globe outline, and one decimal in path data.
+  - The interactive map sets area colours as feature state and sets filters only when they change.
+  - Name sorting reuses one collator per language.
+  - Shard order (D-28): with the fixed scale (default) the map waits for every shard, because its classes come from every year. The unit tests caught an early version that coloured from the newest shard alone. With "this year only", the newest shard comes first and the older decades wait for the boundaries; the trend, series download, and metadata wait for every shard.
+- **Map keyboard access (D-29):** both renderers are one tab stop with `role="application"`. Arrow keys move to the nearest area in that direction; Page Up and Page Down go through every area; Home and End jump to the ends; Enter or Space selects; Escape leaves. A dashed outline on a halo marks the focused area, and its name and value are written under the map and announced. On the interactive map, Shift with an arrow pans and + and − zoom. Logic: `src/geo/keyboard.ts` (pure) and `useAreaKeyboard.ts`; help text in EN and FR.
+- **Release rebuilt:** `2026-12-qcl-cereals-1` with contracts 1.3.0: 12,941 observations, 0 errors, 0 warnings, reconciliation passed. The local M1-09 copy was deleted first (never published; the builder refuses different content under one id).
+
+| Budget (mid-tier profile, 10 runs) | Target | Result |
+|---|---|---|
+| Initial shell, compressed | ≤ 500 KiB | 102.7 KiB |
+| First map data + boundaries, compressed | ≤ 3 MiB | 379.2 KiB |
+| Time to usable map, cold | ≤ 5 s | p50 4.60 s, p95 4.80 s |
+| Filter response, cached | < 300 ms | p95 266 ms (interactive), 171 ms (simple) |
+| Deployed artefact | < 750 MB | 9.5 MB `dist/` + 2.9 MB release |
+
+| Check (in this sandbox) | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | pass |
+| `npm test` | 335/335 (keyboard, topology, newest-first loading, geometry, perf helpers) |
+| `npm run e2e` | 34/34 (17 tests on desktop and at 360 px), including keyboard-only use of both maps with axe |
+| `uv run --project pipeline pytest pipeline`, `ruff check`, `ruff format --check` | 324/324 (4 new topology tests; workflow guard extended), pass |
+| `npm run build && npm run size`, `npm run check:dist` | 101.5 KiB shell at gzip level 9 (102.7 KiB as served in the profile), 14 files on the allowlist |
+| `npm audit --audit-level=moderate`, `pip-audit --skip-editable` | 0 vulnerabilities, pass |
+| `npm run perf` on the real release | all budgets pass (table above) |
+| Real release in the built app (Chromium) | interactive and simple maps, light and dark, keyboard focus checked by screenshot; one console error, the missing favicon (404) |
+
+Not done here:
+
+- A screen-reader pass (NVDA, VoiceOver) of the keyboard map; the behaviour is covered by unit and e2e tests and axe only. R-UX-06 asks for a recorded manual review before conformance is claimed.
+- A physical phone, HTTP/2 (GitHub Pages), and slow or offline connections (see `docs/PERFORMANCE.md`, "Limits").
+- The time budget passes with about 0.2 s of margin at p95; M2's larger catalogues need a re-measure.
+
+## M1-10 CI (done, merged)
 
 Requirements: R-CI (BUILD_BRIEF 10.1 `ci.yml`), R-SEC-03, R-REL-05, R-UX-06 (axe in CI), R-PERF (size budget). Decision D-26.
 
@@ -67,7 +109,7 @@ Requirements: R-MOD-01, R-UX-01, R-UX-06, R-STAT-05, R-DATA-10, R-EXP-01, R-EXP-
 
 Not done here:
 
-- Keyboard selection on the map itself: areas are selected from the table, which carries the same values (each name is a button). Map keyboard focus per area is for M1-11 or M2.
+- ~~Keyboard selection on the map itself~~: done in M1-11 (D-29).
 - The camera is not written to the link yet (`camera` in the view state is unused).
 - The MapLibre zoom control keeps its light style in dark mode.
 - Observations without a number in any year (for example millet in the fixture) show "no values" with no table; listing them is for M2.
@@ -131,7 +173,7 @@ Not done here (part B and later):
 
 - ~~`src/geo`, the agriculture slice, and their e2e and axe tests~~: done in part B.
 - ~~Readable source names in the release panel~~: done in part B.
-- 1:110m low-bandwidth geometry and a TopoJSON or budget decision (M1-11).
+- ~~1:110m low-bandwidth geometry and a TopoJSON or budget decision~~: TopoJSON at 1:50m, M1-11 (ADR 0004).
 - A release spanning several domains needs a merged area table (M2).
 
 
@@ -433,7 +475,8 @@ Nothing blocks M1.
 4. **Still proposed:** flag F handling for emissions (D-09, M4 statistical review); manual-only data refreshes (D-14).
 5. **Toolchain (optional):** the sandbox runs Node 22.23; CI pins Node 24 (M1-10).
 6. **Branch protection (recommended):** in Settings → Branches, require the `web`, `pipeline`, and `e2e` checks of the `ci` workflow before merging to `main`. This changes repository settings, so it is left to the owner.
+7. **Local real release (if you built one in M1-09):** delete `releases/2026-12-qcl-cereals-1` and rebuild it with `agrinexus release --config config/releases/2026-12-qcl-cereals-1.yaml`. The builder refuses different content under an existing id, and the boundaries are now TopoJSON (contracts 1.3.0). Nothing was published, so no public URL changes.
 
 ## Next
 
-**M1-11 (budgets):** measure the first-map weight with the real release (1.5 MB GeoJSON, 430 KB gzipped) against R-PERF, decide on 1:110m geometry or TopoJSON by ADR if needed, record cold and warm load profiles in `docs/PERFORMANCE.md`, and add map keyboard access per area. That closes M1.
+**M2 (agriculture and food security) planning:** break M2 into tasks in `docs/IMPLEMENTATION_PLAN.md` (M2-01 onwards) from BUILD_BRIEF 11 and the parity rows P-AG-*, P-FS-*, P-PR-01. Likely order: the series inventory with deduplication and aliases (`docs/DATA_OVERLAP_MATRIX.csv`); multi-domain releases with a merged area table; uncertainty, censored values, and multi-year periods in the UI; JME via UNICEF SDMX; and the first country profile. Re-measure budgets with the larger release.

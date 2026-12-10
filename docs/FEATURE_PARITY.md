@@ -11,9 +11,9 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-SH-01 | Choropleth world map, no basemap tiles, no-data colour | AW, ZHE, ACE | refactor | shared (`src/geo`) | P0 | T-GEO-01 | M1 | done (M1-09: `src/geo` GeoMap, MapLibre over release GeoJSON, no tiles) | Three near-identical MapLibre setups; keep one |
+| P-SH-01 | Choropleth world map, no basemap tiles, no-data colour | AW, ZHE, ACE | refactor | shared (`src/geo`) | P0 | T-GEO-01 | M1 | done (M1-09: `src/geo` GeoMap, MapLibre over the release's boundaries, no tiles; M1-11: boundaries as TopoJSON, ADR 0004) | Three near-identical MapLibre setups; keep one |
 | P-SH-02 | SVG / low-bandwidth map fallback and WebGL-failure fallback | ZHE, FTN | refactor | shared (`src/geo`) | P0 | T-GEO-02 | M1 | done (M1-09: d3-geo SVG map on request, without WebGL, or on MapLibre failure) | R-UX-06; ZHE has a tested SVG mode, FTN a d3-geo renderer |
-| P-SH-03 | Accessible table equivalent for every map | ZHE, ACE | refactor | shared (`src/ui`) | P0 | T-A11Y-01 | M1 | done (M1-09: agriculture table and trend table) | R-STAT-05, R-UX-06. AW lacks one |
+| P-SH-03 | Accessible table equivalent for every map | ZHE, ACE | refactor | shared (`src/ui`) | P0 | T-A11Y-01 | M1 | done (M1-09: agriculture table and trend table; M1-11: keyboard access to each map area, D-29) | R-STAT-05, R-UX-06. AW lacks one |
 | P-SH-04 | Legend: quantile and diverging breaks, censored and no-data chips, mixed-period warning | AW, ZHE, ACE | refactor | shared (`src/ui`, `src/core`) | P0 | T-CORE-01 | M1 | in progress (core logic M1-03; legend with no-data and hatched states M1-09; diverging and mixed-period chips pending) | Merge AW `stats.ts`, ZHE `formatters.ts`, ACE `stats.ts` with their test vectors |
 | P-SH-05 | Proportional symbols scaled by area | AW, ZHE | refactor | shared (`src/geo`) | P0 | T-GEO-03 | M2 | planned | Drop ZHE's 3.5 px floor that breaks area proportionality (R-STAT-05) |
 | P-SH-06 | Synchronised comparison maps (linked camera, year, selection) | ACE | refactor | shared (`src/geo`) | P0 | T-GEO-04 | M4 | planned | Add the missing unit test; block, not just warn, on different baselines or scopes (R-STAT-03) |

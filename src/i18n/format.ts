@@ -114,10 +114,16 @@ export function formatDate(iso: string | null | undefined, lang: Lang): string {
   return new Intl.DateTimeFormat(LOCALE_TAGS[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
 }
 
-/** Locale-aware, case- and accent-insensitive comparison for sorting names. */
+const collators = new Map<Lang, (a: string, b: string) => number>();
+
+/** Locale-aware, case- and accent-insensitive comparison for sorting names (one collator per language). */
 export function compareNames(lang: Lang): (a: string, b: string) => number {
-  const c = new Intl.Collator(LOCALE_TAGS[lang], { sensitivity: 'base', numeric: true });
-  return (a, b) => c.compare(a, b);
+  let compare = collators.get(lang);
+  if (!compare) {
+    compare = new Intl.Collator(LOCALE_TAGS[lang], { sensitivity: 'base', numeric: true }).compare;
+    collators.set(lang, compare);
+  }
+  return compare;
 }
 
 /** Accent-, case-, and apostrophe-insensitive search key: "Côte d’Ivoire" matches "cote d'ivoire". */

@@ -1,6 +1,6 @@
 // Data client (P-SH-17, T-DATA-01): one manifest pins every request; hashes are checked; shards are
 // cached, de-duplicated, and cancellable; the last good release survives a failed reload.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DataClient } from '@/data/client';
 import { loadRelease } from '@/data/release';
 import { ShardCache, shardsFor } from '@/data/shards';
@@ -151,6 +151,41 @@ describe('series and shards', () => {
     expect(server.requests.filter((u) => u.includes('/shards/'))).toEqual([
       `/data/fixture-0001/shards/${SERIES_ID}/2020-2029.json`,
     ]);
+  });
+
+  it('fetches the newest shard first and hands it over before the older ones are requested', async () => {
+    const { server, client } = await ready();
+    const shards = () => server.requests.filter((u) => u.includes('/shards/'));
+    let atNewest: string[] = [];
+    let newest: string[] = [];
+    const all = await client.series(SERIES_ID, {
+      onNewest: (obs) => {
+        atNewest = shards();
+        newest = obs.map((o) => o.period_id);
+      },
+    });
+    expect(atNewest).toEqual([`/data/fixture-0001/shards/${SERIES_ID}/2020-2029.json`]);
+    expect(newest.every((p) => p >= '2020')).toBe(true);
+    expect(shards()).toHaveLength(2);
+    // Every observation, oldest shard first, the same as without onNewest.
+    expect(all.map((o) => `${o.geo_id}|${o.period_id}`)).toEqual((await client.series(SERIES_ID)).map((o) => `${o.geo_id}|${o.period_id}`));
+  });
+
+  it('holds the older shards until beforeOlder resolves', async () => {
+    const { server, client } = await ready();
+    const shards = () => server.requests.filter((u) => u.includes('/shards/'));
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    let newestIn = false;
+    const all = client.series(SERIES_ID, { onNewest: () => void (newestIn = true), beforeOlder: () => gate });
+    await vi.waitFor(() => expect(newestIn).toBe(true));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(shards()).toHaveLength(1);
+    open();
+    expect(await all).toHaveLength(4);
+    expect(shards()).toHaveLength(2);
   });
 
   it('fails closed for a series the release does not contain', async () => {

@@ -24,10 +24,11 @@ const invalid = (fn: () => unknown, why: RegExp) => {
 };
 
 describe('checkGeometries', () => {
-  it('accepts a GeoJSON record and refuses other formats or missing parts', () => {
+  it('accepts GeoJSON and TopoJSON records and refuses other formats or missing parts', () => {
     expect(checkGeometries([record()])).toHaveLength(1);
+    expect(checkGeometries([{ ...record(), format: 'topojson' }])).toHaveLength(1);
     invalid(() => checkGeometries([]), /non-empty array/);
-    invalid(() => checkGeometries([{ ...record(), format: 'topojson' }]), /not supported/);
+    invalid(() => checkGeometries([{ ...record(), format: 'shapefile' }]), /not supported/);
     invalid(() => checkGeometries([{ ...record(), geometry_id: 'Bad Id' }]), /geometry_id/);
     invalid(() => checkGeometries([{ ...record(), feature_mapping: [] }]), /feature mapping/);
     invalid(() => checkGeometries([{ ...record(), disclaimer: null }]), /attribution or disclaimer/);
@@ -98,6 +99,44 @@ describe('DataClient.geometry', () => {
     expect(a).toBe(b);
     expect(a?.record.geometry_id).toBe(GEOMETRY_ID);
     expect(server.requests.filter((u) => u.includes('/geometry/'))).toHaveLength(1);
+  });
+
+  it('decodes a TopoJSON boundary file to the same features as its GeoJSON form', async () => {
+    const load = async (topojson: boolean) => {
+      const client = new DataClient(BASE, { fetcher: fakeServer(await buildFakeRelease({ geometry: true, topojson })).fetcher });
+      await client.load();
+      return client.geometry();
+    };
+    const [topo, geo] = await Promise.all([load(true), load(false)]);
+    expect(topo?.record.format).toBe('topojson');
+    expect(topo?.collection).toEqual(geo?.collection);
+    expect([...(topo?.mapped ?? [])]).toEqual([...(geo?.mapped ?? [])]);
+  });
+
+  it('refuses a TopoJSON file it cannot decode, even when its hash matches', async () => {
+    const files = await buildFakeRelease({ geometry: true, topojson: true, editTopology: (t) => void (t.arcs = []) });
+    const client = new DataClient(BASE, { fetcher: fakeServer(files).fetcher });
+    await client.load();
+    await expect(client.geometry()).rejects.toMatchObject({ code: 'invalid', message: expect.stringContaining('arc 0 does not exist') });
+  });
+
+  it('fetches the boundary file the manifest names alongside its record, and refuses a disagreement', async () => {
+    const server = fakeServer(await buildFakeRelease({ geometry: true }));
+    const client = new DataClient(BASE, { fetcher: server.fetcher });
+    await client.load();
+    await client.geometry();
+    const order = server.requests.filter((u) => u.includes('geometr'));
+    expect(order).toEqual([`${BASE}fixture-0001/catalogue/geometries.json`, `${BASE}fixture-0001/geometry/${GEOMETRY_ID}.json`]);
+
+    const unlisted = await buildFakeRelease({
+      geometry: true,
+      editManifest: (m) => {
+        for (const f of m.files as unknown as { kind: string }[]) if (f.kind === 'geometry') f.kind = 'catalogue';
+      },
+    });
+    const c2 = new DataClient(BASE, { fetcher: fakeServer(unlisted).fetcher });
+    await c2.load();
+    await expect(c2.geometry()).rejects.toMatchObject({ code: 'invalid', message: expect.stringContaining('lists 0 boundary files') });
   });
 
   it('refuses a tampered boundary file and retries on the next call', async () => {

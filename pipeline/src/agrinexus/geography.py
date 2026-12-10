@@ -361,7 +361,7 @@ def geometry_record(cfg: GeoConfig, build: GeometryBuild, checksum: str) -> dict
         "source_url": str(b["countries_url"]),
         "boundary_vintage": str(b["vintage"]),
         "resolution": str(b["resolution"]),
-        "format": "geojson",
+        "format": "topojson",
         "checksum": checksum,
         "licence_id": str(b["licence_id"]),
         "attribution": dict(b["attribution"]),

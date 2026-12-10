@@ -110,6 +110,11 @@ export const en = {
       noData: '{{name}}: no data',
       disputed: '{{name}}: disputed area, no value shown',
     },
+    keys: {
+      simple: 'Keyboard: arrow keys move between areas, Page Up and Page Down go through every area in turn, Enter selects the area, and Escape leaves it.',
+      interactive:
+        'Keyboard: arrow keys move between areas, Page Up and Page Down go through every area in turn, Enter selects the area, and Escape leaves it. Shift with an arrow key moves the map; + and − zoom.',
+    },
     unnamed: 'Unnamed area',
     boundaries: 'Boundaries: {{attribution}}',
     notesHeading: 'Boundary notes',
@@ -124,6 +129,7 @@ export const en = {
     scaleLabel: 'Colour classes',
     scale: { fixed: 'Same in every year', quantile: 'This year only' },
     loading: 'Loading values…',
+    loadingEarlier: 'Earlier years are loading; the year list, the trend, and the full download follow.',
     noSeries: 'This release has no crop or livestock series.',
     noValues: 'This indicator has no values for any country in this release.',
     mapHeading: '{{series}}, {{period}}',

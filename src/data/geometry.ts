@@ -1,9 +1,10 @@
-// Release boundaries (R-STAT-05, contracts 1.2.0). Loaded only when a map is shown: the Geometry record
-// from catalogue/geometries.json, then its boundary file, both hash-checked against the manifest.
+// Release boundaries (R-STAT-05, contracts 1.2.0 and 1.3.0). Loaded only when a map is shown: the Geometry
+// record from catalogue/geometries.json, then its boundary file, both hash-checked against the manifest.
+// A TopoJSON file (ADR 0004) is decoded to the same FeatureCollection a GeoJSON file holds.
 // The guards check what the map relies on: every feature is listed in the record's feature mapping
 // with the same geography and treatment, a geography is named only by features with values, and
 // coordinates are finite numbers in polygon rings.
-import type { BoundaryCollection, BoundaryFeature, Geometry } from '@/core';
+import { type BoundaryCollection, type BoundaryFeature, decodeBoundaryTopology, type Geometry, TopologyError } from '@/core';
 import { expectedFor, type LoadedRelease } from './release';
 import { DataError, type Fetcher, fetchJson, joinPath } from './verified';
 
@@ -29,7 +30,7 @@ export function checkGeometries(v: unknown): Geometry[] {
     if (!isRecord(g) || typeof g.geometry_id !== 'string' || !/^[a-z0-9][a-z0-9._-]*$/.test(g.geometry_id)) {
       fail('record without a valid geometry_id');
     }
-    if (g.format !== 'geojson') fail(`format ${String(g.format)} is not supported`);
+    if (g.format !== 'geojson' && g.format !== 'topojson') fail(`format ${String(g.format)} is not supported`);
     if (!Array.isArray(g.feature_mapping) || g.feature_mapping.length === 0) fail('feature mapping missing');
     if (!isRecord(g.attribution) || !isRecord(g.disclaimer)) fail('attribution or disclaimer missing');
   }
@@ -91,10 +92,24 @@ export async function loadGeometry(
   if (!release.fileByPath.has(GEOMETRY_CATALOGUE)) return null;
   const get = async (path: string) =>
     (await fetchJson(fetcher, joinPath(release.root, path), expectedFor(release.fileByPath, path), signal)).json;
-  const records = checkGeometries(await get(GEOMETRY_CATALOGUE));
-  const record = records[0] as Geometry;
-  const body = await get(`geometry/${record.geometry_id}.json`);
-  return checkBoundary(body, record, new Set(release.geoById.keys()));
+  // The manifest names the boundary file, so it is fetched alongside its record rather than after it
+  // (one round trip less before the first map, R-PERF); the record must then name the same file.
+  const listed = release.manifest.files.filter((f) => f.kind === 'geometry').map((f) => f.path);
+  if (listed.length !== 1) fail(`the manifest lists ${listed.length} boundary files; this app reads one`);
+  const path = listed[0] as string;
+  const [catalogue, body] = await Promise.all([get(GEOMETRY_CATALOGUE), get(path)]);
+  const record = checkGeometries(catalogue)[0] as Geometry;
+  if (path !== `geometry/${record.geometry_id}.json`) fail(`the manifest's boundary file ${path} is not the one the record names`);
+  let collection: unknown = body;
+  if (record.format === 'topojson') {
+    try {
+      collection = decodeBoundaryTopology(body);
+    } catch (err) {
+      if (err instanceof TopologyError) fail(err.message);
+      throw err;
+    }
+  }
+  return checkBoundary(collection, record, new Set(release.geoById.keys()));
 }
 
 export type { BoundaryFeature };

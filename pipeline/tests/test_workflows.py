@@ -124,7 +124,7 @@ def test_ci_runs_every_listed_check():
 
 def test_claude_md_lists_the_checks_ci_runs():
     commands = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
-    for script in ("typecheck", "lint", "schemas:check", "e2e", "size", "check:dist", "build"):
+    for script in ("typecheck", "lint", "schemas:check", "e2e", "size", "check:dist", "build", "perf"):
         assert f"npm run {script}" in commands
     assert "ruff check pipeline" in commands and "pip-audit" in commands
     assert ".github/workflows/ci.yml" in commands
@@ -136,6 +136,11 @@ def test_e2e_job_uses_playwrights_own_chromium():
     lines = [line.strip() for s in e2e["steps"] for line in str(s.get("run", "")).splitlines()]
     assert "npx playwright install --with-deps chromium" in lines
     assert lines.index("npx playwright install --with-deps chromium") < lines.index("npm run e2e")
+    # The profiler runs after e2e, which builds dist/ and the fixture release it reads.
+    perf = next(
+        i for i, line in enumerate(lines) if line.startswith("npm run perf -- --release fixture-0001")
+    )
+    assert perf > lines.index("npm run e2e")
 
 
 def test_dependabot_keeps_actions_and_dependencies_current():

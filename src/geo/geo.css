@@ -94,3 +94,36 @@
 .geo-legend__swatch {
   flex: none;
 }
+
+/* Keyboard access (R-UX-06): the map is one tab stop with a visible outline; the focused area is
+   drawn by the renderer, and its name and value are written under the map. */
+.geo-map__focus-target {
+  border-radius: 0.25rem;
+}
+
+.geo-map__focus-target:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* MapLibre's container clips anything outside the canvas, so the outline goes inside it. */
+.geo-map--gl .geo-map__canvas canvas:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: -3px;
+}
+
+.geo-map__keys {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.geo-map__help {
+  margin: 0;
+  color: var(--muted);
+}
+
+.geo-map__focus {
+  min-height: 1.5em;
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
