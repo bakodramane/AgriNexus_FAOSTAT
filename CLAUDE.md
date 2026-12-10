@@ -70,6 +70,8 @@ npm run typecheck && npm run lint             # static checks
 npm test -- <pattern>                         # unit tests (Vitest)
 npm run e2e -- <spec>                         # Playwright + axe
 uv run --project pipeline pytest <path>       # pipeline tests
+uv run --project pipeline agrinexus sources             # list the source register (config/sources.yaml)
+uv run --project pipeline agrinexus fetch faostat --domain QCL [--input DIR]   # fetch or register a bulk archive
 uv run --project pipeline agrinexus release --fixtures   # build fixture release (from M1-07)
 npm run build && npm run size                 # production build and size budget
 npm run schemas:types                         # regenerate TS contract types after editing schemas/ (schemas:check verifies)

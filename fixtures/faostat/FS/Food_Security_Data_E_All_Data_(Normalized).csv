@@ -1,0 +1,8 @@
+Area Code,Area Code (M49),Area,Item Code,Item,Element Code,Element,Year Code,Year,Unit,Value,Flag,Note
+233,'854,Burkina Faso,210041,Prevalence of undernourishment (percent) (3-year average),6121,Value,20222024,2022-2024,%,12.5,E,
+233,'854,Burkina Faso,210041,Prevalence of undernourishment (percent) (3-year average),6121,Value,20232025,2023-2025,%,<2.5,E,
+107,'384,Côte d'Ivoire,210041,Prevalence of undernourishment (percent) (3-year average),6121,Value,20232025,2023-2025,%,,O,
+107,'384,Côte d'Ivoire,21001,Number of people undernourished (million) (3-year average),6132,Value,20232025,2023-2025,million No,<0.1,E,
+233,'854,Burkina Faso,21047,Political stability and absence of violence/terrorism (index),6125,Value,2024,2024,index,-1.5,X,
+233,'854,Burkina Faso,210401,Prevalence of severe food insecurity in the total population (percent) (3-year average),6121,Value,20232025,2023-2025,%,,Q,
+233,'854,Burkina Faso,21010,Average dietary energy supply adequacy (percent) (3-year average),6121,Value,20232025,2023-2025,%,0,A,

@@ -1,0 +1,183 @@
+"""Parsing of FAOSTAT values, flags, periods, and codes into contract fields (R-DATA-10, P-PL-03).
+
+Ported from Zero Hunger Explorer ``pipelines/common.py`` (parse_statistical_value) and
+``pipelines/transformation/prepare.py`` (parse_period, FAOSTAT_FLAG_MAP, clean_m49) at 57f67c3, and
+AgriWorld ``pipelines/agriworld_pipeline/transformation/harmonise.py`` (FLAG_STATUS) at ee36c4a.
+
+Fixes over upstream:
+- Months end on their real last day (Zero Hunger used day 28 for every month).
+- Unknown and empty flags are errors to report, never defaulted (Zero Hunger defaulted unknown codes).
+- A value-carrying flag on an empty cell gives ``missing``, never 0; a missing-value flag on a number
+  is reported as a conflict instead of silently trusting either side.
+- Censored values keep their published string and a qualifier; no invented lower bound of 0
+  (Zero Hunger set ``bound_lower = 0.0`` for every ``<`` value).
+"""
+
+from __future__ import annotations
+
+import calendar
+import math
+import re
+from dataclasses import dataclass
+from typing import Any
+
+# FAOSTAT observation flags (as listed in each archive's Flags.csv) → contract status.
+# Flags are always kept as published; the status only says how the value may be used.
+FLAG_STATUS: dict[str, str] = {
+    "A": "observed",  # Official figure
+    "X": "observed",  # Figure from external organization
+    "T": "observed",  # Unofficial figure (AgriWorld mapped it to "unflagged"; it is a published value)
+    "B": "observed",  # Time series break: the value stands, comparisons across the break need care
+    "U": "observed",  # Low reliability: kept with its flag for display and caveats
+    "E": "estimated",  # Estimated value
+    "I": "imputed",  # Value imputed by a receiving agency
+    "F": "modelled",  # Forecast value (D-09: kept, excluded from rankings by default)
+    "P": "provisional",  # Provisional value
+    "Q": "suppressed",  # Missing value; suppressed
+    "O": "missing",  # Missing value
+    "L": "missing",  # Missing value; data exist but were not collected
+    "M": "not_applicable",  # Missing value; data cannot exist
+}
+MISSING_FLAG_STATUSES = frozenset({"suppressed", "missing", "not_applicable"})
+EMPTY_TOKENS = frozenset({"", "..", "-", "na", "n/a", "nan", "null", "none"})
+
+_NUMBER = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
+_CENSORED = re.compile(r"^(<=|>=|<|>)\s*(\d+(?:\.\d+)?)$")
+
+
+class ParseError(ValueError):
+    """A value, flag, or period cannot be read. The caller reports it; nothing is guessed."""
+
+
+@dataclass(frozen=True)
+class ParsedValue:
+    raw_value: str | None
+    numeric_value: float | None
+    comparator: str | None = None
+    bound: float | None = None
+
+    @property
+    def censored(self) -> bool:
+        return self.comparator is not None
+
+
+def parse_value(raw: Any) -> ParsedValue:
+    """Read one published value. Exact zero stays 0; empty stays None; ``<2.5`` stays a string."""
+    if raw is None or (isinstance(raw, float) and math.isnan(raw)):
+        return ParsedValue(None, None)
+    s = str(raw).strip()
+    if s.lower() in EMPTY_TOKENS:
+        return ParsedValue(None, None)
+    if _NUMBER.match(s):
+        x = float(s)
+        if not math.isfinite(x):
+            raise ParseError(f"non-finite value {s!r}")
+        return ParsedValue(s, x)
+    m = _CENSORED.match(s)
+    if m:
+        return ParsedValue(s, None, m.group(1), float(m.group(2)))
+    raise ParseError(f"unreadable value {s!r}")
+
+
+def status_for(flag: str | None, value: ParsedValue) -> str:
+    """Contract status from a FAOSTAT flag and a parsed value.
+
+    Raises :class:`ParseError` for an unknown or empty flag, or a missing-value flag on a number.
+    """
+    code = (flag or "").strip()
+    if code not in FLAG_STATUS:
+        raise ParseError(f"unknown flag {code!r}" if code else "empty flag")
+    if value.censored:
+        return "censored"
+    status = FLAG_STATUS[code]
+    if status in MISSING_FLAG_STATUSES:
+        if value.numeric_value is not None:
+            raise ParseError(f"flag {code} marks a missing value but the cell holds {value.raw_value!r}")
+        return status
+    return status if value.numeric_value is not None else "missing"
+
+
+def value_fields(raw: Any, flag: str | None) -> dict[str, Any]:
+    """Contract ``ValueFields`` (schemas/common.schema.json) for one FAOSTAT cell."""
+    v = parse_value(raw)
+    status = status_for(flag, v)
+    code = (flag or "").strip()
+    return {
+        "raw_value": v.raw_value,
+        "numeric_value": v.numeric_value
+        if status not in MISSING_FLAG_STATUSES | {"censored", "missing"}
+        else None,
+        "status": status,
+        "qualifier": {"comparator": v.comparator, "bound": v.bound} if v.censored else None,
+        "flags": [code],
+    }
+
+
+def clean_m49(raw: Any) -> str | None:
+    """FAOSTAT writes M49 codes with a leading apostrophe (``'004``). Returns 3 digits or None."""
+    s = str(raw if raw is not None else "").strip().lstrip("'").strip()
+    if not s:
+        return None
+    if not s.isdigit() or len(s) > 3:
+        raise ParseError(f"unreadable M49 code {raw!r}")
+    return s.zfill(3)
+
+
+def clean_code(raw: Any) -> str | None:
+    """Item codes such as CPC (``'01371``) also carry an apostrophe; keep leading zeros."""
+    s = str(raw if raw is not None else "").strip().lstrip("'").strip()
+    return s or None
+
+
+_YEAR = re.compile(r"^(\d{4})$")
+_RANGE = re.compile(r"^(\d{4})-(\d{4})$")
+_MONTH = re.compile(r"^(\d{4})-(\d{2})$")
+
+
+def parse_period(year: Any, year_code: Any = None) -> dict[str, Any]:
+    """Contract ``Period`` for a FAOSTAT ``Year`` cell (``2024``, ``2000-2002``, ``2024-03``).
+
+    ``year_code`` is checked for consistency when given (FAOSTAT writes ``20002002`` for ``2000-2002``).
+    """
+    s = str(year).strip()
+    if m := _YEAR.match(s):
+        y = int(m.group(1))
+        period = _period(s, f"{y:04d}-01-01", f"{y:04d}-12-31", "annual", "calendar_year", None)
+        expected_code = s
+    elif m := _RANGE.match(s):
+        a, b = int(m.group(1)), int(m.group(2))
+        if b <= a:
+            raise ParseError(f"period {s!r} ends before it starts")
+        period = _period(s, f"{a:04d}-01-01", f"{b:04d}-12-31", "multi_year", "mid_year", b - a + 1)
+        period["label"] = {"en": f"{a}\u2013{b}", "fr": f"{a}\u2013{b}"}
+        expected_code = f"{a}{b}"
+    elif m := _MONTH.match(s):
+        y, mo = int(m.group(1)), int(m.group(2))
+        if not 1 <= mo <= 12:
+            raise ParseError(f"period {s!r} has no month {mo}")
+        last = calendar.monthrange(y, mo)[1]
+        period = _period(
+            s, f"{y:04d}-{mo:02d}-01", f"{y:04d}-{mo:02d}-{last:02d}", "monthly", "not_applicable", None
+        )
+        expected_code = None
+    else:
+        raise ParseError(f"unreadable period {s!r}")
+    if year_code is not None and expected_code is not None and str(year_code).strip() != expected_code:
+        raise ParseError(f"year code {year_code!r} does not match period {s!r}")
+    return period
+
+
+def _period(
+    pid: str, start: str, end: str, frequency: str, policy: str, window: int | None
+) -> dict[str, Any]:
+    return {
+        "period_id": pid,
+        "start": start,
+        "end": end,
+        "frequency": frequency,
+        "label": {"en": pid, "fr": pid},
+        "reference_year_policy": policy,
+        "window_years": window,
+        "calendar": "gregorian",
+        "season": None,
+    }

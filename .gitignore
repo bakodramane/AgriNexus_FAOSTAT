@@ -20,6 +20,7 @@ data/raw/
 data/cache/
 data/interim/
 data/processed/
+data/quarantine/
 *.zip
 *.parquet
 *.tar.zst

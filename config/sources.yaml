@@ -1,0 +1,100 @@
+# Source register (R-DATA-03). Read by pipeline/src/agrinexus/registry.py and validated against
+# config/sources.schema.json. Licence ids refer to docs/LICENCE_REGISTER.md; only `cleared` datasets
+# enter a public release (R-DATA-04).
+#
+# FAOSTAT file names were checked against the live bulk catalogue (datasets_E.json) on 2026-12-10.
+# `columns` lists the exact header of the normalised data file. It is recorded only after a real
+# archive has been inspected; a domain without it is quarantined on first fetch until reviewed.
+version: 1
+
+sources:
+  faostat:
+    publisher: Food and Agriculture Organization of the United Nations (FAO)
+    adapter: faostat_bulk
+    access: bulk
+    catalogue_url: https://bulks-faostat.fao.org/production/datasets_E.json
+    allowed_hosts: [bulks-faostat.fao.org]
+    expected_format: zip/csv (FAOSTAT normalised bulk download, UTF-8)
+    request_interval_seconds: 2
+    limits:
+      max_download_bytes: 2147483648        # 2 GiB per archive
+      max_uncompressed_bytes: 17179869184   # 16 GiB per archive
+      max_member_bytes: 17179869184
+      max_compression_ratio: 200
+      max_members: 20
+    domains:
+      QCL:
+        title: Crops and livestock products
+        licence: L-01
+        file: Production_Crops_Livestock_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item Code (CPC), Item, Element Code, Element,
+                  Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
+      RL:
+        title: Land use
+        licence: L-01
+        file: Inputs_LandUse_E_All_Data_(Normalized).zip
+      FS:
+        title: Suite of food security indicators
+        licence: L-01
+        file: Food_Security_Data_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year,
+                  Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
+      CAHD:
+        title: Cost and affordability of a healthy diet
+        licence: L-05
+        file: Cost_Affordability_Healthy_Diet_(CoAHD)_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv,
+                  Releases.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year,
+                  Release Code, Release, Unit, Value, Flag]
+        inspected: '2026-12-10'
+      TCL:
+        title: Crops and livestock products, trade totals
+        licence: L-01
+        file: Trade_CropsLivestock_E_All_Data_(Normalized).zip
+      TM:
+        title: Detailed trade matrix
+        licence: L-02
+        file: Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip
+      FBS:
+        title: Food balances (2010-)
+        licence: L-01
+        file: FoodBalanceSheets_E_All_Data_(Normalized).zip
+      CP:
+        title: Consumer price indices
+        licence: L-01
+        file: ConsumerPriceIndices_E_All_Data_(Normalized).zip
+      ET:
+        title: Temperature change on land
+        licence: L-01
+        file: Environment_Temperature_change_E_All_Data_(Normalized).zip
+      GT:
+        title: Emissions totals
+        licence: L-01
+        file: Emissions_Totals_E_All_Data_(Normalized).zip
+      SDGB:
+        title: SDG indicators
+        licence: L-01
+        file: SDG_BulkDownloads_E_All_Data_(Normalized).zip
+      LC:
+        title: Land cover
+        licence: L-06
+        file: Environment_LandCover_E_All_Data_(Normalized).zip
+
+  unicef_jme:
+    publisher: UNICEF, WHO, and World Bank (Joint Malnutrition Estimates)
+    adapter: null   # planned (M2): UNICEF SDMX
+    access: api
+    allowed_hosts: [sdmx.data.unicef.org]
+    licence: L-07
+
+  natural_earth:
+    publisher: Natural Earth
+    adapter: null   # planned (M1-09/M3): Admin 0 boundaries
+    access: bulk
+    allowed_hosts: [www.naturalearthdata.com]
+    licence: L-12
