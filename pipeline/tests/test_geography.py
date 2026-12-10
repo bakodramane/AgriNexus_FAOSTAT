@@ -96,6 +96,58 @@ def test_area_entries_refuse_missing_french_and_disagreeing_codes() -> None:
     ]
 
 
+def _area_list(domain: str, edition: str, rows: dict[str, tuple[str, str, str]]) -> geography.AreaList:
+    return geography.AreaList(domain, edition, *lists(rows))
+
+
+def test_merged_area_lists_take_the_newest_label_and_warn() -> None:
+    issues = Issues()
+    old = _area_list(
+        "QCL",
+        "2025-12-31",
+        {"148": ("520", "Nauru", "Nauru"), "233": ("854", "Burkina Faso", "Burkina Faso")},
+    )
+    new = _area_list(
+        "FS", "2026-07-30", {"148": ("520", "Nauru", "Naoero"), "5000": ("001", "World", "Monde")}
+    )
+    en, fr = geography.merge_area_lists([old, new], issues)
+    assert list(en.labels) == ["148", "233", "5000"]  # union, ordered by code
+    assert fr.labels["148"] == "Naoero" and en.m49["5000"] == "001"
+    report = issues.report("x", False)
+    assert report["errors"] == []
+    assert [(w["code"], w["examples"]) for w in report["warnings"]] == [
+        ("area_label_differs", ["148 fr: QCL 'Nauru' -> FS 'Naoero'"])
+    ]
+
+
+def test_merged_area_lists_break_edition_ties_by_domain_order() -> None:
+    issues = Issues()
+    first = _area_list("RL", "2026-01-01", {"4": ("004", "Afghanistan", "Afghanistan")})
+    second = _area_list("RP", "2026-01-01", {"4": ("004", "Afghanistan", "l\u2019Afghanistan")})
+    _, fr = geography.merge_area_lists([first, second], issues)
+    assert fr.labels["4"] == "Afghanistan"
+
+
+def test_merged_area_lists_refuse_an_m49_disagreement() -> None:
+    issues = Issues()
+    a = _area_list("QCL", "2025-12-31", {"201": ("706", "Somalia", "Somalie")})
+    b = _area_list("FS", "2026-07-30", {"201": ("710", "Somalia", "Somalie")})
+    geography.merge_area_lists([a, b], issues)
+    assert [e["code"] for e in issues.report("x", False)["errors"]] == ["area_m49_conflict"]
+
+
+def test_regional_m49_variant_is_refused_on_a_country() -> None:
+    issues = Issues()
+    rows = {
+        "233": ("854.01", "Burkina Faso", "Burkina Faso"),
+        "5101": ("014.03", "Eastern Africa", "Afrique orientale"),
+    }
+    entries = geography.area_entries(*lists(rows), cfg(), issues)
+    assert [e["faostat_area"] for e in entries] == ["5101"]
+    assert entries[0]["geo_id"] == "fao:5101" and entries[0]["m49"] is None
+    assert [e["code"] for e in issues.report("x", False)["errors"]] == ["m49_variant_on_area"]
+
+
 def test_two_areas_with_one_m49_code_are_refused() -> None:
     issues = Issues()
     geography.area_entries(*lists({"1": ("004", "A", "A"), "2": ("004", "B", "B")}), cfg(), issues)

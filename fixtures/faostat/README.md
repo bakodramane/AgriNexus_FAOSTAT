@@ -10,5 +10,6 @@ Layout mirrors the official normalised bulk archives as inspected on 2026-12-10 
 
 - `catalogue.json`: a cut-down `datasets_E.json` with the official keys.
 - `QCL/`, `FS/`: the CSV members of each archive. Tests zip them at run time (`*.zip` is git-ignored).
+- `QCL-fr/`, `FS-fr/`: French code lists for the same codes, as read from the French archives.
 
 The production allowlist excludes `fixtures/` from releases.

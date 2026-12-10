@@ -40,6 +40,8 @@ from agrinexus.archive import open_member
 from agrinexus.labels import display_label
 
 SERIES_DIR = registry.CONFIG_DIR / "series"
+UNITS_PATH = registry.CONFIG_DIR / "units.yaml"
+TEMPLATE_FIELDS = ("item", "item_label", "element", "element_label")
 SCHEMA_PATH = registry.CONFIG_DIR / "series.schema.json"
 OVERLAP_MATRIX = registry.REPO_ROOT / "docs" / "DATA_OVERLAP_MATRIX.csv"
 
@@ -53,8 +55,6 @@ PERIOD_PATTERNS = {
     "monthly": re.compile(r"^\d{4}$"),  # with a Months Code column
     "census_round": re.compile(r"^\S.*$"),  # census years are written several ways; see M2-03
 }
-RELEASE_KEYS_BEFORE_UNIT = ("label", "definition")
-RELEASE_KEYS_AFTER_UNIT = ("unit",)
 
 
 class SeriesRegisterError(ValueError):
@@ -80,6 +80,7 @@ class Entry:
     note: str | None = None
     release: Mapping[str, Any] | None = None
     release_defaults: Mapping[str, Any] = field(default_factory=dict)
+    definition_template: Mapping[str, str] | None = None
 
     @property
     def identity(self) -> tuple[str, str, str, str, tuple[tuple[str, str], ...]]:
@@ -156,6 +157,7 @@ def _entries(data: Mapping[str, Any], where: str) -> list[Entry]:
                 note=raw.get("note"),
                 release=raw.get("release"),
                 release_defaults=defaults,
+                definition_template=data.get("definition_template"),
             )
         )
     return out
@@ -208,6 +210,31 @@ def identity_problems(
     return problems
 
 
+def units(path: Path | None = None) -> dict[str, dict[str, Any]]:
+    """The units register: published Unit string -> label, multiplier, display precision."""
+    raw = yaml.safe_load((path or UNITS_PATH).read_text(encoding="utf-8"))
+    return {str(k): dict(v) for k, v in (raw.get("units") or {}).items()}
+
+
+def readiness_problems(entries: Sequence[Entry], unit_table: Mapping[str, Any]) -> list[str]:
+    """A release-ready entry must have a definition (its own or its file's template) and a unit."""
+    problems = []
+    for e in entries:
+        if e.release is None:
+            continue
+        if "definition" not in e.release and not e.definition_template:
+            problems.append(f"{e.file}: {e.series_id} has no definition and its file no definition_template")
+        if "unit" not in e.release and e.source_unit not in unit_table:
+            problems.append(f"{e.file}: {e.series_id} unit {e.source_unit!r} is not in config/units.yaml")
+    for e in {id(x.definition_template): x for x in entries if x.definition_template}.values():
+        for lang, text in (e.definition_template or {}).items():
+            try:
+                text.format(**dict.fromkeys(TEMPLATE_FIELDS, "x"))
+            except (KeyError, IndexError, ValueError) as exc:
+                problems.append(f"{e.file}: definition_template {lang} has an unknown placeholder ({exc})")
+    return problems
+
+
 def load(directory: Path | None = None, *, overlap_matrix: Path | None = None) -> Register:
     """Read and check the whole register; any problem raises with every finding listed."""
     directory = directory or SERIES_DIR
@@ -233,6 +260,7 @@ def load(directory: Path | None = None, *, overlap_matrix: Path | None = None) -
     problems.extend(
         identity_problems(entries, known_overlaps=overlap_ids(overlap_matrix), known_domains=known_domains)
     )
+    problems.extend(readiness_problems(entries, units()))
     if problems:
         raise SeriesRegisterError("config/series/ breaks the register rules:\n" + "\n".join(problems))
     return Register(tuple(entries))
@@ -265,6 +293,7 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
                 f"{e.series_id} has fixed dimensions or bounds, not carried by releases yet (M2-02, M2-04)"
             )
         chosen.append(e)
+    unit_table = units()
     out = []
     for e in chosen:
         rel = copy.deepcopy(dict(e.release or {}))
@@ -272,15 +301,48 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
         entry["domain"] = e.domain
         entry["item"] = {"code": e.item, "taxonomy": "faostat_item"}
         entry["element"] = {"code": e.element}
-        for k in RELEASE_KEYS_BEFORE_UNIT:
-            entry[k] = rel.pop(k)
+        entry["label"] = rel.pop("label")
+        if "definition" in rel:
+            entry["definition"] = rel.pop("definition")
+        else:  # filled from the code lists by the release builder (definition_text)
+            entry["definition"] = {"template": dict(e.definition_template or {})}
         entry["source_unit"] = e.source_unit
-        for k in RELEASE_KEYS_AFTER_UNIT:
-            entry[k] = rel.pop(k)
+        known = unit_table.get(e.source_unit, {})
+        entry["unit"] = rel.pop("unit", None) or {
+            "code": e.source_unit,
+            "label": dict(known["label"]),
+            "multiplier": known["multiplier"],
+        }
         entry["period_frequency"] = e.period_frequency
+        precision = rel.pop("display_precision", None)
         entry.update(rel)
+        entry["display_precision"] = known.get("display_precision", 0) if precision is None else precision
         out.append(entry)
     return {"defaults": {}, "series": out}
+
+
+# Collapse runs of ordinary spaces and line breaks only: the French no-break spaces (U+00A0, U+202F)
+# around « », :, ;, ! and ? are typography and must survive.
+_ORDINARY_SPACE = re.compile(r"[ \t\r\n]+")
+
+
+def definition_text(entry: dict[str, Any]) -> None:
+    """Fill a templated definition from the entry's code-list labels (after the builder sets them)."""
+    template = entry["definition"].get("template") if isinstance(entry["definition"], dict) else None
+    if template is None:
+        return
+    entry["definition"] = {
+        lang: _ORDINARY_SPACE.sub(
+            " ",
+            text.format(
+                item=entry["item"]["code"],
+                item_label=entry["item"]["label"][lang],
+                element=entry["element"]["code"],
+                element_label=entry["element"]["label"][lang],
+            ),
+        ).strip()
+        for lang, text in template.items()
+    }
 
 
 # -- verification against the fetched archives -------------------------------------------------------

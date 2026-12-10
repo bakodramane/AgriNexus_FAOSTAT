@@ -18,6 +18,7 @@ from agrinexus.parse import (
     ParseError,
     clean_code,
     clean_m49,
+    is_m49_variant,
     parse_period,
     parse_value,
     status_for,
@@ -184,3 +185,12 @@ def test_codes_lose_the_apostrophe_and_keep_leading_zeros() -> None:
     assert clean_code("'01371") == "01371"
     with pytest.raises(ParseError):
         clean_m49("'0041")
+
+
+def test_regional_m49_variants_are_kept_verbatim() -> None:
+    # RFN lists aggregates such as "Africa (excluding intra-trade)" under '002.03 (M2-02).
+    assert clean_m49("'002.03") == "002.03"
+    assert is_m49_variant("002.03") and not is_m49_variant("002") and not is_m49_variant(None)
+    for bad in ("'002.", "'02.03", "'002.0"):
+        with pytest.raises(ParseError):
+            clean_m49(bad)

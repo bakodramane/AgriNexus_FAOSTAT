@@ -69,6 +69,22 @@ def _strip(code: str) -> str:
     return code.strip().lstrip("'").strip()
 
 
+def _name(kind: str, value: str) -> str:
+    """A stratum name the validation contract accepts (lower case, letters, digits, underscores)."""
+    return f"{kind}_{re.sub(r'[^a-z0-9]+', '_', value.lower()).strip('_') or 'other'}"
+
+
+def _period_kind(period_id: str) -> str:
+    """Period type from the id alone (no build code): 2024, 2000-2002, or 2024-02."""
+    if re.fullmatch(r"\d{4}", period_id):
+        return "annual"
+    if re.fullmatch(r"\d{4}-\d{4}", period_id):
+        return "multi_year"
+    if re.fullmatch(r"\d{4}-\d{2}", period_id):
+        return "monthly"
+    return "other"
+
+
 def strata(observations: Sequence[Mapping[str, Any]], geo_types: Mapping[str, str]) -> dict[str, list[int]]:
     """Stratum name -> indices of observations in it. One observation may be in several strata."""
     out: dict[str, list[int]] = {}
@@ -80,6 +96,12 @@ def strata(observations: Sequence[Mapping[str, Any]], geo_types: Mapping[str, st
     for i, o in enumerate(observations):
         add(f"status_{o['status']}", i)
         add(f"geo_{geo_types.get(o['geo_id'], 'unknown')}", i)
+        # M2-02: every domain, flag, and period type is sampled, so a multi-domain release cannot pass
+        # on its largest domain alone.
+        add(_name("domain", str(o["source_row_ref"]).split(":", 1)[0]), i)
+        for flag in o["flags"] or [""]:
+            add(_name("flag", flag or "none"), i)
+        add(f"period_{_period_kind(str(o['period_id']))}", i)
         year = int(str(o["period_id"])[:4])
         add(f"decade_{year - year % 10}", i)
         if o["numeric_value"] == 0:

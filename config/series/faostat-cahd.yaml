@@ -6,6 +6,25 @@
 # checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
 source_id: faostat
 domain: CAHD
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), as published
+    by FAO in the Cost and affordability of a healthy diet (FAO and World Bank) domain. Regional and world totals
+    are FAO''s own aggregates.', fr: 'Produit FAOSTAT « {item_label} » ({item}), élément « {element_label} » ({element}),
+    tel que publié par la FAO dans le domaine Coût et abordabilité d’une alimentation saine (FAO et Banque mondiale).
+    Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
 series:
 - series_id: faostat.cahd.70040.6226
   item: '70040'
@@ -16,6 +35,8 @@ series:
   aliases: [food_security.diet_cost, agriculture.context.diet_cost]
   upstream: ['AW:CAHD.70040.6226', 'ZHE:coahd_cost_ppp']
   overlap: OV-15
+  release:
+    label: {en: Cost of a healthy diet, fr: Coût d’une alimentation saine}
 - series_id: faostat.cahd.7005.6121
   item: '7005'
   element: '6121'
@@ -25,6 +46,9 @@ series:
   aliases: [food_security.diet_unaffordability]
   upstream: ['AW:CAHD.7005.6121', 'ZHE:coahd_unaffordability_pct']
   overlap: OV-15
+  release:
+    label: {en: People unable to afford a healthy diet (share), fr: Personnes n’ayant pas les moyens d’une alimentation
+        saine (part)}
 - series_id: faostat.cahd.7006.6132
   item: '7006'
   element: '6132'
@@ -33,6 +57,9 @@ series:
   modules: [food_security]
   aliases: [food_security.diet_unaffordability_count]
   upstream: ['ZHE:coahd_unaffordability_millions']
+  release:
+    label: {en: People unable to afford a healthy diet (number), fr: Personnes n’ayant pas les moyens d’une alimentation
+        saine (nombre)}
 - series_id: faostat.cahd.70070.6226
   item: '70070'
   element: '6226'
@@ -41,6 +68,8 @@ series:
   modules: [food_security]
   aliases: [food_security.diet_cost.starchy_staples]
   upstream: ['ZHE:coahd_food_groups:starchy_staples']
+  release:
+    label: {en: Cost of starchy staples, fr: Coût des aliments de base féculents}
 - series_id: faostat.cahd.70080.6226
   item: '70080'
   element: '6226'
@@ -49,6 +78,8 @@ series:
   modules: [food_security]
   aliases: [food_security.diet_cost.animal_source_foods]
   upstream: ['ZHE:coahd_food_groups:animal_source_foods']
+  release:
+    label: {en: Cost of animal-source foods, fr: Coût des aliments d’origine animale}
 - series_id: faostat.cahd.70090.6226
   item: '70090'
   element: '6226'
@@ -57,6 +88,8 @@ series:
   modules: [food_security]
   aliases: [food_security.diet_cost.legumes_nuts_seeds]
   upstream: ['ZHE:coahd_food_groups:legumes_nuts_seeds']
+  release:
+    label: {en: 'Cost of legumes, nuts, and seeds', fr: 'Coût des légumineuses, fruits à coque et graines'}
 - series_id: faostat.cahd.70100.6226
   item: '70100'
   element: '6226'
@@ -65,6 +98,8 @@ series:
   modules: [food_security]
   aliases: [food_security.diet_cost.vegetables]
   upstream: ['ZHE:coahd_food_groups:vegetables']
+  release:
+    label: {en: Cost of vegetables, fr: Coût des légumes}
 - series_id: faostat.cahd.70110.6226
   item: '70110'
   element: '6226'
@@ -73,6 +108,8 @@ series:
   modules: [food_security]
   aliases: [food_security.diet_cost.fruits]
   upstream: ['ZHE:coahd_food_groups:fruits']
+  release:
+    label: {en: Cost of fruits, fr: Coût des fruits}
 - series_id: faostat.cahd.70120.6226
   item: '70120'
   element: '6226'
@@ -81,3 +118,5 @@ series:
   modules: [food_security]
   aliases: [food_security.diet_cost.oils_fats]
   upstream: ['ZHE:coahd_food_groups:oils_fats']
+  release:
+    label: {en: Cost of oils and fats, fr: Coût des huiles et matières grasses}

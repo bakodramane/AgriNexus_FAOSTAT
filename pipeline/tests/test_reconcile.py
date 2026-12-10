@@ -62,6 +62,20 @@ def test_published_observations_match_their_source_rows(tmp_path: Path) -> None:
     assert out["population"] == 5 and out["sample_size"] == 5
     names = {s["stratum"] for s in out["strata"]}
     assert {"status_observed", "geo_aggregate", "decade_2020", "extreme_high", "extreme_low"} <= names
+    assert {"domain_qcl", "period_annual"} <= names and any(n.startswith("flag_") for n in names)
+
+
+def test_every_domain_flag_and_period_type_is_its_own_stratum() -> None:
+    obs = [
+        {**GOOD[0], "source_row_ref": "QCL:233:56:5510:2020", "flags": ["A"], "period_id": "2020"},
+        {**GOOD[0], "source_row_ref": "FS:233:210041:6121:20002002", "flags": [""], "period_id": "2000-2002"},
+        {**GOOD[0], "source_row_ref": "CP:233:23012:6125:2024", "flags": ["X"], "period_id": "2024-02"},
+    ]
+    groups = reconcile.strata(obs, GEO_TYPES)
+    assert groups["domain_qcl"] == [0] and groups["domain_fs"] == [1] and groups["domain_cp"] == [2]
+    assert groups["flag_a"] == [0] and groups["flag_none"] == [1] and groups["flag_x"] == [2]
+    assert groups["period_annual"] == [0] and groups["period_multi_year"] == [1]
+    assert groups["period_monthly"] == [2]
 
 
 @pytest.mark.parametrize(
@@ -106,7 +120,7 @@ def test_an_empty_cell_published_as_a_number_is_caught(tmp_path: Path) -> None:
 
 def test_sampling_is_seeded_and_covers_every_stratum() -> None:
     many = [
-        {**GOOD[i % 5], "period_id": str(1961 + i), "numeric_value": float(i), "source_row_ref": f"r{i}"}
+        {**GOOD[i % 5], "period_id": str(1961 + i), "numeric_value": float(i), "source_row_ref": f"QCL:r{i}"}
         for i in range(400)
     ]
     groups = reconcile.strata(many, GEO_TYPES)
@@ -120,12 +134,12 @@ def test_sampling_is_seeded_and_covers_every_stratum() -> None:
 # -- the real-release path on synthetic inputs ---------------------------------------------------------
 
 
-def _french_labels(data_dir: Path) -> None:
-    vdir = labels.labels_dir(data_dir, "QCL", "fr") / "2026-11-23_test"
+def _french_labels(data_dir: Path, domain: str = "QCL") -> None:
+    vdir = labels.labels_dir(data_dir, domain, "fr") / "2026-11-23_test"
     vdir.mkdir(parents=True)
     members = {}
     for kind in labels.KINDS:
-        src = next((FIXTURES / "QCL-fr").glob(f"*_F_{labels.MEMBERS['fr'][kind]}"))
+        src = next((FIXTURES / f"{domain}-fr").glob(f"*_F_{labels.MEMBERS['fr'][kind]}"))
         shutil.copyfile(src, vdir / f"{kind}.csv")
         body = src.read_bytes()
         members[kind] = {
@@ -136,7 +150,7 @@ def _french_labels(data_dir: Path) -> None:
         }
     labels.LabelReceipt(
         source_id="faostat",
-        domain="QCL",
+        domain=domain,
         language="fr",
         dataset_name="test",
         url="https://bulks-faostat.fao.org/production/x_F.zip",
@@ -234,14 +248,15 @@ def real_inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, 
     data_dir = tmp_path / "data"
     inbox = tmp_path / "inbox"
     inbox.mkdir()
-    archive = fixture_zip(tmp_path, "QCL")
-    shutil.copyfile(archive, inbox / archive.name)
-    result = faostat.import_local(registry.faostat(), "QCL", inbox, data_dir)
-    receipt_path = result.archive.parent / "receipt.json"
-    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-    receipt["retrieved_at_utc"] = "2026-12-10T00:00:00Z"  # as a fetch from the publisher would record
-    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
-    _french_labels(data_dir)
+    for domain in ("QCL", "FS"):
+        archive = fixture_zip(tmp_path, domain)
+        shutil.copyfile(archive, inbox / archive.name)
+        result = faostat.import_local(registry.faostat(), domain, inbox, data_dir)
+        receipt_path = result.archive.parent / "receipt.json"
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        receipt["retrieved_at_utc"] = "2026-12-10T00:00:00Z"  # as a fetch from the publisher would record
+        receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+        _french_labels(data_dir, domain)
     geo_yaml = tmp_path / "geography.yaml"
     _boundaries(data_dir, geo_yaml)
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1765324800")
@@ -283,6 +298,39 @@ def test_real_release_from_receipts_labels_and_boundaries(tmp_path: Path, real_i
     # Same inputs and SOURCE_DATE_EPOCH: the same bytes, reported as unchanged.
     again = inputs.build_real_release(config, out, data_dir, geography_config=geo_yaml)
     assert again.status == "unchanged"
+
+
+def test_real_release_from_two_domains_shares_one_area_table(tmp_path: Path, real_inputs) -> None:
+    """M2-02: QCL and FS in one release; areas joined on codes; definitions filled from code lists."""
+    config, data_dir, geo_yaml = real_inputs
+    raw = yaml.safe_load(config.read_text(encoding="utf-8"))
+    raw.update(release_id="test-multi-1", domains=["QCL", "FS"])
+    raw["series"] = ["agriculture.production.maize", "food_security.pou"]
+    config.write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
+    out = tmp_path / "releases"
+    result = inputs.build_real_release(config, out, data_dir, geography_config=geo_yaml)
+    assert result.ok, result.report["errors"]
+    rel = out / "test-multi-1"
+    assert verify_release(rel) == []
+    manifest = json.loads((rel / "manifest.json").read_text(encoding="utf-8"))
+    domains = {s["domain"] for s in manifest["sources"] if s["source_release_id"].startswith("faostat:")}
+    assert domains == {"QCL", "FS"}
+    catalogue = {
+        s["series_id"]: s for s in json.loads((rel / "catalogue/series.json").read_text(encoding="utf-8"))
+    }
+    pou = catalogue["faostat.fs.210041.6121"]
+    assert pou["period_frequency"] == "multi_year" and pou["unit"]["label"]["fr"] == "pour cent"
+    assert pou["definition"]["en"].startswith(
+        'FAOSTAT item "Prevalence of undernourishment (percent) (3-year average)" (210041), element "Value"'
+    )
+    assert "«\u00a0Prévalence de la sous-alimentation" in pou["definition"]["fr"]
+    geos = json.loads((rel / "catalogue/geographies.json").read_text(encoding="utf-8"))
+    assert len({g["geo_id"] for g in geos}) == len(geos)  # one entry per area across both domains
+    report = json.loads((rel / "validation.json").read_text(encoding="utf-8"))
+    recon = report["reconciliation"]
+    assert recon["mismatches"] == 0
+    assert recon["population"] == manifest["counts"]["observations"]
+    assert manifest["counts"]["series"] == 2
 
 
 def test_real_release_refuses_hand_typed_code_labels(tmp_path: Path, real_inputs) -> None:

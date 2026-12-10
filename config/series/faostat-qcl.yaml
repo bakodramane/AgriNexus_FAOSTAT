@@ -6,6 +6,10 @@
 # checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
 source_id: faostat
 domain: QCL
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), as published
+    by FAO in the Crops and livestock products domain. Regional and world totals are FAO''s own aggregates.', fr: 'Produit
+    FAOSTAT « {item_label} » ({item}), élément « {element_label} » ({element}), tel que publié par la FAO dans le
+    domaine Cultures et produits animaux. Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
 release_defaults:
   provenance_class: faostat
   source_id: faostat
@@ -49,6 +53,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.cereals]
   upstream: ['AW:QCL.1717.5312']
+  release:
+    label: {en: Cereal area harvested, fr: Superficie récoltée de céréales}
 - series_id: faostat.qcl.1717.5412
   item: '1717'
   element: '5412'
@@ -57,6 +63,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.cereals]
   upstream: ['AW:QCL.1717.5412']
+  release:
+    label: {en: Cereal yield, fr: Rendement des céréales}
 - series_id: faostat.qcl.15.5510
   item: '15'
   element: '5510'
@@ -66,6 +74,8 @@ series:
   aliases: [agriculture.production.wheat]
   upstream: ['AW:QCL.15.5510']
   overlap: OV-01
+  release:
+    label: {en: Wheat production, fr: Production de blé}
 - series_id: faostat.qcl.15.5312
   item: '15'
   element: '5312'
@@ -75,6 +85,8 @@ series:
   aliases: [agriculture.area.wheat]
   upstream: ['AW:QCL.15.5312']
   overlap: OV-02
+  release:
+    label: {en: Wheat area harvested, fr: Superficie récoltée de blé}
 - series_id: faostat.qcl.15.5412
   item: '15'
   element: '5412'
@@ -84,6 +96,8 @@ series:
   aliases: [agriculture.yield.wheat]
   upstream: ['AW:QCL.15.5412']
   overlap: OV-03
+  release:
+    label: {en: Wheat yield, fr: Rendement du blé}
 - series_id: faostat.qcl.27.5510
   item: '27'
   element: '5510'
@@ -93,6 +107,8 @@ series:
   aliases: [agriculture.production.rice]
   upstream: ['AW:QCL.27.5510']
   overlap: OV-01
+  release:
+    label: {en: Rice production, fr: Production de riz}
 - series_id: faostat.qcl.27.5312
   item: '27'
   element: '5312'
@@ -102,6 +118,8 @@ series:
   aliases: [agriculture.area.rice]
   upstream: ['AW:QCL.27.5312']
   overlap: OV-02
+  release:
+    label: {en: Rice area harvested, fr: Superficie récoltée de riz}
 - series_id: faostat.qcl.27.5412
   item: '27'
   element: '5412'
@@ -111,6 +129,8 @@ series:
   aliases: [agriculture.yield.rice]
   upstream: ['AW:QCL.27.5412']
   overlap: OV-03
+  release:
+    label: {en: Rice yield, fr: Rendement du riz}
 - series_id: faostat.qcl.56.5510
   item: '56'
   element: '5510'
@@ -120,6 +140,8 @@ series:
   aliases: [agriculture.production.maize]
   upstream: ['AW:QCL.56.5510']
   overlap: OV-01
+  release:
+    label: {en: Maize production, fr: Production de maïs}
 - series_id: faostat.qcl.56.5312
   item: '56'
   element: '5312'
@@ -129,6 +151,8 @@ series:
   aliases: [agriculture.area.maize]
   upstream: ['AW:QCL.56.5312']
   overlap: OV-02
+  release:
+    label: {en: Maize area harvested, fr: Superficie récoltée de maïs}
 - series_id: faostat.qcl.56.5412
   item: '56'
   element: '5412'
@@ -138,6 +162,8 @@ series:
   aliases: [agriculture.yield.maize]
   upstream: ['AW:QCL.56.5412']
   overlap: OV-03
+  release:
+    label: {en: Maize yield, fr: Rendement du maïs}
 - series_id: faostat.qcl.83.5510
   item: '83'
   element: '5510'
@@ -147,6 +173,8 @@ series:
   aliases: [agriculture.production.sorghum]
   upstream: ['AW:QCL.83.5510']
   overlap: OV-01
+  release:
+    label: {en: Sorghum production, fr: Production de sorgho}
 - series_id: faostat.qcl.83.5312
   item: '83'
   element: '5312'
@@ -156,6 +184,8 @@ series:
   aliases: [agriculture.area.sorghum]
   upstream: ['AW:QCL.83.5312']
   overlap: OV-02
+  release:
+    label: {en: Sorghum area harvested, fr: Superficie récoltée de sorgho}
 - series_id: faostat.qcl.83.5412
   item: '83'
   element: '5412'
@@ -165,6 +195,8 @@ series:
   aliases: [agriculture.yield.sorghum]
   upstream: ['AW:QCL.83.5412']
   overlap: OV-03
+  release:
+    label: {en: Sorghum yield, fr: Rendement du sorgho}
 - series_id: faostat.qcl.79.5510
   item: '79'
   element: '5510'
@@ -174,6 +206,8 @@ series:
   aliases: [agriculture.production.millet]
   upstream: ['AW:QCL.79.5510']
   overlap: OV-01
+  release:
+    label: {en: Millet production, fr: Production de mil}
 - series_id: faostat.qcl.79.5312
   item: '79'
   element: '5312'
@@ -183,6 +217,8 @@ series:
   aliases: [agriculture.area.millet]
   upstream: ['AW:QCL.79.5312']
   overlap: OV-02
+  release:
+    label: {en: Millet area harvested, fr: Superficie récoltée de mil}
 - series_id: faostat.qcl.79.5412
   item: '79'
   element: '5412'
@@ -192,6 +228,8 @@ series:
   aliases: [agriculture.yield.millet]
   upstream: ['AW:QCL.79.5412']
   overlap: OV-03
+  release:
+    label: {en: Millet yield, fr: Rendement du mil}
 - series_id: faostat.qcl.125.5510
   item: '125'
   element: '5510'
@@ -201,6 +239,8 @@ series:
   aliases: [agriculture.production.cassava]
   upstream: ['AW:QCL.125.5510']
   overlap: OV-01
+  release:
+    label: {en: Cassava production, fr: Production de manioc}
 - series_id: faostat.qcl.125.5312
   item: '125'
   element: '5312'
@@ -210,6 +250,8 @@ series:
   aliases: [agriculture.area.cassava]
   upstream: ['AW:QCL.125.5312']
   overlap: OV-02
+  release:
+    label: {en: Cassava area harvested, fr: Superficie récoltée de manioc}
 - series_id: faostat.qcl.125.5412
   item: '125'
   element: '5412'
@@ -219,6 +261,8 @@ series:
   aliases: [agriculture.yield.cassava]
   upstream: ['AW:QCL.125.5412']
   overlap: OV-03
+  release:
+    label: {en: Cassava yield, fr: Rendement du manioc}
 - series_id: faostat.qcl.116.5510
   item: '116'
   element: '5510'
@@ -228,6 +272,8 @@ series:
   aliases: [agriculture.production.potatoes]
   upstream: ['AW:QCL.116.5510']
   overlap: OV-01
+  release:
+    label: {en: Potato production, fr: Production de pommes de terre}
 - series_id: faostat.qcl.116.5312
   item: '116'
   element: '5312'
@@ -237,6 +283,8 @@ series:
   aliases: [agriculture.area.potatoes]
   upstream: ['AW:QCL.116.5312']
   overlap: OV-02
+  release:
+    label: {en: Potato area harvested, fr: Superficie récoltée de pommes de terre}
 - series_id: faostat.qcl.116.5412
   item: '116'
   element: '5412'
@@ -246,6 +294,8 @@ series:
   aliases: [agriculture.yield.potatoes]
   upstream: ['AW:QCL.116.5412']
   overlap: OV-03
+  release:
+    label: {en: Potato yield, fr: Rendement des pommes de terre}
 - series_id: faostat.qcl.236.5510
   item: '236'
   element: '5510'
@@ -255,6 +305,8 @@ series:
   aliases: [agriculture.production.soybeans]
   upstream: ['AW:QCL.236.5510']
   overlap: OV-01
+  release:
+    label: {en: Soya bean production, fr: Production de soja}
 - series_id: faostat.qcl.236.5312
   item: '236'
   element: '5312'
@@ -264,6 +316,8 @@ series:
   aliases: [agriculture.area.soybeans]
   upstream: ['AW:QCL.236.5312']
   overlap: OV-02
+  release:
+    label: {en: Soya bean area harvested, fr: Superficie récoltée de soja}
 - series_id: faostat.qcl.236.5412
   item: '236'
   element: '5412'
@@ -273,6 +327,8 @@ series:
   aliases: [agriculture.yield.soybeans]
   upstream: ['AW:QCL.236.5412']
   overlap: OV-03
+  release:
+    label: {en: Soya bean yield, fr: Rendement du soja}
 - series_id: faostat.qcl.156.5510
   item: '156'
   element: '5510'
@@ -281,6 +337,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.production.sugarcane]
   upstream: ['AW:QCL.156.5510']
+  release:
+    label: {en: Sugar cane production, fr: Production de canne à sucre}
 - series_id: faostat.qcl.156.5312
   item: '156'
   element: '5312'
@@ -289,6 +347,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.sugarcane]
   upstream: ['AW:QCL.156.5312']
+  release:
+    label: {en: Sugar cane area harvested, fr: Superficie récoltée de canne à sucre}
 - series_id: faostat.qcl.156.5412
   item: '156'
   element: '5412'
@@ -297,6 +357,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.sugarcane]
   upstream: ['AW:QCL.156.5412']
+  release:
+    label: {en: Sugar cane yield, fr: Rendement de la canne à sucre}
 - series_id: faostat.qcl.328.5510
   item: '328'
   element: '5510'
@@ -305,6 +367,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.production.seed_cotton]
   upstream: ['AW:QCL.328.5510']
+  release:
+    label: {en: Seed cotton production, fr: Production de coton graine}
 - series_id: faostat.qcl.328.5312
   item: '328'
   element: '5312'
@@ -313,6 +377,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.seed_cotton]
   upstream: ['AW:QCL.328.5312']
+  release:
+    label: {en: Seed cotton area harvested, fr: Superficie récoltée de coton graine}
 - series_id: faostat.qcl.328.5412
   item: '328'
   element: '5412'
@@ -321,6 +387,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.seed_cotton]
   upstream: ['AW:QCL.328.5412']
+  release:
+    label: {en: Seed cotton yield, fr: Rendement du coton graine}
 - series_id: faostat.qcl.656.5510
   item: '656'
   element: '5510'
@@ -329,6 +397,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.production.coffee]
   upstream: ['AW:QCL.656.5510']
+  release:
+    label: {en: Green coffee production, fr: Production de café vert}
 - series_id: faostat.qcl.656.5312
   item: '656'
   element: '5312'
@@ -337,6 +407,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.coffee]
   upstream: ['AW:QCL.656.5312']
+  release:
+    label: {en: Green coffee area harvested, fr: Superficie récoltée de café vert}
 - series_id: faostat.qcl.656.5412
   item: '656'
   element: '5412'
@@ -345,6 +417,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.coffee]
   upstream: ['AW:QCL.656.5412']
+  release:
+    label: {en: Green coffee yield, fr: Rendement du café vert}
 - series_id: faostat.qcl.661.5510
   item: '661'
   element: '5510'
@@ -353,6 +427,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.production.cocoa]
   upstream: ['AW:QCL.661.5510']
+  release:
+    label: {en: Cocoa bean production, fr: Production de fèves de cacao}
 - series_id: faostat.qcl.661.5312
   item: '661'
   element: '5312'
@@ -361,6 +437,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.cocoa]
   upstream: ['AW:QCL.661.5312']
+  release:
+    label: {en: Cocoa bean area harvested, fr: Superficie récoltée de fèves de cacao}
 - series_id: faostat.qcl.661.5412
   item: '661'
   element: '5412'
@@ -369,6 +447,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.cocoa]
   upstream: ['AW:QCL.661.5412']
+  release:
+    label: {en: Cocoa bean yield, fr: Rendement des fèves de cacao}
 - series_id: faostat.qcl.254.5510
   item: '254'
   element: '5510'
@@ -377,6 +457,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.production.oil_palm_fruit]
   upstream: ['AW:QCL.254.5510']
+  release:
+    label: {en: Oil palm fruit production, fr: Production de fruits du palmier à huile}
 - series_id: faostat.qcl.254.5312
   item: '254'
   element: '5312'
@@ -385,6 +467,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.oil_palm_fruit]
   upstream: ['AW:QCL.254.5312']
+  release:
+    label: {en: Oil palm fruit area harvested, fr: Superficie récoltée de fruits du palmier à huile}
 - series_id: faostat.qcl.254.5412
   item: '254'
   element: '5412'
@@ -393,6 +477,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.oil_palm_fruit]
   upstream: ['AW:QCL.254.5412']
+  release:
+    label: {en: Oil palm fruit yield, fr: Rendement des fruits du palmier à huile}
 - series_id: faostat.qcl.486.5510
   item: '486'
   element: '5510'
@@ -401,6 +487,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.production.bananas]
   upstream: ['AW:QCL.486.5510']
+  release:
+    label: {en: Banana production, fr: Production de bananes}
 - series_id: faostat.qcl.486.5312
   item: '486'
   element: '5312'
@@ -409,6 +497,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.bananas]
   upstream: ['AW:QCL.486.5312']
+  release:
+    label: {en: Banana area harvested, fr: Superficie récoltée de bananes}
 - series_id: faostat.qcl.486.5412
   item: '486'
   element: '5412'
@@ -417,6 +507,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.bananas]
   upstream: ['AW:QCL.486.5412']
+  release:
+    label: {en: Banana yield, fr: Rendement des bananes}
 - series_id: faostat.qcl.242.5510
   item: '242'
   element: '5510'
@@ -425,6 +517,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.production.groundnuts]
   upstream: ['AW:QCL.242.5510']
+  release:
+    label: {en: Groundnut production, fr: Production d’arachides}
 - series_id: faostat.qcl.242.5312
   item: '242'
   element: '5312'
@@ -433,6 +527,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.groundnuts]
   upstream: ['AW:QCL.242.5312']
+  release:
+    label: {en: Groundnut area harvested, fr: Superficie récoltée d’arachides}
 - series_id: faostat.qcl.242.5412
   item: '242'
   element: '5412'
@@ -441,6 +537,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.groundnuts]
   upstream: ['AW:QCL.242.5412']
+  release:
+    label: {en: Groundnut yield, fr: Rendement des arachides}
 - series_id: faostat.qcl.388.5510
   item: '388'
   element: '5510'
@@ -449,6 +547,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.production.tomatoes]
   upstream: ['AW:QCL.388.5510']
+  release:
+    label: {en: Tomato production, fr: Production de tomates}
 - series_id: faostat.qcl.388.5312
   item: '388'
   element: '5312'
@@ -457,6 +557,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.area.tomatoes]
   upstream: ['AW:QCL.388.5312']
+  release:
+    label: {en: Tomato area harvested, fr: Superficie récoltée de tomates}
 - series_id: faostat.qcl.388.5412
   item: '388'
   element: '5412'
@@ -465,6 +567,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.yield.tomatoes]
   upstream: ['AW:QCL.388.5412']
+  release:
+    label: {en: Tomato yield, fr: Rendement des tomates}
 - series_id: faostat.qcl.866.5111
   item: '866'
   element: '5111'
@@ -473,6 +577,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_stocks.cattle]
   upstream: ['AW:QCL.866.5111']
+  release:
+    label: {en: Cattle (stocks), fr: Effectif de bovins}
 - series_id: faostat.qcl.976.5111
   item: '976'
   element: '5111'
@@ -481,6 +587,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_stocks.sheep]
   upstream: ['AW:QCL.976.5111']
+  release:
+    label: {en: Sheep (stocks), fr: Effectif d’ovins}
 - series_id: faostat.qcl.1016.5111
   item: '1016'
   element: '5111'
@@ -489,6 +597,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_stocks.goats]
   upstream: ['AW:QCL.1016.5111']
+  release:
+    label: {en: Goats (stocks), fr: Effectif de caprins}
 - series_id: faostat.qcl.1034.5111
   item: '1034'
   element: '5111'
@@ -497,6 +607,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_stocks.pigs]
   upstream: ['AW:QCL.1034.5111']
+  release:
+    label: {en: Pigs (stocks), fr: Effectif de porcins}
 - series_id: faostat.qcl.946.5111
   item: '946'
   element: '5111'
@@ -505,6 +617,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_stocks.buffalo]
   upstream: ['AW:QCL.946.5111']
+  release:
+    label: {en: Buffalo (stocks), fr: Effectif de buffles}
 - series_id: faostat.qcl.1126.5111
   item: '1126'
   element: '5111'
@@ -513,6 +627,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_stocks.camels]
   upstream: ['AW:QCL.1126.5111']
+  release:
+    label: {en: Camels (stocks), fr: Effectif de chameaux}
 - series_id: faostat.qcl.1057.5112
   item: '1057'
   element: '5112'
@@ -522,6 +638,8 @@ series:
   aliases: [agriculture.livestock_stocks.chickens]
   upstream: ['AW:QCL.1057.5112']
   note: Published in thousand head; AW converted 1000 An to An for display. The raw unit is kept here.
+  release:
+    label: {en: Chickens (stocks), fr: Effectif de poulets}
 - series_id: faostat.qcl.1765.5510
   item: '1765'
   element: '5510'
@@ -530,6 +648,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_production.meat]
   upstream: ['AW:QCL.1765.5510']
+  release:
+    label: {en: Meat production (total), fr: Production de viande (totale)}
 - series_id: faostat.qcl.1780.5510
   item: '1780'
   element: '5510'
@@ -538,6 +658,8 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_production.milk]
   upstream: ['AW:QCL.1780.5510']
+  release:
+    label: {en: Milk production (total), fr: Production de lait (totale)}
 - series_id: faostat.qcl.1783.5510
   item: '1783'
   element: '5510'
@@ -546,3 +668,5 @@ series:
   modules: [agriculture]
   aliases: [agriculture.livestock_production.eggs]
   upstream: ['AW:QCL.1783.5510']
+  release:
+    label: {en: Egg production (primary), fr: Production d’œufs (primaires)}

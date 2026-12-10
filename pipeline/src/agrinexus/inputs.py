@@ -265,6 +265,7 @@ def _fill_code_labels(raw: dict[str, Any], en: Mapping[str, CodeList], fr: Mappi
             if "label" in entry[field_name]:
                 raise InputError(f"{entry['series_id']}: {field_name} label must come from the code lists")
             entry[field_name]["label"] = {"en": en_label, "fr": fr_label}
+        series_register.definition_text(entry)
 
 
 def boundary_sources(
@@ -333,6 +334,7 @@ def build_real_release(
     recon_files: list[reconcile.SourceFile] = []
     en_lists: dict[str, dict[str, CodeList]] = {}
     fr_lists: dict[str, dict[str, CodeList]] = {}
+    editions: dict[str, str] = {}
     for code in cfg["domains"]:
         domain = source.domain(str(code))
         found = faostat.latest_receipt(data_dir, domain.code)
@@ -357,17 +359,27 @@ def build_real_release(
                 f"{domain.code}: {fr_receipt.catalogue_date_update} vs {receipt.catalogue_date_update}",
             )
         en_lists[domain.code], fr_lists[domain.code] = en, fr
+        editions[domain.code] = (receipt.catalogue_date_update or "")[:10]
         inputs.append(SourceInput(record, df))
         recon_files.append(reconcile.SourceFile(domain.code, archive, domain.data_member, limits, {}, {}))
 
-    if len(cfg["domains"]) != 1:
-        raise InputError("M1-09 builds one domain per release; several domains need a merged area table")
-    code = str(cfg["domains"][0])
-    _fill_code_labels(raw_series, en_lists[code], fr_lists[code])
-    series = series_defs(raw_series)
+    for entry in raw_series["series"]:
+        d = str(entry["domain"])
+        _fill_code_labels({"series": [entry]}, en_lists[d], fr_lists[d])
+    try:
+        series = series_defs(raw_series)
+    except ValueError as exc:
+        raise InputError(str(exc)) from exc
 
     geo_cfg = geography.load_config(geography_config) if geography_config else geography.load_config()
-    entries = geography.area_entries(en_lists[code]["areas"], fr_lists[code]["areas"], geo_cfg, issues)
+    area_en, area_fr = geography.merge_area_lists(
+        [
+            geography.AreaList(d, editions[d], en_lists[d]["areas"], fr_lists[d]["areas"])
+            for d in (str(c) for c in cfg["domains"])
+        ],
+        issues,
+    )
+    entries = geography.area_entries(area_en, area_fr, geo_cfg, issues)
     extra: list[dict[str, Any]] = []
     geometry_input = None
     if cfg.get("boundaries"):
