@@ -1,0 +1,84 @@
+# CLAUDE.md — AgriNexus_FAOSTAT
+
+AgriNexus is an independent, open-source, bilingual (EN/FR) analytical atlas of FAOSTAT data. It merges four existing apps (AgriWorld, Zero Hunger Explorer, Food Trade Navigator, AgriClimate Explorer) into one static web application with one data release. It is not an FAO or UN product.
+
+The full specification is `docs/agent/BUILD_BRIEF.md`. Read the sections relevant to your current task; do not load the whole brief into every session. Current progress, blockers, and the next task live in `docs/PROJECT_STATUS.md`.
+
+## Session protocol
+
+1. Read `docs/PROJECT_STATUS.md` and the brief sections cited by the next open task.
+2. State a short plan (files, tests, acceptance criteria with requirement IDs) before editing.
+3. Implement in small, reviewable commits on a short-lived branch. One milestone task per PR.
+4. Run the checks listed under "Commands" that cover what you changed. Re-run only failing tests while fixing.
+5. Update `docs/PROJECT_STATUS.md` (done, verified evidence, blocked, next) before ending the session.
+6. If you hit an owner checkpoint (below), record it under "Owner actions" in the status file, then continue with work that does not depend on it.
+
+## Priority order when rules conflict
+
+1. Privacy, secrets, and data-rights restrictions
+2. Statistical correctness and honest provenance
+3. Accessibility (WCAG 2.2 AA target)
+4. Working integrated functionality
+5. Performance budgets
+6. Feature parity with the upstream apps
+7. Visual polish
+
+## Hard rules
+
+- Never invent, estimate, or "fill in" statistics. Real data comes from approved source releases; test data lives in `fixtures/`, is labelled synthetic, and is excluded from production builds by an allowlist.
+- Never report a test, build, deployment, or screenshot as done without having run or captured it in this repository. Record unrun checks and why.
+- Missing is not zero. Preserve flags, censored strings (for example `<2.5`), bounds, units, periods, and source release on every observation, chart, and export.
+- No mandatory accounts, paid APIs, trackers, external AI services, or runtime servers. No secrets in code, URLs, logs, fixtures, or client bundles.
+- No FAO/UN logos or wording that implies endorsement. Show the bilingual independent-project disclaimer.
+- Do not modify, archive, or open PRs on the upstream repositories. Read them at the SHAs pinned in `docs/UPSTREAM_AUDIT.md`.
+- No iframes, redirects, or four sub-apps as a substitute for integration.
+
+## Owner checkpoints (stop that line of work and ask)
+
+- Enabling GitHub Pages, creating environments or secrets, or deploying to production
+- Publishing any dataset whose redistribution status is not "cleared" in `docs/LICENCE_REGISTER.md` (CHIRPS, CROPGRIDS, FAO Crop Calendar, IPC/CH, and the detailed trade matrix need explicit review)
+- Any decision about using "FAOSTAT" in the product name or repository name beyond the descriptive subtitle
+- Billable infrastructure or a change of hosting
+- Changes to upstream repositories, the portfolio site, or existing public URLs
+
+## Stack (defaults; deviate only with an ADR in `docs/adr/`)
+
+- Node 24 LTS, npm, single `package.json` and lockfile; Vite 8, React 19, TypeScript strict
+- MapLibre GL JS for maps, d3-geo for SVG fallback and trade-flow arcs, ECharts 6 (tree-shaken) for charts, Zustand for state, i18next with typed EN/FR dictionaries
+- Vitest + Testing Library, Playwright + axe-core, ESLint with module-boundary rules
+- Python 3.12 via `uv` (`pipeline/pyproject.toml`, `uv.lock`); polars, DuckDB, pyarrow, jsonschema, httpx, pytest, ruff
+
+## Layout
+
+```
+src/app/        shell, routing, URL state            src/core/      contracts, filters, statistics (pure TS)
+src/data/       manifest reader, shard loader        src/geo/       map abstraction, SVG fallback, flows
+src/ui/         design system, charts, tables        src/i18n/      EN/FR messages and formatters
+src/features/   agriculture, food-security, trade, climate, compare, catalogue, build, profile
+pipeline/       adapters, harmonisation, QA, release builder (Python)
+config/ schemas/ fixtures/ tests/ docs/ docs/adr/ scripts/
+```
+
+`src/core` imports nothing from React or the browser. Features import from `core`, `data`, `geo`, `ui`, and `i18n`, never from each other.
+
+## Commands
+
+```
+npm ci && uv sync --project pipeline          # install
+npm run dev                                   # dev server (fixture release)
+npm run typecheck && npm run lint             # static checks
+npm test -- <pattern>                         # unit tests (Vitest)
+npm run e2e -- <spec>                         # Playwright + axe
+uv run --project pipeline pytest <path>       # pipeline tests
+uv run --project pipeline agrinexus release --fixtures   # build fixture release
+npm run build && npm run size                 # production build and size budget
+```
+
+Keep this list true. If you add or rename a script, update it here in the same commit.
+
+## Working habits
+
+- Do not print large data files to the terminal. Use `head`, DuckDB queries, or row counts.
+- Use subagents for broad read-only exploration (for example one per upstream repository) and have them write findings to `docs/`.
+- Port tested upstream logic and its tests before rewriting it; cite the upstream file and SHA in the commit message.
+- Prefer British English in docs and UI copy, and idiomatic French in `fr` messages.
