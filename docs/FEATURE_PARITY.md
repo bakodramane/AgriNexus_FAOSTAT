@@ -5,7 +5,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 - **Disposition:** reuse (copy with light changes), refactor (port logic and tests, restructure), reimplement (rebuild in the AgriNexus stack), defer (later milestone; impact stated), exclude (with reason).
 - **Module:** `overview`, `agriculture`, `food-security`, `trade`, `climate`, `compare`, `profile`, `catalogue`, `build`, or `shared` (`src/app`, `src/core`, `src/data`, `src/geo`, `src/ui`, `src/i18n`, `pipeline/`).
 - **Test ID:** acceptance test reserved for the feature (`T-<area>-<nn>`); written in the target milestone. None exist yet.
-- **Status:** every row is `planned` at M0. Status changes only with test evidence.
+- **Status:** every row was `planned` at M0. Status changes only with test evidence: `in progress` means part of the row is built and tested.
 
 ## Shared
 
@@ -14,7 +14,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-SH-01 | Choropleth world map, no basemap tiles, no-data colour | AW, ZHE, ACE | refactor | shared (`src/geo`) | P0 | T-GEO-01 | M1 | planned | Three near-identical MapLibre setups; keep one |
 | P-SH-02 | SVG / low-bandwidth map fallback and WebGL-failure fallback | ZHE, FTN | refactor | shared (`src/geo`) | P0 | T-GEO-02 | M1 | planned | R-UX-06; ZHE has a tested SVG mode, FTN a d3-geo renderer |
 | P-SH-03 | Accessible table equivalent for every map | ZHE, ACE | refactor | shared (`src/ui`) | P0 | T-A11Y-01 | M1 | planned | R-STAT-05, R-UX-06. AW lacks one |
-| P-SH-04 | Legend: quantile and diverging breaks, censored and no-data chips, mixed-period warning | AW, ZHE, ACE | refactor | shared (`src/ui`, `src/core`) | P0 | T-CORE-01 | M1 | planned | Merge AW `stats.ts`, ZHE `formatters.ts`, ACE `stats.ts` with their test vectors |
+| P-SH-04 | Legend: quantile and diverging breaks, censored and no-data chips, mixed-period warning | AW, ZHE, ACE | refactor | shared (`src/ui`, `src/core`) | P0 | T-CORE-01 | M1 | in progress (core logic tested, M1-03; UI pending) | Merge AW `stats.ts`, ZHE `formatters.ts`, ACE `stats.ts` with their test vectors |
 | P-SH-05 | Proportional symbols scaled by area | AW, ZHE | refactor | shared (`src/geo`) | P0 | T-GEO-03 | M2 | planned | Drop ZHE's 3.5 px floor that breaks area proportionality (R-STAT-05) |
 | P-SH-06 | Synchronised comparison maps (linked camera, year, selection) | ACE | refactor | shared (`src/geo`) | P0 | T-GEO-04 | M4 | planned | Add the missing unit test; block, not just warn, on different baselines or scopes (R-STAT-03) |
 | P-SH-07 | Globe projection toggle | AW, ACE | reuse | shared (`src/geo`) | P1 | T-GEO-05 | M5 | planned | MapLibre native, no extra dependency |
@@ -22,7 +22,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-SH-09 | Universal search (country, indicator, commodity) | AW, FTN | reimplement | shared (`src/app`) | P0 | T-UI-02 | M1 | planned | One search over the catalogue (R-UX-01) |
 | P-SH-10 | EN/FR interface with key parity tests and French typography | AW, ZHE, FTN, ACE | reimplement | shared (`src/i18n`) | P0 | T-I18N-01 | M1 | planned | i18next with typed dictionaries; migrate upstream strings (R-UX-07) |
 | P-SH-11 | Share URL with validated parameters and release pin | AW, ZHE, FTN, ACE | reimplement | shared (`src/app`) | P0 | T-URL-01 | M1 | planned | ADR 0003; port ACE's rejection-list tests |
-| P-SH-12 | CSV export with metadata JSON, citation, formula-injection guard | AW, ZHE, FTN, ACE | refactor | shared (`src/core`) | P0 | T-EXP-01 | M1 | planned | Use FTN `csvCell` rules (leading whitespace, BOM, control characters) (R-EXP-02, R-EXP-03) |
+| P-SH-12 | CSV export with metadata JSON, citation, formula-injection guard | AW, ZHE, FTN, ACE | refactor | shared (`src/core`) | P0 | T-EXP-01 | M1 | in progress (core logic tested, M1-03; UI pending) | Use FTN `csvCell` rules (leading whitespace, BOM, control characters) (R-EXP-02, R-EXP-03) |
 | P-SH-13 | SVG/PNG chart and map export with source caption | AW, FTN | refactor | shared (`src/ui`) | P1 | T-EXP-02 | M5 | planned | R-EXP-04 |
 | P-SH-14 | Print-friendly country brief | AW, ZHE, FTN | reimplement | profile | P1 | T-PROF-04 | M5 | planned | R-PROF-04 |
 | P-SH-15 | Light/dark theme, high contrast, reduced motion, 360 px mobile layout | AW, ACE | reimplement | shared (`src/ui`) | P0 | T-A11Y-02 | M1 | planned | Design tokens (R-UX-06) |
@@ -30,7 +30,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-SH-17 | Release loader: LRU cache, request de-duplication, abort, mixed-release detection | ACE | refactor | shared (`src/data`) | P0 | T-DATA-01 | M1 | planned | Matches R-REL-03, R-UX-05 |
 | P-SH-18 | Data error recovery and empty/loading states | ZHE, ACE | refactor | shared (`src/ui`) | P0 | T-UI-03 | M1 | planned | ZHE e2e test 6 is the model |
 | P-SH-19 | Glossary / almanac of indicators and sources | AW, ZHE | reimplement | catalogue | P0 | T-CAT-01 | M5 | planned | Folded into the Data Catalogue (R-FAO-01) |
-| P-SH-20 | Rankings with ties, aggregates excluded, censored never ranked | AW, ZHE, ACE | refactor | shared (`src/core`) | P0 | T-CORE-02 | M1 | planned | Use AW competition ranks; ZHE ignores ties |
+| P-SH-20 | Rankings with ties, aggregates excluded, censored never ranked | AW, ZHE, ACE | refactor | shared (`src/core`) | P0 | T-CORE-02 | M1 | in progress (core logic tested, M1-03; UI pending) | Use AW competition ranks; ZHE ignores ties |
 | P-SH-21 | Change maps (percent, pp, absolute; zero-centred palette) | AW, FTN, ACE | refactor | shared (`src/core`) | P0 | T-CORE-03 | M2 | planned | R-CMP-04; port ACE change rules with tests |
 
 ## Agriculture (AW, ACE)

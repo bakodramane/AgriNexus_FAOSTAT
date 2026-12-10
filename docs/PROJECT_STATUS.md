@@ -1,10 +1,33 @@
 # Project status
 
-Updated: 10 December 2026, M1-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 documents in PR bakodramane/AgriNexus_FAOSTAT#1 (awaiting merge). M1-01 (scaffold, landing on `main` via PR bakodramane/AgriNexus_FAOSTAT#3) and M1-02 (contracts) done, see below.
+**M1 — Foundation and vertical slice.** M0, M1-01, and M1-02 merged to `main`. M1-03 (`src/core`) done on branch `claude/m1-03-core`, see below.
+
+## M1-03 core (done)
+
+Pure TypeScript in `src/core` (no React, no browser globals; boundary rules enforce this):
+
+- `values.ts`: value kinds (number, censored, suppressed, missing, not applicable); missing and censored values never become numbers.
+- `statistics/`: change rules (percent, percentage point, absolute; percent needs a positive start), CAGR, safe ratios, competition ranks with ties (countries and territories only, with exclusion reasons), quantile and diverging map breaks, Pearson and Spearman with a minimum of 10 pairs and listed exclusions, top-n share, index to base, mixed-period detection.
+- `export/csv.ts`: formula-injection guard, RFC 4180 quoting, UTF-8 BOM, CRLF, safe file names, and a 34-column observation CSV that keeps raw strings, qualifiers, flags, bounds, units, periods, and source release (R-EXP-02).
+
+Upstream vectors ported with citations in each test file: AgriWorld `stats.ts`, Zero Hunger `formatters.ts` and statistical-rule tests, AgriClimate `stats.ts` and `csv.ts`, Food Trade Navigator `csvCell`. Three upstream defects are fixed and covered by tests:
+
+1. AgriWorld top-n share counted a missing value as zero; it now returns no result.
+2. Zero Hunger's CSV guard prefixed raw numbers such as `-2.5`; plain numbers are now left intact.
+3. AgriWorld exempted any text starting `-<digit>`, so `-1+cmd` passed unguarded; only plain numbers are exempt now.
+
+| Check | Result |
+|---|---|
+| `npm test` | 107/107 (49 new core cases across 7 files) |
+| Fix tests are load-bearing | restoring the AgriWorld-style `-<digit>` exemption fails the `-1+cmd` test; source restored |
+| Typecheck, lint, build, size | pass; shell unchanged at 67.5 KiB gzip (core is not yet imported by the shell) |
+| `uv run --project pipeline pytest` | 59/59 (unchanged) |
+
+Deferred: metadata JSON export next to CSV (M1-09, needs a release manifest). E2E not rerun: the shell is unchanged.
 
 ## M1-02 contracts (done)
 
@@ -93,4 +116,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-03** (`src/core`: observation model, statistics, CSV export, with ported upstream test vectors), then M1-04 (i18n), M1-05 (shell, routing, URL state). M1-09 (real QCL slice) is unblocked.
+**M1-04** (`src/i18n`: typed EN/FR dictionaries, locale formatters, key-parity and French typography tests), then M1-05 (shell, routing, URL state). M1-09 (real QCL slice) is unblocked.
