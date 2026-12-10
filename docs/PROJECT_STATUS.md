@@ -1,14 +1,14 @@
 # Project status
 
-Updated: 10 December 2026, M1-11 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M2 planning session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-10 merged to `main`. **M1-11 (budgets)** is on branch `claude/m1-11-budgets`, see below. Merging it closes M1.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. None has started.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M1-11 Budgets, boundary format, and map keyboard access (done)
+## M1-11 Budgets, boundary format, and map keyboard access (done, merged)
 
 Requirements: R-PERF (BUILD_BRIEF 9.1), R-UX-06 (WCAG 2.1.1, 2.4.7, 4.1.3), R-STAT-05, R-DATA-05. Decisions D-27 to D-30; ADR 0004.
 
@@ -479,4 +479,10 @@ Nothing blocks M1.
 
 ## Next
 
-**M2 (agriculture and food security) planning:** break M2 into tasks in `docs/IMPLEMENTATION_PLAN.md` (M2-01 onwards) from BUILD_BRIEF 11 and the parity rows P-AG-*, P-FS-*, P-PR-01. Likely order: the series inventory with deduplication and aliases (`docs/DATA_OVERLAP_MATRIX.csv`); multi-domain releases with a merged area table; uncertainty, censored values, and multi-year periods in the UI; JME via UNICEF SDMX; and the first country profile. Re-measure budgets with the larger release.
+**M2-01, series registry and identity** (`docs/IMPLEMENTATION_PLAN.md`, M2; R-DATA-06, R-DATA-08, R-DATA-09, R-GATE uniqueness). Steps:
+
+1. Write the series register under `config/series/` from `docs/DATA_OVERLAP_MATRIX.csv` and the AW and ZHE audit inventories.
+2. Add the release gate: zero duplicate canonical identities, no alias pointing at two series, and no two series with the same fact key.
+3. Move each OV row to `verified`, or record its exception with evidence.
+
+This task needs no UI. The real-release checks are made against the fetched code lists, and nothing is estimated.
