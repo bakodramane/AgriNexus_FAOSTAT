@@ -18,10 +18,14 @@ const ENTITIES = {
   TradeObservation: 'trade-observation.schema.json',
   DerivedIndicator: 'derived-indicator.schema.json',
   Geometry: 'geometry.schema.json',
+  ReleaseManifest: 'release-manifest.schema.json',
+  ValidationReport: 'release-manifest.schema.json#/$defs/ValidationReport',
+  ReleasePointer: 'release-manifest.schema.json#/$defs/ReleasePointer',
+  Shard: 'shard.schema.json',
 };
 
 const files = readdirSync(SCHEMA_DIR).filter((f) => f.endsWith('.schema.json'));
-const missing = Object.values(ENTITIES).filter((f) => !files.includes(f));
+const missing = Object.values(ENTITIES).filter((f) => !files.includes(f.split('#')[0]));
 if (missing.length) throw new Error(`Missing schemas: ${missing.join(', ')}`);
 
 const root = {
@@ -37,7 +41,7 @@ const banner = [
   '// Regenerate with `npm run schemas:types`; `npm test` fails if this file is stale.',
 ].join('\n');
 
-const ts = await compile(root, 'AgriNexusContracts', {
+const compiled = await compile(root, 'AgriNexusContracts', {
   bannerComment: banner,
   cwd: SCHEMA_DIR,
   additionalProperties: false,
@@ -47,6 +51,32 @@ const ts = await compile(root, 'AgriNexusContracts', {
   // Relative $refs resolve to files under schemas/; HTTP resolution is disabled.
   $refOptions: { resolve: { http: false } },
 });
+
+// json-schema-to-typescript cannot read draft 2020-12 `prefixItems` tuples, so shard rows come out as
+// `never[][]`. Substitute the tuple that shard.schema.json defines, column for column.
+const SHARD_ROW_UNTYPED = '  rows: never[][];';
+const SHARD_ROW_TUPLE = `  rows: [
+    GeoId,
+    PeriodId,
+    string | null,
+    number | null,
+    ObservationStatus,
+    Comparator | null,
+    number | null,
+    Flag[],
+    number | null,
+    number | null,
+    UncertaintyType | null,
+    number | null,
+    { [k: string]: string },
+    SourceReleaseId,
+    string | null,
+    string | null,
+  ][];`;
+if (compiled.split(SHARD_ROW_UNTYPED).length !== 2) {
+  throw new Error('Shard rows: expected exactly one untyped `rows` line to replace; update gen-contract-types.mjs');
+}
+const ts = compiled.replace(SHARD_ROW_UNTYPED, SHARD_ROW_TUPLE);
 
 if (process.argv.includes('--check')) {
   let current = '';

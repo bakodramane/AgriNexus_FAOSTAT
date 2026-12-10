@@ -1,0 +1,73 @@
+{
+  "synthetic": true,
+  "schema": "shard",
+  "description": "Columns in a different order: readers would decode the wrong fields.",
+  "instance": {
+    "shard_id": "faostat.qcl.56.5510@2020-2029",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "series_id": "faostat.qcl.56.5510",
+    "period_start": "2020-01-01",
+    "period_end": "2029-12-31",
+    "columns": [
+      "transformation_id",
+      "source_row_ref",
+      "source_release_id",
+      "dimensions",
+      "uncertainty_level",
+      "uncertainty_type",
+      "upper_bound",
+      "lower_bound",
+      "flags",
+      "bound",
+      "comparator",
+      "status",
+      "numeric_value",
+      "raw_value",
+      "period_id",
+      "geo_id"
+    ],
+    "rows": [
+      [
+        "m49:854",
+        "2024",
+        "1100.000000",
+        1100.0,
+        "estimated",
+        null,
+        null,
+        [
+          "E"
+        ],
+        null,
+        null,
+        null,
+        null,
+        {},
+        "faostat:QCL:2025-12-31_000000000000",
+        "QCL:233:56:5510:2024",
+        null
+      ],
+      [
+        "m49:854",
+        "2023",
+        null,
+        null,
+        "missing",
+        null,
+        null,
+        [
+          "M"
+        ],
+        null,
+        null,
+        null,
+        null,
+        {},
+        "faostat:QCL:2025-12-31_000000000000",
+        "QCL:233:56:5510:2023",
+        null
+      ]
+    ]
+  }
+}

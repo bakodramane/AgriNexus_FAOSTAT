@@ -58,3 +58,22 @@ def test_fetch_exit_codes_for_quarantine_and_missing_files(
     assert main([*args, "--domain", "RL"]) == 2
     assert main([*args, "--domain", "QCL"]) == 3
     assert "quarantined" in capsys.readouterr().out
+
+
+def test_release_fixtures_builds_and_rebuilds(tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
+    import json
+
+    out = tmp_path / "releases"
+    assert main(["release", "--fixtures", "--out", str(out)]) == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["status"] == "written" and first["counts"]["observations"] == 14
+    assert (out / "current.json").is_file()
+    assert main(["release", "--fixtures", "--out", str(out)]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "unchanged"
+
+
+def test_release_requires_fixtures_mode(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["release"])
+    assert exit_info.value.code == 2
+    assert "--fixtures" in capsys.readouterr().err

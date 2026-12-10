@@ -1,0 +1,18 @@
+# Upstream applications merged into AgriNexus, at the commits read during the audit
+# (docs/UPSTREAM_AUDIT.md). Every release manifest records these (R-REL-01).
+# pipeline/tests/test_release_config.py fails if this list and the audit table disagree.
+version: 1
+
+upstreams:
+  - name: agriworld
+    repository: https://github.com/bakodramane/AgriWorld
+    commit: ee36c4af0673bcd0ce6c13b675715d525d95a63a
+  - name: zero-hunger-explorer
+    repository: https://github.com/bakodramane/Zero-Hunger-Explorer
+    commit: 57f67c3b54a01198259695c4560677cb66f88865
+  - name: food-trade-navigator
+    repository: https://github.com/bakodramane/Food-Trade-Navigator
+    commit: bc39137d9772739cc694b82c419ea639b6d44710
+  - name: agriclimate-explorer
+    repository: https://github.com/bakodramane/AgriClimate-Explorer
+    commit: 91c798385a7ac1ad943e9e23da0d4f5b237becd8

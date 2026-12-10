@@ -1,0 +1,535 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/release-manifest.schema.json",
+  "title": "ReleaseManifest",
+  "description": "Manifest of one immutable data release, releases/<release_id>/manifest.json (R-REL-01). Every file the app may read is listed with its hash and size; nothing outside this list belongs to the release.",
+  "type": "object",
+  "properties": {
+    "schema_family_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "release_id": {
+      "$ref": "common.schema.json#/$defs/ReleaseId"
+    },
+    "synthetic": {
+      "type": "boolean",
+      "description": "True for fixture releases. Synthetic releases never enter a production build (R-REL-05)."
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/LocalisedText"
+    },
+    "disclaimer": {
+      "$ref": "common.schema.json#/$defs/LocalisedText",
+      "description": "Bilingual independent-project disclaimer (R-BRAND-02)."
+    },
+    "build": {
+      "type": "object",
+      "properties": {
+        "built_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "source_date_epoch": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "repository_commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "pipeline_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "built_at",
+        "source_date_epoch",
+        "repository_commit",
+        "pipeline_version"
+      ],
+      "additionalProperties": false
+    },
+    "upstreams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "repository": {
+            "$ref": "common.schema.json#/$defs/HttpsUrl"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{7,40}$"
+          }
+        },
+        "required": [
+          "name",
+          "repository",
+          "commit"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_release_id": {
+            "$ref": "common.schema.json#/$defs/SourceReleaseId"
+          },
+          "domain": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "edition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "retrieval_utc": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "licence_id": {
+            "$ref": "common.schema.json#/$defs/LicenceId"
+          },
+          "permission_status": {
+            "$ref": "common.schema.json#/$defs/PermissionStatus"
+          },
+          "checksum": {
+            "$ref": "common.schema.json#/$defs/Sha256"
+          }
+        },
+        "required": [
+          "source_release_id",
+          "domain",
+          "edition",
+          "retrieval_utc",
+          "licence_id",
+          "permission_status",
+          "checksum"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "licences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "licence_id": {
+            "$ref": "common.schema.json#/$defs/LicenceId"
+          },
+          "licence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "permission_status": {
+            "$ref": "common.schema.json#/$defs/PermissionStatus"
+          }
+        },
+        "required": [
+          "licence_id",
+          "licence",
+          "permission_status"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "series": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "geographies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "periods": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_status": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/ObservationStatus"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "series",
+        "geographies",
+        "periods",
+        "observations",
+        "by_status"
+      ],
+      "additionalProperties": false
+    },
+    "validation": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._/-]*\\.json$",
+          "description": "Path relative to the release directory; no parent segments."
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "errors",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "series_id": {
+            "$ref": "common.schema.json#/$defs/SeriesId"
+          },
+          "geographies": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "periods": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "observations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "first_period": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/PeriodId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_period": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/PeriodId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "series_id",
+          "geographies",
+          "periods",
+          "observations",
+          "first_period",
+          "last_period"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._/-]*\\.json$",
+            "description": "Path relative to the release directory; no parent segments."
+          },
+          "kind": {
+            "enum": [
+              "catalogue",
+              "shard",
+              "report"
+            ]
+          },
+          "schema": {
+            "enum": [
+              "series",
+              "geography",
+              "period",
+              "source-release",
+              "shard",
+              "validation-report"
+            ]
+          },
+          "sha256": {
+            "$ref": "common.schema.json#/$defs/Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "path",
+          "kind",
+          "schema",
+          "sha256",
+          "bytes"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "shards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "shard_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._/-]*\\.json$",
+            "description": "Path relative to the release directory; no parent segments."
+          },
+          "series_id": {
+            "$ref": "common.schema.json#/$defs/SeriesId"
+          },
+          "period_start": {
+            "$ref": "common.schema.json#/$defs/IsoDate"
+          },
+          "period_end": {
+            "$ref": "common.schema.json#/$defs/IsoDate"
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "shard_id",
+          "path",
+          "series_id",
+          "period_start",
+          "period_end",
+          "rows"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_family_version",
+    "release_id",
+    "synthetic",
+    "title",
+    "disclaimer",
+    "build",
+    "upstreams",
+    "sources",
+    "licences",
+    "counts",
+    "validation",
+    "coverage",
+    "files",
+    "shards"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ValidationReport": {
+      "type": "object",
+      "properties": {
+        "release_id": {
+          "$ref": "common.schema.json#/$defs/ReleaseId"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "examples": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "count",
+              "examples"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "examples": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "count",
+              "examples"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "examples": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "count",
+              "examples"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Rows deliberately not used (for example items without a series definition); informational."
+        }
+      },
+      "required": [
+        "release_id",
+        "synthetic",
+        "errors",
+        "warnings",
+        "skipped"
+      ],
+      "additionalProperties": false,
+      "title": "ValidationReport",
+      "description": "releases/<release_id>/validation.json. A release with any error is not written."
+    },
+    "ReleasePointer": {
+      "title": "ReleasePointer",
+      "description": "releases/current.json: names the release the app loads. The app reads the manifest at <release_id>/manifest.json and checks its hash before trusting it (R-REL-01, R-REL-03).",
+      "type": "object",
+      "properties": {
+        "schema_family_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "release_id": {
+          "$ref": "common.schema.json#/$defs/ReleaseId"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "manifest": {
+          "type": "string",
+          "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._-]*/manifest\\.json$",
+          "description": "Path relative to the releases directory."
+        },
+        "manifest_sha256": {
+          "$ref": "common.schema.json#/$defs/Sha256"
+        }
+      },
+      "required": [
+        "schema_family_version",
+        "release_id",
+        "synthetic",
+        "manifest",
+        "manifest_sha256"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

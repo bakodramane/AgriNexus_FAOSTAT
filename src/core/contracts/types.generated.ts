@@ -242,6 +242,10 @@ export interface AgriNexusContracts {
   TradeObservation?: TradeObservation;
   DerivedIndicator?: DerivedIndicator;
   Geometry?: Geometry;
+  ReleaseManifest?: ReleaseManifest;
+  ValidationReport?: ValidationReport;
+  ReleasePointer?: ReleasePointer;
+  Shard?: Shard;
 }
 /**
  * One version of one source dataset as retrieved (R-DATA-02, R-DATA-05). Built from the fetch receipt.
@@ -363,4 +367,264 @@ export interface Geometry {
       treatment: "value" | "disputed_no_value" | "no_data";
     }[]
   ];
+}
+/**
+ * Manifest of one immutable data release, releases/<release_id>/manifest.json (R-REL-01). Every file the app may read is listed with its hash and size; nothing outside this list belongs to the release.
+ */
+export interface ReleaseManifest {
+  schema_family_version: string;
+  release_id: ReleaseId;
+  /**
+   * True for fixture releases. Synthetic releases never enter a production build (R-REL-05).
+   */
+  synthetic: boolean;
+  title: LocalisedText;
+  disclaimer: LocalisedText1;
+  build: {
+    built_at: string;
+    source_date_epoch: number | null;
+    repository_commit: string | null;
+    pipeline_version: string;
+  };
+  upstreams: {
+    name: string;
+    repository: HttpsUrl;
+    commit: string;
+  }[];
+  /**
+   * @minItems 1
+   */
+  sources: [
+    {
+      source_release_id: SourceReleaseId;
+      domain: string | null;
+      edition: string;
+      retrieval_utc: string;
+      licence_id: LicenceId;
+      permission_status: PermissionStatus;
+      checksum: Sha256;
+    },
+    ...{
+      source_release_id: SourceReleaseId;
+      domain: string | null;
+      edition: string;
+      retrieval_utc: string;
+      licence_id: LicenceId;
+      permission_status: PermissionStatus;
+      checksum: Sha256;
+    }[]
+  ];
+  /**
+   * @minItems 1
+   */
+  licences: [
+    {
+      licence_id: LicenceId;
+      licence: string;
+      permission_status: PermissionStatus;
+    },
+    ...{
+      licence_id: LicenceId;
+      licence: string;
+      permission_status: PermissionStatus;
+    }[]
+  ];
+  counts: {
+    series: number;
+    geographies: number;
+    periods: number;
+    observations: number;
+    by_status: {
+      [k: string]: number | undefined;
+    };
+  };
+  validation: {
+    /**
+     * Path relative to the release directory; no parent segments.
+     */
+    path: string;
+    errors: number;
+    warnings: number;
+  };
+  coverage: {
+    series_id: SeriesId;
+    geographies: number;
+    periods: number;
+    observations: number;
+    first_period: PeriodId | null;
+    last_period: PeriodId | null;
+  }[];
+  /**
+   * @minItems 1
+   */
+  files: [
+    {
+      /**
+       * Path relative to the release directory; no parent segments.
+       */
+      path: string;
+      kind: "catalogue" | "shard" | "report";
+      schema: "series" | "geography" | "period" | "source-release" | "shard" | "validation-report";
+      sha256: Sha256;
+      bytes: number;
+    },
+    ...{
+      /**
+       * Path relative to the release directory; no parent segments.
+       */
+      path: string;
+      kind: "catalogue" | "shard" | "report";
+      schema: "series" | "geography" | "period" | "source-release" | "shard" | "validation-report";
+      sha256: Sha256;
+      bytes: number;
+    }[]
+  ];
+  shards: {
+    shard_id: string;
+    /**
+     * Path relative to the release directory; no parent segments.
+     */
+    path: string;
+    series_id: SeriesId;
+    period_start: IsoDate;
+    period_end: IsoDate;
+    rows: number;
+  }[];
+}
+/**
+ * Text in English and French; both are required (R-UX-07).
+ */
+export interface LocalisedText1 {
+  en: string;
+  fr: string;
+}
+/**
+ * releases/<release_id>/validation.json. A release with any error is not written.
+ */
+export interface ValidationReport {
+  release_id: ReleaseId;
+  synthetic: boolean;
+  errors: {
+    code: string;
+    message: string;
+    count: number;
+    /**
+     * @maxItems 10
+     */
+    examples:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string, string];
+  }[];
+  warnings: {
+    code: string;
+    message: string;
+    count: number;
+    /**
+     * @maxItems 10
+     */
+    examples:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string, string];
+  }[];
+  /**
+   * Rows deliberately not used (for example items without a series definition); informational.
+   */
+  skipped: {
+    code: string;
+    message: string;
+    count: number;
+    /**
+     * @maxItems 10
+     */
+    examples:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string, string];
+  }[];
+}
+/**
+ * releases/current.json: names the release the app loads. The app reads the manifest at <release_id>/manifest.json and checks its hash before trusting it (R-REL-01, R-REL-03).
+ */
+export interface ReleasePointer {
+  schema_family_version: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  /**
+   * Path relative to the releases directory.
+   */
+  manifest: string;
+  manifest_sha256: Sha256;
+}
+/**
+ * Observations of one series in one period range (R-REL-04), in compact row form. Each row expands to one Observation (observation.schema.json) using the series_id and the column names.
+ */
+export interface Shard {
+  shard_id: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  series_id: SeriesId;
+  period_start: IsoDate;
+  period_end: IsoDate;
+  columns: [
+    "geo_id",
+    "period_id",
+    "raw_value",
+    "numeric_value",
+    "status",
+    "comparator",
+    "bound",
+    "flags",
+    "lower_bound",
+    "upper_bound",
+    "uncertainty_type",
+    "uncertainty_level",
+    "dimensions",
+    "source_release_id",
+    "source_row_ref",
+    "transformation_id"
+  ];
+  rows: [
+    GeoId,
+    PeriodId,
+    string | null,
+    number | null,
+    ObservationStatus,
+    Comparator | null,
+    number | null,
+    Flag[],
+    number | null,
+    number | null,
+    UncertaintyType | null,
+    number | null,
+    { [k: string]: string },
+    SourceReleaseId,
+    string | null,
+    string | null,
+  ][];
 }

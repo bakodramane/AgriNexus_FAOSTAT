@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/shard.schema.json",
+  "title": "Shard",
+  "description": "Observations of one series in one period range (R-REL-04), in compact row form. Each row expands to one Observation (observation.schema.json) using the series_id and the column names.",
+  "$comment": "Column order is fixed by `columns`; readers must check it before decoding.",
+  "type": "object",
+  "properties": {
+    "shard_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+    },
+    "release_id": {
+      "$ref": "common.schema.json#/$defs/ReleaseId"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "series_id": {
+      "$ref": "common.schema.json#/$defs/SeriesId"
+    },
+    "period_start": {
+      "$ref": "common.schema.json#/$defs/IsoDate"
+    },
+    "period_end": {
+      "$ref": "common.schema.json#/$defs/IsoDate"
+    },
+    "columns": {
+      "const": [
+        "geo_id",
+        "period_id",
+        "raw_value",
+        "numeric_value",
+        "status",
+        "comparator",
+        "bound",
+        "flags",
+        "lower_bound",
+        "upper_bound",
+        "uncertainty_type",
+        "uncertainty_level",
+        "dimensions",
+        "source_release_id",
+        "source_row_ref",
+        "transformation_id"
+      ]
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "$ref": "common.schema.json#/$defs/GeoId"
+          },
+          {
+            "$ref": "common.schema.json#/$defs/PeriodId"
+          },
+          {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          {
+            "$ref": "common.schema.json#/$defs/ObservationStatus"
+          },
+          {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/Comparator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/Flag"
+            }
+          },
+          {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/UncertaintyType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "common.schema.json#/$defs/SourceReleaseId"
+          },
+          {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 16
+      }
+    }
+  },
+  "required": [
+    "shard_id",
+    "release_id",
+    "synthetic",
+    "series_id",
+    "period_start",
+    "period_end",
+    "columns",
+    "rows"
+  ],
+  "additionalProperties": false
+}

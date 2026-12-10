@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.0.0"
+SCHEMA_FAMILY_VERSION = "1.1.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -27,7 +27,25 @@ ENTITY_SCHEMAS = (
     "trade-observation",
     "derived-indicator",
     "geometry",
+    "release-manifest",
+    "shard",
 )
+
+# Definitions inside a schema file that are validated on their own (name -> path from SCHEMA_BASE).
+DEF_SCHEMAS = {
+    "validation-report": "release-manifest.schema.json#/$defs/ValidationReport",
+    "release-pointer": "release-manifest.schema.json#/$defs/ReleasePointer",
+}
+
+
+def schema_url(schema: str) -> str:
+    """Absolute URL of an entity schema or a named definition."""
+    if schema in DEF_SCHEMAS:
+        return SCHEMA_BASE + DEF_SCHEMAS[schema]
+    if schema in ENTITY_SCHEMAS:
+        return f"{SCHEMA_BASE}{schema}.schema.json"
+    raise KeyError(f"Unknown schema {schema!r}")
+
 
 NUMERIC_STATUSES = frozenset({"observed", "estimated", "imputed", "modelled", "provisional"})
 
@@ -48,9 +66,8 @@ def _registry() -> Registry:
 @cache
 def validator(schema: str) -> Draft202012Validator:
     """Return a format-checking validator for ``schemas/<schema>.schema.json``."""
-    if schema not in ENTITY_SCHEMAS:
-        raise KeyError(f"Unknown schema {schema!r}")
-    contents = _registry().contents(f"{SCHEMA_BASE}{schema}.schema.json")
+    url = schema_url(schema)
+    contents = {"$ref": url} if schema in DEF_SCHEMAS else _registry().contents(url)
     return Draft202012Validator(contents, registry=_registry(), format_checker=FormatChecker())
 
 
@@ -312,6 +329,149 @@ class Geometry(TypedDict):
     feature_mapping: list[FeatureMapping]
 
 
+# --- Releases (schema family 1.1.0) ---------------------------------------------------------------
+
+
+class Build(TypedDict):
+    built_at: str
+    source_date_epoch: int | None
+    repository_commit: str | None
+    pipeline_version: str
+
+
+class Upstream(TypedDict):
+    name: str
+    repository: str
+    commit: str
+
+
+class ManifestSource(TypedDict):
+    source_release_id: str
+    domain: str | None
+    edition: str
+    retrieval_utc: str
+    licence_id: str
+    permission_status: PermissionStatus
+    checksum: str
+
+
+class ManifestLicence(TypedDict):
+    licence_id: str
+    licence: str
+    permission_status: PermissionStatus
+
+
+class Counts(TypedDict):
+    series: int
+    geographies: int
+    periods: int
+    observations: int
+    by_status: dict[str, int]
+
+
+class ValidationSummary(TypedDict):
+    path: str
+    errors: int
+    warnings: int
+
+
+class Coverage(TypedDict):
+    series_id: str
+    geographies: int
+    periods: int
+    observations: int
+    first_period: str | None
+    last_period: str | None
+
+
+class ReleaseFile(TypedDict):
+    path: str
+    kind: Literal["catalogue", "shard", "report"]
+    schema: Literal["series", "geography", "period", "source-release", "shard", "validation-report"]
+    sha256: str
+    bytes: int
+
+
+class ShardEntry(TypedDict):
+    shard_id: str
+    path: str
+    series_id: str
+    period_start: str
+    period_end: str
+    rows: int
+
+
+class ReleaseManifest(TypedDict):
+    schema_family_version: str
+    release_id: str
+    synthetic: bool
+    title: LocalisedText
+    disclaimer: LocalisedText
+    build: Build
+    upstreams: list[Upstream]
+    sources: list[ManifestSource]
+    licences: list[ManifestLicence]
+    counts: Counts
+    validation: ValidationSummary
+    coverage: list[Coverage]
+    files: list[ReleaseFile]
+    shards: list[ShardEntry]
+
+
+class Issue(TypedDict):
+    code: str
+    message: str
+    count: int
+    examples: list[str]
+
+
+class ValidationReport(TypedDict):
+    release_id: str
+    synthetic: bool
+    errors: list[Issue]
+    warnings: list[Issue]
+    skipped: list[Issue]
+
+
+class ReleasePointer(TypedDict):
+    schema_family_version: str
+    release_id: str
+    synthetic: bool
+    manifest: str
+    manifest_sha256: str
+
+
+SHARD_COLUMNS = (
+    "geo_id",
+    "period_id",
+    "raw_value",
+    "numeric_value",
+    "status",
+    "comparator",
+    "bound",
+    "flags",
+    "lower_bound",
+    "upper_bound",
+    "uncertainty_type",
+    "uncertainty_level",
+    "dimensions",
+    "source_release_id",
+    "source_row_ref",
+    "transformation_id",
+)
+
+
+class Shard(TypedDict):
+    shard_id: str
+    release_id: str
+    synthetic: bool
+    series_id: str
+    period_start: str
+    period_end: str
+    columns: list[str]
+    rows: list[list[Any]]
+
+
 RECORD_TYPES: dict[str, type] = {
     "source-release": SourceRelease,
     "geography": Geography,
@@ -321,15 +481,22 @@ RECORD_TYPES: dict[str, type] = {
     "trade-observation": TradeObservation,
     "derived-indicator": DerivedIndicator,
     "geometry": Geometry,
+    "release-manifest": ReleaseManifest,
+    "shard": Shard,
+    "validation-report": ValidationReport,
+    "release-pointer": ReleasePointer,
 }
 
 __all__ = [
+    "DEF_SCHEMAS",
     "ENTITY_SCHEMAS",
     "NUMERIC_STATUSES",
     "RECORD_TYPES",
     "SCHEMA_FAMILY_VERSION",
+    "SHARD_COLUMNS",
     "ContractError",
     "errors",
+    "schema_url",
     "validate",
     "validator",
 ]

@@ -1,0 +1,15 @@
+# Licence names and citation templates for licence-register rows that a release may cite.
+# Permission status is read from docs/LICENCE_REGISTER.md only (R-DATA-04); this file never sets it.
+# Add a row here before a release first publishes data under that licence id.
+version: 1
+
+licences:
+  L-01:
+    licence: CC BY 4.0
+    citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0."
+  L-05:
+    licence: CC BY 4.0
+    citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0."
+  L-14:
+    licence: Apache-2.0
+    citation: "Synthetic test data — not real statistics."

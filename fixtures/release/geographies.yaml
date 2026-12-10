@@ -1,0 +1,22 @@
+# Synthetic fixture geography table (L-14): FAOSTAT area code -> contract Geography.
+# Countries carry no boundary here (mapping_status no_geometry); boundaries arrive with M1-09/M2.
+# Area codes not listed are dropped with a warning in the validation report.
+geographies:
+  - faostat_area: '233'
+    geo_id: m49:854
+    iso3: BFA
+    m49: '854'
+    label: {en: Burkina Faso, fr: Burkina Faso}
+    geo_type: country
+  - faostat_area: '107'
+    geo_id: m49:384
+    iso3: CIV
+    m49: '384'
+    label: {en: Côte d'Ivoire, fr: Côte d'Ivoire}
+    geo_type: country
+  - faostat_area: '5000'
+    geo_id: fao:5000
+    iso3: null
+    m49: '001'
+    label: {en: World, fr: Monde}
+    geo_type: aggregate
