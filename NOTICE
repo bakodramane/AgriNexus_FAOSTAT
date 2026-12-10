@@ -1,0 +1,25 @@
+AgriNexus
+Copyright 2026 Dramane Bako
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+AgriNexus is an independent open-source project. It is not an official product of the
+Food and Agriculture Organization of the United Nations (FAO) or the United Nations,
+and is not endorsed by them.
+
+Code ported from upstream projects
+----------------------------------
+Ported files are listed below with their upstream repository, pinned commit, original
+licence, and notice, as required by those licences (docs/DECISIONS.md, D-07):
+
+- AgriWorld (MIT, Copyright (c) 2026 bakodramane), commit ee36c4af0673bcd0ce6c13b675715d525d95a63a
+- Zero Hunger Explorer (Apache-2.0), commit 57f67c3b54a01198259695c4560677cb66f88865
+- Food Trade Navigator (Apache-2.0), commit bc39137d9772739cc694b82c419ea639b6d44710
+- AgriClimate Explorer (MIT), commit 91c798385a7ac1ad943e9e23da0d4f5b237becd8
+
+No upstream code has been ported yet (milestone M1-01).
+
+Data
+----
+Data licences and attribution are recorded in docs/LICENCE_REGISTER.md. FAOSTAT data:
+FAO, licensed under CC BY 4.0 and the FAO Database Terms of Use.
