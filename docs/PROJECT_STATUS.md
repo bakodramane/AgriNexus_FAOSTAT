@@ -1,10 +1,51 @@
 # Project status
 
-Updated: 10 December 2026, M1-07 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-08 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-06 merged to `main`. M1-07 (fixture release and production allowlist) done on branch `claude/m1-07-fixture-release`, see below.
+**M1 — Foundation and vertical slice.** M0 to M1-07 merged to `main`. M1-08 (data client) done on branch `claude/m1-08-data-client`, see below.
+
+## M1-08 data client (done)
+
+Requirements: R-REL-01, R-REL-03, R-REL-04, R-UX-04, R-UX-05, R-SEC-01; parity P-SH-17 (done) and P-SH-11 (pin warning). Decision D-19.
+
+- **`src/data` (framework-free, plus React bindings):**
+  - `loadRelease`: reads `current.json` (bypassing the HTTP cache), then the manifest (its SHA-256 must match the pointer), then the four catalogue files (each checked against the manifest's size and SHA-256).
+  - Light shape guards: identities, contract major version, safe paths, and the mixed-release checks.
+  - `ShardCache`, ported from AgriClimate Explorer `frontend/src/data/loader.ts` at 91c7983 (LRU, de-duplication, cancellation). Changes over upstream:
+    - every shard is hash-checked;
+    - every row is checked for the value rules;
+    - the cache is bounded by rows as well as shards;
+    - the download stops once no caller still wants it;
+    - failures are never cached.
+  - `DataClient`: keeps the last good release when a reload fails (state `stale`); `series()` fails closed for a series the release lacks.
+  - `DataProvider`, `useReleaseState`, and `useSeries`. A changed selection aborts the previous request, and a result is never shown for another selection or release.
+- **`src/core`:** `expandShardRow` (pure inverse of the pipeline's `shard_rows`) rejects missing values that carry a number, numeric statuses without one, and censored values without a qualifier. Contract constants moved to `contracts/constants.ts` to avoid an import cycle.
+- **Shell:**
+  - The overview shows the loaded release: title, id, build date, counts, and each source's edition, retrieval date, and licence. Synthetic releases show a warning.
+  - Loading, error, and stale states are announced in a status region, in English and French.
+  - A link pinned to another release shows a dismissible notice.
+  - Link settings the release does not contain (geography, period, indicator) are dropped and listed (completes the M1-05 deferral).
+- **Tests:**
+  - An in-memory synthetic release, hashed with Web Crypto exactly as the pipeline does.
+  - The e2e global setup builds the real fixture release with `agrinexus release --fixtures` and routes it to the page at `/data/`. The preview server never serves data.
+
+| Check | Result |
+|---|---|
+| `npm test` | 267/267 (new: data client 31, shell with a release and `useSeries` 12, `expandShardRow` 15) |
+| `npm run e2e` | 18/18, desktop and 360 px. New: release panel with axe, pin notice with axe, link settings dropped, no release, tampered file refused; only the pointer, the manifest, and files it lists were requested |
+| `npm run dev` with `releases/` | release panel rendered from the real fixture release; no console errors (Chromium) |
+| Tests are load-bearing | disabling any of these fails tests: hash check, size check, manifest hash, manifest or shard release-id check, major-version check, waiter count, network abort, eviction, LRU refresh, source check, stale state, `useSeries` stale-result guard, hook abort, catalogue check, missing-is-not-zero row check, safe-path check |
+| `npm run build`, `size`, `check:dist` | pass; 95.2 KiB gzip (was 89.3). `check:dist` first refused the bundle because the new synthetic-release message contained its marker phrase; the message was reworded and the marker kept strict |
+| typecheck, lint, `schemas:check`, `npm audit --omit=dev` | pass; 0 vulnerabilities |
+| `uv run --project pipeline pytest`, ruff, format, `pip-audit` | 264/264 (the constants drift test now reads `constants.ts`); pass; no known vulnerabilities |
+
+Not done here:
+
+- Older releases are not kept online, so the pin notice always reports another release as unavailable (D-19; retention with the rollback work, M6).
+- Data loads only in secure contexts (https or localhost), because hashes are checked with `crypto.subtle`.
+- No feature consumes `useSeries` yet; the first is the QCL map, trend, and table slice (M1-09 onwards).
 
 ## M1-07 fixture release and production allowlist (done)
 
@@ -265,4 +306,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-08** (data client: read `current.json`, check the manifest hash, load shards with an LRU cache, request de-duplication, abort, and mixed-release detection; pin warning in the UI). M1-09 (real QCL slice with a geography crosswalk) follows.
+**M1-09** (real QCL slice: fetch QCL, a geography crosswalk for FAOSTAT area codes, and a real release built with `agrinexus release` from fetched archives with receipts; seeded reconciliation sample). Then the map with SVG and table fallback, the country trend, and the table and CSV export for that slice.

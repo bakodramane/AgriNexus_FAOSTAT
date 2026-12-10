@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
-import { devData } from './scripts/vite/dev-data';
+import { devData } from './scripts/vite/dev-data.ts';
 
 // Base path: "/" locally, "/AgriNexus_FAOSTAT/" for GitHub Pages (ADR 0003, R-ARCH-04).
 const base = process.env.AGRINEXUS_BASE ?? '/';

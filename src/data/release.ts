@@ -1,0 +1,110 @@
+// Release loading (R-REL-01, R-REL-03). One manifest pins every request: current.json names the
+// release and its manifest hash; the manifest names every file with its hash; nothing outside the
+// manifest is ever requested.
+import type { Geography, Period, ReleaseManifest, ReleasePointer, Series, SourceRelease } from '@/core';
+import { checkGeographies, checkManifest, checkPeriods, checkPointer, checkSeries, checkSources } from './guards';
+import { DataError, type Expected, type Fetcher, fetchJson, joinPath } from './verified';
+
+export interface LoadedRelease {
+  /** URL of the releases directory, ending in "/". */
+  base: string;
+  /** URL of this release's directory, ending in "/". */
+  root: string;
+  pointer: ReleasePointer;
+  manifest: ReleaseManifest;
+  series: Series[];
+  geographies: Geography[];
+  periods: Period[];
+  sources: SourceRelease[];
+  seriesById: ReadonlyMap<string, Series>;
+  geoById: ReadonlyMap<string, Geography>;
+  periodById: ReadonlyMap<string, Period>;
+  sourceById: ReadonlyMap<string, SourceRelease>;
+  /** Manifest file entries by path, for hash checks on every later request. */
+  fileByPath: ReadonlyMap<string, Expected>;
+}
+
+export const CATALOGUE_FILES = {
+  series: 'catalogue/series.json',
+  geographies: 'catalogue/geographies.json',
+  periods: 'catalogue/periods.json',
+  sources: 'catalogue/source-releases.json',
+} as const;
+
+export function expectedFor(fileByPath: ReadonlyMap<string, Expected>, path: string): Expected {
+  const entry = fileByPath.get(path);
+  if (!entry) throw new DataError('not_in_release', `${path} is not listed in the manifest`);
+  return entry;
+}
+
+/**
+ * Load the release named by `<base>current.json`. The pointer is fetched without the HTTP cache so a
+ * new deployment is noticed; release files are immutable and may come from cache, because their
+ * hashes are checked anyway.
+ */
+export async function loadRelease(base: string, fetcher: Fetcher, signal?: AbortSignal): Promise<LoadedRelease> {
+  const { json: pointerJson } = await fetchJson(fetcher, `${base}current.json`, null, signal, 'no-cache');
+  const pointer = checkPointer(pointerJson);
+  const root = `${base}${pointer.release_id}/`;
+  const { json: manifestJson } = await fetchJson(
+    fetcher,
+    joinPath(base, pointer.manifest),
+    null,
+    signal,
+  ).then((r) => {
+    if (r.sha256 !== pointer.manifest_sha256) {
+      throw new DataError('integrity', 'manifest hash differs from current.json (stale cache or partial deployment)');
+    }
+    return r;
+  });
+  const manifest = checkManifest(manifestJson, pointer);
+  const fileByPath = new Map(manifest.files.map((f) => [f.path, { sha256: f.sha256, bytes: f.bytes }]));
+
+  const get = async (path: string) =>
+    (await fetchJson(fetcher, joinPath(root, path), expectedFor(fileByPath, path), signal)).json;
+  const [series, geographies, periods, sources] = await Promise.all([
+    get(CATALOGUE_FILES.series).then(checkSeries),
+    get(CATALOGUE_FILES.geographies).then(checkGeographies),
+    get(CATALOGUE_FILES.periods).then(checkPeriods),
+    get(CATALOGUE_FILES.sources).then(checkSources),
+  ]);
+  for (const s of sources) {
+    if (s.release_id !== pointer.release_id) {
+      throw new DataError('mixed_release', `source ${s.source_release_id} belongs to ${s.release_id}`);
+    }
+  }
+  return {
+    base,
+    root,
+    pointer,
+    manifest,
+    series,
+    geographies,
+    periods,
+    sources,
+    seriesById: new Map(series.map((s) => [s.series_id, s])),
+    geoById: new Map(geographies.map((g) => [g.geo_id, g])),
+    periodById: new Map(periods.map((p) => [p.period_id, p])),
+    sourceById: new Map(sources.map((s) => [s.source_release_id, s])),
+    fileByPath,
+  };
+}
+
+/** Per-source as-of dates for display (R-REL-03): edition and retrieval date of each source. */
+export interface AsOf {
+  sourceReleaseId: string;
+  domain: string | null;
+  edition: string;
+  retrieved: string;
+  licence: string;
+}
+
+export function asOfDates(release: LoadedRelease): AsOf[] {
+  return release.sources.map((s) => ({
+    sourceReleaseId: s.source_release_id,
+    domain: s.domain,
+    edition: s.edition,
+    retrieved: s.retrieval_utc,
+    licence: s.licence,
+  }));
+}
