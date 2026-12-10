@@ -1,12 +1,56 @@
 # Project status
 
-Updated: 10 December 2026, M2-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M2-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 (series register) is merged as PR 16. **M2-02 (multi-domain release)** is on branch `claude/m2-02-multi-domain-release`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 (series register) and M2-02 (multi-domain release) are merged as PRs 16 and 17. **M2-03 (statistical integrity in the pipeline)** is on branch `claude/m2-03-statistical-integrity`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M2-03 Statistical integrity in the pipeline (done)
+
+Requirements: R-DATA-10 to R-DATA-12, R-STAT-01, R-STAT-04. Decisions D-36 to D-39. Contracts 1.4.0 (additive: `Series.display_units`).
+
+- **Value statuses:** `fixtures/statistics/value-status-cases.json` (synthetic, refused by the publish allowlist) holds one case each for zero, missing, suppressed, censored, estimated, provisional, imputed, and not applicable. The same cases are read by `pipeline/tests/test_statistics.py` and `tests/unit/core/statistics-rules.test.ts`, so the pipeline and the app agree on them.
+- **Units (D-37):** `config/units.yaml` v2 gives every unit a base, a multiplier, and a kind (`config/units.schema.json`). Display conversions are exact fractions, applied for display only; the raw unit stays on every observation. A series shows its alternatives as `display_units`.
+- **Aggregation guard (D-38):** `pipeline/src/agrinexus/aggregate.py` and `src/core/statistics/aggregate.ts` refuse to sum rates or indices, to add a country to its own region, to count a member twice, and to treat a missing value or weight as zero. A register entry that asks to sum a non-additive kind stops the register from loading.
+- **Layouts and periods (D-36):** OEA's indicator, sex, and source columns; WCAD census rounds (`census-1996`, `census-1985-86`, `census-2004-2008`); CP months (`2024-03`). The series key now includes fixed dimensions, and the independent reconciliation reader reads each layout itself.
+- **Projections (D-39):** a series may carry a verified `period_limit`. With population.un.org reachable (owner approval, this session), the OA limits were read from the UN reports: total population estimates end in 2023 (World Population Prospects 2024, Figure 1.3) and rural population estimates in 2018 (World Urbanization Prospects 2018 report). Later rows are skipped and counted. The reconciliation reader drops them on its own reading, and its count must equal the build's.
+- **Held:** OEA employment (3 series). ilostat.ilo.org answers automated reads with a bot challenge (HTTP 403), so the year ILO projections start could not be read; see Owner actions.
+- **Release `2026-12-agri-fs-2`** (`config/releases/2026-12-agri-fs-2.yaml`) replaces `-1`. It was built from nine FAOSTAT domains with Natural Earth boundaries, has 0 errors, and was built in this sandbox only; nothing is published.
+
+  | Count | Value |
+  |---|---|
+  | Series | 107 (QCL 61, RL 12, FS 9, CAHD 9, WCAD 6, RFN 4, OA 2, RP 2, CP 2) |
+  | Areas | 331 |
+  | Periods | 547 (annual, three-year windows, census rounds, and months) |
+  | Observations | 1,018,648 |
+  | By status | observed 523,176; estimated 383,813; imputed 97,636; not applicable 6,501; censored 3,486; missing 2,417; suppressed 1,614; provisional 5 |
+  | Skipped as projections | 29,109 OA rows (total population after 2023, rural after 2018) |
+  | Files | 660, 163 MB raw, 13.3 MB gzip; largest is the CP food price index, 2010–2019 (3.96 MB raw, 314 KB gzip) |
+  | Build | 1,226 s (4-core sandbox) |
+
+- **Reconciliation:** 1,140 of 1,018,648 observations were sampled and re-read from the source ZIPs, with 0 mismatches; the row counts match. Sampled per domain: QCL 383, FS 179, CP 125, RL 124, WCAD 115, OA 68, RFN 67, CAHD 49, RP 30. Census rounds 115, months 125, multi-year windows 154.
+- **Warnings:** 25 area labels differ between domains (14 in `-1`); the newest edition's label is used, as in M2-02.
+- **Found and fixed during the build:** the first OA build was refused for want of an L-03 citation (added, naming the UN Population Division as the source of the estimates). The second was rejected by the reconciler, which still counted the skipped projection rows; it now excludes them itself and cross-checks the count.
+- **For M2-12:** the CP monthly shards are the largest so far (one decade of twelve months for about 200 areas). No shard-size budget exists; the cold-load budget is what counts, and the CP series are not yet shown in the app.
+- **App:** unchanged screens. The core gains `periodMismatch`, `pairByPeriod`, `aggregate`, and display-unit conversion for later modules.
+
+| Check (in this sandbox) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 418/418 (50 new: layouts, census and monthly periods, dimensions, value statuses, units, aggregation guard, period limits, and the reconciler's projection count) |
+| `ruff check`, `ruff format --check` | pass |
+| `agrinexus series` | 118 series, 107 release-ready, 3 held (OEA) |
+| `agrinexus release --fixtures` | written, 0 errors |
+| `agrinexus release --config config/releases/2026-12-agri-fs-2.yaml` | written, 0 errors, reconciliation 0 mismatches |
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | pass; generated types up to date |
+| `npm test` | 29 files, 354/354 |
+| `npm run e2e -- --trace off` | 34/34 |
+| `npm run build`, `npm run size`, `npm run check:dist` | built; shell 101.5 KiB gzip (budget 500 KiB); 14 files, all on the allowlist |
+| `npm run perf` (mid-tier, 3 runs, `2026-12-agri-fs-2`) | all four budgets pass: cold p95 4.79 s, filter p95 171 ms, first-map bytes 439.8 KiB, shell 102.7 KiB |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them on the PR).
 
 ## M2-02 Multi-domain release (done)
 
@@ -562,7 +606,7 @@ FAO Database Terms of Use were read in this session: FAOSTAT is CC BY 4.0 with a
 
 ## Blocked
 
-Nothing blocks M1.
+Nothing blocks M2. OEA employment is held until its projection start year is verified (Owner actions, item 8).
 
 ## Owner actions (open)
 
@@ -573,15 +617,12 @@ Nothing blocks M1.
 5. **Toolchain (optional):** the sandbox runs Node 22.23; CI pins Node 24 (M1-10).
 6. **Branch protection (recommended):** in Settings → Branches, require the `web`, `pipeline`, and `e2e` checks of the `ci` workflow before merging to `main`. This changes repository settings, so it is left to the owner.
 7. **Local real release (if you built one in M1-09):** delete `releases/2026-12-qcl-cereals-1` and rebuild it with `agrinexus release --config config/releases/2026-12-qcl-cereals-1.yaml`. The builder refuses different content under an existing id, and the boundaries are now TopoJSON (contracts 1.3.0). Nothing was published, so no public URL changes.
+8. **OEA projection start year (non-blocking):** ilostat.ilo.org blocks automated reads (bot challenge), so the year ILOSTAT's modelled employment estimates (ILOEST) turn into projections could not be verified. Either supply that year with its source (a page or PDF from ILO), or approve leaving OEA out until a later task. OEA is otherwise ready: its sex and source dimensions are carried.
 
 ## Next
 
-**M2-03, statistical integrity in the pipeline** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-10 to R-DATA-12, R-STAT-01, R-STAT-04). Steps:
+**M2-04, uncertainty and supplements** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-05, R-STAT-01; P-FS-02 to P-FS-04). Steps:
 
-1. Add fixtures and tests for every value status.
-2. Add the unit-conversion register (display only), the aggregation guard, and multi-year period identity.
-3. Bring in the series M2-02 left out:
-   - OA, with projections excluded by period
-   - OEA, with its sex and source dimensions
-   - WCAD census rounds
-   - CP monthly prices
+1. FIES 95 % confidence interval elements become bounds on their observation, with the uncertainty type `ci95`; a bound with no counterpart is an error.
+2. The FIES breakdown by sex and the CAHD food-group costs become their own series.
+3. Match the Zero Hunger Explorer golden cases for FIES, with their bounds.
