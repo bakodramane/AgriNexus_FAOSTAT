@@ -6,3 +6,8 @@ Area Code,Area Code (M49),Area,Item Code,Item,Element Code,Element,Year Code,Yea
 233,'854,Burkina Faso,21047,Political stability and absence of violence/terrorism (index),6125,Value,2024,2024,index,-1.5,X,
 233,'854,Burkina Faso,210401,Prevalence of severe food insecurity in the total population (percent) (3-year average),6121,Value,20232025,2023-2025,%,,Q,
 233,'854,Burkina Faso,21010,Average dietary energy supply adequacy (percent) (3-year average),6121,Value,20232025,2023-2025,%,0,A,
+233,'854,Burkina Faso,210401,Prevalence of severe food insecurity in the total population (percent) (3-year average),61211,Confidence interval: Lower bound,20232025,2023-2025,%,,Q,
+233,'854,Burkina Faso,210401,Prevalence of severe food insecurity in the total population (percent) (3-year average),61212,Confidence interval: Upper bound,20232025,2023-2025,%,,Q,
+107,'384,Côte d'Ivoire,210401,Prevalence of severe food insecurity in the total population (percent) (3-year average),6121,Value,20232025,2023-2025,%,0.9,E,
+107,'384,Côte d'Ivoire,210401,Prevalence of severe food insecurity in the total population (percent) (3-year average),61211,Confidence interval: Lower bound,20232025,2023-2025,%,<0.5,E,
+107,'384,Côte d'Ivoire,210401,Prevalence of severe food insecurity in the total population (percent) (3-year average),61212,Confidence interval: Upper bound,20232025,2023-2025,%,1.4,E,

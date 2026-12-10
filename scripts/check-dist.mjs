@@ -11,6 +11,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const TEXT = /\.(html|js|css|json|map|svg|txt)$/;
 
@@ -145,7 +146,9 @@ export function checkDist(dist, allowlist, register) {
   return [...new Set(problems)];
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a script (not imported by the tests). pathToFileURL gives file:///C:/... on Windows too, where a
+// hand-built file://C:... never matched and the check silently did nothing.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const opts = parseArgs(process.argv.slice(2));
   if (!existsSync(join(opts.dist, 'index.html'))) {
     console.error(`check:dist: ${opts.dist}/index.html not found. Run \`npm run build\` first.`);

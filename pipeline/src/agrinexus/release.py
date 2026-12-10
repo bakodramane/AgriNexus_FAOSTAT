@@ -10,7 +10,7 @@ Layout of ``<out>/<release_id>/``::
     catalogue/source-releases.json        [SourceRelease]
     catalogue/geometries.json             [Geometry] (only when the release has boundaries)
     geometry/<geometry_id>.json           TopoJSON Topology named by a Geometry record (ADR 0004)
-    shards/<series_id>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
+    shards/<series_id, lower case>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
 
 and ``<out>/current.json`` (ReleasePointer). Release data never goes into Git (ADR 0002).
 
@@ -149,7 +149,29 @@ def shard_rows(observations: Sequence[dict[str, Any]]) -> list[list[Any]]:
     return rows
 
 
-def expand_row(series_id: str, row: Sequence[Any]) -> dict[str, Any]:
+def shard_bound_qualifiers(observations: Sequence[dict[str, Any]]) -> list[list[Any]]:
+    """Censored bounds of shard rows (contracts 1.5.0): ``[row index, side, comparator, bound]``."""
+    out = []
+    for i, o in enumerate(observations):
+        bq = o.get("bound_qualifiers") or {}
+        for side in ("lower", "upper"):
+            q = bq.get(side)
+            if q:
+                out.append([i, side, q["comparator"], q["bound"]])
+    return out
+
+
+def expand_shard(shard: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Every row of a shard back to a full Observation, censored bounds included."""
+    quals: dict[int, dict[str, Any]] = {}
+    for i, side, comparator, bound in shard.get("bound_qualifiers") or []:
+        quals.setdefault(i, {"lower": None, "upper": None})[side] = {"comparator": comparator, "bound": bound}
+    return [expand_row(shard["series_id"], row, quals.get(i)) for i, row in enumerate(shard["rows"])]
+
+
+def expand_row(
+    series_id: str, row: Sequence[Any], bound_qualifiers: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
     """Inverse of :func:`shard_rows`: one shard row back to a full Observation."""
     cells = dict(zip(contracts.SHARD_COLUMNS, row, strict=True))
     comparator, bound = cells.pop("comparator"), cells.pop("bound")
@@ -159,6 +181,7 @@ def expand_row(series_id: str, row: Sequence[Any]) -> dict[str, Any]:
         **cells,
         "qualifier": None if comparator is None else {"comparator": comparator, "bound": bound},
         "uncertainty": None if utype is None else {"type": utype, "level": ulevel},
+        **({"bound_qualifiers": dict(bound_qualifiers)} if bound_qualifiers else {}),
     }
 
 
@@ -260,7 +283,7 @@ def build_release(
     shards = _shards(h, release_id, synthetic, issues)
     reconciliation = None
     if reconciler is not None and issues.ok:
-        published = [expand_row(entry["series_id"], row) for entry, shard in shards for row in shard["rows"]]
+        published = [o for _entry, shard in shards for o in expand_shard(shard)]
         reconciliation = reconciler(published)
         if reconciliation["mismatches"]:
             issues.error(
@@ -392,19 +415,27 @@ def _shards(
         start_year = int(h.periods[o["period_id"]]["start"][:4])
         groups.setdefault((o["series_id"], decade(start_year)[0]), []).append(o)
 
+    # Paths are lower case (manifest contract; case-insensitive file systems): series ids such as
+    # faostat.fs.210091F.6121 keep their case in the records, and the app reads paths from the manifest.
+    owners: dict[str, str] = {}
+    for sid in sorted({sid for sid, _ in groups}):
+        other = owners.setdefault(sid.lower(), sid)
+        if other != sid:
+            issues.error("shard_path_collision", "Two series ids differ only by case.", f"{other} / {sid}")
     out = []
     for (sid, start), obs in sorted(groups.items()):
         obs.sort(key=lambda o: (o["geo_id"], h.periods[o["period_id"]]["start"], o["period_id"]))
         rows = shard_rows(obs)
-        for row, original in zip(rows, obs, strict=True):
+        bound_qualifiers = shard_bound_qualifiers(obs)
+        expanded_rows = expand_shard({"series_id": sid, "rows": rows, "bound_qualifiers": bound_qualifiers})
+        for expanded, original in zip(expanded_rows, obs, strict=True):
             # Each compact row must expand back to the observation it came from, and satisfy the full
             # Observation contract (the tuple schema alone cannot check "missing is not zero").
-            expanded = expand_row(sid, row)
             if expanded != original:
                 issues.error("shard_roundtrip", "A shard row does not expand to its observation.", sid)
             _check("observation", expanded, issues, f"shards/{sid}")
         end = start + 9
-        path = f"shards/{sid}/{start}-{end}.json"
+        path = f"shards/{sid.lower()}/{start}-{end}.json"
         shard = {
             "shard_id": f"{sid}@{start}-{end}",
             "release_id": release_id,
@@ -414,6 +445,7 @@ def _shards(
             "period_end": f"{end:04d}-12-31",
             "columns": list(contracts.SHARD_COLUMNS),
             "rows": rows,
+            **({"bound_qualifiers": bound_qualifiers} if bound_qualifiers else {}),
         }
         _check("shard", shard, issues, path)
         entry = {

@@ -23,7 +23,7 @@ from agrinexus.release import (
     ReleaseError,
     SourceInput,
     build_release,
-    expand_row,
+    expand_shard,
     sha256_bytes,
     shard_rows,
     verify_release,
@@ -139,11 +139,12 @@ def test_manifest_content(built: Path) -> None:
         "agriclimate-explorer",
     ]
     assert m["licences"] == [{"licence_id": "L-14", "licence": "Apache-2.0", "permission_status": "cleared"}]
-    # 15 synthetic rows: one has no series definition, so 14 observations.
-    assert m["counts"]["observations"] == 14
-    assert sum(m["counts"]["by_status"].values()) == 14
-    assert sum(s["rows"] for s in m["shards"]) == 14
-    assert sum(c["observations"] for c in m["coverage"]) == 14
+    # 20 synthetic rows: one has no series definition and four are bounds attached to their value
+    # (M2-04), so 15 observations.
+    assert m["counts"]["observations"] == 15
+    assert sum(m["counts"]["by_status"].values()) == 15
+    assert sum(s["rows"] for s in m["shards"]) == 15
+    assert sum(c["observations"] for c in m["coverage"]) == 15
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
     skipped = {s["code"]: s["examples"] for s in report["skipped"]}
     assert report["errors"] == [] and skipped["no_series_definition"] == ["FS:21047:6125"]
@@ -159,12 +160,11 @@ def test_shard_rows_expand_to_valid_observations(built: Path) -> None:
     for shard_file in sorted((root / "shards").rglob("*.json")):
         shard = json.loads(shard_file.read_text(encoding="utf-8"))
         assert shard["columns"] == list(contracts.SHARD_COLUMNS)
-        for row in shard["rows"]:
-            obs = expand_row(shard["series_id"], row)
+        for row, obs in zip(shard["rows"], expand_shard(shard), strict=True):
             assert contracts.errors("observation", obs) == []
             assert shard_rows([obs]) == [row]
             seen += 1
-    assert seen == 14
+    assert seen == 15
 
 
 def test_censored_and_zero_values_in_the_release(built: Path) -> None:

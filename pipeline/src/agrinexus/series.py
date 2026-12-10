@@ -291,8 +291,8 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
 
     Each name is a series id or an alias; the canonical series is selected once however it is named.
     A series is release-ready once its register entry carries a ``release`` block (label, definition,
-    unit, precision). Series with bounds need the M2-04 harmonisation and are refused until then rather
-    than published without them.
+    unit, precision). A series with bounds carries them (M2-04): the bound elements, and an uncertainty
+    type equal to the bounds' type, so a bound never appears without its type.
     """
     chosen: list[Entry] = []
     seen: set[str] = set()
@@ -305,8 +305,6 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
             raise SeriesRegisterError(
                 f"{e.series_id} is not release-ready: its register entry has no release block"
             )
-        if e.bounds:
-            raise SeriesRegisterError(f"{e.series_id} has bounds, not carried by releases yet (M2-04)")
         if e.period_limit and not e.period_limit.get("verified"):
             last = e.period_limit.get("last_year")
             what = f"its last published year ({last}) is" if last else "the year its projections start is"
@@ -344,6 +342,9 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
             "last_year"
         ):  # read by series_defs; rows after it are skipped, never published
             entry["last_year"] = int(e.period_limit["last_year"])
+        if e.bounds:  # read by series_defs; bound rows attach to their value row (M2-04)
+            entry["bounds"] = {k: e.bounds[k] for k in ("lower", "upper", "type", "level") if k in e.bounds}
+            entry["uncertainty_type"] = e.bounds["type"]
         if e.dimensions:  # fixed: rows must carry these codes, and observations repeat them
             entry["dimensions"] = [{"name": n, "values": [c]} for n, c in e.dimensions]
         precision = rel.pop("display_precision", None)

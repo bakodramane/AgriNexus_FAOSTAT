@@ -403,8 +403,19 @@ def build_real_release(
         d: {(k[1], k[2], k[3]): (sd.series_id, sd.source_unit) for k, sd in series.items() if k[0] == d}
         for d in cfg["domains"]
     }
+    bound_keys = {
+        d: {
+            (k[1], element, k[3]): (k[2], side)
+            for k, sd in series.items()
+            if k[0] == d and sd.bounds
+            for element, side in ((sd.bounds.lower, "lower"), (sd.bounds.upper, "upper"))
+        }
+        for d in cfg["domains"]
+    }
     recon_files = [
-        reconcile.SourceFile(f.domain, f.archive, f.member, f.limits, keyed[f.domain], areas, last_years)
+        reconcile.SourceFile(
+            f.domain, f.archive, f.member, f.limits, keyed[f.domain], areas, last_years, bound_keys[f.domain]
+        )
         for f in recon_files
     ]
     geo_types = {geo["geo_id"]: geo["geo_type"] for geo in table.values()}

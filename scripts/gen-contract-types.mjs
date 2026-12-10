@@ -76,7 +76,13 @@ const SHARD_ROW_TUPLE = `  rows: [
 if (compiled.split(SHARD_ROW_UNTYPED).length !== 2) {
   throw new Error('Shard rows: expected exactly one untyped `rows` line to replace; update gen-contract-types.mjs');
 }
-const ts = compiled.replace(SHARD_ROW_UNTYPED, SHARD_ROW_TUPLE);
+// The same for the censored-bound entries added in 1.5.0: [row index, side, comparator, bound].
+const SHARD_BOUND_UNTYPED = '  bound_qualifiers?: never[][];';
+const SHARD_BOUND_TUPLE = "  bound_qualifiers?: [number, 'lower' | 'upper', Comparator, number][];";
+if (compiled.split(SHARD_BOUND_UNTYPED).length !== 2) {
+  throw new Error('Shard bound_qualifiers: expected exactly one untyped line to replace; update gen-contract-types.mjs');
+}
+const ts = compiled.replace(SHARD_ROW_UNTYPED, SHARD_ROW_TUPLE).replace(SHARD_BOUND_UNTYPED, SHARD_BOUND_TUPLE);
 
 if (process.argv.includes('--check')) {
   let current = '';

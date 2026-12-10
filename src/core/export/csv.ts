@@ -46,6 +46,14 @@ export function safeFileName(name: string, fallback = 'agrinexus-export'): strin
   return cleaned || fallback;
 }
 
+/**
+ * A bound cell: its number, or the censored bound as published (`<0.5`) when the publisher gave no
+ * number for that side (contracts 1.5.0). Never a made-up limit.
+ */
+function boundCell(value: number | null, qualifier: { comparator: string; bound: number } | null | undefined): Cell {
+  return qualifier ? { text: `${qualifier.comparator}${String(qualifier.bound)}` } : { num: value };
+}
+
 export interface ObservationExportRow {
   observation: Observation;
   series: Series;
@@ -129,8 +137,8 @@ export function observationsCsv(rows: readonly ObservationExportRow[], lang: 'en
       { text: o.qualifier?.comparator ?? null },
       { num: o.qualifier?.bound ?? null },
       { text: o.flags.join(' ') },
-      { num: o.lower_bound },
-      { num: o.upper_bound },
+      boundCell(o.lower_bound, o.bound_qualifiers?.lower),
+      boundCell(o.upper_bound, o.bound_qualifiers?.upper),
       { text: o.uncertainty?.type ?? null },
       { num: o.uncertainty?.level ?? null },
       { text: dims },

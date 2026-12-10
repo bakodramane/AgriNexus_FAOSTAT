@@ -1,12 +1,59 @@
 # Project status
 
-Updated: 10 December 2026, M2-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M2-04 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 (series register) and M2-02 (multi-domain release) are merged as PRs 16 and 17. **M2-03 (statistical integrity in the pipeline)** is on branch `claude/m2-03-statistical-integrity`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-03 are merged (PRs 16, 17, and 18). **M2-04 (uncertainty and supplements)** is on branch `claude/m2-04-uncertainty`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M2-04 Uncertainty and supplements (done)
+
+Requirements: R-DATA-05, R-STAT-01; parity P-FS-02 to P-FS-04. Decisions D-40 to D-42. Contracts **1.5.0** (additive: `bound_qualifiers`).
+
+- **This session ran on the owner's Windows machine**, not the Linux sandbox: a fresh checkout with no fetched data, so all nine domains and the boundaries were fetched again (same editions as M2-03; QCL `c5835418…6853` as in M1-09). Windows Application Control blocks the `agrinexus.exe` and `pytest.exe` launchers that uv creates, so commands ran as `uv run --project pipeline python -m agrinexus.cli …` and `python -m pytest`.
+- **Bounds (D-40):** `pipeline/src/agrinexus/harmonise.py` attaches each FIES bound row (61211/61212 for percentages, 61321/61322 for numbers) to the value row of the same area, period, and dimensions. A bound row is never an observation. Errors: a bound with no value row (`bound_without_value`), a value row missing a bound row, one side empty, a different unit or flag, bounds for an empty value, and bounds out of order. All three cells empty (flags O and Q): no interval is published.
+- **What the FS 2026-11-23 archive holds** (inspected here): 19,680 FIES triples, every one complete, flags always equal across a triple, none out of order. 11,782 + 400 are all numbers; 6,477 are all empty (O and Q); 1,021 have a censored bound (`<0.5`, `<0.1`).
+- **Censored bounds (D-41):** the contract could not hold `<0.5` as a bound. Contracts 1.5.0 add an optional `bound_qualifiers` to observations (`{lower, upper}`, each a qualifier or null) and to shards (`[row index, side, comparator, bound]`, so the fixed shard columns stay). The censored side is null in `lower_bound`/`upper_bound`; no number is invented. The app reads them (`boundQualifiersByRow`, `expandShardRow`) and the observation CSV writes `<0.5` in the bound column.
+- **Confidence level (D-42):** neither FAOSTAT's element label ("Confidence interval: Lower bound", also in the French list) nor the SDG 2.1.2 metadata (last updated 2024-07-29) states a level. The plan's `ci95` is published as `confidence_interval` with `level: null`. ZHE's "95% CI" had no cited source. See Owner actions.
+- **A bound never appears without its type:** `series_defs` refuses bounds without a matching `uncertainty_type` and a type without bounds; the schema and `expandShardRow` refuse bounds without a type, a null side without its qualifier, and a side with both.
+- **Reconciliation:** the independent `csv` reader now reads the bound rows itself, compares both bounds (number, or qualifier for a censored cell) and the presence of an interval on every sampled bounded observation, and counts two bound rows per published bounded observation. New strata `bounds` and `bounds_censored`.
+- **Supplements:** the four FIES-by-sex series (210091F/M, 210401F/M) and the four totals are release-ready, each its own series. The CAHD food-group costs (70070 to 70120) were already their own series, released since M2-02.
+- **ZHE golden cases** (`pipeline/tests/test_goldens_fies.py`, audit §12, same FS edition 2026-11-23): all match through the register and harmoniser, bounds included: World 26.8 (26.3–27.3) and 2,185.7 million; Burkina Faso 41.2 (38.7–43.8); Uganda 51.6; Italy 1.7 (A); Brazil 9.6 (A); India suppressed (Q), with no interval. The test needs the fetched FS archive and skips without it, so CI skips it; it ran here.
+- **Fixture release:** FS fixture gains bound rows (an empty pair under a suppressed value, and `<0.5` / `1.4` around 0.9), so the fixture release has 15 observations (was 14) and one shard with `bound_qualifiers`.
+- **Also fixed:** `scripts/check-dist.mjs` never ran on Windows (its main-module test compared `file:///C:/…` with `file://C:\…`) and exited 0 without checking anything. Now `pathToFileURL`; CI on Linux was not affected.
+
+- **Release `2026-12-agri-fs-3`** (`config/releases/2026-12-agri-fs-3.yaml`) replaces `-2`: the same nine domains and editions plus the eight FIES series, at contracts 1.5.0. Built on this machine only; nothing is published.
+
+  | Count | Value |
+  |---|---|
+  | Series | 115 (QCL 61, FS 17, RL 12, CAHD 9, WCAD 6, RFN 4, OA 2, RP 2, CP 2) |
+  | Areas, periods | 331, 547 |
+  | Observations | 1,038,328: 19,680 more than `-2`, one per FIES triple |
+  | By status | observed 523,587; estimated 396,009; imputed 97,636; missing 6,909; not applicable 6,501; censored 4,082; suppressed 3,599; provisional 5 |
+  | With an interval | 13,203, of which 1,021 have a censored bound (matches the archive inspection) |
+  | Files | 676, 166.5 MB raw, 12.6 MB at gzip level 9 (each file compressed alone) |
+  | Build | 1,088 s on this machine; 0 errors; warnings: 25 area labels differ between domains, as in `-2` |
+  | `verify_release` | no problems |
+
+- **Reconciliation:** 1,193 of 1,038,328 observations sampled and re-read from the source ZIPs, 0 mismatches; row counts and bound-row counts match. Strata `bounds` 68 sampled of 13,203 and `bounds_censored` 33 of 1,021; FS 246 of 65,069.
+- **Found by the first build:** the manifest contract allows lower-case file paths only, and the by-sex series have upper-case item codes (`210091F`). The build was refused before writing anything. Shard paths now use the lower-cased series id, and two ids differing only by case are refused (`shard_path_collision`); the series id keeps its case in every record.
+
+| Check (on Windows 11, Node 24.18, Python 3.12.13) | Result |
+|---|---|
+| `uv run --project pipeline python -m pytest pipeline` | 459 passed, 1 failed: `test_offline_import_refuses_symlinks_and_missing_files` (Windows needs a privilege to create symlinks; fails the same way on `main` here). 35 new: bounds 27, FIES goldens 8 |
+| `ruff check`, `ruff format --check` | pass |
+| `agrinexus series`, `series --verify --domain FS` | 118 series, 115 release-ready, 3 held (OEA); FS: 17 series, 0 problems |
+| `agrinexus release --fixtures` | written, 15 observations, 0 errors |
+| `agrinexus release --config config/releases/2026-12-agri-fs-3.yaml` | written, 0 errors, reconciliation 0 mismatches (second build; the first was refused, see above) |
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | pass; generated types up to date |
+| `npm test` | 370 passed, 10 skipped; `tests/unit/dev-data.test.ts` fails to load (symlink privilege, same on `main` here). New: 20 shard/bound, 3 data client, 1 CSV, 7 contract fixtures |
+| `npm run e2e` | 34/34, of which 7 passed on retry. Run with the installed Chromium 1228 (`PW_CHROMIUM_PATH`), not Playwright's pinned build 1255, which is not installed here, and with the e2e setup calling `python -m agrinexus.cli` (local edit, not committed, because the launcher is blocked). CI runs it as written |
+| `npm run build`, `npm run size`, `npm run check:dist` | built; shell 102.0 KiB gzip (budget 500 KiB); 14 files, all on the allowlist |
+| Mutation checks | 9 mutations, each caught: half-bound check, leftover bound rows, censored bound as its number, reconciler bound count, reconciler bound comparison, order check, TS bounds without type, loader dropping qualifiers, CSV writing a number |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them), and `npm run perf` (no app change on the first-map path; M2-12 re-measures).
 
 ## M2-03 Statistical integrity in the pipeline (done)
 
@@ -618,11 +665,12 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 6. **Branch protection (recommended):** in Settings → Branches, require the `web`, `pipeline`, and `e2e` checks of the `ci` workflow before merging to `main`. This changes repository settings, so it is left to the owner.
 7. **Local real release (if you built one in M1-09):** delete `releases/2026-12-qcl-cereals-1` and rebuild it with `agrinexus release --config config/releases/2026-12-qcl-cereals-1.yaml`. The builder refuses different content under an existing id, and the boundaries are now TopoJSON (contracts 1.3.0). Nothing was published, so no public URL changes.
 8. **OEA projection start year (non-blocking):** ilostat.ilo.org blocks automated reads (bot challenge), so the year ILOSTAT's modelled employment estimates (ILOEST) turn into projections could not be verified. Either supply that year with its source (a page or PDF from ILO), or approve leaving OEA out until a later task. OEA is otherwise ready: its sex and source dimensions are carried.
+9. **FIES confidence level (non-blocking, D-42):** FAO's FIES bounds are published with `level: null` because no FAO page read in this session states the level. If you know of FAO documentation that does (for example the FAOSTAT FS metadata or a SOFI annex), send the link; the register's `bounds.level` then carries it.
 
 ## Next
 
-**M2-04, uncertainty and supplements** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-05, R-STAT-01; P-FS-02 to P-FS-04). Steps:
+**M2-05, JME through UNICEF SDMX** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-01 to R-DATA-03, R-STAT-01; P-FS-05, P-PL-03; L-07). First steps:
 
-1. FIES 95 % confidence interval elements become bounds on their observation, with the uncertainty type `ci95`; a bound with no counterpart is an error.
-2. The FIES breakdown by sex and the CAHD food-group costs become their own series.
-3. Match the Zero Hunger Explorer golden cases for FIES, with their bounds.
+1. Read the current UNICEF SDMX documentation; invent no endpoint.
+2. An adapter with receipts, offline mode, and quarantine, as for FAOSTAT; an OBS_STATUS map where empty or unknown stays unknown.
+3. Modelled stunting and overweight kept apart from survey wasting; model bounds typed `model_bounds`, survey intervals `confidence_interval` (D-40 already carries both types and censored bounds).

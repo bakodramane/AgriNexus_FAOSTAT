@@ -146,6 +146,33 @@
         "items": false,
         "minItems": 16
       }
+    },
+    "bound_qualifiers": {
+      "description": "Censored bounds of the rows (1.5.0, M2-04), one entry per censored side: [row index, side, comparator, bound]. The row's lower_bound or upper_bound cell is null for that side. Optional; absent when no bound is censored.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "enum": [
+              "lower",
+              "upper"
+            ]
+          },
+          {
+            "$ref": "common.schema.json#/$defs/Comparator"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "items": false,
+        "minItems": 4
+      }
     }
   },
   "required": [

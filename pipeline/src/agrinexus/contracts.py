@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.4.0"
+SCHEMA_FAMILY_VERSION = "1.5.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -261,7 +261,12 @@ class Uncertainty(TypedDict):
     level: float | None
 
 
-class Observation(ValueFields):
+class BoundQualifiers(TypedDict):
+    lower: Qualifier | None
+    upper: Qualifier | None
+
+
+class _ObservationRequired(ValueFields):
     series_id: str
     geo_id: str
     period_id: str
@@ -272,6 +277,10 @@ class Observation(ValueFields):
     uncertainty: Uncertainty | None
     source_row_ref: str | None
     transformation_id: str | None
+
+
+class Observation(_ObservationRequired, total=False):
+    bound_qualifiers: BoundQualifiers | None  # 1.5.0, censored bounds (M2-04)
 
 
 class OriginalCodes(TypedDict):
@@ -511,7 +520,7 @@ SHARD_COLUMNS = (
 )
 
 
-class Shard(TypedDict):
+class _ShardRequired(TypedDict):
     shard_id: str
     release_id: str
     synthetic: bool
@@ -520,6 +529,10 @@ class Shard(TypedDict):
     period_end: str
     columns: list[str]
     rows: list[list[Any]]
+
+
+class Shard(_ShardRequired, total=False):
+    bound_qualifiers: list[list[Any]]  # 1.5.0: [row index, side, comparator, bound] (M2-04)
 
 
 RECORD_TYPES: dict[str, type] = {

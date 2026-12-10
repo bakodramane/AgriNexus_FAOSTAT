@@ -91,6 +91,9 @@ series:
     denominator: {en: total population, fr: population totale}
     period_frequency: multi_year
     display_precision: 1
+    # Published confidence-interval bounds on the same item (M2-04); FAOSTAT does not state the level.
+    bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+    uncertainty_type: confidence_interval
   - series_id: faostat.fs.21010.6121
     domain: FS
     item: {code: '21010', label: {en: Average dietary energy supply adequacy, fr: Suffisance des apports énergétiques alimentaires moyens}, taxonomy: faostat_item}

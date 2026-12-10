@@ -281,6 +281,35 @@ describe('series and shards', () => {
     expect(obs).toMatchObject({ status: 'censored', raw_value: '<2.5', numeric_value: null, qualifier: { comparator: '<', bound: 2.5 } });
   });
 
+  // M2-04: a censored bound (<0.5) arrives as a null cell plus a shard-level qualifier, and is kept.
+  const ciRow = (lower: number | null, upper: number | null) => {
+    const r = [...row('m49:854', '2024', '0.9', 0.9, 'estimated', 'E')];
+    r[8] = lower;
+    r[9] = upper;
+    r[10] = 'confidence_interval';
+    return r;
+  };
+
+  it('keeps a censored bound with its qualifier', async () => {
+    const files = buildFakeRelease({ shards: { '2020': [ciRow(null, 1.4)] }, boundQualifiers: { '2020': [[0, 'lower', '<', 0.5]] } });
+    const { client } = await ready(files);
+    const [obs] = await client.series(SERIES_ID);
+    expect(obs).toMatchObject({
+      lower_bound: null,
+      upper_bound: 1.4,
+      uncertainty: { type: 'confidence_interval', level: null },
+      bound_qualifiers: { lower: { comparator: '<', bound: 0.5 }, upper: null },
+    });
+  });
+
+  it.each([
+    ['a null bound without its qualifier', ciRow(null, 1.4), undefined],
+    ['a qualifier for a row that does not exist', ciRow(0.4, 1.4), [[3, 'lower', '<', 0.5]]],
+  ])('rejects a shard with %s', async (_name, r, quals) => {
+    const { client } = await ready(buildFakeRelease({ shards: { '2020': [r] }, ...(quals ? { boundQualifiers: { '2020': quals } } : {}) }));
+    expect(await codeOf(client.series(SERIES_ID))).toBe('invalid');
+  });
+
   it('bounds the cache by shards and by rows, evicting the least recently used', async () => {
     const shards: Record<string, ReturnType<typeof row>[]> = {};
     for (const start of ['1990', '2000', '2010', '2020']) shards[start] = [row('m49:854', String(Number(start) + 1), '1', 1, 'observed')];

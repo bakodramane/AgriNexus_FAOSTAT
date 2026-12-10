@@ -1,9 +1,11 @@
 // Shard rows → Observations (R-REL-04, R-DATA-10). Pure inverse of the pipeline's shard_rows
 // (pipeline/src/agrinexus/release.py). Each row is checked for the value rules the compact tuple
 // form cannot express: a numeric status carries a finite number, every other status carries none
-// (missing is not zero), and only censored values carry a qualifier.
+// (missing is not zero), and only censored values carry a qualifier. Bounds (M2-04, contracts 1.5.0)
+// never appear without their uncertainty type; each side is a number or, when the publisher gave a
+// censored bound such as <0.5, null with its qualifier (passed in from the shard's bound_qualifiers).
 import { NUMERIC_STATUSES, SHARD_COLUMNS } from './constants';
-import type { Comparator, Observation, ObservationStatus, UncertaintyType } from './types.generated';
+import type { Comparator, Observation, ObservationStatus, Qualifier, UncertaintyType } from './types.generated';
 
 const STATUSES = new Set<string>([
   ...NUMERIC_STATUSES,
@@ -14,6 +16,12 @@ const STATUSES = new Set<string>([
 ]);
 const NUMERIC = new Set<string>(NUMERIC_STATUSES);
 const COMPARATORS = new Set<string>(['<', '<=', '>', '>=']);
+const UNCERTAINTY_TYPES = new Set<string>([
+  'confidence_interval',
+  'model_bounds',
+  'standard_error',
+  'coefficient_of_variation',
+]);
 
 export class ShardRowError extends Error {
   constructor(message: string) {
@@ -32,8 +40,51 @@ const strOrNull = (v: unknown, what: string): string | null => {
   throw new ShardRowError(`${what} is not a string or null`);
 };
 
+export type BoundQualifiers = NonNullable<Observation['bound_qualifiers']>;
+
+const qualifierOrNull = (v: unknown, what: string): Qualifier | null => {
+  if (v === null || v === undefined) return null;
+  if (
+    typeof v === 'object' &&
+    typeof (v as Qualifier).comparator === 'string' &&
+    COMPARATORS.has((v as Qualifier).comparator) &&
+    typeof (v as Qualifier).bound === 'number' &&
+    Number.isFinite((v as Qualifier).bound)
+  ) {
+    return { comparator: (v as Qualifier).comparator, bound: (v as Qualifier).bound };
+  }
+  throw new ShardRowError(`${what} is not a censoring qualifier`);
+};
+
+/**
+ * Group a shard's `bound_qualifiers` entries ([row index, side, comparator, bound]) by row index.
+ * Throws ShardRowError for a malformed entry, an index outside the rows, or a side given twice.
+ */
+export function boundQualifiersByRow(entries: unknown, rowCount: number): Map<number, BoundQualifiers> {
+  const out = new Map<number, BoundQualifiers>();
+  if (entries === undefined) return out;
+  if (!Array.isArray(entries)) throw new ShardRowError('bound_qualifiers is not a list');
+  for (const e of entries as unknown[]) {
+    if (!Array.isArray(e) || e.length !== 4) throw new ShardRowError('bound_qualifiers entry is not a 4-tuple');
+    const [i, side, comparator, bound] = e as unknown[];
+    if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= rowCount) {
+      throw new ShardRowError('bound_qualifiers entry names no row');
+    }
+    if (side !== 'lower' && side !== 'upper') throw new ShardRowError('bound_qualifiers side is not lower or upper');
+    const q = qualifierOrNull({ comparator, bound }, 'bound_qualifiers entry');
+    const current = out.get(i) ?? { lower: null, upper: null };
+    if (current[side] !== null) throw new ShardRowError(`bound_qualifiers gives the ${side} side twice`);
+    out.set(i, { ...current, [side]: q });
+  }
+  return out;
+}
+
 /** Expand one shard row. Throws ShardRowError when the row breaks a value rule. */
-export function expandShardRow(seriesId: string, row: readonly unknown[]): Observation {
+export function expandShardRow(
+  seriesId: string,
+  row: readonly unknown[],
+  boundQualifiers: BoundQualifiers | null = null,
+): Observation {
   if (row.length !== SHARD_COLUMNS.length) throw new ShardRowError('row length differs from the columns');
   const [geo, period, raw, num, status, comparator, bound, flags, lower, upper, uType, uLevel, dims, srid, ref, tid] =
     row;
@@ -62,7 +113,33 @@ export function expandShardRow(seriesId: string, row: readonly unknown[]): Obser
   if (!Array.isArray(flags) || flags.some((f) => typeof f !== 'string')) throw new ShardRowError('flags must be strings');
   if (typeof dims !== 'object' || dims === null || Array.isArray(dims)) throw new ShardRowError('dimensions must be an object');
   const level = numOrNull(uLevel, 'uncertainty_level');
+  if (uType !== null && (typeof uType !== 'string' || !UNCERTAINTY_TYPES.has(uType))) {
+    throw new ShardRowError(`unknown uncertainty type ${String(uType)}`);
+  }
   const uncertainty = uType === null ? null : { type: uType as UncertaintyType, level };
+  const lowerBound = numOrNull(lower, 'lower_bound');
+  const upperBound = numOrNull(upper, 'upper_bound');
+  const quals = boundQualifiers
+    ? { lower: qualifierOrNull(boundQualifiers.lower, 'lower'), upper: qualifierOrNull(boundQualifiers.upper, 'upper') }
+    : null;
+  if (uncertainty === null) {
+    if (lowerBound !== null || upperBound !== null || quals !== null) {
+      throw new ShardRowError('bounds without an uncertainty type');
+    }
+  } else {
+    for (const [side, value] of [
+      ['lower', lowerBound],
+      ['upper', upperBound],
+    ] as const) {
+      const q = quals?.[side] ?? null;
+      if ((value === null) === (q === null)) {
+        throw new ShardRowError(`${side} bound must be a number or a censored bound, not ${value === null ? 'neither' : 'both'}`);
+      }
+    }
+    if (lowerBound !== null && upperBound !== null && lowerBound > upperBound) {
+      throw new ShardRowError('lower bound exceeds upper bound');
+    }
+  }
   return {
     series_id: seriesId,
     geo_id: geo,
@@ -74,9 +151,10 @@ export function expandShardRow(seriesId: string, row: readonly unknown[]): Obser
     status: status as ObservationStatus,
     qualifier,
     flags: flags as string[],
-    lower_bound: numOrNull(lower, 'lower_bound'),
-    upper_bound: numOrNull(upper, 'upper_bound'),
+    lower_bound: lowerBound,
+    upper_bound: upperBound,
     uncertainty,
+    ...(quals ? { bound_qualifiers: quals } : {}),
     source_row_ref: strOrNull(ref, 'source_row_ref'),
     transformation_id: strOrNull(tid, 'transformation_id'),
   } as Observation;

@@ -1,0 +1,61 @@
+{
+  "synthetic": true,
+  "schema": "shard",
+  "description": "A censored-bound entry naming neither lower nor upper.",
+  "instance": {
+    "shard_id": "faostat.qcl.56.5510@2020-2029",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "series_id": "faostat.qcl.56.5510",
+    "period_start": "2020-01-01",
+    "period_end": "2029-12-31",
+    "columns": [
+      "geo_id",
+      "period_id",
+      "raw_value",
+      "numeric_value",
+      "status",
+      "comparator",
+      "bound",
+      "flags",
+      "lower_bound",
+      "upper_bound",
+      "uncertainty_type",
+      "uncertainty_level",
+      "dimensions",
+      "source_release_id",
+      "source_row_ref",
+      "transformation_id"
+    ],
+    "rows": [
+      [
+        "m49:854",
+        "2024",
+        "1100.000000",
+        1100.0,
+        "estimated",
+        null,
+        null,
+        [
+          "E"
+        ],
+        null,
+        1.4,
+        "confidence_interval",
+        null,
+        {},
+        "faostat:QCL:2025-12-31_000000000000",
+        "QCL:233:56:5510:2024",
+        null
+      ]
+    ],
+    "bound_qualifiers": [
+      [
+        0,
+        "middle",
+        "<",
+        0.5
+      ]
+    ]
+  }
+}
