@@ -1,0 +1,31 @@
+{
+  "synthetic": true,
+  "schema": "observation",
+  "description": "Censored bounds with no uncertainty type.",
+  "instance": {
+    "series_id": "faostat.fs.210091.6121",
+    "geo_id": "m49:854",
+    "period_id": "2023-2025",
+    "dimensions": {},
+    "source_release_id": "faostat:FS:2026-11-23",
+    "raw_value": "0.9",
+    "numeric_value": 0.9,
+    "status": "estimated",
+    "qualifier": null,
+    "flags": [
+      "E"
+    ],
+    "lower_bound": null,
+    "upper_bound": null,
+    "uncertainty": null,
+    "source_row_ref": "FS:233:210091:6121:20232025",
+    "transformation_id": null,
+    "bound_qualifiers": {
+      "lower": {
+        "comparator": "<",
+        "bound": 0.5
+      },
+      "upper": null
+    }
+  }
+}

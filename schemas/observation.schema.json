@@ -72,6 +72,55 @@
         }
       ]
     },
+    "bound_qualifiers": {
+      "description": "Censored bounds (1.5.0, M2-04): a published bound such as <0.5 has no number, so its side of lower_bound or upper_bound is null and its comparator and bound are kept here. Optional; null or absent when no bound is censored.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "lower": {
+              "oneOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/Qualifier"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "upper": {
+              "oneOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/Qualifier"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "lower",
+            "upper"
+          ],
+          "additionalProperties": false,
+          "minProperties": 2,
+          "not": {
+            "properties": {
+              "lower": {
+                "type": "null"
+              },
+              "upper": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "source_row_ref": {
       "type": [
         "string",
@@ -116,17 +165,117 @@
       },
       "upper_bound": {
         "type": "null"
+      },
+      "bound_qualifiers": {
+        "type": "null"
       }
     }
   },
   "else": {
+    "$comment": "Each side is a number or, when the publisher gives a censored bound (<0.5), null with its qualifier (1.5.0).",
     "properties": {
       "lower_bound": {
-        "type": "number"
+        "type": [
+          "number",
+          "null"
+        ]
       },
       "upper_bound": {
-        "type": "number"
+        "type": [
+          "number",
+          "null"
+        ]
       }
-    }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "lower_bound": {
+              "type": "null"
+            }
+          }
+        },
+        "then": {
+          "$comment": "A null lower bound under an uncertainty type is a censored bound, never a missing one.",
+          "required": [
+            "bound_qualifiers"
+          ],
+          "properties": {
+            "bound_qualifiers": {
+              "type": "object",
+              "properties": {
+                "lower": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "bound_qualifiers": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "lower": {
+                      "type": "null"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "upper_bound": {
+              "type": "null"
+            }
+          }
+        },
+        "then": {
+          "$comment": "A null upper bound under an uncertainty type is a censored bound, never a missing one.",
+          "required": [
+            "bound_qualifiers"
+          ],
+          "properties": {
+            "bound_qualifiers": {
+              "type": "object",
+              "properties": {
+                "upper": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "bound_qualifiers": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "upper": {
+                      "type": "null"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
   }
 }

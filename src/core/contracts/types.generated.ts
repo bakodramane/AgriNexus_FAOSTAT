@@ -189,6 +189,13 @@ export type Observation = ValueFields & {
     type: UncertaintyType;
     level: number | null;
   } | null;
+  /**
+   * Censored bounds (1.5.0, M2-04): a published bound such as <0.5 has no number, so its side of lower_bound or upper_bound is null and its comparator and bound are kept here. Optional; null or absent when no bound is censored.
+   */
+  bound_qualifiers?: {
+    lower: Qualifier | null;
+    upper: Qualifier | null;
+  } | null;
   source_row_ref: string | null;
   transformation_id: string | null;
 };
@@ -697,4 +704,8 @@ export interface Shard {
     string | null,
     string | null,
   ][];
+  /**
+   * Censored bounds of the rows (1.5.0, M2-04), one entry per censored side: [row index, side, comparator, bound]. The row's lower_bound or upper_bound cell is null for that side. Optional; absent when no bound is censored.
+   */
+  bound_qualifiers?: [number, 'lower' | 'upper', Comparator, number][];
 }
