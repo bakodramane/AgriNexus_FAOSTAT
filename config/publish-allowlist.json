@@ -1,0 +1,19 @@
+{
+  "$comment": "Production allowlist (R-REL-05). scripts/check-dist.mjs refuses any file in dist/ that no pattern matches, any synthetic or fixture artefact, and any release whose licences are not cleared in docs/LICENCE_REGISTER.md. '*' matches within one path segment; '**' matches any number of segments.",
+  "files": [
+    "index.html",
+    "assets/*.js",
+    "assets/*.js.map",
+    "assets/*.css",
+    "assets/*.woff2",
+    "assets/*.svg",
+    "data/current.json",
+    "data/*/manifest.json",
+    "data/*/validation.json",
+    "data/*/catalogue/*.json",
+    "data/*/shards/**/*.json"
+  ],
+  "forbidden_segments": ["fixture", "fixtures", "synthetic"],
+  "forbidden_text": ["fixtures/faostat", "fixtures/release", "fixtures/contracts", "Synthetic test data"],
+  "licence_register": "docs/LICENCE_REGISTER.md"
+}

@@ -24,6 +24,9 @@
     "playwright.config.ts",
     "tests/e2e",
     "tests/unit/module-boundaries.test.ts",
-    "tests/unit/contracts.test.ts"
+    "tests/unit/contracts.test.ts",
+    "scripts/vite",
+    "tests/unit/check-dist.test.ts",
+    "tests/unit/dev-data.test.ts"
   ]
 }

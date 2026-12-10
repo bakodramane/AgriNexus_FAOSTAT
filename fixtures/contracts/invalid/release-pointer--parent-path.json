@@ -1,0 +1,12 @@
+{
+  "synthetic": true,
+  "schema": "release-pointer",
+  "description": "A pointer that climbs out of the releases directory.",
+  "instance": {
+    "schema_family_version": "1.1.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "manifest": "../fixture-0001/manifest.json",
+    "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

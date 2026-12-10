@@ -17,6 +17,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "size": "node scripts/size.mjs",
+    "check:dist": "node scripts/check-dist.mjs",
     "schemas:types": "node scripts/gen-contract-types.mjs",
     "schemas:check": "node scripts/gen-contract-types.mjs --check"
   },

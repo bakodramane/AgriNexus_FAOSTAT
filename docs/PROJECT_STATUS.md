@@ -1,10 +1,51 @@
 # Project status
 
-Updated: 10 December 2026, M1-06 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-07 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-05 merged to `main`. M1-06 (pipeline fetch layer) done on branch `claude/m1-06-pipeline`, see below.
+**M1 — Foundation and vertical slice.** M0 to M1-06 merged to `main`. M1-07 (fixture release and production allowlist) done on branch `claude/m1-07-fixture-release`, see below.
+
+## M1-07 fixture release and production allowlist (done)
+
+Requirements: R-REL-01, R-REL-04, R-REL-05, R-ARCH-06, R-DATA-04, R-DATA-10.
+
+- **Contracts 1.1.0 (additive):**
+  - `release-manifest` (with `$defs.ValidationReport` and `$defs.ReleasePointer`) and `shard`. Shard rows are fixed-order tuples; the release builder expands every row back to a full `Observation` and validates it, because the tuple schema alone cannot check "missing is not zero".
+  - Valid and invalid fixtures for all four shapes in both languages. TypeScript types regenerated; `SHARD_COLUMNS` exported in TS and Python, with drift tests.
+- **`pipeline/src/agrinexus/`:**
+  - `harmonise`: normalised FAOSTAT rows become contract observations. Each row is published, skipped (no series definition, informational), warned (area not in the geography table, dropped), or an error (unit or frequency mismatch, unreadable value or period, duplicate identity, disallowed geography type).
+  - `release`: writes `releases/<id>/` (manifest, catalogue, decade shards, validation report) and `releases/current.json`. Every record is validated before anything is written; any error writes nothing. Staged write, then rename. Real releases are immutable; a synthetic release may be rebuilt in place. `verify_release` re-checks hashes, sizes, and unlisted files.
+  - `licences`: permission status read from `docs/LICENCE_REGISTER.md` only; `config/licences.yaml` adds licence names and citation templates. Real releases refuse L-14 (tests only); synthetic releases must cite it.
+  - `inputs`: source records from fetch receipts (a real release refuses a receipt without a retrieval time), deterministic fixture ZIPs, and the fixture build.
+  - CLI `agrinexus release --fixtures [--out DIR]`. Exit 4 means validation errors.
+- **Inputs:** `fixtures/release/{release.yaml,series.yaml,geographies.yaml}` (synthetic, L-14, declared dates), `config/upstreams.yaml` (tested against the audit pins), and `config/licences.yaml`.
+- **Production allowlist:** `config/publish-allowlist.json` and `npm run check:dist`. These refuse:
+  - files no pattern matches;
+  - fixture or synthetic path segments;
+  - fixture markers in text files;
+  - JSON marked synthetic;
+  - manifests that are synthetic, cite an uncleared or tests-only licence, or do not match their files;
+  - a `current.json` with the wrong hash.
+- **Dev serving:** a dev-only Vite plugin (`apply: 'serve'`) serves `releases/` at `<base>data/`, with a path guard against traversal, symlinks, and hidden files. Nothing goes in `public/`.
+
+| Check | Result |
+|---|---|
+| `uv run --project pipeline pytest` | 264/264 (new: harmonise 18, release 19, licences 8, release config 3, CLI +2, contracts +19) |
+| `agrinexus release --fixtures` | 8 series, 3 geographies, 4 periods, 14 observations (15 synthetic rows, 1 skipped for having no series definition); second run reports `unchanged` and gives byte-identical output |
+| Fixture release copied into a built `dist/data/` | `check:dist` exit 1 with 30 problems (fixture paths, synthetic documents, L-14, fixture release id) |
+| `npm run build && npm run size && npm run check:dist` | pass; 89.3 KiB gzip; 4 files on the allowlist; the dev plugin is absent from the bundle |
+| `npm test`, typecheck, lint | 209/209 (new: check-dist 11, dev-data 10, contracts +13), pass, pass |
+| `npm run e2e` | 8/8 (desktop and 360 px) |
+| Dev server | `/data/current.json` and a shard served as JSON; `..`, `%2e%2e`, and malformed encodings give 404 |
+| Tests are load-bearing | disabling the error gate, the unit check, the duplicate check, the tests-only licence rule, release immutability, the shard Observation check, the synthetic check, the allowlist match, the register check, or the dev path guard each fails tests. One mutation (dropping the fixed ZIP timestamp) is equivalent, because `ZipInfo` already defaults to 1980-01-01 |
+| `ruff check`, `ruff format --check`, `pip-audit`, `npm audit --omit=dev`, `schemas:check` | pass; no known vulnerabilities |
+
+Not done here:
+
+- Real releases from fetched archives and a geography crosswalk (M1-09).
+- The data client and pin warning in the UI (M1-08).
+- `vite preview` does not serve `releases/`; e2e against data needs M1-08's test setup.
 
 ## M1-06 pipeline: source register and FAOSTAT bulk adapter (done)
 
@@ -195,7 +236,7 @@ Not yet: CI workflow (M1-10), so nothing has run on GitHub Actions.
 
 - Upstream e2e and statistics tests needing real data (AgriWorld 54 pytest + 19 e2e; Food Trade Navigator 10 e2e): source hosts blocked.
 - Zero Hunger `test_real_validated_release_integrity`: needs a git-ignored parquet (also skipped in its CI).
-- (M0) No AgriNexus code existed, so the `CLAUDE.md` commands could not run; they run from M1-01, except `agrinexus release --fixtures` (M1-07).
+- (M0) No AgriNexus code existed, so the `CLAUDE.md` commands could not run; they run from M1-01. `agrinexus release --fixtures` runs from M1-07.
 
 ## Owner decisions received (10 December 2026)
 
@@ -224,4 +265,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-07** (fixture release: `agrinexus release --fixtures`, manifest, shards, production allowlist excluding `fixtures/`), then M1-08 (data client). M1-09 (real QCL slice) is unblocked.
+**M1-08** (data client: read `current.json`, check the manifest hash, load shards with an LRU cache, request de-duplication, abort, and mixed-release detection; pin warning in the UI). M1-09 (real QCL slice with a geography crosswalk) follows.

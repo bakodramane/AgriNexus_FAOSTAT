@@ -1,0 +1,440 @@
+"""Release builder: contract records → an immutable release directory (R-REL-01, R-REL-04, R-ARCH-06).
+
+Layout of ``<out>/<release_id>/``::
+
+    manifest.json                         ReleaseManifest: every file below with its SHA-256 and size
+    validation.json                       ValidationReport
+    catalogue/series.json                 [Series]
+    catalogue/geographies.json            [Geography]
+    catalogue/periods.json                [Period]
+    catalogue/source-releases.json        [SourceRelease]
+    shards/<series_id>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
+
+and ``<out>/current.json`` (ReleasePointer). Release data never goes into Git (ADR 0002).
+
+Every record is validated against its contract before anything is written, every shard row is checked
+as a full Observation, and any validation error leaves the output directory untouched. Output is
+deterministic: the same inputs, build time, and commit give the same bytes.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import polars as pl
+
+from agrinexus import __version__, contracts
+from agrinexus.harmonise import Harmonised, Issues, SeriesDef, check_series_records, harmonise
+from agrinexus.licences import Licence, LicenceError, require_publishable
+
+FIXTURE_PREFIX = "fixture-"
+ID_KEYS = ("series_id", "geo_id", "period_id", "source_release_id", "shard_id", "release_id")
+DEVELOPER = "Dramane Bako"
+# Same wording as src/i18n/messages/{en,fr}.ts (disclaimer.text), with the developer filled in
+# (R-BRAND-02). pipeline/tests/test_release.py fails if the two drift apart.
+DISCLAIMER = {
+    "en": (
+        f"AgriNexus is an independent open-source project by {DEVELOPER}. It is not an official product "
+        "of the Food and Agriculture Organization of the United Nations (FAO) or the United Nations, and "
+        "is not endorsed by them."
+    ),
+    "fr": (
+        f"AgriNexus est un projet ind\u00e9pendant et open source de {DEVELOPER}. Ce n\u2019est pas un "
+        "produit officiel de l\u2019Organisation des Nations Unies pour l\u2019alimentation et "
+        "l\u2019agriculture (FAO) ni des Nations Unies, et il n\u2019est pas approuv\u00e9 par elles."
+    ),
+}
+
+
+class ReleaseError(RuntimeError):
+    """The release cannot be written (it exists with different content, or its identity is wrong)."""
+
+
+@dataclass(frozen=True)
+class SourceInput:
+    """One source release and its normalised rows."""
+
+    record: dict[str, Any]  # contract SourceRelease
+    data: pl.DataFrame
+
+
+@dataclass(frozen=True)
+class BuildResult:
+    ok: bool
+    release_id: str
+    report: dict[str, Any]
+    path: Path | None = None
+    manifest: dict[str, Any] | None = None
+    status: str = "rejected"  # written | unchanged | rejected
+
+
+# -- helpers -----------------------------------------------------------------------------------------
+
+
+def dumps(obj: Any, *, indent: int | None = None) -> bytes:
+    text = json.dumps(
+        obj,
+        ensure_ascii=False,
+        allow_nan=False,
+        indent=indent,
+        separators=None if indent else (",", ":"),
+    )
+    return (text + "\n").encode("utf-8")
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def utc_from_epoch(epoch: int) -> str:
+    return datetime.fromtimestamp(epoch, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def epoch_from_utc(stamp: str) -> int:
+    return int(datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC).timestamp())
+
+
+def decade(year: int) -> tuple[int, int]:
+    start = year - year % 10
+    return start, start + 9
+
+
+def shard_rows(observations: Sequence[dict[str, Any]]) -> list[list[Any]]:
+    rows = []
+    for o in observations:
+        q = o["qualifier"] or {}
+        u = o["uncertainty"] or {}
+        rows.append(
+            [
+                o["geo_id"],
+                o["period_id"],
+                o["raw_value"],
+                o["numeric_value"],
+                o["status"],
+                q.get("comparator"),
+                q.get("bound"),
+                o["flags"],
+                o["lower_bound"],
+                o["upper_bound"],
+                u.get("type"),
+                u.get("level"),
+                o["dimensions"],
+                o["source_release_id"],
+                o["source_row_ref"],
+                o["transformation_id"],
+            ]
+        )
+    return rows
+
+
+def expand_row(series_id: str, row: Sequence[Any]) -> dict[str, Any]:
+    """Inverse of :func:`shard_rows`: one shard row back to a full Observation."""
+    cells = dict(zip(contracts.SHARD_COLUMNS, row, strict=True))
+    comparator, bound = cells.pop("comparator"), cells.pop("bound")
+    utype, ulevel = cells.pop("uncertainty_type"), cells.pop("uncertainty_level")
+    return {
+        "series_id": series_id,
+        **cells,
+        "qualifier": None if comparator is None else {"comparator": comparator, "bound": bound},
+        "uncertainty": None if utype is None else {"type": utype, "level": ulevel},
+    }
+
+
+# -- build -------------------------------------------------------------------------------------------
+
+
+def build_release(
+    *,
+    release_id: str,
+    synthetic: bool,
+    title: Mapping[str, str],
+    built_at: str,
+    source_date_epoch: int | None,
+    repository_commit: str | None,
+    sources: Sequence[SourceInput],
+    series: Mapping[tuple[str, str, str], SeriesDef],
+    geographies: Mapping[str, dict[str, Any]],
+    upstreams: Sequence[dict[str, Any]],
+    licences: Mapping[str, Licence],
+    out_dir: Path,
+) -> BuildResult:
+    issues = Issues()
+    if synthetic != release_id.startswith(FIXTURE_PREFIX):
+        issues.error(
+            "release_identity",
+            f"Synthetic releases, and only they, have ids starting {FIXTURE_PREFIX!r} (R-REL-05).",
+            release_id,
+        )
+
+    # Licences: from the register only (R-DATA-04).
+    used_licences: dict[str, Licence] = {}
+    for s in sources:
+        lid = s.record["licence_id"]
+        try:
+            used_licences[lid] = require_publishable(dict(licences), lid, synthetic=synthetic)
+        except LicenceError as exc:
+            issues.error(
+                "licence_not_publishable", "A source's licence does not allow this release.", str(exc)
+            )
+        if s.record["release_id"] != release_id:
+            issues.error("source_release_mismatch", "Source record names another release.", lid)
+
+    h = Harmonised()
+    for s in sources:
+        harmonise(
+            s.data, str(s.record["domain"]), s.record["source_release_id"], series, geographies, issues, h
+        )
+    check_series_records(
+        [sd for sd in series.values() if sd.series_id not in h.series and _domain_built(sd, sources)], issues
+    )
+
+    by_domain = {str(s.record["domain"]): s.record for s in sources}
+    series_records = []
+    for sid in sorted(h.series):
+        sd = h.series[sid]
+        src = by_domain[str(sd.record["domain"])]
+        lic = used_licences.get(src["licence_id"])
+        series_records.append(
+            {
+                **sd.record,
+                "citation": src["citation"],
+                "licence_id": src["licence_id"],
+                "permission_status": lic.permission_status if lic else "pending",
+            }
+        )
+    geo_records = [h.geographies[g] for g in sorted(h.geographies)]
+    period_records = sorted(h.periods.values(), key=lambda p: (p["start"], p["end"], p["period_id"]))
+    source_records = sorted((s.record for s in sources), key=lambda r: r["source_release_id"])
+
+    catalogue = {
+        "catalogue/series.json": ("series", series_records),
+        "catalogue/geographies.json": ("geography", geo_records),
+        "catalogue/periods.json": ("period", period_records),
+        "catalogue/source-releases.json": ("source-release", source_records),
+    }
+    for path, (schema, records) in catalogue.items():
+        for rec in records:
+            _check(schema, rec, issues, path)
+
+    shards = _shards(h, release_id, synthetic, issues)
+    report = issues.report(release_id, synthetic)
+    _check("validation-report", report, issues, "validation.json")
+    if not issues.ok:
+        return BuildResult(False, release_id, issues.report(release_id, synthetic))
+
+    files: dict[str, tuple[str, str, bytes]] = {}  # path -> (kind, schema, bytes)
+    for path, (schema, records) in catalogue.items():
+        files[path] = ("catalogue", schema, dumps(records))
+    for entry, shard in shards:
+        files[entry["path"]] = ("shard", "shard", dumps(shard))
+    files["validation.json"] = ("report", "validation-report", dumps(report))
+
+    manifest = {
+        "schema_family_version": contracts.SCHEMA_FAMILY_VERSION,
+        "release_id": release_id,
+        "synthetic": synthetic,
+        "title": dict(title),
+        "disclaimer": DISCLAIMER,
+        "build": {
+            "built_at": built_at,
+            "source_date_epoch": source_date_epoch,
+            "repository_commit": repository_commit,
+            "pipeline_version": __version__,
+        },
+        "upstreams": list(upstreams),
+        "sources": [
+            {
+                "source_release_id": r["source_release_id"],
+                "domain": r["domain"],
+                "edition": r["edition"],
+                "retrieval_utc": r["retrieval_utc"],
+                "licence_id": r["licence_id"],
+                "permission_status": r["permission_status"],
+                "checksum": r["checksum"]["value"],
+            }
+            for r in source_records
+        ],
+        "licences": [
+            {"licence_id": lic.licence_id, "licence": lic.licence, "permission_status": lic.permission_status}
+            for lic in sorted(used_licences.values(), key=lambda x: x.licence_id)
+        ],
+        "counts": {
+            "series": len(series_records),
+            "geographies": len(geo_records),
+            "periods": len(period_records),
+            "observations": len(h.observations),
+            "by_status": dict(sorted(Counter(o["status"] for o in h.observations).items())),
+        },
+        "validation": {
+            "path": "validation.json",
+            "errors": 0,
+            "warnings": sum(i["count"] for i in report["warnings"]),
+        },
+        "coverage": _coverage(h),
+        "files": [
+            {"path": p, "kind": kind, "schema": schema, "sha256": sha256_bytes(body), "bytes": len(body)}
+            for p, (kind, schema, body) in sorted(files.items())
+        ],
+        "shards": [entry for entry, _ in shards],
+    }
+    contracts.validate("release-manifest", manifest)
+    return _write(out_dir, release_id, synthetic, files, manifest, report)
+
+
+def _domain_built(sd: SeriesDef, sources: Sequence[SourceInput]) -> bool:
+    return any(str(s.record["domain"]) == sd.record["domain"] for s in sources)
+
+
+def _check(schema: str, record: Any, issues: Issues, where: str) -> None:
+    problems = contracts.errors(schema, record)
+    if problems:
+        ident = next((record[k] for k in ID_KEYS if isinstance(record, dict) and k in record), None)
+        issues.error(
+            "contract_violation",
+            "A record does not satisfy its contract.",
+            f"{where}:{ident or '?'}: {problems[0]}",
+            len(problems),
+        )
+
+
+def _shards(
+    h: Harmonised, release_id: str, synthetic: bool, issues: Issues
+) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    groups: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for o in h.observations:
+        start_year = int(h.periods[o["period_id"]]["start"][:4])
+        groups.setdefault((o["series_id"], decade(start_year)[0]), []).append(o)
+
+    out = []
+    for (sid, start), obs in sorted(groups.items()):
+        obs.sort(key=lambda o: (o["geo_id"], h.periods[o["period_id"]]["start"], o["period_id"]))
+        rows = shard_rows(obs)
+        for row, original in zip(rows, obs, strict=True):
+            # Each compact row must expand back to the observation it came from, and satisfy the full
+            # Observation contract (the tuple schema alone cannot check "missing is not zero").
+            expanded = expand_row(sid, row)
+            if expanded != original:
+                issues.error("shard_roundtrip", "A shard row does not expand to its observation.", sid)
+            _check("observation", expanded, issues, f"shards/{sid}")
+        end = start + 9
+        path = f"shards/{sid}/{start}-{end}.json"
+        shard = {
+            "shard_id": f"{sid}@{start}-{end}",
+            "release_id": release_id,
+            "synthetic": synthetic,
+            "series_id": sid,
+            "period_start": f"{start:04d}-01-01",
+            "period_end": f"{end:04d}-12-31",
+            "columns": list(contracts.SHARD_COLUMNS),
+            "rows": rows,
+        }
+        _check("shard", shard, issues, path)
+        entry = {
+            "shard_id": shard["shard_id"],
+            "path": path,
+            "series_id": sid,
+            "period_start": shard["period_start"],
+            "period_end": shard["period_end"],
+            "rows": len(rows),
+        }
+        out.append((entry, shard))
+    return out
+
+
+def _coverage(h: Harmonised) -> list[dict[str, Any]]:
+    by_series: dict[str, list[dict[str, Any]]] = {sid: [] for sid in h.series}
+    for o in h.observations:
+        by_series[o["series_id"]].append(o)
+    out = []
+    for sid in sorted(by_series):
+        obs = by_series[sid]
+        periods = sorted({o["period_id"] for o in obs}, key=lambda p: (h.periods[p]["start"], p))
+        out.append(
+            {
+                "series_id": sid,
+                "geographies": len({o["geo_id"] for o in obs}),
+                "periods": len(periods),
+                "observations": len(obs),
+                "first_period": periods[0] if periods else None,
+                "last_period": periods[-1] if periods else None,
+            }
+        )
+    return out
+
+
+def _write(
+    out_dir: Path,
+    release_id: str,
+    synthetic: bool,
+    files: Mapping[str, tuple[str, str, bytes]],
+    manifest: dict[str, Any],
+    report: dict[str, Any],
+) -> BuildResult:
+    manifest_bytes = dumps(manifest, indent=2)
+    final = out_dir / release_id
+    status = "written"
+    if final.exists():
+        existing = final / "manifest.json"
+        if existing.is_file() and existing.read_bytes() == manifest_bytes:
+            status = "unchanged"
+        elif not synthetic:
+            raise ReleaseError(
+                f"release {release_id} already exists with different content; releases are immutable"
+            )
+    if status == "written":
+        staging = out_dir / f".staging-{release_id}"
+        if staging.exists():
+            shutil.rmtree(staging)
+        for rel, (_, _, body) in files.items():
+            target = staging / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(body)
+        (staging / "manifest.json").write_bytes(manifest_bytes)
+        if final.exists():  # a synthetic release may be rebuilt in place
+            shutil.rmtree(final)
+        staging.rename(final)
+
+    pointer = {
+        "schema_family_version": contracts.SCHEMA_FAMILY_VERSION,
+        "release_id": release_id,
+        "synthetic": synthetic,
+        "manifest": f"{release_id}/manifest.json",
+        "manifest_sha256": sha256_bytes(manifest_bytes),
+    }
+    contracts.validate("release-pointer", pointer)
+    tmp = out_dir / ".current.json.tmp"
+    tmp.write_bytes(dumps(pointer, indent=2))
+    os.replace(tmp, out_dir / "current.json")
+    return BuildResult(True, release_id, report, final, manifest, status)
+
+
+def verify_release(release_dir: Path) -> list[str]:
+    """Re-check a written release against its manifest: every file present, hashed, and nothing extra."""
+    problems: list[str] = []
+    manifest = json.loads((release_dir / "manifest.json").read_text(encoding="utf-8"))
+    problems += [f"manifest: {e}" for e in contracts.errors("release-manifest", manifest)]
+    listed = {f["path"]: f for f in manifest["files"]}
+    on_disk = {
+        p.relative_to(release_dir).as_posix()
+        for p in release_dir.rglob("*")
+        if p.is_file() and p.name != "manifest.json"
+    }
+    problems += [f"unlisted file {p}" for p in sorted(on_disk - set(listed))]
+    for path, f in sorted(listed.items()):
+        target = release_dir / path
+        if not target.is_file():
+            problems.append(f"missing file {path}")
+            continue
+        body = target.read_bytes()
+        if len(body) != f["bytes"] or sha256_bytes(body) != f["sha256"]:
+            problems.append(f"hash or size mismatch for {path}")
+    return problems

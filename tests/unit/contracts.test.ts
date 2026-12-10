@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
+import { SCHEMA_FAMILY_VERSION, SHARD_COLUMNS } from '../../src/core/contracts';
 
 const schemaDir = 'schemas';
 const fixtureDir = join('fixtures', 'contracts');
@@ -24,6 +25,12 @@ const schemaFiles = readdirSync(schemaDir).filter((f) => f.endsWith('.schema.jso
 for (const file of schemaFiles) ajv.addSchema(JSON.parse(readFileSync(join(schemaDir, file), 'utf8')));
 
 const entitySchemas = schemaFiles.filter((f) => f !== 'common.schema.json').map((f) => f.replace('.schema.json', ''));
+// Shapes defined inside another schema's $defs; the Python suite lists the same in contracts.DEF_SCHEMAS.
+const DEF_SCHEMAS: Record<string, string> = {
+  'validation-report': 'release-manifest.schema.json#/$defs/ValidationReport',
+  'release-pointer': 'release-manifest.schema.json#/$defs/ReleasePointer',
+};
+const allSchemas = [...entitySchemas, ...Object.keys(DEF_SCHEMAS)];
 
 function load(kind: 'valid' | 'invalid'): [string, Fixture][] {
   const dir = join(fixtureDir, kind);
@@ -33,7 +40,8 @@ function load(kind: 'valid' | 'invalid'): [string, Fixture][] {
 }
 
 function validate(fixture: Fixture) {
-  const check = ajv.getSchema(`${BASE}${fixture.schema}.schema.json`);
+  const ref = DEF_SCHEMAS[fixture.schema] ?? `${fixture.schema}.schema.json`;
+  const check = ajv.getSchema(`${BASE}${ref}`);
   if (!check) throw new Error(`Unknown schema ${fixture.schema}`);
   const ok = check(fixture.instance);
   return { ok, errors: check.errors ?? [] };
@@ -43,7 +51,7 @@ const valid = load('valid');
 const invalid = load('invalid');
 
 describe('data contracts', () => {
-  it('covers the eight R-DATA-05 entities', () => {
+  it('covers the eight R-DATA-05 entities and the release contracts (R-REL-01, R-REL-04)', () => {
     expect(entitySchemas.sort()).toEqual(
       [
         'derived-indicator',
@@ -51,15 +59,17 @@ describe('data contracts', () => {
         'geometry',
         'observation',
         'period',
+        'release-manifest',
         'series',
+        'shard',
         'source-release',
         'trade-observation',
       ].sort(),
     );
   });
 
-  it('has a valid and an invalid fixture for every entity schema', () => {
-    for (const name of entitySchemas) {
+  it('has a valid and an invalid fixture for every schema', () => {
+    for (const name of allSchemas) {
       expect(valid.some(([, f]) => f.schema === name), `valid fixture for ${name}`).toBe(true);
       expect(invalid.some(([, f]) => f.schema === name), `invalid fixture for ${name}`).toBe(true);
     }
@@ -80,6 +90,15 @@ describe('data contracts', () => {
 
   it.each(invalid)('rejects %s', (_file, fixture) => {
     expect(validate(fixture).ok).toBe(false);
+  });
+
+  it('keeps SHARD_COLUMNS and the family version in step with the schemas', () => {
+    const shard = JSON.parse(readFileSync(join(schemaDir, 'shard.schema.json'), 'utf8')) as {
+      properties: { columns: { const: string[] } };
+    };
+    expect([...SHARD_COLUMNS]).toEqual(shard.properties.columns.const);
+    const common = JSON.parse(readFileSync(join(schemaDir, 'common.schema.json'), 'utf8')) as { description: string };
+    expect(common.description).toContain(`Schema family version ${SCHEMA_FAMILY_VERSION}.`);
   });
 
   it('keeps the generated TypeScript types in step with the schemas', () => {

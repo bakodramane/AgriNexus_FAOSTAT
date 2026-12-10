@@ -36,6 +36,18 @@ def test_schema_family_version_is_recorded_in_common_schema() -> None:
     assert f"Schema family version {contracts.SCHEMA_FAMILY_VERSION}." in common["description"]
 
 
+def test_every_schema_has_valid_and_invalid_fixtures() -> None:
+    for schema in [*contracts.ENTITY_SCHEMAS, *contracts.DEF_SCHEMAS]:
+        assert any(f["schema"] == schema for _, f in VALID), schema
+        assert any(f["schema"] == schema for _, f in INVALID), schema
+
+
+def test_typescript_suite_lists_the_same_def_schemas() -> None:
+    ts = (ROOT / "tests" / "unit" / "contracts.test.ts").read_text(encoding="utf-8")
+    for name, ref in contracts.DEF_SCHEMAS.items():
+        assert f"'{name}': '{ref}'" in ts
+
+
 @pytest.mark.parametrize(("name", "fixture"), VALID, ids=[n for n, _ in VALID])
 def test_valid_fixture_is_accepted(name: str, fixture: dict[str, Any]) -> None:
     assert fixture["synthetic"] is True
@@ -135,9 +147,18 @@ def _compare(td: type, schema: dict[str, Any], base: str, path: str, problems: l
             problems.append(f"{path}.{key}: schema has an object, TypedDict has {inner!r}")
 
 
-@pytest.mark.parametrize("schema", contracts.ENTITY_SCHEMAS)
+@pytest.mark.parametrize("schema", [*contracts.ENTITY_SCHEMAS, *contracts.DEF_SCHEMAS])
 def test_typeddict_matches_schema(schema: str) -> None:
-    url = f"{contracts.SCHEMA_BASE}{schema}.schema.json"
+    url = contracts.schema_url(schema)
+    contents = contracts._registry().resolver().lookup(url).contents
     problems: list[str] = []
-    _compare(contracts.RECORD_TYPES[schema], contracts._registry().contents(url), url, schema, problems)
+    _compare(contracts.RECORD_TYPES[schema], contents, url.split("#")[0], schema, problems)
     assert problems == []
+
+
+def test_shard_columns_match_schema_and_typescript() -> None:
+    shard = json.loads((ROOT / "schemas" / "shard.schema.json").read_text(encoding="utf-8"))
+    assert list(contracts.SHARD_COLUMNS) == shard["properties"]["columns"]["const"]
+    ts = (ROOT / "src" / "core" / "contracts" / "index.ts").read_text(encoding="utf-8")
+    block = ts.split("export const SHARD_COLUMNS = [", 1)[1].split("] as const;", 1)[0]
+    assert [c.strip().strip(",'") for c in block.split("\n") if c.strip()] == list(contracts.SHARD_COLUMNS)

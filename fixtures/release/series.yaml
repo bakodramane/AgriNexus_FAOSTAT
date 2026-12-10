@@ -1,0 +1,102 @@
+# Synthetic fixture series definitions (L-14). A FAOSTAT row becomes an observation of a series when
+# its domain, item code, element code, and unit all match. Rows with no definition are counted as
+# skipped; a matching item and element with a different unit is an error.
+# Licence, citation, and permission status are filled in by the release builder from the licence
+# register; they are never written here.
+defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, territory, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
+  definition:
+    en: Synthetic fixture definition.
+    fr: Définition synthétique de test.
+
+series:
+  - series_id: faostat.qcl.56.5510
+    domain: QCL
+    item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
+    element: {code: '5510', label: {en: Production, fr: Production}}
+    label: {en: Maize production, fr: Production de maïs}
+    source_unit: t
+    unit: {code: t, label: {en: tonnes, fr: tonnes}, multiplier: 1}
+    period_frequency: annual
+    aggregation_rule: sum
+    display_precision: 0
+  - series_id: faostat.qcl.56.5312
+    domain: QCL
+    item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
+    element: {code: '5312', label: {en: Area harvested, fr: Superficie récoltée}}
+    label: {en: Maize area harvested, fr: Superficie de maïs récoltée}
+    source_unit: ha
+    unit: {code: ha, label: {en: hectares, fr: hectares}, multiplier: 1}
+    period_frequency: annual
+    aggregation_rule: sum
+    display_precision: 0
+  - series_id: faostat.qcl.56.5412
+    domain: QCL
+    item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
+    element: {code: '5412', label: {en: Yield, fr: Rendement}}
+    label: {en: Maize yield, fr: Rendement du maïs}
+    source_unit: kg/ha
+    unit: {code: kg/ha, label: {en: kilograms per hectare, fr: kilogrammes par hectare}, multiplier: 1}
+    period_frequency: annual
+    display_precision: 0
+  - series_id: faostat.qcl.79.5510
+    domain: QCL
+    item: {code: '79', label: {en: Millet, fr: Mil}, taxonomy: faostat_item}
+    element: {code: '5510', label: {en: Production, fr: Production}}
+    label: {en: Millet production, fr: Production de mil}
+    source_unit: t
+    unit: {code: t, label: {en: tonnes, fr: tonnes}, multiplier: 1}
+    period_frequency: annual
+    aggregation_rule: sum
+    display_precision: 0
+  - series_id: faostat.fs.210041.6121
+    domain: FS
+    item: {code: '210041', label: {en: Prevalence of undernourishment, fr: Prévalence de la sous-alimentation}, taxonomy: faostat_item}
+    element: {code: '6121', label: {en: Value, fr: Valeur}}
+    label: {en: Prevalence of undernourishment (3-year average), fr: Prévalence de la sous-alimentation (moyenne sur 3 ans)}
+    source_unit: '%'
+    unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
+    denominator: {en: total population, fr: population totale}
+    period_frequency: multi_year
+    display_precision: 1
+  - series_id: faostat.fs.21001.6132
+    domain: FS
+    item: {code: '21001', label: {en: Number of people undernourished, fr: Nombre de personnes sous-alimentées}, taxonomy: faostat_item}
+    element: {code: '6132', label: {en: Value, fr: Valeur}}
+    label: {en: Number of people undernourished (3-year average), fr: Nombre de personnes sous-alimentées (moyenne sur 3 ans)}
+    source_unit: million No
+    unit: {code: million No, label: {en: million people, fr: millions de personnes}, multiplier: 1000000}
+    period_frequency: multi_year
+    aggregation_rule: sum
+    display_precision: 1
+  - series_id: faostat.fs.210401.6121
+    domain: FS
+    item: {code: '210401', label: {en: Prevalence of severe food insecurity, fr: Prévalence de l'insécurité alimentaire grave}, taxonomy: faostat_item}
+    element: {code: '6121', label: {en: Value, fr: Valeur}}
+    label: {en: Prevalence of severe food insecurity (3-year average), fr: Prévalence de l'insécurité alimentaire grave (moyenne sur 3 ans)}
+    source_unit: '%'
+    unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
+    denominator: {en: total population, fr: population totale}
+    period_frequency: multi_year
+    display_precision: 1
+  - series_id: faostat.fs.21010.6121
+    domain: FS
+    item: {code: '21010', label: {en: Average dietary energy supply adequacy, fr: Suffisance des apports énergétiques alimentaires moyens}, taxonomy: faostat_item}
+    element: {code: '6121', label: {en: Value, fr: Valeur}}
+    label: {en: Average dietary energy supply adequacy (3-year average), fr: Suffisance des apports énergétiques alimentaires moyens (moyenne sur 3 ans)}
+    source_unit: '%'
+    unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
+    period_frequency: multi_year
+    display_precision: 0

@@ -1,0 +1,30 @@
+{
+  "synthetic": true,
+  "schema": "validation-report",
+  "description": "An issue group that counts no rows.",
+  "instance": {
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "errors": [],
+    "warnings": [
+      {
+        "code": "unmapped_area",
+        "message": "Area code not in the geography table; rows dropped.",
+        "count": 0,
+        "examples": [
+          "QCL:999"
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "code": "no_series_definition",
+        "message": "Item and element without a series definition.",
+        "count": 1,
+        "examples": [
+          "FS:21047:6125"
+        ]
+      }
+    ]
+  }
+}
