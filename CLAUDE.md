@@ -78,9 +78,14 @@ uv run --project pipeline agrinexus release --fixtures   # build the synthetic f
 uv run --project pipeline agrinexus release --config config/releases/<id>.yaml   # real release from fetched inputs
 npm run build && npm run size                 # production build and size budget
 npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data
-npm run schemas:types                         # regenerate TS contract types after editing schemas/ (schemas:check verifies)
-uv run --project pipeline ruff check pipeline && uv run --project pipeline pip-audit   # pipeline lint, audit
+npm run schemas:types                         # regenerate TS contract types after editing schemas/
+npm run schemas:check                         # fail if the generated TS contract types are stale
+npm audit --audit-level=moderate              # npm dependency audit
+uv run --project pipeline ruff check pipeline && uv run --project pipeline ruff format --check pipeline
+uv run --project pipeline pip-audit --skip-editable   # pipeline dependency audit
 ```
+
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request and on `main`, with a read-only token and actions pinned by SHA; `pipeline/tests/test_workflows.py` keeps it in step with this list. Dependabot (`.github/dependabot.yml`) proposes monthly updates.
 
 Set `AGRINEXUS_BASE=/AgriNexus_FAOSTAT/` for a GitHub Pages build (ADR 0003). Playwright uses a preinstalled Chromium when present (`PW_CHROMIUM_PATH`, default `/opt/pw-browsers/chromium`); set `PW_USE_BUNDLED=1` to use Playwright's own download.
 
