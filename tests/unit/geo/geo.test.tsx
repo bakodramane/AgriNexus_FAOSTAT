@@ -2,6 +2,7 @@
 // map's fills and selection, and the legend's entries. Synthetic shapes only.
 import { geoArea } from 'd3-geo';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
 import { classColours, hatchImage, Legend, MAX_CLASSES, PALETTES, rewindForD3, SvgMap, webglAvailable } from '@/geo';
@@ -74,6 +75,7 @@ function svgMap(onSelect = vi.fn()) {
         onSelect={onSelect}
         describe={(f: BoundaryFeature) => `about ${f.id}`}
         label="Test map"
+        text={{ help: 'Keyboard help', zoomIn: 'Zoom in', zoomOut: 'Zoom out' }}
       />
     </I18nProvider>,
   );
@@ -83,7 +85,7 @@ function svgMap(onSelect = vi.fn()) {
 describe('SvgMap', () => {
   it('hatches a reported value, outlines the selection, and selects only areas with values', () => {
     const { onSelect } = svgMap();
-    const map = screen.getByRole('img', { name: 'Test map' });
+    const map = screen.getByTestId('svg-map');
     expect(map.querySelector('[data-feature="ne:BFA"]')?.getAttribute('fill')).toMatch(/^url\(#agrinexus-hatch-reported/);
     expect(map.querySelector('[data-feature="ne:ZZA"]')?.getAttribute('fill')).toBe(PALETTES.dark.noData);
     expect(screen.getByTestId('map-selected')).toBeInTheDocument();
@@ -97,8 +99,41 @@ describe('SvgMap', () => {
 
   it('draws disputed areas last, over the areas they overlap', () => {
     svgMap();
-    const ids = [...screen.getByRole('img').querySelectorAll('path[data-feature]')].map((p) => p.getAttribute('data-feature'));
+    const ids = [...screen.getByTestId('svg-map').querySelectorAll('path[data-feature]')].map((p) => p.getAttribute('data-feature'));
     expect(ids.at(-1)).toBe('ne-brk:B99');
+  });
+});
+
+describe('SvgMap from the keyboard', () => {
+  it('is one tab stop that moves between areas, announces them, and selects only areas with values', async () => {
+    const user = userEvent.setup();
+    const { onSelect } = svgMap();
+    const target = screen.getByRole('application', { name: 'Test map' });
+    expect(target).toHaveAccessibleDescription('Keyboard help');
+    await user.tab();
+    expect(target).toHaveFocus();
+    expect(screen.getByTestId('map-focus')).toHaveTextContent('');
+    // First arrow: the selected area.
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('map-focus')).toHaveTextContent('about ne:BFA');
+    expect(screen.getByTestId('map-focused')).toHaveAttribute('data-focused', 'ne:BFA');
+    await user.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledWith('m49:854');
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByTestId('map-focus')).toHaveTextContent('about ne:ZZA');
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    await user.keyboard('{End}');
+    expect(screen.getByTestId('map-focus')).toHaveTextContent('about ne-brk:B99');
+    await user.keyboard('{Escape}');
+    expect(screen.getByTestId('map-focus')).toHaveTextContent('');
+    expect(screen.queryByTestId('map-focused')).toBeNull();
+    await user.keyboard('{Home}');
+    expect(screen.getByTestId('map-focus')).toHaveTextContent('about ne:BFA');
+    await user.tab();
+    expect(target).not.toHaveFocus();
+    expect(screen.getByTestId('map-focus')).toHaveTextContent('');
   });
 });
 

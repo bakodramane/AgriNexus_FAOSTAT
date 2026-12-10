@@ -17,6 +17,20 @@ export interface MapViewProps {
   label: string;
 }
 
+/** Interface wording the renderers need, in the reader's language (given by the map chooser). */
+export interface MapText {
+  /** How to use the map from the keyboard. */
+  help: string;
+  /** Accessible names of the zoom buttons (interactive map). */
+  zoomIn: string;
+  zoomOut: string;
+}
+
+/** What a renderer receives from the chooser. */
+export interface RendererProps extends MapViewProps {
+  text: MapText;
+}
+
 /** Fill colour of a feature, or null when it shows the no-data or a hatched fill. */
 export function featureColour(feature: BoundaryFeature, props: Pick<MapViewProps, 'fills' | 'colours'>): string | null {
   const { geo_id: geoId, treatment } = feature.properties;

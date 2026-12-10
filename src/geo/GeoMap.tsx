@@ -5,7 +5,7 @@ import { Component, lazy, type ReactNode, Suspense, useState } from 'react';
 import { useLang } from '@/i18n';
 import './geo.css';
 import SvgMap from './SvgMap';
-import type { MapViewProps } from './types';
+import type { MapText, MapViewProps } from './types';
 import { webglAvailable } from './webgl';
 
 const MapLibreMap = lazy(() => import('./MapLibreMap'));
@@ -34,6 +34,11 @@ export function GeoMap(props: MapViewProps) {
   const [choice, setChoice] = useState<MapRenderer>(canUseGl ? 'interactive' : 'simple');
   const [failed, setFailed] = useState(false);
   const interactive = choice === 'interactive' && canUseGl && !failed;
+  const text: MapText = {
+    help: t(interactive ? 'map.keys.interactive' : 'map.keys.simple'),
+    zoomIn: t('map.zoomIn'),
+    zoomOut: t('map.zoomOut'),
+  };
 
   return (
     <div className="geo-frame" data-renderer={interactive ? 'interactive' : 'simple'}>
@@ -53,12 +58,12 @@ export function GeoMap(props: MapViewProps) {
       )}
       {interactive ? (
         <Fallback onError={() => setFailed(true)}>
-          <Suspense fallback={<SvgMap {...props} />}>
-            <MapLibreMap {...props} controls={{ zoomIn: t('map.zoomIn'), zoomOut: t('map.zoomOut') }} />
+          <Suspense fallback={<SvgMap {...props} text={text} />}>
+            <MapLibreMap {...props} text={text} />
           </Suspense>
         </Fallback>
       ) : (
-        <SvgMap {...props} />
+        <SvgMap {...props} text={text} />
       )}
     </div>
   );

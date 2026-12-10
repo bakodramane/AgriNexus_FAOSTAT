@@ -9,12 +9,14 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 derives its worker URL at run time, which the bundler cannot see; the worker file is
 // self-contained, so it is emitted as an asset and its URL handed over (same origin, no blob URL).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
 import { hatchImage } from './hatch';
-import { HATCH_DISPUTED, HATCH_REPORTED, type MapPalette, PALETTES } from './palette';
+import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES } from './palette';
+import { FocusStatus } from './FocusStatus';
 import { MapTooltip, type TooltipState } from './Tooltip';
-import type { MapViewProps } from './types';
+import type { MapViewProps, RendererProps } from './types';
+import { useAreaKeyboard } from './useAreaKeyboard';
 
 function bounds(collection: BoundaryCollection): [[number, number], [number, number]] {
   let w = 180;
@@ -47,45 +49,84 @@ setWorkerUrl(workerUrl);
 
 const MATCH_NONE: ExpressionSpecification = ['in', ['coalesce', ['get', 'geo_id'], ''], ['literal', []]];
 
-function fillExpression(props: MapViewProps, palette: MapPalette): ExpressionSpecification | string {
-  const pairs: string[] = [];
-  for (const [geoId, fill] of props.fills) {
-    const colour = fill.kind === 'class' ? props.colours[fill.index] : undefined;
-    if (colour) pairs.push(geoId, colour);
-  }
-  if (pairs.length === 0) return palette.noData;
-  return ['match', ['coalesce', ['get', 'geo_id'], ''], ...pairs, palette.noData] as unknown as ExpressionSpecification;
+/** What was last sent to a map, so a repaint sends only what changed (R-PERF, filter response). */
+interface Applied {
+  scheme: MapViewProps['scheme'] | null;
+  colours: Map<string, string | null>;
+  filters: Map<string, string>;
 }
 
-function reportedIds(props: MapViewProps): string[] {
-  return [...props.fills].filter(([, f]) => f.kind === 'reported').map(([id]) => id);
-}
+const applied = new WeakMap<MLMap, Applied>();
 
-function paint(map: MLMap, props: MapViewProps): void {
+/**
+ * Brings the map in line with the props. Area colours are feature state, which MapLibre applies
+ * without re-processing the boundary geometry; a changed colour expression or layer filter would
+ * make it rebuild every tile. Filters (hatched, selected, focused) are set only when they change.
+ */
+function paint(map: MLMap, props: MapViewProps, focusId: string | null): void {
   const palette = PALETTES[props.scheme];
-  map.setPaintProperty('background', 'background-color', palette.surface);
-  map.setPaintProperty('areas', 'fill-color', fillExpression(props, palette));
-  map.setPaintProperty('borders', 'line-color', palette.outline);
-  map.setPaintProperty('selected', 'line-color', palette.selected);
-  for (const [id, rising] of [
-    [HATCH_REPORTED, true],
-    [HATCH_DISPUTED, false],
-  ] as const) {
-    const image = hatchImage(palette.noData, palette.hatch, rising);
-    if (map.hasImage(id)) map.updateImage(id, image);
-    else map.addImage(id, image, { pixelRatio: 2 });
+  let mem = applied.get(map);
+  if (!mem) {
+    mem = { scheme: null, colours: new Map(), filters: new Map() };
+    applied.set(map, mem);
   }
-  map.setFilter('reported', ['in', ['coalesce', ['get', 'geo_id'], ''], ['literal', reportedIds(props)]]);
+  if (mem.scheme !== props.scheme) {
+    map.setPaintProperty('background', 'background-color', palette.surface);
+    map.setPaintProperty('areas', 'fill-color', ['coalesce', ['feature-state', 'colour'], palette.noData]);
+    map.setPaintProperty('borders', 'line-color', palette.outline);
+    map.setPaintProperty('selected', 'line-color', palette.selected);
+    map.setPaintProperty('focus-halo', 'line-color', palette.surface);
+    map.setPaintProperty('focused', 'line-color', palette.selected);
+    for (const [id, rising] of [
+      [HATCH_REPORTED, true],
+      [HATCH_DISPUTED, false],
+    ] as const) {
+      const image = hatchImage(palette.noData, palette.hatch, rising);
+      if (map.hasImage(id)) map.updateImage(id, image);
+      else map.addImage(id, image, { pixelRatio: 2 });
+    }
+    mem.scheme = props.scheme;
+  }
+
+  const reported: string[] = [];
+  for (const f of props.collection.features) {
+    const { geo_id: geoId, treatment } = f.properties;
+    if (treatment !== 'value' || !geoId) continue;
+    const fill = props.fills.get(geoId);
+    if (fill?.kind === 'reported') reported.push(geoId);
+    const colour = fill?.kind === 'class' ? (props.colours[fill.index] ?? null) : null;
+    const id = String(f.id);
+    if (!mem.colours.has(id) || mem.colours.get(id) !== colour) {
+      map.setFeatureState({ source: 'boundaries', id }, { colour });
+      mem.colours.set(id, colour);
+    }
+  }
+  const setFilter = (layer: string, filter: ExpressionSpecification) => {
+    const key = JSON.stringify(filter);
+    if (mem.filters.get(layer) === key) return;
+    map.setFilter(layer, filter);
+    mem.filters.set(layer, key);
+  };
+  setFilter('reported', ['in', ['coalesce', ['get', 'geo_id'], ''], ['literal', reported.sort()]]);
   // Without a selection nothing is outlined (a null geo_id must never match).
-  map.setFilter('selected', props.selected ? ['==', ['get', 'geo_id'], props.selected] : MATCH_NONE);
+  setFilter('selected', props.selected ? ['==', ['get', 'geo_id'], props.selected] : MATCH_NONE);
+  const focus: ExpressionSpecification = focusId !== null ? ['==', ['get', 'feature_id'], focusId] : MATCH_NONE;
+  setFilter('focus-halo', focus);
+  setFilter('focused', focus);
 }
 
-export interface MapLibreMapProps extends MapViewProps {
-  /** Labels of the zoom buttons in the interface language. */
-  controls: { zoomIn: string; zoomOut: string };
+/** Feature ids are strings, which MapLibre does not keep, so each feature carries its id as a property. */
+function withFeatureIds(collection: BoundaryCollection): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: collection.features.map((f) => ({ ...f, properties: { ...f.properties, feature_id: String(f.id) } })),
+  } as unknown as GeoJSON.FeatureCollection;
 }
 
-export default function MapLibreMap(props: MapLibreMapProps) {
+/** Keys that move the camera, since the arrow keys move between areas. */
+const PAN: Record<string, [number, number]> = { ArrowLeft: [-120, 0], ArrowRight: [120, 0], ArrowUp: [0, -120], ArrowDown: [0, 120] };
+
+export default function MapLibreMap(props: RendererProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const latest = useRef(props);
@@ -93,14 +134,34 @@ export default function MapLibreMap(props: MapLibreMapProps) {
   const [tip, setTip] = useState<TooltipState | null>(null);
   const [epoch, setEpoch] = useState(0);
   const [fatal, setFatal] = useState<Error | null>(null);
+  const helpId = `${useId().replace(/:/g, '')}-keys`;
+  const keys = useAreaKeyboard(props.collection, props.selected, props.onSelect);
+  const focusId = keys.focused ? String(keys.focused.id) : null;
+  const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  const clearRef = useRef(keys.clear);
   if (fatal) throw fatal; // handled by the chooser's error boundary: it falls back to the SVG map
 
   useEffect(() => {
     latest.current = props;
+    clearRef.current = keys.clear;
+    onKeyRef.current = (e: KeyboardEvent) => {
+      const map = mapRef.current;
+      if (!map || e.altKey || e.ctrlKey || e.metaKey) return;
+      const pan = e.shiftKey ? PAN[e.key] : undefined;
+      let used = true;
+      if (pan) map.panBy(pan);
+      else if (e.key === '+' || e.key === '=') map.zoomIn();
+      else if (e.key === '-' || e.key === '_') map.zoomOut();
+      else used = keys.onKey(e);
+      if (used) {
+        e.preventDefault();
+        setTip(null);
+      }
+    };
   });
 
   const { collection } = props;
-  const { zoomIn, zoomOut } = props.controls;
+  const { zoomIn, zoomOut } = props.text;
 
   useEffect(() => {
     if (!container.current) return;
@@ -123,9 +184,19 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     });
     mapRef.current = map;
     map.touchZoomRotate.disableRotation();
-    map.keyboard.disableRotation();
+    // The map's own arrow-key panning gives way to moving between areas (handled below).
+    map.keyboard.disable();
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-    map.getCanvas().setAttribute('aria-label', latest.current.label);
+    const canvas = map.getCanvas();
+    canvas.setAttribute('aria-label', latest.current.label);
+    // "application" passes the arrow keys to the map instead of the screen reader.
+    canvas.setAttribute('role', 'application');
+    canvas.setAttribute('aria-describedby', helpId);
+    canvas.setAttribute('tabindex', '0');
+    const onKeyDown = (e: KeyboardEvent) => onKeyRef.current(e);
+    const onBlur = () => clearRef.current();
+    canvas.addEventListener('keydown', onKeyDown);
+    canvas.addEventListener('blur', onBlur);
 
     let restoreTimer: ReturnType<typeof setTimeout> | undefined;
     map.on('webglcontextlost', () => {
@@ -138,9 +209,10 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     });
 
     map.on('load', () => {
-      map.addSource('boundaries', { type: 'geojson', data: collection as unknown as GeoJSON.FeatureCollection });
+      // promoteId: feature state is keyed by the boundary file's own feature ids.
+      map.addSource('boundaries', { type: 'geojson', data: withFeatureIds(collection), promoteId: 'feature_id' });
       const notDisputed: ExpressionSpecification = ['!=', ['get', 'treatment'], 'disputed_no_value'];
-      map.addLayer({ id: 'areas', type: 'fill', source: 'boundaries', filter: notDisputed, paint: { 'fill-color': palette.noData } });
+      map.addLayer({ id: 'areas', type: 'fill', source: 'boundaries', filter: notDisputed, paint: { 'fill-color': ['coalesce', ['feature-state', 'colour'], palette.noData] } });
       map.addLayer({ id: 'reported', type: 'fill', source: 'boundaries', filter: MATCH_NONE, paint: { 'fill-pattern': HATCH_REPORTED } });
       map.addLayer({
         id: 'disputed',
@@ -151,7 +223,16 @@ export default function MapLibreMap(props: MapLibreMapProps) {
       });
       map.addLayer({ id: 'borders', type: 'line', source: 'boundaries', paint: { 'line-color': palette.outline, 'line-width': 0.5 } });
       map.addLayer({ id: 'selected', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.selected, 'line-width': 2 } });
-      paint(map, latest.current);
+      // Keyboard focus: a dashed line on a halo of the surface colour, visible on every fill.
+      map.addLayer({ id: 'focus-halo', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.surface, 'line-width': 5 } });
+      map.addLayer({
+        id: 'focused',
+        type: 'line',
+        source: 'boundaries',
+        filter: MATCH_NONE,
+        paint: { 'line-color': palette.selected, 'line-width': 2.5, 'line-dasharray': [2, 1] },
+      });
+      paint(map, latest.current, null);
       setReady(true);
     });
 
@@ -175,24 +256,37 @@ export default function MapLibreMap(props: MapLibreMapProps) {
     });
 
     return () => {
+      canvas.removeEventListener('keydown', onKeyDown);
+      canvas.removeEventListener('blur', onBlur);
       clearTimeout(restoreTimer);
       setReady(false);
       mapRef.current = null;
       map.remove();
     };
-  }, [collection, epoch, zoomIn, zoomOut]);
+  }, [collection, epoch, zoomIn, zoomOut, helpId]);
 
   const { fills, colours, scheme, selected, label } = props;
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    paint(map, latest.current);
+    paint(map, latest.current, focusId);
     map.getCanvas().setAttribute('aria-label', label);
-  }, [ready, fills, colours, scheme, selected, label]);
+  }, [ready, fills, colours, scheme, selected, label, focusId]);
+
+  // Bring the focused area into view when it is off screen.
+  const anchor = keys.focusedAnchor;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !anchor) return;
+    if (map.getBounds().contains([anchor.lon, anchor.lat])) return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    map.easeTo({ center: [anchor.lon, anchor.lat], duration: reduceMotion ? 0 : 300 });
+  }, [ready, anchor]);
 
   return (
     <div className="geo-map geo-map--gl" data-testid="gl-map" data-ready={ready ? 'true' : 'false'}>
       <div ref={container} className="geo-map__canvas" />
+      <FocusStatus helpId={helpId} help={props.text.help} focused={keys.focused} describe={props.describe} />
       <MapTooltip tip={tip} />
     </div>
   );

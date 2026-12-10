@@ -340,7 +340,7 @@ export interface DerivedIndicator {
   status: "stable" | "experimental" | "deprecated";
 }
 /**
- * A boundary file and its mapping to geographies (R-DATA-05, R-STAT-05). In a release, catalogue/geometries.json lists these records and each boundary file is a GeoJSON FeatureCollection whose features carry id = feature_id and properties geo_id and treatment.
+ * A boundary file and its mapping to geographies (R-DATA-05, R-STAT-05). In a release, catalogue/geometries.json lists these records and each boundary file is either a GeoJSON FeatureCollection whose features carry id = feature_id and properties geo_id and treatment, or (format topojson, from 1.3.0) a TopoJSON Topology with one object, boundaries, a GeometryCollection whose geometries carry the same id and properties.
  */
 export interface Geometry {
   geometry_id: string;
@@ -472,7 +472,15 @@ export interface ReleaseManifest {
       path: string;
       kind: "catalogue" | "shard" | "report" | "geometry";
       schema:
-        "series" | "geography" | "period" | "source-release" | "shard" | "validation-report" | "geometry" | "geojson";
+        | "series"
+        | "geography"
+        | "period"
+        | "source-release"
+        | "shard"
+        | "validation-report"
+        | "geometry"
+        | "geojson"
+        | "topojson";
       sha256: Sha256;
       bytes: number;
     },
@@ -483,7 +491,15 @@ export interface ReleaseManifest {
       path: string;
       kind: "catalogue" | "shard" | "report" | "geometry";
       schema:
-        "series" | "geography" | "period" | "source-release" | "shard" | "validation-report" | "geometry" | "geojson";
+        | "series"
+        | "geography"
+        | "period"
+        | "source-release"
+        | "shard"
+        | "validation-report"
+        | "geometry"
+        | "geojson"
+        | "topojson";
       sha256: Sha256;
       bytes: number;
     }[]

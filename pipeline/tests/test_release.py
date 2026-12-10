@@ -15,7 +15,7 @@ import pytest
 import yaml
 from conftest import REPO, fixture_zip
 
-from agrinexus import contracts, faostat, inputs, licences, registry
+from agrinexus import contracts, faostat, inputs, licences, registry, topology
 from agrinexus.harmonise import geography_table, series_defs
 from agrinexus.release import (
     DISCLAIMER,
@@ -106,8 +106,16 @@ def test_every_file_satisfies_its_contract(built: Path) -> None:
     assert contracts.errors("release-manifest", manifest) == []
     for f in manifest["files"]:
         body = json.loads((root / f["path"]).read_text(encoding="utf-8"))
-        if f["schema"] == "geojson":  # a boundary file; its record in catalogue/geometries.json is checked
-            assert body["type"] == "FeatureCollection" and body["features"], f["path"]
+        if (
+            f["schema"] == "topojson"
+        ):  # a boundary file (ADR 0004); its record in catalogue/geometries.json is checked
+            assert body["type"] == "Topology" and body["arcs"], f["path"]
+            decoded = topology.decode(body)
+            (record,) = json.loads((root / "catalogue" / "geometries.json").read_text(encoding="utf-8"))
+            assert record["format"] == "topojson"
+            assert sorted(x["id"] for x in decoded["features"]) == sorted(
+                m["feature_id"] for m in record["feature_mapping"]
+            )
             continue
         records = body if f["kind"] == "catalogue" else [body]
         for rec in records:

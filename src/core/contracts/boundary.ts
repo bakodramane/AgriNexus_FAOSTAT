@@ -1,4 +1,5 @@
-// Boundary file of a release (contracts 1.2.0): a GeoJSON FeatureCollection named by a Geometry record.
+// Boundary file of a release (contracts 1.2.0): a GeoJSON FeatureCollection named by a Geometry record;
+// from 1.3.0 published as TopoJSON and decoded to this shape (./topology.ts, ADR 0004).
 // Each feature carries `id` = feature_id and the treatment from the record's feature_mapping.
 import type { GeoId, LocalisedText } from './types.generated';
 

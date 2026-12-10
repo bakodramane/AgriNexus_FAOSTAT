@@ -71,12 +71,34 @@ export class DataClient {
   /**
    * Observations of one series, optionally limited to periods starting within [from, to] (ISO dates).
    * Rejects with DataError 'not_in_release' for a series the release lacks, and 'aborted' on abort.
+   *
+   * With `onNewest`, the newest shard is fetched first, on its own, and handed over as soon as it
+   * arrives (R-PERF: the first map needs only the latest year); the older shards follow together,
+   * once `beforeOlder` (if given) resolves, so they do not compete with what the first map needs.
+   * The promise still resolves with every observation, oldest shard first.
    */
-  async series(seriesId: string, options: { from?: string; to?: string; signal?: AbortSignal } = {}): Promise<Observation[]> {
+  async series(
+    seriesId: string,
+    options: {
+      from?: string;
+      to?: string;
+      signal?: AbortSignal;
+      onNewest?: (observations: Observation[]) => void;
+      beforeOlder?: () => Promise<void>;
+    } = {},
+  ): Promise<Observation[]> {
     const { release } = this.state;
     if (!release || !this.cache) throw new DataError('not_in_release', 'no release is loaded');
     const cache = this.cache;
     const entries = shardsFor(release, seriesId, options.from, options.to);
+    const newest = entries.at(-1);
+    if (options.onNewest && newest && entries.length > 1) {
+      const first = await cache.get(newest, options.signal);
+      options.onNewest(first);
+      await options.beforeOlder?.();
+      const older = await Promise.all(entries.slice(0, -1).map((e) => cache.get(e, options.signal)));
+      return [...older.flat(), ...first];
+    }
     const parts = await Promise.all(entries.map((e) => cache.get(e, options.signal)));
     return parts.flat();
   }

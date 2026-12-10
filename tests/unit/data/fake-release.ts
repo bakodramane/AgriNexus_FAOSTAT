@@ -30,6 +30,41 @@ async function sha(b: Uint8Array<ArrayBuffer>): Promise<string> {
 
 const box = (x: number, y: number) => [[[x, y], [x + 10, y], [x + 10, y + 10], [x, y + 10], [x, y]]];
 
+/**
+ * A minimal TopoJSON encoding for tests: one arc per ring, nothing shared, scale 0.01 (the boxes
+ * have whole-degree corners). The pipeline's encoder (agrinexus.topology) also shares borders.
+ */
+export function toTopology(collection: { features: Record<string, unknown>[] }): Record<string, unknown> {
+  const arcs: [number, number][][] = [];
+  const encodeRing = (ring: [number, number][]) => {
+    let px = 0;
+    let py = 0;
+    arcs.push(
+      ring.map(([x, y]) => {
+        const qx = Math.round(x * 100);
+        const qy = Math.round(y * 100);
+        const step: [number, number] = [qx - px, qy - py];
+        px = qx;
+        py = qy;
+        return step;
+      }),
+    );
+    return [arcs.length - 1];
+  };
+  const geometries = collection.features.map((f) => {
+    const g = f.geometry as { type: string; coordinates: unknown };
+    const polys = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) as [number, number][][][];
+    const encoded = polys.map((rings) => rings.map(encodeRing));
+    return { type: g.type, id: f.id, properties: f.properties, arcs: g.type === 'Polygon' ? encoded[0] : encoded };
+  });
+  return {
+    type: 'Topology',
+    transform: { scale: [0.01, 0.01], translate: [0, 0] },
+    objects: { boundaries: { type: 'GeometryCollection', geometries } },
+    arcs,
+  };
+}
+
 /** Synthetic boxes: one area with values (m49:854), one without data, one disputed. */
 export function fakeBoundaries(): { type: 'FeatureCollection'; features: Record<string, unknown>[] } {
   const feature = (id: string, geoId: string | null, treatment: string, x: number, name?: string) => ({
@@ -68,6 +103,10 @@ export interface FakeOptions {
   years?: string[];
   /** Add a boundary file and its catalogue (contracts 1.2.0); `boundary` edits it before hashing. */
   geometry?: boolean;
+  /** Publish the boundary file as TopoJSON (contracts 1.3.0), as the pipeline does, instead of GeoJSON. */
+  topojson?: boolean;
+  /** Edit the TopoJSON body before it is hashed (with `topojson`). */
+  editTopology?: (topology: Record<string, unknown>) => void;
   boundary?: (collection: { features: Record<string, unknown>[] }) => void;
   /** Change files after hashing to simulate tampering or a stale cache. */
   mutate?: (files: Map<string, Uint8Array>) => void;
@@ -98,13 +137,16 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
   if (opts.geometry) {
     const collection = fakeBoundaries();
     opts.boundary?.(collection);
-    await add(`geometry/${GEOMETRY_ID}.json`, 'geometry', 'geojson', collection);
+    const format = opts.topojson ? 'topojson' : 'geojson';
+    const topology = opts.topojson ? toTopology(collection) : null;
+    if (topology) opts.editTopology?.(topology);
+    await add(`geometry/${GEOMETRY_ID}.json`, 'geometry', format, topology ?? collection);
     const record = {
       geometry_id: GEOMETRY_ID,
       source_url: 'https://example.org/fixture/boxes.geojson',
       boundary_vintage: 'synthetic',
       resolution: '1:50m',
-      format: 'geojson',
+      format,
       checksum: '0'.repeat(64),
       licence_id: 'L-14',
       attribution: { en: 'Synthetic boxes.', fr: 'Boîtes synthétiques.' },

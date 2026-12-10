@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.2.0"
+SCHEMA_FAMILY_VERSION = "1.3.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -397,7 +397,15 @@ class ReleaseFile(TypedDict):
     path: str
     kind: Literal["catalogue", "shard", "report", "geometry"]
     schema: Literal[
-        "series", "geography", "period", "source-release", "shard", "validation-report", "geometry", "geojson"
+        "series",
+        "geography",
+        "period",
+        "source-release",
+        "shard",
+        "validation-report",
+        "geometry",
+        "geojson",
+        "topojson",
     ]
     sha256: str
     bytes: int

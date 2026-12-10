@@ -91,8 +91,15 @@ interface SeriesViewProps extends AgricultureProps {
 function SeriesView({ release, series, options, view, update }: SeriesViewProps) {
   const { t, lang, fixedT } = useLang();
   const scheme = useColourScheme();
-  const data = useSeries(series.series_id);
   const geometryResult = useGeometry();
+  // The fixed scale takes its classes from every year, so its map waits for every shard; colouring
+  // from the newest shard alone would show colours that change once the rest arrives. The quantile
+  // scale needs only the shown year: there the newest shard comes first, and the older decades only
+  // once the boundaries are in (R-PERF, time to a usable map).
+  const needsAll = view.scale === 'fixed';
+  const boundariesPending = geometryResult.status === 'loading' || geometryResult.status === 'idle';
+  const data = useSeries(series.series_id, undefined, undefined, { newestFirst: !needsAll, holdOlder: !needsAll && boundariesPending });
+  const complete = data.status === 'ready';
   const geometry = geometryResult.status === 'ready' ? geometryResult.geometry : null;
   const observations = data.observations;
 
@@ -100,7 +107,10 @@ function SeriesView({ release, series, options, view, update }: SeriesViewProps)
     () => (observations ? periodsWithValues(observations, release.geoById, release.periodById) : []),
     [observations, release],
   );
-  const { period, unavailable } = choosePeriod(view.period, periods);
+  // Until every shard is in, the latest year is known only once the newest shard has values, and a
+  // year asked for in the link may still be on its way: wait rather than report it unavailable.
+  const waiting = !complete && (needsAll || periods.length === 0 || (view.period !== null && !periods.some((p) => p.period_id === view.period)));
+  const { period, unavailable } = waiting ? { period: null, unavailable: null } : choosePeriod(view.period, periods);
   const periodLabel = period?.label[lang] ?? '';
   const seriesLabel = series.label[lang];
   const unit = unitOf(series, lang);
@@ -150,8 +160,13 @@ function SeriesView({ release, series, options, view, update }: SeriesViewProps)
       )}
 
       {data.status === 'error' && <p role="status">{t(`data.errors.${data.error}`)}</p>}
-      {(data.status === 'loading' || data.status === 'idle') && <p role="status">{t('agriculture.loading')}</p>}
-      {observations && !period && <p data-testid="no-values">{t('agriculture.noValues')}</p>}
+      {(data.status === 'loading' || data.status === 'idle' || (data.status === 'partial' && waiting)) && <p role="status">{t('agriculture.loading')}</p>}
+      {data.status === 'partial' && !waiting && (
+        <p role="status" data-testid="loading-earlier">
+          {t('agriculture.loadingEarlier')}
+        </p>
+      )}
+      {complete && observations && !period && <p data-testid="no-values">{t('agriculture.noValues')}</p>}
 
       {observations && period && (
         <>
@@ -173,6 +188,7 @@ function SeriesView({ release, series, options, view, update }: SeriesViewProps)
               release={release}
               series={series}
               observations={observations}
+              complete={complete}
               geography={release.geoById.get(view.geography) as Geography}
               scheme={scheme}
               onClear={() => update({ geography: null })}
@@ -207,6 +223,7 @@ function SeriesView({ release, series, options, view, update }: SeriesViewProps)
               <button
                 type="button"
                 data-testid="download-series"
+                disabled={!complete}
                 onClick={() => downloadText(exportFileName(release, series, 'all', 'csv'), csvFor(observations, series, release, lang), 'text/csv;charset=utf-8')}
               >
                 {t('agriculture.downloadSeries')}
@@ -214,6 +231,7 @@ function SeriesView({ release, series, options, view, update }: SeriesViewProps)
               <button
                 type="button"
                 data-testid="download-metadata"
+                disabled={!complete}
                 onClick={() => {
                   const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as {
                     en: string;
@@ -406,12 +424,14 @@ interface TrendSectionProps {
   release: LoadedRelease;
   series: Series;
   observations: Observation[];
+  /** False while older shards are loading: the trend waits for every year. */
+  complete: boolean;
   geography: Geography;
   scheme: 'light' | 'dark';
   onClear: () => void;
 }
 
-function TrendSection({ release, series, observations, geography, scheme, onClear }: TrendSectionProps) {
+function TrendSection({ release, series, observations, complete, geography, scheme, onClear }: TrendSectionProps) {
   const { t, lang } = useLang();
   const rows = useMemo(() => trend(observations, geography.geo_id, release.periodById), [observations, geography, release]);
   const points: TrendPoint[] = useMemo(() => rows.map((r) => ({ label: r.period.label[lang], value: hasNumber(r.observation) ? r.observation.numeric_value : null })), [rows, lang]);
@@ -429,7 +449,9 @@ function TrendSection({ release, series, observations, geography, scheme, onClea
       <button type="button" onClick={onClear} data-testid="clear-selection">
         {t('agriculture.clearSelection')}
       </button>
-      {rows.length === 0 ? (
+      {!complete ? (
+        <p role="status">{t('agriculture.trendLoading')}</p>
+      ) : rows.length === 0 ? (
         <p>{t('agriculture.trendEmpty', { area })}</p>
       ) : (
         <>

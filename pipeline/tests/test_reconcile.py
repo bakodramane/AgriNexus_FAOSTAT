@@ -13,7 +13,7 @@ import pytest
 import yaml
 from conftest import FIXTURES, fixture_zip
 
-from agrinexus import faostat, inputs, labels, reconcile, registry
+from agrinexus import faostat, inputs, labels, reconcile, registry, topology
 from agrinexus.archive import ArchiveLimits
 from agrinexus.release import verify_release
 
@@ -248,7 +248,7 @@ def test_real_release_from_receipts_labels_and_boundaries(tmp_path: Path, real_i
     manifest = json.loads((rel / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["synthetic"] is False
     kinds = {f["path"]: (f["kind"], f["schema"]) for f in manifest["files"]}
-    assert kinds["geometry/ne-admin0-50m-v5-1-2.json"] == ("geometry", "geojson")
+    assert kinds["geometry/ne-admin0-50m-v5-1-2.json"] == ("geometry", "topojson")
     assert kinds["catalogue/geometries.json"] == ("catalogue", "geometry")
     assert {s["source_release_id"].split(":")[0] for s in manifest["sources"]} == {"faostat", "natural_earth"}
     assert manifest["counts"]["observations"] == 5
@@ -262,7 +262,9 @@ def test_real_release_from_receipts_labels_and_boundaries(tmp_path: Path, real_i
     assert geos["m49:854"]["mapping_status"] == "mapped" and geos["m49:854"]["iso3"] == "BFA"
     assert geos["fao:5000"]["mapping_status"] == "not_mappable_aggregate"
     assert geos["fao:5000"]["label"] == {"en": "World", "fr": "Monde"}
-    geometry = json.loads((rel / "geometry/ne-admin0-50m-v5-1-2.json").read_text(encoding="utf-8"))
+    geometry = topology.decode(
+        json.loads((rel / "geometry/ne-admin0-50m-v5-1-2.json").read_text(encoding="utf-8"))
+    )
     record = json.loads((rel / "catalogue/geometries.json").read_text(encoding="utf-8"))[0]
     body = (rel / "geometry/ne-admin0-50m-v5-1-2.json").read_bytes()
     assert record["checksum"] == hashlib.sha256(body).hexdigest()

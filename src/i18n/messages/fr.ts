@@ -109,6 +109,12 @@ export const fr: Messages = {
       noData: '{{name}} : aucune donnée',
       disputed: '{{name}} : zone contestée, aucune valeur affichée',
     },
+    keys: {
+      simple:
+        'Clavier\u00a0: les flèches passent d’une zone à l’autre, Page précédente et Page suivante parcourent toutes les zones dans l’ordre, Entrée sélectionne la zone et Échap la quitte.',
+      interactive:
+        'Clavier\u00a0: les flèches passent d’une zone à l’autre, Page précédente et Page suivante parcourent toutes les zones dans l’ordre, Entrée sélectionne la zone et Échap la quitte. Maj avec une flèche déplace la carte\u202f; + et − changent le zoom.',
+    },
     unnamed: 'Zone sans nom',
     boundaries: 'Frontières : {{attribution}}',
     notesHeading: 'Notes sur les frontières',
@@ -123,6 +129,7 @@ export const fr: Messages = {
     scaleLabel: 'Classes de couleur',
     scale: { fixed: 'Identiques chaque année', quantile: 'Cette année seulement' },
     loading: 'Chargement des valeurs…',
+    loadingEarlier: 'Les années antérieures se chargent\u202f; la liste des années, l’évolution et le téléchargement complet suivront.',
     noSeries: 'Cette version ne contient aucune série sur les cultures ou l’élevage.',
     noValues: 'Cet indicateur n’a de valeur pour aucun pays dans cette version.',
     mapHeading: '{{series}}, {{period}}',

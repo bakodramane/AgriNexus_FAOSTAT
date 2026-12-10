@@ -1,0 +1,314 @@
+// Repeatable performance profiles (R-PERF, BUILD_BRIEF 9.1). Serves dist/ and one release the way
+// GitHub Pages does (gzip, `Cache-Control: max-age=600`, ETags), opens the agriculture map in
+// Chromium with network and CPU throttling, and records cold and warm time to a usable map,
+// transferred bytes by class, CPU time, JS heap, and the filter response on cached slices.
+//
+//   npm run build && npm run perf -- --release 2026-12-qcl-cereals-1 [--releases releases]
+//       [--profile mid-tier|desktop|all] [--runs 5] [--out perf.json]
+//
+// The release is read from disk and never copied into dist/. Exit status 1 when a budget fails.
+/* global document, requestAnimationFrame -- used only inside page.evaluate, which runs in the browser */
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { cpus, platform, release as osRelease, totalmem } from 'node:os';
+import { extname, join, resolve, sep } from 'node:path';
+import { parseArgs } from 'node:util';
+import { gzipSync } from 'node:zlib';
+import { chromium } from '@playwright/test';
+import { BUDGETS, bytesByClass, percentile, PROFILES, shellAssetsOf, verdicts } from './perf/stats.mjs';
+
+const { values: args } = parseArgs({
+  options: {
+    release: { type: 'string' },
+    releases: { type: 'string', default: 'releases' },
+    profile: { type: 'string', default: 'all' },
+    runs: { type: 'string', default: '5' },
+    out: { type: 'string' },
+  },
+});
+
+const DIST = resolve('dist');
+const RELEASES = resolve(args.releases);
+const runs = Number.parseInt(args.runs, 10);
+if (!existsSync(join(DIST, 'index.html'))) fail('dist/index.html not found: run `npm run build` first (with the default base "/").');
+if (!args.release) fail('name the release to load with --release <id> (a directory under --releases).');
+const manifestPath = join(RELEASES, args.release, 'manifest.json');
+if (!existsSync(manifestPath)) fail(`${manifestPath} not found.`);
+if (!Number.isInteger(runs) || runs < 1) fail('--runs must be a positive whole number.');
+const profileNames = args.profile === 'all' ? Object.keys(PROFILES) : [args.profile];
+for (const p of profileNames) if (!PROFILES[p]) fail(`unknown profile ${p}; use ${Object.keys(PROFILES).join(', ')}, or all.`);
+
+function fail(message) {
+  console.error(`perf: ${message}`);
+  process.exit(2);
+}
+
+// --- Static server, as GitHub Pages serves the site -------------------------------------------
+
+const manifestBytes = readFileSync(manifestPath);
+const manifest = JSON.parse(manifestBytes.toString('utf8'));
+const pointer = Buffer.from(
+  JSON.stringify({
+    schema_family_version: manifest.schema_family_version,
+    release_id: manifest.release_id,
+    synthetic: manifest.synthetic,
+    manifest: `${manifest.release_id}/manifest.json`,
+    manifest_sha256: createHash('sha256').update(manifestBytes).digest('hex'),
+  }),
+);
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.map': 'application/json' };
+const gzipCache = new Map();
+
+function resolveFile(pathname) {
+  if (pathname.startsWith('/data/')) {
+    const rel = decodeURIComponent(pathname.slice('/data/'.length));
+    if (rel === 'current.json') return { body: pointer, key: 'pointer' };
+    const file = resolve(RELEASES, rel);
+    return file.startsWith(RELEASES + sep) && existsSync(file) && statSync(file).isFile() ? { file } : null;
+  }
+  const file = resolve(DIST, `.${decodeURIComponent(pathname === '/' ? '/index.html' : pathname)}`);
+  return file.startsWith(DIST + sep) && existsSync(file) && statSync(file).isFile() ? { file } : null;
+}
+
+const server = createServer((req, res) => {
+  const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+  const found = resolveFile(pathname);
+  if (!found) {
+    res.writeHead(404).end('not found');
+    return;
+  }
+  const key = found.key ?? found.file;
+  const raw = found.body ?? readFileSync(found.file);
+  const etag = `"${createHash('sha1').update(raw).digest('hex')}"`;
+  const headers = { 'Content-Type': TYPES[extname(found.file ?? '.json')] ?? 'application/octet-stream', 'Cache-Control': 'max-age=600', ETag: etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers).end();
+    return;
+  }
+  if (/\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+    let gz = gzipCache.get(key);
+    if (!gz || gz.etag !== etag) {
+      gz = { etag, body: gzipSync(raw, { level: 6 }) };
+      gzipCache.set(key, gz);
+    }
+    res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': gz.body.length }).end(gz.body);
+    return;
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': raw.length }).end(raw);
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const shellAssets = shellAssetsOf(readFileSync(join(DIST, 'index.html'), 'utf8'));
+
+// --- Browser -------------------------------------------------------------------------------------
+
+const fallback = process.env.PW_CHROMIUM_PATH ?? '/opt/pw-browsers/chromium';
+const executablePath = process.env.PW_USE_BUNDLED ? undefined : existsSync(fallback) ? fallback : undefined;
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
+
+const ROUTE = '/#/agriculture?v=1';
+
+/** Resolves with performance.now() once the map and its table are drawn. */
+const USABLE = `(() => {
+  const table = document.querySelector('[data-testid="values-table"]');
+  const gl = document.querySelector('[data-testid="gl-map"][data-ready="true"]');
+  const svg = document.querySelector('[data-testid="svg-map"] path[data-feature]');
+  if (!table || !(gl || svg)) return false;
+  return { at: performance.now(), renderer: gl ? 'interactive' : 'simple' };
+})()`;
+
+async function throttle(cdp, profile) {
+  await cdp.send('Network.enable');
+  await cdp.send('Performance.enable');
+  if (profile.downloadKbps > 0) {
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: profile.latencyMs,
+      downloadThroughput: (profile.downloadKbps * 1024) / 8,
+      uploadThroughput: (profile.uploadKbps * 1024) / 8,
+    });
+  }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: profile.cpuSlowdown });
+}
+
+function recordRequests(cdp) {
+  const urls = new Map();
+  const requests = [];
+  cdp.on('Network.responseReceived', (e) => urls.set(e.requestId, { url: e.response.url, status: e.response.status, fromCache: e.response.fromDiskCache || e.response.fromMemoryCache }));
+  cdp.on('Network.loadingFinished', (e) => {
+    const r = urls.get(e.requestId);
+    if (r && r.url.startsWith(origin)) requests.push({ path: new URL(r.url).pathname, status: r.status, bytes: e.encodedDataLength, fromCache: r.fromCache });
+  });
+  return requests;
+}
+
+async function metrics(cdp) {
+  const { metrics: list } = await cdp.send('Performance.getMetrics');
+  const get = (name) => list.find((m) => m.name === name)?.value ?? null;
+  return { taskMs: Math.round((get('TaskDuration') ?? 0) * 1000), scriptMs: Math.round((get('ScriptDuration') ?? 0) * 1000), heapUsedBytes: get('JSHeapUsedSize') };
+}
+
+async function waitUsable(page) {
+  const handle = await page.waitForFunction(USABLE, null, { polling: 'raf', timeout: 120_000 });
+  return handle.jsonValue();
+}
+
+/**
+ * Where WebGL works, the simple map stands in while the interactive one loads; this is the time at
+ * which the interactive map has drawn its fills (null without WebGL).
+ */
+async function waitInteractive(page) {
+  if ((await page.locator('[data-testid="map-interactive"]').count()) === 0) return null;
+  const handle = await page.waitForFunction(
+    `document.querySelector('[data-testid="gl-map"][data-ready="true"]') ? performance.now() : false`,
+    null,
+    { polling: 'raf', timeout: 120_000 },
+  );
+  return Math.round(await handle.jsonValue());
+}
+
+/** Changes the year several times on cached slices; each response is input to the next painted frame after the table shows the new year. */
+async function filterResponses(page) {
+  return page.evaluate(async () => {
+    const select = document.querySelector('[data-testid="period-select"]');
+    if (!select) return [];
+    const years = [...select.options].map((o) => o.value).filter((v) => v !== '');
+    const choices = years.slice(-6).reverse();
+    const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const out = [];
+    for (const year of [...choices.slice(1), ...choices.slice(0, 1)]) {
+      const label = select.querySelector(`option[value="${year}"]`)?.textContent ?? year;
+      const start = performance.now();
+      select.value = year;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      const heading = () => document.querySelector('#ag-map')?.textContent ?? '';
+      while (!heading().includes(label)) await frame();
+      await frame();
+      out.push(Math.round(performance.now() - start));
+    }
+    return out;
+  });
+}
+
+async function profileRun(name, profile, index) {
+  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB' });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await throttle(cdp, profile);
+  const coldRequests = recordRequests(cdp);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  await page.goto(`${origin}${ROUTE}`);
+  const cold = await waitUsable(page);
+  const coldInteractive = await waitInteractive(page);
+  const coldMetrics = await metrics(cdp);
+  const coldBytes = bytesByClass(coldRequests, shellAssets);
+  const coldList = coldRequests.map((r) => ({ ...r }));
+
+  // Warm: the same browser cache, a fresh page load.
+  coldRequests.length = 0;
+  await page.reload();
+  const warm = await waitUsable(page);
+  const warmInteractive = await waitInteractive(page);
+  const warmBytes = bytesByClass(coldRequests, shellAssets);
+  const filter = await filterResponses(page);
+  // The same on the simple (SVG) map, which every reader can switch to and which needs no WebGL.
+  const simpleButton = page.locator('[data-testid="map-simple"]');
+  const hasChoice = (await simpleButton.count()) > 0;
+  if (hasChoice) {
+    await simpleButton.click();
+    await page.waitForSelector('[data-testid="svg-map"] path[data-feature]');
+  }
+  const filterSimple = hasChoice ? await filterResponses(page) : filter;
+  const warmMetrics = await metrics(cdp);
+  await context.close();
+  if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
+  return { coldMs: Math.round(cold.at), warmMs: Math.round(warm.at), coldInteractiveMs: coldInteractive, warmInteractiveMs: warmInteractive, firstRenderer: cold.renderer, coldBytes, warmBytes, coldRequests: coldList, filterMs: filter, filterSimpleMs: filterSimple, coldMetrics, warmMetrics, errors };
+}
+
+function summarise(raw) {
+  const list = raw.filter((v) => v !== null);
+  if (list.length === 0) return null;
+  return { p50: percentile(list, 50), p95: percentile(list, 95), min: Math.min(...list), max: Math.max(...list), n: list.length };
+}
+
+const results = {};
+try {
+  for (const name of profileNames) {
+    const profile = PROFILES[name];
+    const each = [];
+    for (let i = 0; i < runs; i += 1) each.push(await profileRun(name, profile, i));
+    const first = each[0];
+    results[name] = {
+      profile,
+      firstRenderer: [...new Set(each.map((r) => r.firstRenderer))].join(', '),
+      coldInteractiveMs: summarise(each.map((r) => r.coldInteractiveMs)),
+      warmInteractiveMs: summarise(each.map((r) => r.warmInteractiveMs)),
+      coldMs: summarise(each.map((r) => r.coldMs)),
+      warmMs: summarise(each.map((r) => r.warmMs)),
+      filterMs: summarise(each.flatMap((r) => r.filterMs)),
+      filterSimpleMs: summarise(each.flatMap((r) => r.filterSimpleMs)),
+      coldBytes: first.coldBytes,
+      warmBytes: first.warmBytes,
+      coldTaskMs: summarise(each.map((r) => r.coldMetrics.taskMs)),
+      coldScriptMs: summarise(each.map((r) => r.coldMetrics.scriptMs)),
+      heapAfterUsableBytes: summarise(each.map((r) => r.coldMetrics.heapUsedBytes)),
+      heapAfterFiltersBytes: summarise(each.map((r) => r.warmMetrics.heapUsedBytes)),
+      pageErrors: each.flatMap((r) => r.errors),
+      runs: each,
+    };
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+const kib = (b) => `${(b / 1024).toFixed(1)} KiB`;
+const mid = results['mid-tier'] ?? results[profileNames[0]];
+const checks = verdicts({
+  shellBytes: mid.coldBytes.shell,
+  firstMapBytes: mid.coldBytes.data + mid.coldBytes.geometry,
+  usableP95Ms: results['mid-tier']?.coldMs?.p95 ?? null,
+  filterP95Ms: results['mid-tier'] ? Math.max(results['mid-tier'].filterMs?.p95 ?? 0, results['mid-tier'].filterSimpleMs?.p95 ?? 0) : null,
+});
+
+const report = {
+  measured_at: new Date().toISOString(),
+  release_id: manifest.release_id,
+  synthetic: manifest.synthetic,
+  route: ROUTE,
+  host: { platform: platform(), os: osRelease(), cpu: cpus()[0]?.model ?? 'unknown', cores: cpus().length, memoryGiB: Math.round(totalmem() / 2 ** 30) },
+  browser: browser.version?.() ?? null,
+  budgets: BUDGETS,
+  verdicts: checks,
+  profiles: results,
+};
+if (args.out) writeFileSync(args.out, `${JSON.stringify(report, null, 2)}\n`);
+
+console.log(`Release ${manifest.release_id}${manifest.synthetic ? ' (SYNTHETIC)' : ''}, ${runs} run(s) per profile, host ${report.host.cpu} x${report.host.cores}`);
+for (const [name, r] of Object.entries(results)) {
+  console.log(`\n${name}: ${r.profile.label}; first map drawn: ${r.firstRenderer}`);
+  console.table({
+    'cold, time to usable map (ms)': r.coldMs,
+    'warm, time to usable map (ms)': r.warmMs,
+    'cold, interactive map drawn (ms)': r.coldInteractiveMs ?? 'no WebGL',
+    'warm, interactive map drawn (ms)': r.warmInteractiveMs ?? 'no WebGL',
+    'filter response, cached, interactive map (ms)': r.filterMs,
+    'filter response, cached, simple map (ms)': r.filterSimpleMs,
+    'cold CPU, all tasks (ms)': r.coldTaskMs,
+    'cold CPU, script (ms)': r.coldScriptMs,
+  });
+  console.log(`  transferred cold: shell ${kib(r.coldBytes.shell)}, lazy code ${kib(r.coldBytes.code)}, data ${kib(r.coldBytes.data)}, geometry ${kib(r.coldBytes.geometry)}`);
+  console.log(`  transferred warm: shell ${kib(r.warmBytes.shell)}, lazy code ${kib(r.warmBytes.code)}, data ${kib(r.warmBytes.data)}, geometry ${kib(r.warmBytes.geometry)}`);
+  console.log(`  JS heap after usable map p50 ${kib(r.heapAfterUsableBytes.p50)}, after filter changes p50 ${kib(r.heapAfterFiltersBytes.p50)}`);
+}
+console.log('\nBudgets (BUILD_BRIEF 9.1):');
+for (const v of checks) {
+  const shown = v.value === null ? 'not measured' : v.unit === 'bytes' ? kib(v.value) : `${v.value} ms`;
+  const limit = v.unit === 'bytes' ? kib(v.limit) : `${v.limit} ms`;
+  console.log(`  ${v.pass === null ? 'n/a ' : v.pass ? 'pass' : 'FAIL'}  ${v.budget}: ${shown} (limit ${limit})`);
+}
+process.exit(checks.some((v) => v.pass === false) ? 1 : 0);

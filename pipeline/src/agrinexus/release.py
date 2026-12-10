@@ -9,7 +9,7 @@ Layout of ``<out>/<release_id>/``::
     catalogue/periods.json                [Period]
     catalogue/source-releases.json        [SourceRelease]
     catalogue/geometries.json             [Geometry] (only when the release has boundaries)
-    geometry/<geometry_id>.json           GeoJSON FeatureCollection named by a Geometry record
+    geometry/<geometry_id>.json           TopoJSON Topology named by a Geometry record (ADR 0004)
     shards/<series_id>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
 
 and ``<out>/current.json`` (ReleasePointer). Release data never goes into Git (ADR 0002).
@@ -34,7 +34,7 @@ from typing import Any
 
 import polars as pl
 
-from agrinexus import __version__, contracts
+from agrinexus import __version__, contracts, topology
 from agrinexus.harmonise import Harmonised, Issues, SeriesDef, check_series_records, harmonise
 from agrinexus.licences import Licence, LicenceError, require_publishable
 
@@ -347,8 +347,9 @@ def _geometry_files(
 ) -> dict[str, tuple[str, str, bytes]]:
     if geometry is None:
         return {}
-    body = dumps(geometry.collection)
-    record = {**geometry.record, "checksum": sha256_bytes(body)}
+    # Published as TopoJSON (ADR 0004): shared borders once, integer coordinates, no loss.
+    body = dumps(topology.encode(geometry.collection))
+    record = {**geometry.record, "format": "topojson", "checksum": sha256_bytes(body)}
     gid = record["geometry_id"]
     _check("geometry", record, issues, "catalogue/geometries.json")
     for m in record["feature_mapping"]:
@@ -362,7 +363,7 @@ def _geometry_files(
     if sorted(ids) != sorted(m["feature_id"] for m in record["feature_mapping"]):
         issues.error("geometry_mapping_mismatch", "Boundary features and the feature mapping differ.", gid)
     return {
-        f"geometry/{gid}.json": ("geometry", "geojson", body),
+        f"geometry/{gid}.json": ("geometry", "topojson", body),
         "catalogue/geometries.json": ("catalogue", "geometry", dumps([record])),
     }
 

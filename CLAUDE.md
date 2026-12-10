@@ -77,6 +77,7 @@ uv run --project pipeline agrinexus fetch boundaries      # Natural Earth files 
 uv run --project pipeline agrinexus release --fixtures   # build the synthetic fixture release into releases/
 uv run --project pipeline agrinexus release --config config/releases/<id>.yaml   # real release from fetched inputs
 npm run build && npm run size                 # production build and size budget
+npm run perf -- --release <id> [--releases DIR] [--profile mid-tier|desktop|all] [--runs N] [--out FILE]   # cold/warm load profiles and budgets (docs/PERFORMANCE.md)
 npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data
 npm run schemas:types                         # regenerate TS contract types after editing schemas/
 npm run schemas:check                         # fail if the generated TS contract types are stale

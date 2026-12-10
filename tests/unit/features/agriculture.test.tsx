@@ -24,7 +24,7 @@ describe('agriculture module', () => {
   it('maps the latest year, keeps zero apart from no data, and credits the boundaries', async () => {
     await agricultureAt('#/agriculture?v=1');
     const map = await screen.findByTestId('svg-map');
-    expect(map).toHaveAccessibleName('Map of Cereal production by country, 2024. The table below lists the same values.');
+    expect(screen.getByTestId('map-keyboard')).toHaveAccessibleName('Map of Cereal production by country, 2024. The table below lists the same values.');
     expect(screen.getByRole('heading', { level: 2, name: 'Cereal production, 2024' })).toBeInTheDocument();
     // Burkina Faso reported 0 in 2024: the first class colour (the fixed scale also holds 900 from
     // 2019, so there are two classes), never the no-data grey.
@@ -126,5 +126,58 @@ describe('agriculture module', () => {
     expect(store.getState().view.period).toBe('2024');
     act(() => screen.getByRole('radio', { name: 'This year only' }).click());
     expect(store.getState().view.scale).toBe('quantile');
+  });
+});
+
+describe('agriculture module while older years load (R-PERF, newest shard first)', () => {
+  async function withOlderShardHeld(hash: string) {
+    const files = await buildFakeRelease({ years: ['2019', '2023', '2024'], geometry: true });
+    const server = fakeServer(files);
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const fetcher: typeof server.fetcher = async (url, init) => {
+      if (url.includes('/shards/') && url.includes('2010-2019')) await gate;
+      return server.fetcher(url, init);
+    };
+    const r = renderAtHash(<App />, hash, 'en', fetcher);
+    stops.push(r.stop);
+    return { release: () => act(async () => open()) };
+  }
+
+  it('with the fixed scale, waits for every year: its classes come from all of them', async () => {
+    const { release } = await withOlderShardHeld('#/agriculture?v=1');
+    expect(await screen.findByText('Loading values…')).toBeInTheDocument();
+    expect(screen.queryByTestId('svg-map')).toBeNull();
+    await release();
+    const map = await screen.findByTestId('svg-map');
+    // Two classes: 2019's 900 is part of the fixed scale.
+    expect(map.querySelector('[data-feature="ne:BFA"]')?.getAttribute('fill')).toBe(classColours(2, 'light')[0]);
+  });
+
+  it('with the quantile scale, draws the latest year first and holds back the trend and the full downloads', async () => {
+    const { release } = await withOlderShardHeld('#/agriculture/m49:854?v=1&s=quantile');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cereal production, 2024' })).toBeInTheDocument();
+    expect(screen.getByTestId('svg-map')).toBeInTheDocument();
+    expect(screen.getByTestId('loading-earlier')).toBeInTheDocument();
+    expect(within(screen.getByTestId('trend')).getByRole('status')).toHaveTextContent('Loading the chart');
+    expect(screen.getByTestId('download-series')).toBeDisabled();
+    expect(screen.getByTestId('download-metadata')).toBeDisabled();
+    expect(screen.getByTestId('download-year')).toBeEnabled();
+    await release();
+    await waitFor(() => expect(screen.queryByTestId('loading-earlier')).toBeNull());
+    expect(screen.getByTestId('download-series')).toBeEnabled();
+    expect(within(screen.getByTestId('trend')).getByTestId('trend-table')).toBeInTheDocument();
+  });
+
+  it('waits for a linked year in an older shard instead of calling it unavailable', async () => {
+    const { release } = await withOlderShardHeld('#/agriculture?v=1&p=2019&s=quantile');
+    expect(await screen.findByText('Loading values…')).toBeInTheDocument();
+    expect(screen.queryByTestId('svg-map')).toBeNull();
+    expect(screen.queryByTestId('period-unavailable')).toBeNull();
+    await release();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cereal production, 2019' })).toBeInTheDocument();
+    expect(screen.queryByTestId('period-unavailable')).toBeNull();
   });
 });
