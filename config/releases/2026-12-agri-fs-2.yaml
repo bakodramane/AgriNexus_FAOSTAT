@@ -1,19 +1,19 @@
-# Multi-domain release (M2-02, extended in M2-03): agriculture and food security series from eight FAOSTAT
+# Multi-domain release (M2-02, extended in M2-03): agriculture and food security series from nine FAOSTAT
 # domains, with Natural Earth boundaries. Built by `agrinexus release --config config/releases/2026-12-agri-fs-2.yaml`
 # from archives fetched with `agrinexus fetch faostat --domain <D>` and `--labels fr` for each domain below,
 # and `agrinexus fetch boundaries`.
 #
 # Series are selected from the series register (config/series/) and defined there. M2-03 adds WCAD census
-# rounds and CP monthly prices. Left out, with the reason: series with bounds (FIES, M2-04); OA population
-# and OEA employment, whose archives mix estimates with projections without marking them, until the year
-# their projections start is read from the UN and ILO documentation (`period_limit` in the register).
-# No figure is written here.
+# rounds, CP monthly prices, and OA population up to the last UN estimate year (projections are skipped;
+# `period_limit` in the register, verified against the UN reports). Left out, with the reason: series with
+# bounds (FIES, M2-04); OEA employment, whose archive mixes ILO estimates with projections without marking
+# them, until the year its projections start is read from ILO documentation. No figure is written here.
 synthetic: false
 release_id: 2026-12-agri-fs-2
 title:
   en: FAOSTAT agriculture and food security (multi-domain release, second build)
   fr: FAOSTAT, agriculture et sécurité alimentaire (version multidomaine, deuxième construction)
-domains: [QCL, RL, RFN, RP, FS, CAHD, WCAD, CP]
+domains: [QCL, RL, RFN, RP, FS, CAHD, OA, WCAD, CP]
 all_geographies: true
 boundaries: true
 reconciliation:
@@ -124,6 +124,9 @@ series:
   - faostat.cahd.70100.6226
   - faostat.cahd.70110.6226
   - faostat.cahd.70120.6226
+  # OA
+  - faostat.oa.3010.511
+  - faostat.oa.3010.551
   # WCAD
   - faostat.wcad.27002.60850
   - faostat.wcad.27002.5017

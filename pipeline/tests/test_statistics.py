@@ -223,10 +223,14 @@ def test_an_unverified_last_year_keeps_a_series_out_of_releases(tmp_path: Path) 
     for p in (REPO / "config" / "series").glob("*.yaml"):
         (d / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
     reg = series.load(d)
-    e = reg.by_id["faostat.oa.3010.511"]
+    oea = "faostat.oea.21144.6199.sex-1.source-3043"
+    e = reg.by_id[oea]
     assert e.period_limit is not None and e.period_limit["verified"] is False
     with pytest.raises(series.SeriesRegisterError, match="not yet verified"):
-        series.release_series(reg, ["faostat.oa.3010.511"])
+        series.release_series(reg, [oea])
+    # A verified limit is carried to the release builder, which skips the later rows.
+    (oa,) = series.release_series(reg, ["faostat.oa.3010.511"])["series"]
+    assert oa["last_year"] == 2023
 
 
 _GEOS = {"233": {"geo_id": "m49:854", "geo_type": "country"}}
