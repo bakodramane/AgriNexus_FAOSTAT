@@ -1,10 +1,34 @@
 # Project status
 
-Updated: 10 December 2026, M1-09 session (part B). Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-10 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-08 and M1-09 part A merged to `main`. **M1-09 part B** (map, trend, table, and export in the app) is on branch `claude/m1-09b-qcl-ui`, see below. Next: M1-10 (CI).
+**M1 — Foundation and vertical slice.** M0 to M1-09 merged to `main`. **M1-10 (CI)** is on branch `claude/m1-10-ci`, see below. Next: M1-11 (budgets).
+
+## M1-10 CI (done; first run on the PR)
+
+Requirements: R-CI (BUILD_BRIEF 10.1 `ci.yml`), R-SEC-03, R-REL-05, R-UX-06 (axe in CI), R-PERF (size budget). Decision D-26.
+
+- **`.github/workflows/ci.yml`** runs on every pull request, on pushes to `main`, and on manual dispatch. It holds no credentials: the token is `contents: read`, there are no secrets and no `pull_request_target`, and checkouts keep no credentials. Superseded PR runs are cancelled. Three parallel jobs on `ubuntu-24.04`:
+  - **web** (Node from `.nvmrc`, 24): `npm ci`, `npm audit --audit-level=moderate`, typecheck, lint, `schemas:check`, unit tests, production build, size budget, `check:dist`.
+  - **pipeline** (uv 0.11.32, Python 3.12): `uv sync --locked`, `ruff check`, `ruff format --check`, pytest, `pip-audit --skip-editable`, and a fixture release build.
+  - **e2e**: Playwright's own Chromium (`PW_USE_BUNDLED=1`) and `npm run e2e`, which builds the fixture release with the pipeline first, on desktop and at 360 px with axe. A failed run keeps the Playwright report for 7 days.
+- **Actions pinned by commit SHA**, resolved from each action's published tags with `git ls-remote` (lightweight tags, so the hash is the commit): `actions/checkout` v7.0.1 `3d3c42e5…`, `actions/setup-node` v7.2.0 `8fccf151…`, `astral-sh/setup-uv` v10.4.2 `36300bab…`, `actions/upload-artifact` v7.0.2 `cf430e03…`. Input names were checked against each action's `action.yml` at that commit, except `actions/checkout`, whose repository this session was not allowed to clone; it uses only `persist-credentials`.
+- **`.github/dependabot.yml`**: monthly, grouped updates for actions (SHA and version comment), npm, and uv.
+- **`pipeline/tests/test_workflows.py`** (10 tests) guards the workflow: SHA pins with version comments, a read-only token, no secrets or `pull_request_target`, no persisted credentials, Node and Python matching `.nvmrc` and `pyproject.toml`, every check in CLAUDE.md "Commands" run, and Playwright's Chromium installed before e2e. Eight deliberate breakages of the workflow were each caught.
+- **Repository settings read (not changed):** the repository is public; secret scanning and push protection are on.
+- `CLAUDE.md` "Commands" now lists `schemas:check`, `npm audit`, `ruff format --check`, and `pip-audit --skip-editable`, and names the workflow.
+
+| Check (in this sandbox) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 320/320 (10 new) |
+| `ruff check`, `ruff format --check` | pass, 34 files formatted |
+| `uv sync --locked --project pipeline`, `pip-audit --skip-editable`, `npm audit --audit-level=moderate` | pass, no known vulnerabilities |
+| `agrinexus release --fixtures --out <tmp>` | written |
+| Workflow on GitHub | first run on the PR; result recorded in the PR |
+
+Not checked here: `actionlint` (downloading it was not permitted in this session), and the runner-only steps (`setup-node`, `setup-uv`, `playwright install --with-deps`). The run on GitHub is the evidence for those.
 
 ## M1-09 part B: agriculture map, trend, table, and exports (done)
 
@@ -404,8 +428,9 @@ Nothing blocks M1.
 2. **IPC/CH:** supply an IPC API token as a GitHub Actions secret if IPC data is wanted (P1).
 3. **Later hosts:** `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when climate rainfall work starts (M4/M7).
 4. **Still proposed:** flag F handling for emissions (D-09, M4 statistical review); manual-only data refreshes (D-14).
-5. **Toolchain (optional):** the sandbox runs Node 22.23; CI will pin Node 24.
+5. **Toolchain (optional):** the sandbox runs Node 22.23; CI pins Node 24 (M1-10).
+6. **Branch protection (recommended):** in Settings → Branches, require the `web`, `pipeline`, and `e2e` checks of the `ci` workflow before merging to `main`. This changes repository settings, so it is left to the owner.
 
 ## Next
 
-**M1-10 (CI):** a GitHub Actions workflow running typecheck, lint, unit tests, schema check, pipeline tests and ruff, the e2e suite with axe on the fixture release, the production build, the size budget, and `check:dist`, with Node 24 and pinned actions. Then M1-11 (budgets: first-map weight, 1:110m geometry, or TopoJSON).
+**M1-11 (budgets):** measure the first-map weight with the real release (1.5 MB GeoJSON, 430 KB gzipped) against R-PERF, decide on 1:110m geometry or TopoJSON by ADR if needed, record cold and warm load profiles in `docs/PERFORMANCE.md`, and add map keyboard access per area. That closes M1.
