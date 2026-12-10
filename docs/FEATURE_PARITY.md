@@ -118,9 +118,9 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Capability | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-PL-01 | Conditional, resumable bulk download with receipts (ETag, SHA-256, UTC time) | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-01 | M1 | planned | R-DATA-02; ZHE and ACE lack ETag, AW has it |
-| P-PL-02 | Safe ZIP extraction, host allowlist, credential stripping | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-PL-02 | M1 | planned | R-SEC-01 |
-| P-PL-03 | Flag → status, censored parsing, period parsing | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-03 | M1 | planned | Add flag `T`; fix ZHE month-end and empty-status defaults (R-DATA-10) |
+| P-PL-01 | Conditional, resumable bulk download with receipts (ETag, SHA-256, UTC time) | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-01 | M1 | done (M1-06) | R-DATA-02; ZHE and ACE lack ETag, AW has it |
+| P-PL-02 | Safe ZIP extraction, host allowlist, credential stripping | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-PL-02 | M1 | done (M1-06) | R-SEC-01 |
+| P-PL-03 | Flag → status, censored parsing, period parsing | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-03 | M1 | in progress (FAOSTAT flags, censoring, and periods done in M1-06; UNICEF OBS_STATUS map with the JME adapter, M2) | Add flag `T`; fix ZHE month-end and empty-status defaults (R-DATA-10) |
 | P-PL-04 | Geography crosswalk with disputed areas, historical entities, aggregates | AW, ACE, FTN | refactor | pipeline | P0 | T-PL-04 | M1 | planned | R-DATA-07 |
 | P-PL-05 | Validation gates and seeded reconciliation sample | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-QA-01 | M1 | planned | R-GATE reconciliation |
 | P-PL-06 | Release diff and change log | FTN | refactor | pipeline | P0 | T-PL-05 | M6 | planned | `data-release.yml` |

@@ -1,10 +1,56 @@
 # Project status
 
-Updated: 10 December 2026, M1-05 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-06 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-04 merged to `main`. M1-05 (shell, routing, URL state) done on branch `claude/m1-05-shell`, see below.
+**M1 — Foundation and vertical slice.** M0 to M1-05 merged to `main`. M1-06 (pipeline fetch layer) done on branch `claude/m1-06-pipeline`, see below.
+
+## M1-06 pipeline: source register and FAOSTAT bulk adapter (done)
+
+- **`config/sources.yaml`, validated by `config/sources.schema.json`:**
+  - All 12 FAOSTAT domains named in R-DATA-03, with their file names checked against the live bulk catalogue.
+  - Expected members and columns are recorded only for QCL, FS, and CAHD, whose real archives were inspected. The other nine are quarantined on first fetch until their layout is reviewed.
+  - JME and Natural Earth are listed as planned (no adapter yet).
+  - Each entry carries its licence id from the register.
+- **`pipeline/src/agrinexus/`:**
+  - `registry`.
+  - `net`: HTTPS only, host allowlist (redirects included), timeouts, bounded retries honouring `Retry-After`, pacing, size caps, conditional GET, resume, atomic writes, SHA-256, and redaction.
+  - `archive`: safe ZIP handling.
+  - `faostat`: catalogue, bulk fetch, offline `--input` mode, receipts, one archive per version, and quarantine on any change to members, columns, encoding, or flags.
+  - `parse`: values, flags, periods, and codes.
+  - CLI commands `sources` and `fetch`.
+- **Fixes over upstream, each with a test:**
+  - Months end on their real last day (Zero Hunger used day 28).
+  - Unknown or empty flags are errors, never defaulted.
+  - A missing-value flag on a number is a conflict.
+  - Flag T maps to observed (AgriWorld called it "unflagged").
+  - No invented lower bound of 0 for `<` values.
+  - Duplicate ZIP member names are refused (AgriWorld flattened paths, so members could overwrite each other).
+- **Bugs found by the new tests and fixed:**
+  - httpx treats 304 as a redirect.
+  - A damaged cached archive was kept on re-fetch.
+
+| Check | Result |
+|---|---|
+| `uv run --project pipeline pytest` | 195/195 (registry 12, parse 63, net 19, archive 15, adapter 24, CLI 5, contracts 57) |
+| Tests are load-bearing | removing the column check, the host check, or the symlink check, defaulting unknown flags, or using day-28 month ends each fails tests. Sources restored |
+| Live fetch, CAHD and FS (`bulks-faostat.fao.org`) | both downloaded and accepted; the second run sent `If-None-Match` and got real `304 Not Modified` replies |
+| Real-data parse, CAHD and FS | 296,505 rows, 0 parse errors; status counts reconcile exactly with flag and value counts (for example, FS empty cells 40,603 = O + Q + L) |
+| `ruff check`, `ruff format --check`, `pip-audit` | pass; no known vulnerabilities |
+| `npm test`, typecheck, lint | front end unchanged; rerun: 175/175, pass |
+
+Live facts recorded in this session:
+
+- The QCL ETag is a multipart S3 ETag (`…-5`), so receipts treat ETags as opaque validators.
+- Each archive's `Flags.csv` header has a leading space (`" Description"`).
+- M49 and CPC codes carry a leading apostrophe.
+- The catalogue lists SDGB with `DateUpdate` 2027-02-28, which is in the future. Receipts keep it as published; review it when SDGB is first fetched.
+
+Not done here:
+
+- Reading observations into contract records, and crosswalks (M1-07 to M1-09).
+- QCL was not fetched live in this session (33 MB). Its layout was inspected from a manual download.
 
 ## M1-05 shell, routing, and URL state (done)
 
@@ -178,4 +224,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-06** (pipeline: source registry, FAOSTAT bulk adapter with receipts, safe ZIP handling, offline mode, schema-change quarantine, flag, period, and censor parsing), then M1-07 (fixture release). M1-09 (real QCL slice) is unblocked.
+**M1-07** (fixture release: `agrinexus release --fixtures`, manifest, shards, production allowlist excluding `fixtures/`), then M1-08 (data client). M1-09 (real QCL slice) is unblocked.
