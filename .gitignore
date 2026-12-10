@@ -15,7 +15,7 @@ test-results/
 *.tsbuildinfo
 
 # Data: never in Git (ADR 0002). Releases are GitHub Release assets.
-releases/
+/releases/
 data/raw/
 data/cache/
 data/interim/
