@@ -22,6 +22,7 @@ error and the release is not written.
 from __future__ import annotations
 
 import csv
+import dataclasses
 import io
 import math
 import random
@@ -65,6 +66,8 @@ class SourceFile:
     # (item, element, fixed dimensions) -> (series_id, source unit)
     series: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], tuple[str, str]]
     areas: Mapping[str, str]  # FAOSTAT area code -> geo_id
+    # series_id -> last published year (D-39): later rows are projections, never published
+    last_years: Mapping[str, int] = dataclasses.field(default_factory=dict)
 
 
 def _strip(code: str) -> str:
@@ -182,13 +185,19 @@ def reconcile(
     *,
     seed: int,
     per_stratum: int = PER_STRATUM,
+    excluded_expected: int | None = None,
 ) -> dict[str, Any]:
-    """The ``reconciliation`` block of the validation report. ``mismatches`` > 0 means failure."""
+    """The ``reconciliation`` block of the validation report. ``mismatches`` > 0 means failure.
+
+    Rows after a series' last published year are excluded on this reader's own reading of the period.
+    When the build reports how many it skipped (``excluded_expected``), the two counts must agree.
+    """
     groups = strata(observations, geo_types)
     sample = draw(groups, seed, per_stratum)
     wanted = {str(observations[i]["source_row_ref"]): i for i in sample}
     found: dict[str, dict[str, str]] = {}
     source_rows = 0
+    excluded = 0
     problems: list[str] = []
     for src in sources:
         with open_member(src.archive, src.member, src.limits) as fh:
@@ -196,6 +205,10 @@ def reconcile(
             for row in csv.DictReader(text):
                 key = _row_key(row)
                 if key not in src.series or _strip(row["Area Code"]) not in src.areas:
+                    continue
+                last_year = src.last_years.get(src.series[key][0])
+                if last_year is not None and _first_year(_period_id(row)) > last_year:
+                    excluded += 1
                     continue
                 source_rows += 1
                 ref = ":".join(
@@ -221,6 +234,11 @@ def reconcile(
                     found[ref]["_geo"] = src.areas[_strip(row["Area Code"])]
     if source_rows != len(observations):
         problems.append(f"row count: {source_rows} source rows, {len(observations)} published observations")
+    if excluded_expected is not None and excluded != excluded_expected:
+        problems.append(
+            f"rows after the last published year: {excluded} in the source, "
+            f"{excluded_expected} skipped by the build"
+        )
 
     for ref, i in sorted(wanted.items()):
         o = observations[i]

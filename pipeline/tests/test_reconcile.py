@@ -104,6 +104,22 @@ def test_a_dropped_observation_fails_the_row_count(tmp_path: Path) -> None:
     assert any(e.startswith("row count: 5 source rows, 4 published") for e in out["examples"])
 
 
+def test_rows_after_the_last_published_year_are_excluded_and_counted(tmp_path: Path) -> None:
+    """Projections (D-39): the reader drops rows after a series' last year, reading the period itself."""
+    src = source_file(tmp_path)
+    src = reconcile.SourceFile(
+        src.domain, src.archive, src.member, src.limits, src.series, src.areas, {"s.56.5510": 2023}
+    )
+    up_to_2023 = [o for o in GOOD if o["period_id"] == "2023"]
+    out = reconcile.reconcile(up_to_2023, [src], GEO_TYPES, seed=1, excluded_expected=3)
+    assert out["mismatches"] == 0, out["examples"]
+    out = reconcile.reconcile(up_to_2023, [src], GEO_TYPES, seed=1, excluded_expected=2)
+    assert out["examples"] == ["rows after the last published year: 3 in the source, 2 skipped by the build"]
+    # A projection that was published anyway fails the row count.
+    out = reconcile.reconcile(GOOD, [src], GEO_TYPES, seed=1, excluded_expected=3)
+    assert any(e.startswith("row count: 2 source rows, 5 published") for e in out["examples"])
+
+
 def test_an_empty_cell_published_as_a_number_is_caught(tmp_path: Path) -> None:
     src = source_file(tmp_path)
     src = reconcile.SourceFile(
