@@ -1,10 +1,50 @@
 # Project status
 
-Updated: 10 December 2026, M1-09 session (part A). Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-09 session (part B). Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-08 merged to `main`. M1-09 is delivered in two PRs: **part A (pipeline)** on branch `claude/m1-09-qcl-slice`, see below; part B (map, trend, table, and export in the app) next.
+**M1 — Foundation and vertical slice.** M0 to M1-08 and M1-09 part A merged to `main`. **M1-09 part B** (map, trend, table, and export in the app) is on branch `claude/m1-09b-qcl-ui`, see below. Next: M1-10 (CI).
+
+## M1-09 part B: agriculture map, trend, table, and exports (done)
+
+Requirements: R-MOD-01, R-UX-01, R-UX-06, R-STAT-05, R-DATA-10, R-EXP-01, R-EXP-02, R-UX-04, R-UX-05, R-REL-05, R-PERF; parity P-SH-01, P-SH-02, P-SH-03, P-SH-04, P-SH-12, P-AG-01. Decisions D-24 and D-25.
+
+- **`src/data`:** `loadGeometry` and `DataClient.geometry()` load `catalogue/geometries.json` and the boundary file, both hash-checked against the manifest. The load is shared, once per release, and a failed load is retried. Guards: each feature matches the feature mapping (same geography and treatment), only features with values name a geography, the geography exists, and rings are finite. `useGeometry` hook.
+- **`src/geo`:**
+  - Palette: five blue classes, with a dark-mode ramp running the other way. No data is plain grey; a value reported without a number is grey with a 45° hatch; a disputed area is grey with a 135° hatch (D-24).
+  - `GeoMap` chooser: MapLibre GL JS 6 (lazy) where WebGL works; d3-geo SVG in Equal Earth otherwise, on failure, or on request ("Simple map").
+  - MapLibre map: background-only style, no tiles, fonts, or other requests; hatch images built as raw RGBA; the worker shipped as a same-origin asset; WebGL context-loss rebuild; zoom buttons in the interface language.
+  - SVG map: rewinds rings for d3's spherical winding; disputed shapes are drawn last.
+  - Legend with ranges, no data, and the hatched states; hover tooltips; boundary attribution, disclaimer, and notes. Aggregates are never drawn, and areas with values but no polygon are listed under the map.
+- **`src/ui`:** lazy ECharts 6 line chart (tree-shaken, SVG renderer, tooltip text escaped; gaps for years without a number), the table styles, and a download helper.
+- **`src/features/agriculture`** (lazy; view state and updater as props, D-18):
+  - Pure model: series choice (link, then `faostat.qcl.1717.5510`, then first QCL series), years with numbers for areas, fixed or per-year classes, fills, table order (largest first, values without a number last, aggregates on request), trend, and unmapped areas.
+  - Indicator and year selects plus colour-class choice, all in the link. A linked year without values is named and the latest is shown.
+  - Exports: the shown year and all years as the observation CSV, and a metadata JSON with release id, manifest hash, series definition and citation, sources with licences, boundary attribution and disclaimer, and both disclaimers. File names carry `_SYNTHETIC` for synthetic releases.
+- **Shell:** the agriculture module is lazy loaded, a synthetic-data warning shows on module pages, and the release panel names sources readably ("FAOSTAT QCL", "Natural Earth boundaries (countries)").
+- **Fixture release:** synthetic boundary boxes (`fixtures/release/boundaries-*.geojson`, `fixtures/release/geography.yaml`), built through the same `geometry_for` path as real releases.
+- **Fixes found while checking:** MapLibre rejected the placeholder filter `['==', 1, 0]` as a legacy filter; with no selection the outline matched every feature without a geography; MapLibre 6 builds its worker URL at run time, so the worker was missing from the build; the whole world did not fit at 360 px until `minZoom` went below 0. French typography in `config/geography.yaml` was also corrected (’ and a narrow no-break space before ;).
+
+| Check | Result |
+|---|---|
+| `npm test` | 312/312 (new: geometry guards and client 11, agriculture model 11, agriculture module 9, geo 8, readable source names 1) |
+| `npm run e2e` | 30/30 on desktop and 360 px: map, legend, table, trend, downloads, French, interactive map with WebGL, axe with no violations on each page, and only manifest-listed files requested |
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | pass |
+| `uv run --project pipeline pytest`, `ruff check` | 310/310, pass |
+| `npm run build && npm run size` | initial shell 100.0 KiB gzip (budget 500). Lazy: agriculture 16 KiB, MapLibre 287 KiB, its worker 147 KiB, ECharts 165 KiB |
+| `npm run check:dist` | pass (14 files; `assets/maplibre-gl-worker-*.mjs` added to the allowlist) |
+| `npm audit` | 0 vulnerabilities after adding maplibre-gl 6.21.0, d3-geo 3.1.2, echarts 6.1.0 |
+| Real release rebuilt with this code | `2026-12-qcl-cereals-1`: 12,941 observations, 0 errors, 0 warnings |
+| Real release in the built app (Chromium) | interactive and simple maps, French, dark mode, and 360 px checked by screenshot; 0 console errors |
+
+Not done here:
+
+- Keyboard selection on the map itself: areas are selected from the table, which carries the same values (each name is a button). Map keyboard focus per area is for M1-11 or M2.
+- The camera is not written to the link yet (`camera` in the view state is unused).
+- The MapLibre zoom control keeps its light style in dark mode.
+- Observations without a number in any year (for example millet in the fixture) show "no values" with no table; listing them is for M2.
+
 
 ## M1-09 part A: first real release, geography crosswalk, boundaries, reconciliation (done)
 
@@ -62,8 +102,8 @@ Release `2026-12-qcl-cereals-1` (built here, not published; release data stays o
 
 Not done here (part B and later):
 
-- `src/geo` (MapLibre map, SVG fallback, table fallback), the agriculture slice (map, country trend, table, CSV and metadata export), and its e2e and axe tests (M1-09 part B).
-- The release panel lists Natural Earth sources by their id; part B gives them readable names.
+- ~~`src/geo`, the agriculture slice, and their e2e and axe tests~~: done in part B.
+- ~~Readable source names in the release panel~~: done in part B.
 - 1:110m low-bandwidth geometry and a TopoJSON or budget decision (M1-11).
 - A release spanning several domains needs a merged area table (M2).
 
@@ -368,4 +408,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-09 part B** (app side of the real QCL slice): `src/geo` with a lazily loaded MapLibre map reading the release geometry, a d3-geo SVG fallback, and a table fallback. Missing values are distinct from zero, disputed areas are hatched, aggregates are never drawn, and the boundary disclaimer is shown. The agriculture slice adds the map, a country trend, a table, and CSV plus metadata export through `useSeries`, with a synthetic fixture geometry for e2e and axe tests and a size-budget check. Then M1-10 (CI) and M1-11 (budgets).
+**M1-10 (CI):** a GitHub Actions workflow running typecheck, lint, unit tests, schema check, pipeline tests and ruff, the e2e suite with axe on the fixture release, the production build, the size budget, and `check:dist`, with Node 24 and pinned actions. Then M1-11 (budgets: first-map weight, 1:110m geometry, or TopoJSON).
