@@ -106,6 +106,9 @@ def test_every_file_satisfies_its_contract(built: Path) -> None:
     assert contracts.errors("release-manifest", manifest) == []
     for f in manifest["files"]:
         body = json.loads((root / f["path"]).read_text(encoding="utf-8"))
+        if f["schema"] == "geojson":  # a boundary file; its record in catalogue/geometries.json is checked
+            assert body["type"] == "FeatureCollection" and body["features"], f["path"]
+            continue
         records = body if f["kind"] == "catalogue" else [body]
         for rec in records:
             assert contracts.errors(f["schema"], rec) == [], f["path"]
@@ -134,7 +137,12 @@ def test_manifest_content(built: Path) -> None:
     assert sum(s["rows"] for s in m["shards"]) == 14
     assert sum(c["observations"] for c in m["coverage"]) == 14
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
-    assert report["errors"] == [] and report["skipped"][0]["examples"] == ["FS:21047:6125"]
+    skipped = {s["code"]: s["examples"] for s in report["skipped"]}
+    assert report["errors"] == [] and skipped["no_series_definition"] == ["FS:21047:6125"]
+    assert skipped["boundary_feature_without_area"] == ["ZZA (Synthetic area without data, M49 None)"]
+    catalogue = built / "fixture-0001" / "catalogue/geometries.json"
+    geometry = json.loads(catalogue.read_text(encoding="utf-8"))[0]
+    assert geometry["licence_id"] == "L-14" and [n["geo_id"] for n in geometry["notes"]] == ["m49:384"]
 
 
 def test_shard_rows_expand_to_valid_observations(built: Path) -> None:

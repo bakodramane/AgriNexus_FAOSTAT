@@ -1,12 +1,15 @@
 // Application shell (R-UX-01, ADR 0003): persistent module navigation, hash routes, language switch,
 // a notice for ignored link settings (R-UX-04), and the bilingual disclaimer (R-BRAND-02).
-// Modules render plainly as "not built yet" until their milestone lands (R-GOAL-03).
-import { useEffect, useRef, useState } from 'react';
+// Modules render plainly as "not built yet" until their milestone lands (R-GOAL-03); built modules
+// are loaded lazily and receive the view state and its updater as props (decision D-18).
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MODULES, releasePinStatus, serialiseHash, type UrlIssue, validateAgainstCatalogue } from '@/core';
 import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
 import { useView } from './context';
 import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
+
+const Agriculture = lazy(() => import('@/features/agriculture'));
 
 const FAOSTAT_URL = { en: 'https://www.fao.org/faostat/en/', fr: 'https://www.fao.org/faostat/fr/' } as const;
 
@@ -99,7 +102,18 @@ export function App() {
           {t(`modules.${view.module}`)}
         </h1>
         <ReleaseStatus state={releaseState} />
-        {view.module === 'overview' ? <ReleasePanel state={releaseState} /> : <p>{t('shell.notBuilt')}</p>}
+        {view.module !== 'overview' && release?.manifest.synthetic && (
+          <p className="release__synthetic" data-testid="synthetic-module-warning">
+            <strong>{t('data.synthetic')}</strong>
+          </p>
+        )}
+        {view.module === 'overview' && <ReleasePanel state={releaseState} />}
+        {view.module === 'agriculture' && (
+          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+            <Agriculture view={view} update={update} />
+          </Suspense>
+        )}
+        {view.module !== 'overview' && view.module !== 'agriculture' && <p>{t('shell.notBuilt')}</p>}
         <p>
           {t('shell.officialPrefix')}{' '}
           <a href={FAOSTAT_URL[lang]} rel="noopener noreferrer">

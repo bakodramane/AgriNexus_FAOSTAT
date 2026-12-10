@@ -3,7 +3,16 @@ export { DataClient, type DataClientOptions, type ReleaseState } from './client'
 export { asOfDates, type AsOf, CATALOGUE_FILES, type LoadedRelease, loadRelease } from './release';
 export { DEFAULT_LIMITS, ShardCache, type ShardCacheLimits, type ShardEntry, shardsFor } from './shards';
 export { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
-export { DataProvider, type SeriesResult, useDataClient, useReleaseState, useSeries } from './react';
+export { checkBoundary, checkGeometries, GEOMETRY_CATALOGUE, type LoadedGeometry, loadGeometry } from './geometry';
+export {
+  DataProvider,
+  type GeometryResult,
+  type SeriesResult,
+  useDataClient,
+  useGeometry,
+  useReleaseState,
+  useSeries,
+} from './react';
 
 /** Where the app finds releases: <base>data/ (served by the deploy step; dev serves releases/). */
 export const dataBaseUrl = (appBase: string): string => `${appBase.endsWith('/') ? appBase : `${appBase}/`}data/`;

@@ -32,6 +32,22 @@ describe('shell with a release', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('names sources readably, boundaries included', async () => {
+    const ne = (layer: string) => ({
+      source_release_id: `natural_earth:${layer}:v5.1.2`,
+      source_id: 'natural_earth',
+      domain: null,
+      publisher: 'Natural Earth',
+      edition: 'v5.1.2',
+    });
+    const files = await buildFakeRelease({ extraSources: [ne('admin0-countries'), ne('admin0-disputed')] });
+    await appAt('#/overview?v=1', 'en', files);
+    const asOf = await screen.findByTestId('as-of');
+    expect(asOf).toHaveTextContent('FAOSTAT QCL: edition 2025-12-31');
+    expect(asOf).toHaveTextContent('Natural Earth boundaries (countries): edition v5.1.2');
+    expect(asOf).toHaveTextContent('Natural Earth boundaries (disputed areas): edition v5.1.2');
+  });
+
   it('shows the panel in French with French typography', async () => {
     await appAt('#/overview?v=1&lang=fr', 'fr');
     const asOf = await screen.findByTestId('as-of');
@@ -65,7 +81,7 @@ describe('shell with a release', () => {
   });
 
   it('keeps settings the release contains', async () => {
-    const { store } = await appAt('#/agriculture/m49:854?v=1&p=2024');
+    const { store } = await appAt('#/trade/m49:854?v=1&p=2024');
     await screen.findByText(/This module is not built yet/);
     await waitFor(() => expect(store.getState().view.geography).toBe('m49:854'));
     expect(screen.queryByTestId('link-notice')).toBeNull();

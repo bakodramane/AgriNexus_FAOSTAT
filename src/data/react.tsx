@@ -4,6 +4,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Observation } from '@/core';
 import type { DataClient, ReleaseState } from './client';
+import type { LoadedGeometry } from './geometry';
 import { DataError, type DataErrorCode, isAbort } from './verified';
 
 const ClientContext = createContext<DataClient | null>(null);
@@ -63,4 +64,37 @@ export function useSeries(seriesId: string | null, from?: string, to?: string): 
   if (!key) return IDLE;
   // A result for an earlier request or release is never shown for the current one.
   return result.key === key ? result.value : LOADING;
+}
+
+export type GeometryResult =
+  | { status: 'idle' | 'loading'; geometry: null; error: null }
+  | { status: 'ready'; geometry: LoadedGeometry | null; error: null }
+  | { status: 'error'; geometry: null; error: DataErrorCode };
+
+const GEOMETRY_LOADING: GeometryResult = { status: 'loading', geometry: null, error: null };
+const GEOMETRY_IDLE: GeometryResult = { status: 'idle', geometry: null, error: null };
+
+/** The loaded release's boundaries; `ready` with null geometry means the release has none. */
+export function useGeometry(enabled = true): GeometryResult {
+  const client = useDataClient();
+  const { release } = useReleaseState();
+  const key = enabled && release ? release.pointer.manifest_sha256 : null;
+  const [result, setResult] = useState<{ key: string | null; value: GeometryResult }>({ key: null, value: GEOMETRY_IDLE });
+
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    client.geometry(controller.signal).then(
+      (geometry) => setResult({ key, value: { status: 'ready', geometry, error: null } }),
+      (err: unknown) => {
+        if (isAbort(err)) return;
+        const code: DataErrorCode = err instanceof DataError ? err.code : 'invalid';
+        setResult({ key, value: { status: 'error', geometry: null, error: code } });
+      },
+    );
+    return () => controller.abort();
+  }, [client, key]);
+
+  if (!key) return GEOMETRY_IDLE;
+  return result.key === key ? result.value : GEOMETRY_LOADING;
 }

@@ -1,0 +1,115 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "ADM0_A3": "BFA",
+    "ISO_N3_EH": "854",
+    "ISO_A3_EH": "BFA",
+    "LABEL_X": -1.5,
+    "LABEL_Y": 12.5
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -5.5,
+       10
+      ],
+      [
+       2,
+       10
+      ],
+      [
+       2,
+       15
+      ],
+      [
+       -5.5,
+       15
+      ],
+      [
+       -5.5,
+       10
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "ADM0_A3": "CIV",
+    "ISO_N3_EH": "384",
+    "ISO_A3_EH": "CIV",
+    "LABEL_X": -5.5,
+    "LABEL_Y": 7.5
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -8.5,
+       4.5
+      ],
+      [
+       -2.5,
+       4.5
+      ],
+      [
+       -2.5,
+       10
+      ],
+      [
+       -8.5,
+       10
+      ],
+      [
+       -8.5,
+       4.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "ADM0_A3": "ZZA",
+    "ISO_N3_EH": "-99",
+    "NAME_EN": "Synthetic area without data",
+    "NAME_FR": "Zone synthétique sans données"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -2.5,
+       4.5
+      ],
+      [
+       1.5,
+       4.5
+      ],
+      [
+       1.5,
+       10
+      ],
+      [
+       -2.5,
+       10
+      ],
+      [
+       -2.5,
+       4.5
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

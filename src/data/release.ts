@@ -93,6 +93,7 @@ export async function loadRelease(base: string, fetcher: Fetcher, signal?: Abort
 /** Per-source as-of dates for display (R-REL-03): edition and retrieval date of each source. */
 export interface AsOf {
   sourceReleaseId: string;
+  sourceId: string;
   domain: string | null;
   edition: string;
   retrieved: string;
@@ -102,6 +103,7 @@ export interface AsOf {
 export function asOfDates(release: LoadedRelease): AsOf[] {
   return release.sources.map((s) => ({
     sourceReleaseId: s.source_release_id,
+    sourceId: s.source_id,
     domain: s.domain,
     edition: s.edition,
     retrieved: s.retrieval_utc,

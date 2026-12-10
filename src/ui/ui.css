@@ -1,0 +1,59 @@
+/* Shared presentational pieces (src/ui). */
+.trend-chart__canvas {
+  width: 100%;
+  height: 16rem;
+}
+
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.table-scroll table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.table-scroll caption {
+  text-align: start;
+  padding-bottom: 0.5rem;
+  color: var(--muted);
+}
+
+.table-scroll th,
+.table-scroll td {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  text-align: start;
+  border-bottom: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+  vertical-align: top;
+}
+
+.table-scroll thead th {
+  border-bottom-color: var(--muted);
+}
+
+.table-scroll .num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.link-button {
+  font: inherit;
+  padding: 0;
+  color: var(--link);
+  background: none;
+  border: 0;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}

@@ -1,0 +1,27 @@
+# Synthetic fixture boundaries (L-14): three boxes and one disputed box, not real borders.
+# Read by `agrinexus release --fixtures` with the same code as config/geography.yaml.
+version: 1
+boundary:
+  geometry_id: fixture-boxes
+  name: Synthetic fixture boxes
+  vintage: synthetic
+  resolution: "1:50m"
+  licence_id: L-14
+  source_id: fixture
+  countries_url: https://example.org/fixture/boundaries-countries.geojson
+  disputed_url: https://example.org/fixture/boundaries-disputed.geojson
+  coordinate_precision: 2
+  attribution:
+    en: Synthetic shapes (not real borders).
+    fr: Formes synthétiques (pas de vraies frontières).
+  disclaimer:
+    en: Synthetic boxes used for tests only; they show no real boundary.
+    fr: Boîtes synthétiques utilisées pour les tests ; elles ne montrent aucune frontière réelle.
+m49_overrides: {}
+disputed_overlay: [Synthetic disputed area]
+aggregate_areas: {}
+historical_areas: {}
+boundary_notes:
+  "384":
+    en: Synthetic note on a fixture shape.
+    fr: Note synthétique sur une forme de test.
