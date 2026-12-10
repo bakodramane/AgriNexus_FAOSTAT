@@ -6,7 +6,7 @@ Updated: 10 December 2026, M1-10 session. Read this first in every session (`CLA
 
 **M1 — Foundation and vertical slice.** M0 to M1-09 merged to `main`. **M1-10 (CI)** is on branch `claude/m1-10-ci`, see below. Next: M1-11 (budgets).
 
-## M1-10 CI (done; first run on the PR)
+## M1-10 CI (done; green on GitHub Actions)
 
 Requirements: R-CI (BUILD_BRIEF 10.1 `ci.yml`), R-SEC-03, R-REL-05, R-UX-06 (axe in CI), R-PERF (size budget). Decision D-26.
 
@@ -26,7 +26,10 @@ Requirements: R-CI (BUILD_BRIEF 10.1 `ci.yml`), R-SEC-03, R-REL-05, R-UX-06 (axe
 | `ruff check`, `ruff format --check` | pass, 34 files formatted |
 | `uv sync --locked --project pipeline`, `pip-audit --skip-editable`, `npm audit --audit-level=moderate` | pass, no known vulnerabilities |
 | `agrinexus release --fixtures --out <tmp>` | written |
-| Workflow on GitHub | first run on the PR; result recorded in the PR |
+| Workflow on GitHub, first run (`787b5f8`) | web and e2e pass; pipeline failed: 4 tests could not find `config/releases/2026-12-qcl-cereals-1.yaml` |
+| Workflow on GitHub, run 48565157908 (`85cf835`) | web, pipeline, and e2e all pass |
+
+- **Bug found by the first run:** `.gitignore` held `releases/`, which also matched `config/releases/`, so the M1-09 release config was never committed (it existed only in the sandbox). The pattern is now `/releases/` and the config is tracked.
 
 Not checked here: `actionlint` (downloading it was not permitted in this session), and the runner-only steps (`setup-node`, `setup-uv`, `playwright install --with-deps`). The run on GitHub is the evidence for those.
 
