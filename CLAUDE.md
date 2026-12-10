@@ -74,6 +74,8 @@ uv run --project pipeline agrinexus sources             # list the source regist
 uv run --project pipeline agrinexus fetch faostat --domain QCL [--input DIR]   # fetch or register a bulk archive
 uv run --project pipeline agrinexus fetch faostat --domain QCL --labels fr   # French code lists only, by range requests
 uv run --project pipeline agrinexus fetch boundaries      # Natural Earth files named in config/geography.yaml
+uv run --project pipeline agrinexus series                # series register: one identity per series (config/series/)
+uv run --project pipeline agrinexus series --verify [--domain D] [--out FILE]   # register against fetched archives
 uv run --project pipeline agrinexus release --fixtures   # build the synthetic fixture release into releases/
 uv run --project pipeline agrinexus release --config config/releases/<id>.yaml   # real release from fetched inputs
 npm run build && npm run size                 # production build and size budget

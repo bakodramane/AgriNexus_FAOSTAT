@@ -6,6 +6,7 @@ the expected-file check follows AgriClimate Explorer pipeline/pipeline/adapters/
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import shutil
 from pathlib import Path
@@ -164,7 +165,9 @@ def test_layout_changes_are_quarantined_not_accepted(
 def test_unreviewed_domain_is_quarantined_with_its_observed_layout(
     tmp_path: Path, server: FakeServer, source: FaostatSource
 ) -> None:
-    rl = source.domain("RL")
+    # RL's layout was reviewed in M2-01; the test needs a domain without one, so it forgets it here.
+    rl = dataclasses.replace(source.domain("RL"), members=None, columns=None, inspected=None)
+    source = dataclasses.replace(source, domains={**source.domains, "RL": rl})
     members = {
         rl.prefix + "All_Data_(Normalized).csv": b"Area Code,Value,Flag\r\n1,2,A\r\n",
         rl.prefix + "Flags.csv": b"Flag, Description\r\nA,Official figure\r\n",

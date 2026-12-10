@@ -70,6 +70,8 @@ jobs:
         run: uv run --project pipeline pytest pipeline
       - name: pip-audit
         run: uv run --project pipeline pip-audit --skip-editable
+      - name: Series register has one identity per series
+        run: uv run --project pipeline agrinexus series
       - name: Fixture release builds
         run: uv run --project pipeline agrinexus release --fixtures --out "$RUNNER_TEMP/releases"
 

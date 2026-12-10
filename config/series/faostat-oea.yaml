@@ -1,0 +1,37 @@
+# Series register (R-DATA-08, R-DATA-09, M2-01): FAOSTAT OEA, Employment indicators, agriculture.
+# One entry per canonical series. Identity is the source, domain, item, element, and fixed dimensions;
+# the series_id is derived from them and checked by `agrinexus series`. Aliases are thematic names that
+# point at one canonical series; `upstream` lists the AgriWorld (AW) and Zero Hunger Explorer (ZHE)
+# identifiers it replaces, read at the SHAs in config/upstreams.yaml. Codes, units, and periods were
+# checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
+source_id: faostat
+domain: OEA
+series:
+- series_id: faostat.oea.21144.6199.sex-1.source-3043
+  item: '21144'
+  element: '6199'
+  dimensions: {sex: '1', source: '3043'}
+  source_unit: 1000 No
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.employment]
+  upstream: ['AW:OEA.21144.6199']
+- series_id: faostat.oea.21156.6121.sex-1.source-3043
+  item: '21156'
+  element: '6121'
+  dimensions: {sex: '1', source: '3043'}
+  source_unit: '%'
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.employment_share]
+  upstream: ['AW:OEA.21156.6121']
+- series_id: faostat.oea.21085.6228.sex-1.source-3047
+  item: '21085'
+  element: '6228'
+  dimensions: {sex: '1', source: '3047'}
+  source_unit: USD
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.value_added_per_worker]
+  upstream: ['AW:OEA.21085.6228']
+  note: Constant 2015 US dollars (indicator label).

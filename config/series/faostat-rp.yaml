@@ -1,0 +1,25 @@
+# Series register (R-DATA-08, R-DATA-09, M2-01): FAOSTAT RP, Pesticides use.
+# One entry per canonical series. Identity is the source, domain, item, element, and fixed dimensions;
+# the series_id is derived from them and checked by `agrinexus series`. Aliases are thematic names that
+# point at one canonical series; `upstream` lists the AgriWorld (AW) and Zero Hunger Explorer (ZHE)
+# identifiers it replaces, read at the SHAs in config/upstreams.yaml. Codes, units, and periods were
+# checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
+source_id: faostat
+domain: RP
+series:
+- series_id: faostat.rp.1357.5159
+  item: '1357'
+  element: '5159'
+  source_unit: kg/ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.inputs.pesticides_per_ha]
+  upstream: ['AW:RP.1357.5159']
+- series_id: faostat.rp.1357.5157
+  item: '1357'
+  element: '5157'
+  source_unit: t
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.inputs.pesticides_use]
+  upstream: ['AW:RP.1357.5157']

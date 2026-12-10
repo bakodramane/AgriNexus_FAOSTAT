@@ -1,0 +1,411 @@
+"""Series register: one canonical identity per series, with aliases (R-DATA-06, R-DATA-08, R-DATA-09).
+
+``config/series/*.yaml`` lists every series AgriNexus may publish, one file per source domain, each
+validated against ``config/series.schema.json``. Rules that span files are checked here:
+
+- a series' identity is its source, domain, item, element, and fixed dimensions; its ``series_id`` is
+  derived from them (``faostat.<domain>.<item>.<element>[.<dimension>-<code>...]``), so two entries
+  with the same facts cannot hide behind different names;
+- no two entries share an identity or a ``series_id``;
+- an alias names exactly one series and is never itself a ``series_id``;
+- an upstream identifier (``AW:...``, ``ZHE:...``) is replaced by exactly one canonical series;
+- an ``overlap`` reference names a row of ``docs/DATA_OVERLAP_MATRIX.csv``.
+
+:func:`verify` re-reads the fetched bulk archives and reports, per series, the code-list labels, the
+units, periods, and dimensions actually published, and the rows behind each declared bound. It never
+changes the register: a mismatch is reported for a person to resolve.
+
+Releases select series from the register by id or alias (:func:`release_series`); definitions are
+never repeated in release configs, so there is one place where a series is defined.
+"""
+
+from __future__ import annotations
+
+import copy
+import csv
+import json
+import re
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import polars as pl
+import yaml
+from jsonschema import Draft202012Validator
+
+from agrinexus import faostat, registry
+from agrinexus.archive import open_member
+from agrinexus.labels import display_label
+
+SERIES_DIR = registry.CONFIG_DIR / "series"
+SCHEMA_PATH = registry.CONFIG_DIR / "series.schema.json"
+OVERLAP_MATRIX = registry.REPO_ROOT / "docs" / "DATA_OVERLAP_MATRIX.csv"
+
+# Columns that carry a fixed dimension of a series, by dimension name.
+DIMENSION_COLUMNS = {"sex": "Sex Code", "source": "Source Code"}
+# Code lists of the item column, by data-file column (OEA uses indicators in place of items).
+ITEM_COLUMNS = {"Item Code": "ItemCodes.csv", "Indicator Code": "Indicators.csv"}
+PERIOD_PATTERNS = {
+    "annual": re.compile(r"^\d{4}$"),
+    "multi_year": re.compile(r"^\d{4}-\d{4}$"),
+    "monthly": re.compile(r"^\d{4}$"),  # with a Months Code column
+    "census_round": re.compile(r"^\S.*$"),  # census years are written several ways; see M2-03
+}
+RELEASE_KEYS_BEFORE_UNIT = ("label", "definition")
+RELEASE_KEYS_AFTER_UNIT = ("unit",)
+
+
+class SeriesRegisterError(ValueError):
+    """The series register breaks a schema or identity rule. Nothing is published from it."""
+
+
+@dataclass(frozen=True)
+class Entry:
+    source_id: str
+    domain: str
+    series_id: str
+    item: str
+    element: str
+    dimensions: tuple[tuple[str, str], ...]
+    source_unit: str
+    period_frequency: str
+    modules: tuple[str, ...]
+    aliases: tuple[str, ...]
+    upstream: tuple[str, ...]
+    file: str
+    overlap: str | None = None
+    bounds: Mapping[str, str] | None = None
+    note: str | None = None
+    release: Mapping[str, Any] | None = None
+    release_defaults: Mapping[str, Any] = field(default_factory=dict)
+
+    @property
+    def identity(self) -> tuple[str, str, str, str, tuple[tuple[str, str], ...]]:
+        return (self.source_id, self.domain, self.item, self.element, self.dimensions)
+
+
+def canonical_id(
+    source_id: str, domain: str, item: str, element: str, dimensions: Iterable[tuple[str, str]] = ()
+) -> str:
+    """The one series_id a set of facts may have (without dimensions, as in ``harmonise.canonical_id``)."""
+    suffix = "".join(f".{name}-{code}" for name, code in sorted(dimensions))
+    return f"{source_id}.{domain.lower()}.{item}.{element}{suffix}"
+
+
+@dataclass(frozen=True)
+class Register:
+    entries: tuple[Entry, ...]
+
+    @property
+    def by_id(self) -> dict[str, Entry]:
+        return {e.series_id: e for e in self.entries}
+
+    @property
+    def by_alias(self) -> dict[str, Entry]:
+        return {a: e for e in self.entries for a in e.aliases}
+
+    def resolve(self, name: str) -> Entry:
+        """A series by id or alias. Aliases resolve to the canonical series, never to a copy."""
+        found = self.by_id.get(name) or self.by_alias.get(name)
+        if found is None:
+            raise SeriesRegisterError(f"{name!r} is neither a series id nor an alias in config/series/")
+        return found
+
+    def counts(self) -> dict[str, Any]:
+        return {
+            "series": len(self.entries),
+            "aliases": sum(len(e.aliases) for e in self.entries),
+            "upstream_identifiers": sum(len(e.upstream) for e in self.entries),
+            "by_domain": dict(sorted(Counter(e.domain for e in self.entries).items())),
+            "by_module": dict(sorted(Counter(m for e in self.entries for m in e.modules).items())),
+            "release_ready": sum(1 for e in self.entries if e.release is not None),
+        }
+
+
+# -- loading and identity rules ----------------------------------------------------------------------
+
+
+def _schema_errors(data: Any, where: str) -> list[str]:
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    errors = sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: list(e.absolute_path))
+    return [f"{where}: {'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}" for e in errors]
+
+
+def _entries(data: Mapping[str, Any], where: str) -> list[Entry]:
+    defaults = data.get("release_defaults") or {}
+    out = []
+    for raw in data["series"]:
+        out.append(
+            Entry(
+                source_id=str(data["source_id"]),
+                domain=str(data["domain"]),
+                series_id=str(raw["series_id"]),
+                item=str(raw["item"]),
+                element=str(raw["element"]),
+                dimensions=tuple(sorted((k, str(v)) for k, v in (raw.get("dimensions") or {}).items())),
+                source_unit=str(raw["source_unit"]),
+                period_frequency=str(raw["period_frequency"]),
+                modules=tuple(raw["modules"]),
+                aliases=tuple(raw["aliases"]),
+                upstream=tuple(raw["upstream"]),
+                file=where,
+                overlap=raw.get("overlap"),
+                bounds=raw.get("bounds"),
+                note=raw.get("note"),
+                release=raw.get("release"),
+                release_defaults=defaults,
+            )
+        )
+    return out
+
+
+def overlap_ids(path: Path = OVERLAP_MATRIX) -> set[str]:
+    with path.open(encoding="utf-8", newline="") as fh:
+        return {row["overlap_id"] for row in csv.DictReader(fh)}
+
+
+def identity_problems(
+    entries: Sequence[Entry], *, known_overlaps: set[str] | None = None, known_domains: set[str] | None = None
+) -> list[str]:
+    """Every breach of the identity rules (module docstring); empty when the register is sound."""
+    problems: list[str] = []
+    ids: dict[str, Entry] = {}
+    identities: dict[tuple[Any, ...], Entry] = {}
+    alias_owner: dict[str, str] = {}
+    upstream_owner: dict[str, str] = {}
+    for e in entries:
+        want = canonical_id(e.source_id, e.domain, e.item, e.element, e.dimensions)
+        if e.series_id != want:
+            problems.append(f"{e.file}: {e.series_id} should be {want} (derived from its codes)")
+        if e.series_id in ids:
+            problems.append(
+                f"{e.file}: series {e.series_id} is defined twice (also in {ids[e.series_id].file})"
+            )
+        ids.setdefault(e.series_id, e)
+        if e.identity in identities:
+            other = identities[e.identity]
+            problems.append(f"{e.file}: {e.series_id} has the same identity as {other.series_id}")
+        identities.setdefault(e.identity, e)
+        for alias in e.aliases:
+            if alias in alias_owner and alias_owner[alias] != e.series_id:
+                problems.append(f"alias {alias} points at both {alias_owner[alias]} and {e.series_id}")
+            alias_owner.setdefault(alias, e.series_id)
+        for ref in e.upstream:
+            if ref in upstream_owner and upstream_owner[ref] != e.series_id:
+                problems.append(f"upstream {ref} is replaced by both {upstream_owner[ref]} and {e.series_id}")
+            upstream_owner.setdefault(ref, e.series_id)
+        if known_overlaps is not None and e.overlap and e.overlap not in known_overlaps:
+            problems.append(f"{e.file}: {e.series_id} cites {e.overlap}, which is not in the overlap matrix")
+        if known_domains is not None and e.domain not in known_domains:
+            problems.append(f"{e.file}: domain {e.domain} is not in config/sources.yaml")
+        if e.bounds and e.element in (e.bounds["lower"], e.bounds["upper"]):
+            problems.append(f"{e.file}: {e.series_id} names its own element as a bound")
+    for alias, owner in alias_owner.items():
+        if alias in ids:
+            problems.append(f"alias {alias} (of {owner}) is also a series id")
+    return problems
+
+
+def load(directory: Path | None = None, *, overlap_matrix: Path | None = None) -> Register:
+    """Read and check the whole register; any problem raises with every finding listed."""
+    directory = directory or SERIES_DIR
+    overlap_matrix = overlap_matrix or OVERLAP_MATRIX
+    problems: list[str] = []
+    entries: list[Entry] = []
+    domains_seen: dict[tuple[str, str], str] = {}
+    files = sorted(directory.glob("*.yaml"))
+    if not files:
+        raise SeriesRegisterError(f"no series register files in {directory}")
+    for path in files:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        errors = _schema_errors(data, path.name)
+        if errors:
+            problems.extend(errors)
+            continue
+        key = (str(data["source_id"]), str(data["domain"]))
+        if key in domains_seen:
+            problems.append(f"{path.name}: {key[0]} {key[1]} is already registered in {domains_seen[key]}")
+        domains_seen.setdefault(key, path.name)
+        entries.extend(_entries(data, path.name))
+    known_domains = set(registry.faostat().domains)
+    problems.extend(
+        identity_problems(entries, known_overlaps=overlap_ids(overlap_matrix), known_domains=known_domains)
+    )
+    if problems:
+        raise SeriesRegisterError("config/series/ breaks the register rules:\n" + "\n".join(problems))
+    return Register(tuple(entries))
+
+
+# -- release selection -------------------------------------------------------------------------------
+
+
+def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
+    """Series definitions for a release, in the shape :func:`agrinexus.harmonise.series_defs` reads.
+
+    Each name is a series id or an alias; the canonical series is selected once however it is named.
+    A series is release-ready once its register entry carries a ``release`` block (label, definition,
+    unit, precision). Series with fixed dimensions or bounds need the M2-02 and M2-04 harmonisation
+    and are refused until then rather than published without them.
+    """
+    chosen: list[Entry] = []
+    seen: set[str] = set()
+    for name in names:
+        e = register.resolve(str(name))
+        if e.series_id in seen:
+            raise SeriesRegisterError(f"{name!r} selects {e.series_id}, which this release already selects")
+        seen.add(e.series_id)
+        if e.release is None:
+            raise SeriesRegisterError(
+                f"{e.series_id} is not release-ready: its register entry has no release block"
+            )
+        if e.dimensions or e.bounds:
+            raise SeriesRegisterError(
+                f"{e.series_id} has fixed dimensions or bounds, not carried by releases yet (M2-02, M2-04)"
+            )
+        chosen.append(e)
+    out = []
+    for e in chosen:
+        rel = copy.deepcopy(dict(e.release or {}))
+        entry: dict[str, Any] = {"series_id": e.series_id, **copy.deepcopy(dict(e.release_defaults))}
+        entry["domain"] = e.domain
+        entry["item"] = {"code": e.item, "taxonomy": "faostat_item"}
+        entry["element"] = {"code": e.element}
+        for k in RELEASE_KEYS_BEFORE_UNIT:
+            entry[k] = rel.pop(k)
+        entry["source_unit"] = e.source_unit
+        for k in RELEASE_KEYS_AFTER_UNIT:
+            entry[k] = rel.pop(k)
+        entry["period_frequency"] = e.period_frequency
+        entry.update(rel)
+        out.append(entry)
+    return {"defaults": {}, "series": out}
+
+
+# -- verification against the fetched archives -------------------------------------------------------
+
+
+def _code_list(archive: Path, member: str, limits: Any) -> dict[str, str]:
+    with open_member(archive, member, limits) as fh:
+        text = fh.read().decode("utf-8-sig")
+    rows = list(csv.reader(text.splitlines()))
+    return {r[0].strip(): display_label(r[-1].strip()) for r in rows[1:] if r and r[0].strip()}
+
+
+def _domain_frame(
+    source: registry.FaostatSource, domain: str, data_dir: Path
+) -> tuple[Any, Path, pl.DataFrame]:
+    found = faostat.latest_receipt(data_dir, domain)
+    if found is None:
+        raise SeriesRegisterError(
+            f"no intact {domain} archive; run `agrinexus fetch faostat --domain {domain}`"
+        )
+    receipt, archive = found
+    return receipt, archive, faostat.read_data(archive, source.domain(domain), faostat.archive_limits(source))
+
+
+def verify(register: Register, data_dir: Path, domains: Iterable[str] | None = None) -> dict[str, Any]:
+    """Check each series against its domain's fetched archive and report what was found."""
+    source = registry.faostat()
+    wanted = set(domains) if domains else {e.domain for e in register.entries}
+    by_domain: dict[str, list[Entry]] = defaultdict(list)
+    for e in register.entries:
+        if e.domain in wanted:
+            by_domain[e.domain].append(e)
+    report: dict[str, Any] = {"archives": {}, "series": [], "problems": []}
+    for domain in sorted(by_domain):
+        receipt, archive, df = _domain_frame(source, domain, data_dir)
+        limits = faostat.archive_limits(source)
+        prefix = source.domain(domain).prefix
+        item_col = next(c for c in ITEM_COLUMNS if c in df.columns)
+        period_col = "Census Year" if "Census Year" in df.columns else "Year"
+        items = _code_list(archive, prefix + ITEM_COLUMNS[item_col], limits)
+        elements = _code_list(archive, prefix + "Elements.csv", limits)
+        report["archives"][domain] = {
+            "version": receipt.version,
+            "catalogue_date_update": receipt.catalogue_date_update,
+            "sha256": receipt.sha256,
+            "rows": df.height,
+        }
+        for e in by_domain[domain]:
+            report["series"].append(
+                _verify_one(e, df, item_col, period_col, items, elements, report["problems"])
+            )
+    report["problems"].sort()
+    return report
+
+
+def _verify_one(
+    e: Entry,
+    df: pl.DataFrame,
+    item_col: str,
+    period_col: str,
+    items: Mapping[str, str],
+    elements: Mapping[str, str],
+    problems: list[str],
+) -> dict[str, Any]:
+    def bad(msg: str) -> None:
+        problems.append(f"{e.series_id}: {msg}")
+
+    if e.item not in items:
+        bad(f"item {e.item} is not in the {item_col} code list")
+    if e.element not in elements:
+        bad(f"element {e.element} is not in the element code list")
+    cond = (pl.col(item_col) == e.item) & (pl.col("Element Code") == e.element)
+    for name, code in e.dimensions:
+        col = DIMENSION_COLUMNS[name]
+        if col not in df.columns:
+            bad(f"dimension {name} has no column {col!r} in {e.domain}")
+            continue
+        cond = cond & (pl.col(col) == code)
+    rows = df.filter(cond)
+    units = sorted(set(rows["Unit"].to_list())) if rows.height else []
+    periods = rows[period_col].to_list() if rows.height else []
+    pattern = PERIOD_PATTERNS[e.period_frequency]
+    odd = sorted({p for p in periods if not pattern.match(p)})
+    if rows.height == 0:
+        bad("no rows in the data file")
+    if units and units != [e.source_unit]:
+        bad(f"units {units} differ from the registered {e.source_unit!r}")
+    if odd:
+        bad(f"{len(odd)} period values do not read as {e.period_frequency}: {odd[:3]}")
+    if e.period_frequency == "monthly" and "Months Code" not in df.columns:
+        bad("registered as monthly but the data file has no Months Code column")
+    # A key column the register does not fix must hold one value in a series' rows; otherwise the series
+    # would mix facts (R-DATA-06). Months belong to monthly series and rounds to census series.
+    fixed = {DIMENSION_COLUMNS[n] for n, _ in e.dimensions}
+    period_key = {"monthly": ["Months Code"], "census_round": ["WCA Round code"]}.get(e.period_frequency, [])
+    for col in ("Sex Code", "Source Code", "Months Code", "WCA Round code"):
+        if col in df.columns and col not in fixed and col not in period_key and rows.height:
+            values = sorted(set(rows[col].to_list()))
+            if len(values) > 1:
+                bad(f"{col} takes {len(values)} values {values[:4]} here: register it as a dimension")
+    key = ["Area Code", period_col] + [c for c in period_key if c in df.columns]
+    dupes = rows.height - rows.select(key).unique().height if rows.height else 0
+    if dupes:
+        bad(f"{dupes} rows repeat an area and period")
+    found: dict[str, Any] = {
+        "series_id": e.series_id,
+        "item_label": items.get(e.item),
+        "element_label": elements.get(e.element),
+        "rows": rows.height,
+        "units": units,
+        "first_period": min(periods) if periods else None,
+        "last_period": max(periods) if periods else None,
+        "distinct_periods": len(set(periods)),
+    }
+    if e.dimensions:
+        found["dimensions"] = dict(e.dimensions)
+    if e.bounds:
+        counts = {}
+        for side in ("lower", "upper"):
+            b = df.filter((pl.col(item_col) == e.item) & (pl.col("Element Code") == e.bounds[side]))
+            counts[side] = b.height
+            label = elements.get(e.bounds[side], "")
+            if (side == "lower" and "Lower" not in label) or (side == "upper" and "Upper" not in label):
+                bad(f"bound element {e.bounds[side]} is labelled {label!r}")
+        if counts["lower"] != rows.height or counts["upper"] != rows.height:
+            bad(f"bound rows {counts} do not match the {rows.height} value rows")
+        found["bound_rows"] = counts
+    return found

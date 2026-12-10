@@ -1,12 +1,63 @@
 # Project status
 
-Updated: 10 December 2026, M2 planning session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M2-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. None has started.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. **M2-01 (series register)** is on branch `claude/m2-01-series-registry`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M2-01 Series register and identity (done)
+
+Requirements: R-DATA-06, R-DATA-08, R-DATA-09, R-GATE uniqueness. Decisions D-31, D-32.
+
+- **Register:** `config/series/` holds 118 canonical series in ten files, one per FAOSTAT domain, with a JSON schema in `config/series.schema.json`. The series by domain:
+
+  | Domain | Series |
+  |---|---|
+  | QCL | 61 (17 crops × production, area, yield; 7 livestock stocks; 3 livestock products) |
+  | RL | 12 |
+  | FS | 17, including the FIES breakdown by sex |
+  | CAHD | 9 |
+  | OA | 2 |
+  | OEA | 3 |
+  | RFN | 4 |
+  | RP | 2 |
+  | WCAD | 6 |
+  | CP | 2 |
+
+- **Mappings:** the register carries 122 thematic aliases and 127 AgriWorld and Zero Hunger identifiers, each pointing at one series. AgriWorld's trade (TCL) and emissions (GT) series stay for M3 and M4, the three UNICEF JME rates for M2-05, and the derived series for M2-06.
+- **Identity rules** (`pipeline/src/agrinexus/series.py`): each `series_id` is derived from its codes and fixed dimensions. There are no duplicate ids or identities. An alias names exactly one series and is never a series id. Each upstream identifier is replaced exactly once. Overlap references and domains must exist. A release block cannot override identity fields. Every breach is listed, and nothing loads until all are fixed.
+- **Releases select, never define:** the real release config now lists `faostat.qcl.1717.5510`, and its wording lives in the register. Rebuilding `2026-12-qcl-cereals-1` from the register gives the same data and catalogue files; only the manifest's build time and commit differ. Series with dimensions or bounds are refused until M2-02 and M2-04 carry them.
+- **Verified against the archives** (`agrinexus series --verify`, report `docs/registry/2026-12-10-verification.json`): all 118 series were checked against the fetched archives, with 0 problems. Each was checked for:
+  - code-list entries for its item and element
+  - a single unit equal to the registered one
+  - period strings of the registered kind
+  - bound rows on every value row
+  - no unregistered key column (sex, source) varying inside a series
+
+  On this evidence the overlap rows OV-01 to OV-03, OV-05 to OV-07, OV-09 to OV-15, and OV-21 move to `verified`, and OV-18 is verified on its FAOSTAT side.
+- **Fetched and inspected (D-32):** RL, OA, OEA, RFN, RP, WCAD, and CP. FS and CAHD were already reviewed and were refetched.
+
+Found in the data (verified, for later tasks):
+- OA runs to 2100 for total population and to 2050 for rural population, with no flag marking projections. The period policy is set in M2-03.
+- OEA has total, male, and female rows and several sources, so its series fix sex = 1 and the source (3043, or 3047 for value added).
+- WCAD census years are written as `1996`, `1985/86`, or `2004-2008`. Items 270051 and 2700510 share the label "Civil holders; female", which shows again why joins use codes.
+- CP 23013 has an empty Unit (the index is 2015 = 100).
+- The CAHD food-group costs cover 2021 only (174 rows).
+- FS protein and fat supply end at 2021-2023, and cereal import dependency ends at 2022-2024.
+
+| Check (in this sandbox) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 357/357 (29 new in `test_series.py`; harmonise, reconcile, registry, faostat, and workflow tests updated) |
+| `ruff check`, `ruff format --check` | pass |
+| `agrinexus series`, `agrinexus series --verify` | 118 series, 0 problems |
+| `agrinexus release --fixtures` | written, unchanged |
+| Real release rebuild | data and catalogue files identical to the M1-11 build |
+| `npm test` | 336/336 (no TypeScript change) |
+
+Not run here: e2e, build, and the audits. This task changed no TypeScript, schema, or npm dependency, and CI runs them on the PR.
 
 ## M1-11 Budgets, boundary format, and map keyboard access (done, merged)
 
@@ -479,10 +530,11 @@ Nothing blocks M1.
 
 ## Next
 
-**M2-01, series registry and identity** (`docs/IMPLEMENTATION_PLAN.md`, M2; R-DATA-06, R-DATA-08, R-DATA-09, R-GATE uniqueness). Steps:
+**M2-02, multi-domain release** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-01 to R-DATA-03, R-DATA-07, R-REL-01, R-REL-04). Steps:
 
-1. Write the series register under `config/series/` from `docs/DATA_OVERLAP_MATRIX.csv` and the AW and ZHE audit inventories.
-2. Add the release gate: zero duplicate canonical identities, no alias pointing at two series, and no two series with the same fact key.
-3. Move each OV row to `verified`, or record its exception with evidence.
+1. Give the selected register series release blocks: label, definition, and unit.
+2. Harmonise the non-standard layouts (OEA indicators and dimensions, WCAD census years, CP months), or leave those series out of the first multi-domain release and say so.
+3. Merge the area tables across domains, reporting conflicts.
+4. Build `2026-12-agri-fs-1` with a reconciliation sample in every domain, and record shard sizes.
 
-This task needs no UI. The real-release checks are made against the fetched code lists, and nothing is estimated.
+The archive layouts are already inspected (D-32).

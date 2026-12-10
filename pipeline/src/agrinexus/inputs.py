@@ -7,7 +7,6 @@ registered from a local file) cannot enter a real release. The fixture release d
 
 from __future__ import annotations
 
-import copy
 import json
 import os
 import shutil
@@ -23,6 +22,7 @@ from typing import Any
 import yaml
 
 from agrinexus import boundaries, faostat, geography, labels, licences, reconcile, registry
+from agrinexus import series as series_register
 from agrinexus.harmonise import Issues, geography_table, series_defs
 from agrinexus.labels import CodeList
 from agrinexus.licences import Licence
@@ -303,11 +303,26 @@ def build_real_release(
     *,
     repository_commit: str | None = None,
     geography_config: Path | None = None,
+    series_dir: Path | None = None,
 ) -> BuildResult:
-    """Build a real release from fetched archives, French code lists, and boundaries (R-REL-01)."""
+    """Build a real release from fetched archives, French code lists, and boundaries (R-REL-01).
+
+    Series come from the series register (``config/series/``, or ``series_dir``), selected by id or
+    alias; a release config never defines a series itself.
+    """
     cfg = _yaml(config_path)
     if cfg.get("synthetic") is not False:
         raise InputError(f"{config_path} must declare synthetic: false")
+    if not isinstance(cfg.get("series"), list):
+        raise InputError(f"{config_path}: `series` must list series ids or aliases from config/series/")
+    try:
+        register = series_register.load(series_dir) if series_dir else series_register.load()
+        raw_series = series_register.release_series(register, cfg["series"])
+    except series_register.SeriesRegisterError as exc:
+        raise InputError(str(exc)) from exc
+    outside = sorted({str(s["domain"]) for s in raw_series["series"]} - {str(d) for d in cfg["domains"]})
+    if outside:
+        raise InputError(f"{config_path}: series from {outside} need those domains listed")
     release_id = str(cfg["release_id"])
     source = registry.faostat()
     lic_table = licences.load()
@@ -348,7 +363,6 @@ def build_real_release(
     if len(cfg["domains"]) != 1:
         raise InputError("M1-09 builds one domain per release; several domains need a merged area table")
     code = str(cfg["domains"][0])
-    raw_series = copy.deepcopy(cfg["series"])
     _fill_code_labels(raw_series, en_lists[code], fr_lists[code])
     series = series_defs(raw_series)
 

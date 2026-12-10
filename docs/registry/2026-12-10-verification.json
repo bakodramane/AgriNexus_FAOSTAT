@@ -1,0 +1,1527 @@
+{
+ "archives": {
+  "CAHD": {
+   "version": "2026-07-21_299e15188c24",
+   "catalogue_date_update": "2026-07-21T00:00:00",
+   "sha256": "299e15188c24c69a7f5d488ccaee283ef4d99bba995bc6cf095b748134d35fd3",
+   "rows": 10320
+  },
+  "CP": {
+   "version": "2026-10-20_93aeb871c7c6",
+   "catalogue_date_update": "2026-10-20T00:00:00",
+   "sha256": "93aeb871c7c698bd04336268e8eed482bd4961621dd5e070c7ba75b288b99ec3",
+   "rows": 266292
+  },
+  "FS": {
+   "version": "2026-11-23_dc5b604debef",
+   "catalogue_date_update": "2026-11-23T00:00:00",
+   "sha256": "dc5b604debef710317979d563028b13daf2b8a0e1d5b6a9d2761c1001e114a9b",
+   "rows": 286185
+  },
+  "OA": {
+   "version": "2026-03-09_e2781a554d4e",
+   "catalogue_date_update": "2026-03-09T00:00:00",
+   "sha256": "e2781a554d4efb36f17999d031acc99f0a7d8bb25a1b4d55cc5d403ccfb6b694",
+   "rows": 168405
+  },
+  "OEA": {
+   "version": "2026-06-17_6853b41f9f96",
+   "catalogue_date_update": "2026-06-17T00:00:00",
+   "sha256": "6853b41f9f965f4a605ed57b42e39a8a9617344161b2e14aedb1bfd7f6cb90fc",
+   "rows": 256389
+  },
+  "QCL": {
+   "version": "2025-12-31_c5835418c18f",
+   "catalogue_date_update": "2025-12-31T00:00:00",
+   "sha256": "c5835418c18f9322e7decbd6800f93a216eaae3cdfa31acb08f0518c0c6d6853",
+   "rows": 4209110
+  },
+  "RFN": {
+   "version": "2026-07-30_6cf684dd5366",
+   "catalogue_date_update": "2026-07-30T00:00:00",
+   "sha256": "6cf684dd5366d96fd8554b626dd3a60d57f8ac5c8a7775394334d52ec3a498ae",
+   "rows": 256304
+  },
+  "RL": {
+   "version": "2026-10-02_39b739fbfb69",
+   "catalogue_date_update": "2026-10-02T00:00:00",
+   "sha256": "39b739fbfb694971207a2efa572c41e8de2386fc5cb33caaf2a188e9c9a6ca3f",
+   "rows": 421850
+  },
+  "RP": {
+   "version": "2026-07-30_c59b42cc28b5",
+   "catalogue_date_update": "2026-07-30T00:00:00",
+   "sha256": "c59b42cc28b52213b63bfc92333e0ac95b158517929c67af1508395c1ec9c1c8",
+   "rows": 104650
+  },
+  "WCAD": {
+   "version": "2026-04-27_a266d08687d4",
+   "catalogue_date_update": "2026-04-27T00:00:00",
+   "sha256": "a266d08687d42963617111376dc8297fb806a4588a6d43e82643ecd09216078e",
+   "rows": 28565
+  }
+ },
+ "series": [
+  {
+   "series_id": "faostat.cahd.70040.6226",
+   "item_label": "Cost of a healthy diet (CoHD)",
+   "element_label": "Value",
+   "rows": 1566,
+   "units": [
+    "Int$ (PPP) per person per day"
+   ],
+   "first_period": "2017",
+   "last_period": "2025",
+   "distinct_periods": 9
+  },
+  {
+   "series_id": "faostat.cahd.7005.6121",
+   "item_label": "Prevalence of unaffordability (PUA)",
+   "element_label": "Value",
+   "rows": 1935,
+   "units": [
+    "%"
+   ],
+   "first_period": "2017",
+   "last_period": "2025",
+   "distinct_periods": 9
+  },
+  {
+   "series_id": "faostat.cahd.7006.6132",
+   "item_label": "Number of people unable to afford a healthy diet (NUA)",
+   "element_label": "Value",
+   "rows": 1935,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2017",
+   "last_period": "2025",
+   "distinct_periods": 9
+  },
+  {
+   "series_id": "faostat.cahd.70070.6226",
+   "item_label": "Cost of starchy staples",
+   "element_label": "Value",
+   "rows": 174,
+   "units": [
+    "Int$ (PPP) per person per day"
+   ],
+   "first_period": "2021",
+   "last_period": "2021",
+   "distinct_periods": 1
+  },
+  {
+   "series_id": "faostat.cahd.70080.6226",
+   "item_label": "Cost of animal source foods",
+   "element_label": "Value",
+   "rows": 174,
+   "units": [
+    "Int$ (PPP) per person per day"
+   ],
+   "first_period": "2021",
+   "last_period": "2021",
+   "distinct_periods": 1
+  },
+  {
+   "series_id": "faostat.cahd.70090.6226",
+   "item_label": "Cost of legumes, nuts and seeds",
+   "element_label": "Value",
+   "rows": 174,
+   "units": [
+    "Int$ (PPP) per person per day"
+   ],
+   "first_period": "2021",
+   "last_period": "2021",
+   "distinct_periods": 1
+  },
+  {
+   "series_id": "faostat.cahd.70100.6226",
+   "item_label": "Cost of vegetables",
+   "element_label": "Value",
+   "rows": 174,
+   "units": [
+    "Int$ (PPP) per person per day"
+   ],
+   "first_period": "2021",
+   "last_period": "2021",
+   "distinct_periods": 1
+  },
+  {
+   "series_id": "faostat.cahd.70110.6226",
+   "item_label": "Cost of fruits",
+   "element_label": "Value",
+   "rows": 174,
+   "units": [
+    "Int$ (PPP) per person per day"
+   ],
+   "first_period": "2021",
+   "last_period": "2021",
+   "distinct_periods": 1
+  },
+  {
+   "series_id": "faostat.cahd.70120.6226",
+   "item_label": "Cost of oils and fats",
+   "element_label": "Value",
+   "rows": 174,
+   "units": [
+    "Int$ (PPP) per person per day"
+   ],
+   "first_period": "2021",
+   "last_period": "2021",
+   "distinct_periods": 1
+  },
+  {
+   "series_id": "faostat.cp.23013.6125",
+   "item_label": "Consumer Prices, Food Indices (2015 = 100)",
+   "element_label": "Value",
+   "rows": 64121,
+   "units": [
+    ""
+   ],
+   "first_period": "2000",
+   "last_period": "2026",
+   "distinct_periods": 27
+  },
+  {
+   "series_id": "faostat.cp.23014.6121",
+   "item_label": "Food price inflation",
+   "element_label": "Value",
+   "rows": 61673,
+   "units": [
+    "%"
+   ],
+   "first_period": "2001",
+   "last_period": "2026",
+   "distinct_periods": 26
+  },
+  {
+   "series_id": "faostat.fs.210041.6121",
+   "item_label": "Prevalence of undernourishment (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 5904,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2023-2025",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.210011.6132",
+   "item_label": "Number of people undernourished (million) (3-year average)",
+   "element_label": "Value",
+   "rows": 5904,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2023-2025",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.210091.6121",
+   "item_label": "Prevalence of moderate or severe food insecurity in the total population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210081.6132",
+   "item_label": "Number of moderately or severely food insecure people (million) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210401.6121",
+   "item_label": "Prevalence of severe food insecurity in the total population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210071.6132",
+   "item_label": "Number of severely food insecure people (million) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210091F.6121",
+   "item_label": "Prevalence of moderate or severe food insecurity in the female adult population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210091M.6121",
+   "item_label": "Prevalence of moderate or severe food insecurity in the male adult population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210401F.6121",
+   "item_label": "Prevalence of severe food insecurity in the female adult population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210401M.6121",
+   "item_label": "Prevalence of severe food insecurity in the male adult population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.21010.6121",
+   "item_label": "Average dietary energy supply adequacy (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 4806,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2023-2025",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.22000.6128",
+   "item_label": "Dietary energy supply used in the estimation of the prevalence of undernourishment (kcal/cap/day) (3-year average)",
+   "element_label": "Value",
+   "rows": 4806,
+   "units": [
+    "kcal/cap/d"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2023-2025",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.21013.6123",
+   "item_label": "Average protein supply (g/cap/day) (3-year average)",
+   "element_label": "Value",
+   "rows": 4703,
+   "units": [
+    "g/cap/d"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2021-2023",
+   "distinct_periods": 22
+  },
+  {
+   "series_id": "faostat.fs.21061.6123",
+   "item_label": "Average fat supply (g/cap/day) (3-year average)",
+   "element_label": "Value",
+   "rows": 4703,
+   "units": [
+    "g/cap/d"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2021-2023",
+   "distinct_periods": 22
+  },
+  {
+   "series_id": "faostat.fs.21035.6121",
+   "item_label": "Cereal import dependency ratio (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 3872,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2022-2024",
+   "distinct_periods": 23
+  },
+  {
+   "series_id": "faostat.fs.21043.6121",
+   "item_label": "Prevalence of anemia among women of reproductive age (15-49 years) (percent)",
+   "element_label": "Value",
+   "rows": 5616,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000",
+   "last_period": "2023",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.210250.6132",
+   "item_label": "Number of children under 5 years of age who are stunted (modeled estimates) (million)",
+   "element_label": "Value",
+   "rows": 5075,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2000",
+   "last_period": "2024",
+   "distinct_periods": 25
+  },
+  {
+   "series_id": "faostat.oa.3010.511",
+   "item_label": "Population - Est. & Proj.",
+   "element_label": "Total Population - Both sexes",
+   "rows": 38973,
+   "units": [
+    "1000 No"
+   ],
+   "first_period": "1950",
+   "last_period": "2100",
+   "distinct_periods": 151
+  },
+  {
+   "series_id": "faostat.oa.3010.551",
+   "item_label": "Population - Est. & Proj.",
+   "element_label": "Rural population",
+   "rows": 25744,
+   "units": [
+    "1000 No"
+   ],
+   "first_period": "1950",
+   "last_period": "2050",
+   "distinct_periods": 101
+  },
+  {
+   "series_id": "faostat.oea.21144.6199.sex-1.source-3043",
+   "item_label": "Employment in agriculture - ILO modelled estimates",
+   "element_label": "Value",
+   "rows": 7896,
+   "units": [
+    "1000 No"
+   ],
+   "first_period": "1991",
+   "last_period": "2025",
+   "distinct_periods": 35,
+   "dimensions": {
+    "sex": "1",
+    "source": "3043"
+   }
+  },
+  {
+   "series_id": "faostat.oea.21156.6121.sex-1.source-3043",
+   "item_label": "Share of employment in agriculture in total employment - ILO Modelled Estimates",
+   "element_label": "Value",
+   "rows": 7896,
+   "units": [
+    "%"
+   ],
+   "first_period": "1991",
+   "last_period": "2025",
+   "distinct_periods": 35,
+   "dimensions": {
+    "sex": "1",
+    "source": "3043"
+   }
+  },
+  {
+   "series_id": "faostat.oea.21085.6228.sex-1.source-3047",
+   "item_label": "Agriculture value added per worker (constant 2015 US$)",
+   "element_label": "Value",
+   "rows": 6105,
+   "units": [
+    "USD"
+   ],
+   "first_period": "1991",
+   "last_period": "2024",
+   "distinct_periods": 34,
+   "dimensions": {
+    "sex": "1",
+    "source": "3047"
+   }
+  },
+  {
+   "series_id": "faostat.qcl.1717.5510",
+   "item_label": "Cereals, primary",
+   "element_label": "Production",
+   "rows": 12941,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1717.5312",
+   "item_label": "Cereals, primary",
+   "element_label": "Area harvested",
+   "rows": 12941,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1717.5412",
+   "item_label": "Cereals, primary",
+   "element_label": "Yield",
+   "rows": 12848,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.15.5510",
+   "item_label": "Wheat",
+   "element_label": "Production",
+   "rows": 9279,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.15.5312",
+   "item_label": "Wheat",
+   "element_label": "Area harvested",
+   "rows": 9279,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.15.5412",
+   "item_label": "Wheat",
+   "element_label": "Yield",
+   "rows": 9087,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.27.5510",
+   "item_label": "Rice",
+   "element_label": "Production",
+   "rows": 9708,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.27.5312",
+   "item_label": "Rice",
+   "element_label": "Area harvested",
+   "rows": 9707,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.27.5412",
+   "item_label": "Rice",
+   "element_label": "Yield",
+   "rows": 9294,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.56.5510",
+   "item_label": "Maize (corn)",
+   "element_label": "Production",
+   "rows": 11955,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.56.5312",
+   "item_label": "Maize (corn)",
+   "element_label": "Area harvested",
+   "rows": 11951,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.56.5412",
+   "item_label": "Maize (corn)",
+   "element_label": "Yield",
+   "rows": 11742,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.83.5510",
+   "item_label": "Sorghum",
+   "element_label": "Production",
+   "rows": 8896,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.83.5312",
+   "item_label": "Sorghum",
+   "element_label": "Area harvested",
+   "rows": 8895,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.83.5412",
+   "item_label": "Sorghum",
+   "element_label": "Yield",
+   "rows": 8346,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.79.5510",
+   "item_label": "Millet",
+   "element_label": "Production",
+   "rows": 6854,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.79.5312",
+   "item_label": "Millet",
+   "element_label": "Area harvested",
+   "rows": 6854,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.79.5412",
+   "item_label": "Millet",
+   "element_label": "Yield",
+   "rows": 6542,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.125.5510",
+   "item_label": "Cassava, fresh",
+   "element_label": "Production",
+   "rows": 7806,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.125.5312",
+   "item_label": "Cassava, fresh",
+   "element_label": "Area harvested",
+   "rows": 7806,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.125.5412",
+   "item_label": "Cassava, fresh",
+   "element_label": "Yield",
+   "rows": 7694,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.116.5510",
+   "item_label": "Potatoes",
+   "element_label": "Production",
+   "rows": 11435,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.116.5312",
+   "item_label": "Potatoes",
+   "element_label": "Area harvested",
+   "rows": 11435,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.116.5412",
+   "item_label": "Potatoes",
+   "element_label": "Yield",
+   "rows": 11071,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.236.5510",
+   "item_label": "Soya beans",
+   "element_label": "Production",
+   "rows": 8006,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.236.5312",
+   "item_label": "Soya beans",
+   "element_label": "Area harvested",
+   "rows": 8034,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.236.5412",
+   "item_label": "Soya beans",
+   "element_label": "Yield",
+   "rows": 6834,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.156.5510",
+   "item_label": "Sugar cane",
+   "element_label": "Production",
+   "rows": 8693,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.156.5312",
+   "item_label": "Sugar cane",
+   "element_label": "Area harvested",
+   "rows": 8663,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.156.5412",
+   "item_label": "Sugar cane",
+   "element_label": "Yield",
+   "rows": 8162,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.328.5510",
+   "item_label": "Seed cotton, unginned",
+   "element_label": "Production",
+   "rows": 8061,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.328.5312",
+   "item_label": "Seed cotton, unginned",
+   "element_label": "Area harvested",
+   "rows": 8059,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.328.5412",
+   "item_label": "Seed cotton, unginned",
+   "element_label": "Yield",
+   "rows": 7478,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.656.5510",
+   "item_label": "Coffee, green",
+   "element_label": "Production",
+   "rows": 6979,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.656.5312",
+   "item_label": "Coffee, green",
+   "element_label": "Area harvested",
+   "rows": 6751,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.656.5412",
+   "item_label": "Coffee, green",
+   "element_label": "Yield",
+   "rows": 6479,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.661.5510",
+   "item_label": "Cocoa beans",
+   "element_label": "Production",
+   "rows": 5158,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.661.5312",
+   "item_label": "Cocoa beans",
+   "element_label": "Area harvested",
+   "rows": 5094,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.661.5412",
+   "item_label": "Cocoa beans",
+   "element_label": "Yield",
+   "rows": 4942,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.254.5510",
+   "item_label": "Oil palm fruit",
+   "element_label": "Production",
+   "rows": 4007,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.254.5312",
+   "item_label": "Oil palm fruit",
+   "element_label": "Area harvested",
+   "rows": 3959,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.254.5412",
+   "item_label": "Oil palm fruit",
+   "element_label": "Yield",
+   "rows": 3809,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.486.5510",
+   "item_label": "Bananas",
+   "element_label": "Production",
+   "rows": 10079,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.486.5312",
+   "item_label": "Bananas",
+   "element_label": "Area harvested",
+   "rows": 9985,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.486.5412",
+   "item_label": "Bananas",
+   "element_label": "Yield",
+   "rows": 9389,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.242.5510",
+   "item_label": "Groundnuts, excluding shelled",
+   "element_label": "Production",
+   "rows": 9226,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.242.5312",
+   "item_label": "Groundnuts, excluding shelled",
+   "element_label": "Area harvested",
+   "rows": 9221,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.242.5412",
+   "item_label": "Groundnuts, excluding shelled",
+   "element_label": "Yield",
+   "rows": 8825,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.388.5510",
+   "item_label": "Tomatoes",
+   "element_label": "Production",
+   "rows": 12013,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.388.5312",
+   "item_label": "Tomatoes",
+   "element_label": "Area harvested",
+   "rows": 11970,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.388.5412",
+   "item_label": "Tomatoes",
+   "element_label": "Yield",
+   "rows": 11562,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.866.5111",
+   "item_label": "Cattle",
+   "element_label": "Stocks",
+   "rows": 13831,
+   "units": [
+    "An"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.976.5111",
+   "item_label": "Sheep",
+   "element_label": "Stocks",
+   "rows": 12994,
+   "units": [
+    "An"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1016.5111",
+   "item_label": "Goats",
+   "element_label": "Stocks",
+   "rows": 13350,
+   "units": [
+    "An"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1034.5111",
+   "item_label": "Swine / pigs",
+   "element_label": "Stocks",
+   "rows": 12824,
+   "units": [
+    "An"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.946.5111",
+   "item_label": "Buffalo",
+   "element_label": "Stocks",
+   "rows": 4251,
+   "units": [
+    "An"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1126.5111",
+   "item_label": "Camels",
+   "element_label": "Stocks",
+   "rows": 3820,
+   "units": [
+    "An"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1057.5112",
+   "item_label": "Chickens",
+   "element_label": "Stocks",
+   "rows": 13932,
+   "units": [
+    "1000 An"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1765.5510",
+   "item_label": "Meat, Total",
+   "element_label": "Production",
+   "rows": 14175,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1780.5510",
+   "item_label": "Milk, Total",
+   "element_label": "Production",
+   "rows": 13453,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.qcl.1783.5510",
+   "item_label": "Eggs Primary",
+   "element_label": "Production",
+   "rows": 13869,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rfn.3102.5159",
+   "item_label": "Nutrient nitrogen N (total)",
+   "element_label": "Use per area of cropland",
+   "rows": 13769,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rfn.3103.5159",
+   "item_label": "Nutrient phosphate P2O5 (total)",
+   "element_label": "Use per area of cropland",
+   "rows": 13703,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rfn.3104.5159",
+   "item_label": "Nutrient potash K2O (total)",
+   "element_label": "Use per area of cropland",
+   "rows": 13656,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rfn.3102.5157",
+   "item_label": "Nutrient nitrogen N (total)",
+   "element_label": "Agricultural Use",
+   "rows": 12831,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6601.5110",
+   "item_label": "Land area",
+   "element_label": "Area",
+   "rows": 16503,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6610.5110",
+   "item_label": "Agricultural land",
+   "element_label": "Area",
+   "rows": 16068,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6620.5110",
+   "item_label": "Cropland",
+   "element_label": "Area",
+   "rows": 15868,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6621.5110",
+   "item_label": "Arable land",
+   "element_label": "Area",
+   "rows": 15676,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6646.5110",
+   "item_label": "Forest land",
+   "element_label": "Area",
+   "rows": 9325,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "1990",
+   "last_period": "2025",
+   "distinct_periods": 36
+  },
+  {
+   "series_id": "faostat.rl.6650.5110",
+   "item_label": "Permanent crops",
+   "element_label": "Area",
+   "rows": 14816,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6655.5110",
+   "item_label": "Permanent meadows and pastures",
+   "element_label": "Area",
+   "rows": 14958,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6690.5110",
+   "item_label": "Land area equipped for irrigation",
+   "element_label": "Area",
+   "rows": 13073,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6610.7209",
+   "item_label": "Agricultural land",
+   "element_label": "Share in Land area",
+   "rows": 16068,
+   "units": [
+    "%"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6646.7209",
+   "item_label": "Forest land",
+   "element_label": "Share in Land area",
+   "rows": 9061,
+   "units": [
+    "%"
+   ],
+   "first_period": "1990",
+   "last_period": "2024",
+   "distinct_periods": 35
+  },
+  {
+   "series_id": "faostat.rl.6690.7252",
+   "item_label": "Land area equipped for irrigation",
+   "element_label": "Share in Cropland",
+   "rows": 13073,
+   "units": [
+    "%"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rl.6620.7277",
+   "item_label": "Cropland",
+   "element_label": "Area per capita",
+   "rows": 15612,
+   "units": [
+    "ha/cap"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.rp.1357.5159",
+   "item_label": "Pesticides (total)",
+   "element_label": "Use per area of cropland",
+   "rows": 7805,
+   "units": [
+    "kg/ha"
+   ],
+   "first_period": "1990",
+   "last_period": "2024",
+   "distinct_periods": 35
+  },
+  {
+   "series_id": "faostat.rp.1357.5157",
+   "item_label": "Pesticides (total)",
+   "element_label": "Agricultural Use",
+   "rows": 8239,
+   "units": [
+    "t"
+   ],
+   "first_period": "1990",
+   "last_period": "2024",
+   "distinct_periods": 35
+  },
+  {
+   "series_id": "faostat.wcad.27002.60850",
+   "item_label": "Holdings",
+   "element_label": "Number",
+   "rows": 735,
+   "units": [
+    "No"
+   ],
+   "first_period": "1929",
+   "last_period": "2023",
+   "distinct_periods": 128
+  },
+  {
+   "series_id": "faostat.wcad.27002.5017",
+   "item_label": "Holdings",
+   "element_label": "Average area",
+   "rows": 692,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1929",
+   "last_period": "2023",
+   "distinct_periods": 124
+  },
+  {
+   "series_id": "faostat.wcad.27002.50260",
+   "item_label": "Holdings",
+   "element_label": "Area",
+   "rows": 703,
+   "units": [
+    "ha"
+   ],
+   "first_period": "1927",
+   "last_period": "2023",
+   "distinct_periods": 125
+  },
+  {
+   "series_id": "faostat.wcad.2700510.62020",
+   "item_label": "Civil holders, female",
+   "element_label": "Percent of total persons (holders)",
+   "rows": 280,
+   "units": [
+    "%"
+   ],
+   "first_period": "1977",
+   "last_period": "2023",
+   "distinct_periods": 70
+  },
+  {
+   "series_id": "faostat.wcad.2700510.60850",
+   "item_label": "Civil holders, female",
+   "element_label": "Number",
+   "rows": 280,
+   "units": [
+    "No"
+   ],
+   "first_period": "1977",
+   "last_period": "2023",
+   "distinct_periods": 70
+  },
+  {
+   "series_id": "faostat.wcad.2700520.60850",
+   "item_label": "Civil holders, male",
+   "element_label": "Number",
+   "rows": 280,
+   "units": [
+    "No"
+   ],
+   "first_period": "1977",
+   "last_period": "2023",
+   "distinct_periods": 70
+  }
+ ],
+ "problems": []
+}
