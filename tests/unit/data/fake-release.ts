@@ -19,12 +19,33 @@ const fixture = (name: string) => structuredClone(FIXTURES[name]?.instance) as R
 
 export const BASE = '/data/';
 export const SERIES_ID = 'faostat.qcl.56.5510';
+export const GEOMETRY_ID = 'fake-boxes';
 export const SRID = 'faostat:QCL:2025-12-31_000000000000';
 
 const enc = new TextEncoder();
 async function sha(b: Uint8Array<ArrayBuffer>): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', b);
   return Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+const box = (x: number, y: number) => [[[x, y], [x + 10, y], [x + 10, y + 10], [x, y + 10], [x, y]]];
+
+/** Synthetic boxes: one area with values (m49:854), one without data, one disputed. */
+export function fakeBoundaries(): { type: 'FeatureCollection'; features: Record<string, unknown>[] } {
+  const feature = (id: string, geoId: string | null, treatment: string, x: number, name?: string) => ({
+    type: 'Feature',
+    id,
+    properties: { geo_id: geoId, treatment, ...(name ? { name: { en: name, fr: `${name} (fr)` } } : {}) },
+    geometry: { type: 'Polygon', coordinates: box(x, 0) },
+  });
+  return {
+    type: 'FeatureCollection',
+    features: [
+      feature('ne:BFA', 'm49:854', 'value', 0),
+      feature('ne:ZZA', null, 'no_data', 20, 'Synthetic area without data'),
+      feature('ne-brk:B99', null, 'disputed_no_value', 40, 'Synthetic disputed area'),
+    ],
+  };
 }
 
 type Row = unknown[];
@@ -41,6 +62,13 @@ export interface FakeOptions {
   shardReleaseId?: string;
   /** Edit the manifest before it is hashed (the pointer still matches it). */
   editManifest?: (manifest: { files: { bytes: number }[] }) => void;
+  /** More source releases for the catalogue (each a partial record over the FAOSTAT fixture). */
+  extraSources?: Record<string, unknown>[];
+  /** Annual periods in the catalogue (default: 2024 only). */
+  years?: string[];
+  /** Add a boundary file and its catalogue (contracts 1.2.0); `boundary` edits it before hashing. */
+  geometry?: boolean;
+  boundary?: (collection: { features: Record<string, unknown>[] }) => void;
   /** Change files after hashing to simulate tampering or a stale cache. */
   mutate?: (files: Map<string, Uint8Array>) => void;
 }
@@ -60,8 +88,37 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
   const source = { ...fixture('source-release--faostat-bulk'), source_release_id: SRID, release_id: id };
   await add('catalogue/series.json', 'catalogue', 'series', [series]);
   await add('catalogue/geographies.json', 'catalogue', 'geography', [fixture('geography--country'), fixture('geography--aggregate')]);
-  await add('catalogue/periods.json', 'catalogue', 'period', [fixture('period--annual')]);
-  await add('catalogue/source-releases.json', 'catalogue', 'source-release', [source]);
+  const years = opts.years ?? ['2024'];
+  await add(
+    'catalogue/periods.json',
+    'catalogue',
+    'period',
+    years.map((y) => ({ ...fixture('period--annual'), period_id: y, start: `${y}-01-01`, end: `${y}-12-31`, label: { en: y, fr: y } })),
+  );
+  if (opts.geometry) {
+    const collection = fakeBoundaries();
+    opts.boundary?.(collection);
+    await add(`geometry/${GEOMETRY_ID}.json`, 'geometry', 'geojson', collection);
+    const record = {
+      geometry_id: GEOMETRY_ID,
+      source_url: 'https://example.org/fixture/boxes.geojson',
+      boundary_vintage: 'synthetic',
+      resolution: '1:50m',
+      format: 'geojson',
+      checksum: '0'.repeat(64),
+      licence_id: 'L-14',
+      attribution: { en: 'Synthetic boxes.', fr: 'Boîtes synthétiques.' },
+      disclaimer: { en: 'Synthetic shapes, not real borders.', fr: 'Formes synthétiques, pas de vraies frontières.' },
+      feature_mapping: collection.features.map((f) => {
+        const p = f.properties as { geo_id: string | null; treatment: string };
+        return { feature_id: f.id, geo_id: p.geo_id, treatment: p.treatment };
+      }),
+      notes: [{ geo_id: 'm49:854', text: { en: 'Synthetic note.', fr: 'Note synthétique.' } }],
+    };
+    await add('catalogue/geometries.json', 'catalogue', 'geometry', [record]);
+  }
+  const extra = (opts.extraSources ?? []).map((x) => ({ ...fixture('source-release--faostat-bulk'), release_id: id, ...x }));
+  await add('catalogue/source-releases.json', 'catalogue', 'source-release', [source, ...extra]);
 
   const shardRows = opts.shards ?? {
     '2010': [row('m49:854', '2019', '900', 900, 'observed')],

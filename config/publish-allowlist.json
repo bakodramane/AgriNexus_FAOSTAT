@@ -4,6 +4,7 @@
     "index.html",
     "assets/*.js",
     "assets/*.js.map",
+    "assets/maplibre-gl-worker-*.mjs",
     "assets/*.css",
     "assets/*.woff2",
     "assets/*.svg",

@@ -31,8 +31,8 @@ boundary:
       of the authors concerning the legal status of any country, territory, city or area or of its
       authorities, or concerning the delimitation of its frontiers or boundaries.
     fr: >-
-      Les frontières proviennent de Natural Earth et sont utilisées uniquement pour l'affichage. Les
-      frontières, noms et désignations n'impliquent de la part des auteurs aucune prise de position
+      Les frontières proviennent de Natural Earth et sont utilisées uniquement pour l’affichage. Les
+      frontières, noms et désignations n’impliquent de la part des auteurs aucune prise de position
       quant au statut juridique des pays, territoires, villes ou zones, ou de leurs autorités, ni
       quant au tracé de leurs frontières ou limites.
 
@@ -85,10 +85,10 @@ historical_areas:
 boundary_notes:
   "036":
     en: Natural Earth gives code 036 to Australia, Ashmore and Cartier Islands, and the Indian Ocean Territories; all three are shaded with Australia's value.
-    fr: Natural Earth attribue le code 036 à l'Australie, aux îles Ashmore et Cartier et aux territoires australiens de l'océan Indien ; les trois sont colorés avec la valeur de l'Australie.
+    fr: Natural Earth attribue le code 036 à l’Australie, aux îles Ashmore et Cartier et aux territoires australiens de l’océan Indien ; les trois sont colorés avec la valeur de l’Australie.
   "250":
     en: Natural Earth's France polygon includes French Guiana; FAOSTAT reports French Guiana, Guadeloupe, Martinique, and Réunion separately, and those have no polygon of their own at this scale.
-    fr: Le polygone de la France de Natural Earth inclut la Guyane française ; FAOSTAT publie séparément la Guyane française, la Guadeloupe, la Martinique et La Réunion, qui n'ont pas de polygone propre à cette échelle.
+    fr: Le polygone de la France de Natural Earth inclut la Guyane française ; FAOSTAT publie séparément la Guyane française, la Guadeloupe, la Martinique et La Réunion, qui n’ont pas de polygone propre à cette échelle.
   "578":
     en: Natural Earth v5.1.2 gives Norway no ISO numeric code in ISO_N3; its ISO_N3_EH code 578 is used.
-    fr: Natural Earth v5.1.2 n'attribue pas de code ISO numérique à la Norvège dans ISO_N3 ; son code ISO_N3_EH 578 est utilisé.
+    fr: Natural Earth v5.1.2 n’attribue pas de code ISO numérique à la Norvège dans ISO_N3 ; son code ISO_N3_EH 578 est utilisé.

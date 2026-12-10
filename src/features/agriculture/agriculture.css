@@ -1,0 +1,79 @@
+/* Agriculture module layout. */
+.agriculture__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1.5rem;
+  margin: 1rem 0;
+}
+
+.agriculture__controls select,
+.agriculture button {
+  font: inherit;
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+
+.agriculture__controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.agriculture fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.agriculture fieldset legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.agriculture fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  margin-right: 1rem;
+  font-weight: 400;
+}
+
+.agriculture .link-button {
+  min-height: 1.5rem;
+}
+
+.agriculture__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.agriculture__buttons button,
+.agriculture__trend > button {
+  padding: 0.25rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.agriculture details summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.geo-credits {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.geo-credits h3 {
+  font-size: 1rem;
+  color: var(--fg);
+}

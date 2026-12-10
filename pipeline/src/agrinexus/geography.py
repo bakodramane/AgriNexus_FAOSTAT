@@ -286,7 +286,7 @@ def build_geometry(
                 mapped.setdefault(entry["geo_id"], "")
         else:
             props["name"] = _names(p, "NAME_EN", "ADMIN")
-            unexpected.append(f"{a3} ({p.get('ADMIN')}, M49 {m49})")
+            unexpected.append(f"{a3} ({p.get('ADMIN') or p.get('NAME_EN')}, M49 {m49})")
         if (point := _label_point(p)) is not None:
             props["label_point"] = point
         features.append({"type": "Feature", "id": fid, "properties": props, "geometry": geom})

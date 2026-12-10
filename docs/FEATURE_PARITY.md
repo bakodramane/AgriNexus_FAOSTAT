@@ -11,10 +11,10 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-SH-01 | Choropleth world map, no basemap tiles, no-data colour | AW, ZHE, ACE | refactor | shared (`src/geo`) | P0 | T-GEO-01 | M1 | planned | Three near-identical MapLibre setups; keep one |
-| P-SH-02 | SVG / low-bandwidth map fallback and WebGL-failure fallback | ZHE, FTN | refactor | shared (`src/geo`) | P0 | T-GEO-02 | M1 | planned | R-UX-06; ZHE has a tested SVG mode, FTN a d3-geo renderer |
-| P-SH-03 | Accessible table equivalent for every map | ZHE, ACE | refactor | shared (`src/ui`) | P0 | T-A11Y-01 | M1 | planned | R-STAT-05, R-UX-06. AW lacks one |
-| P-SH-04 | Legend: quantile and diverging breaks, censored and no-data chips, mixed-period warning | AW, ZHE, ACE | refactor | shared (`src/ui`, `src/core`) | P0 | T-CORE-01 | M1 | in progress (core logic tested, M1-03; UI pending) | Merge AW `stats.ts`, ZHE `formatters.ts`, ACE `stats.ts` with their test vectors |
+| P-SH-01 | Choropleth world map, no basemap tiles, no-data colour | AW, ZHE, ACE | refactor | shared (`src/geo`) | P0 | T-GEO-01 | M1 | done (M1-09: `src/geo` GeoMap, MapLibre over release GeoJSON, no tiles) | Three near-identical MapLibre setups; keep one |
+| P-SH-02 | SVG / low-bandwidth map fallback and WebGL-failure fallback | ZHE, FTN | refactor | shared (`src/geo`) | P0 | T-GEO-02 | M1 | done (M1-09: d3-geo SVG map on request, without WebGL, or on MapLibre failure) | R-UX-06; ZHE has a tested SVG mode, FTN a d3-geo renderer |
+| P-SH-03 | Accessible table equivalent for every map | ZHE, ACE | refactor | shared (`src/ui`) | P0 | T-A11Y-01 | M1 | done (M1-09: agriculture table and trend table) | R-STAT-05, R-UX-06. AW lacks one |
+| P-SH-04 | Legend: quantile and diverging breaks, censored and no-data chips, mixed-period warning | AW, ZHE, ACE | refactor | shared (`src/ui`, `src/core`) | P0 | T-CORE-01 | M1 | in progress (core logic M1-03; legend with no-data and hatched states M1-09; diverging and mixed-period chips pending) | Merge AW `stats.ts`, ZHE `formatters.ts`, ACE `stats.ts` with their test vectors |
 | P-SH-05 | Proportional symbols scaled by area | AW, ZHE | refactor | shared (`src/geo`) | P0 | T-GEO-03 | M2 | planned | Drop ZHE's 3.5 px floor that breaks area proportionality (R-STAT-05) |
 | P-SH-06 | Synchronised comparison maps (linked camera, year, selection) | ACE | refactor | shared (`src/geo`) | P0 | T-GEO-04 | M4 | planned | Add the missing unit test; block, not just warn, on different baselines or scopes (R-STAT-03) |
 | P-SH-07 | Globe projection toggle | AW, ACE | reuse | shared (`src/geo`) | P1 | T-GEO-05 | M5 | planned | MapLibre native, no extra dependency |
@@ -22,7 +22,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-SH-09 | Universal search (country, indicator, commodity) | AW, FTN | reimplement | shared (`src/app`) | P0 | T-UI-02 | M1 | planned | One search over the catalogue (R-UX-01) |
 | P-SH-10 | EN/FR interface with key parity tests and French typography | AW, ZHE, FTN, ACE | reimplement | shared (`src/i18n`) | P0 | T-I18N-01 | M1 | in progress (framework, parity and typography tests done in M1-04; upstream strings migrate with each feature) | i18next with typed dictionaries; migrate upstream strings (R-UX-07) |
 | P-SH-11 | Share URL with validated parameters and release pin | AW, ZHE, FTN, ACE | reimplement | shared (`src/app`) | P0 | T-URL-01 | M1 | in progress (codec, rejection tests, history, and pin status done in M1-05; pin warning and catalogue checks of link settings done in M1-08; a share action that adds the pin comes with the first data view) | ADR 0003; port ACE's rejection-list tests |
-| P-SH-12 | CSV export with metadata JSON, citation, formula-injection guard | AW, ZHE, FTN, ACE | refactor | shared (`src/core`) | P0 | T-EXP-01 | M1 | in progress (core logic tested, M1-03; UI pending) | Use FTN `csvCell` rules (leading whitespace, BOM, control characters) (R-EXP-02, R-EXP-03) |
+| P-SH-12 | CSV export with metadata JSON, citation, formula-injection guard | AW, ZHE, FTN, ACE | refactor | shared (`src/core`) | P0 | T-EXP-01 | M1 | done for agriculture (M1-09: year and series CSV, metadata JSON with citation, licences, and disclaimers) | Use FTN `csvCell` rules (leading whitespace, BOM, control characters) (R-EXP-02, R-EXP-03) |
 | P-SH-13 | SVG/PNG chart and map export with source caption | AW, FTN | refactor | shared (`src/ui`) | P1 | T-EXP-02 | M5 | planned | R-EXP-04 |
 | P-SH-14 | Print-friendly country brief | AW, ZHE, FTN | reimplement | profile | P1 | T-PROF-04 | M5 | planned | R-PROF-04 |
 | P-SH-15 | Light/dark theme, high contrast, reduced motion, 360 px mobile layout | AW, ACE | reimplement | shared (`src/ui`) | P0 | T-A11Y-02 | M1 | planned | Design tokens (R-UX-06) |
@@ -37,7 +37,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-AG-01 | Crop production, area, published yield (17 crops + cereals) | AW, ACE | refactor | agriculture | P0 | T-AG-01 | M1 (cereals), M2 (rest) | in progress (M1-09 part A: real release of QCL cereal production, 12,941 observations; map, trend, table, and export in part B) | M1 vertical slice is QCL cereal production (OV-01) |
+| P-AG-01 | Crop production, area, published yield (17 crops + cereals) | AW, ACE | refactor | agriculture | P0 | T-AG-01 | M1 (cereals), M2 (rest) | in progress (M1-09: QCL cereal production released and shown as map, trend, table, and exports; other crops M2) | M1 vertical slice is QCL cereal production (OV-01) |
 | P-AG-02 | Recomputed yield as a separate derived series | ACE | refactor | agriculture | P0 | T-AG-02 | M2 | planned | R-STAT-04 (OV-04) |
 | P-AG-03 | Livestock stocks and products | AW | refactor | agriculture | P0 | T-AG-03 | M2 | planned | Stock vs flow concept kept |
 | P-AG-04 | Land use: agricultural land, cropland, arable, permanent crops, pasture, forest | AW, ACE | refactor | agriculture / climate | P0 | T-AG-04 | M2 | planned | OV-05, OV-06 |

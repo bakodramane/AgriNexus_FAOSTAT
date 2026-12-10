@@ -154,12 +154,44 @@ def upstreams(path: Path = registry.CONFIG_DIR / "upstreams.yaml") -> list[dict[
     ]
 
 
+def geometry_for(
+    geo_cfg: geography.GeoConfig,
+    countries: Mapping[str, Any],
+    disputed: Mapping[str, Any],
+    entries: list[dict[str, Any]],
+    issues: Issues,
+) -> GeometryInput:
+    """Boundary file and record for a release; marks mapped areas in ``entries`` (D-20)."""
+    build = geography.build_geometry(countries, disputed, entries, geo_cfg, issues)
+    geography.apply_geometry(entries, build, geo_cfg)
+    known = {e["geo_id"] for e in entries}
+    record = geography.geometry_record(geo_cfg, build, checksum="0" * 64)
+    notes = [
+        {"geo_id": f"m49:{m49}", "text": {k: " ".join(v.split()) for k, v in text.items()}}
+        for m49, text in sorted(geo_cfg.boundary_notes.items())
+        if f"m49:{m49}" in known
+    ]
+    if notes:
+        record["notes"] = notes
+    return GeometryInput(record, build.collection)
+
+
 def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None) -> BuildResult:
     """Build the synthetic fixture release from ``fixtures/`` into ``out_dir`` (R-REL-05: never published)."""
     cfg = fixture_config()
     source = registry.faostat()
     lic_table = licences.load()
     lic = licences.require_publishable(lic_table, cfg.licence, synthetic=True)
+    issues = Issues()
+    entries = list(_yaml(FIXTURE_RELEASE_DIR / "geographies.yaml")["geographies"])
+    geo_cfg = geography.load_config(FIXTURE_RELEASE_DIR / "geography.yaml")
+    geometry_input = geometry_for(
+        geo_cfg,
+        geography.load_geojson(FIXTURE_RELEASE_DIR / "boundaries-countries.geojson", 1_000_000),
+        geography.load_geojson(FIXTURE_RELEASE_DIR / "boundaries-disputed.geojson", 1_000_000),
+        entries,
+        issues,
+    )
     with tempfile.TemporaryDirectory(prefix="agrinexus-fixture-") as tmp_name:
         tmp = Path(tmp_name)
         inbox, data_dir = tmp / "input", tmp / "data"
@@ -189,10 +221,12 @@ def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None
             repository_commit=repository_commit,
             sources=inputs,
             series=series_defs(_yaml(FIXTURE_RELEASE_DIR / "series.yaml")),
-            geographies=geography_table(_yaml(FIXTURE_RELEASE_DIR / "geographies.yaml")),
+            geographies=geography_table({"geographies": entries}),
             upstreams=upstreams(),
             licences=lic_table,
             out_dir=out_dir,
+            geometry=geometry_input,
+            issues=issues,
         )
 
 
@@ -325,24 +359,13 @@ def build_real_release(
     if cfg.get("boundaries"):
         b_receipt, b_dir = boundaries.load(geo_cfg, data_dir)
         cap = int(geo_cfg.boundary.get("max_bytes", 20_000_000))
-        build = geography.build_geometry(
+        geometry_input = geometry_for(
+            geo_cfg,
             geography.load_geojson(b_dir / "countries.geojson", cap),
             geography.load_geojson(b_dir / "disputed.geojson", cap),
             entries,
-            geo_cfg,
             issues,
         )
-        geography.apply_geometry(entries, build, geo_cfg)
-        known = {e["geo_id"] for e in entries}
-        record = geography.geometry_record(geo_cfg, build, checksum="0" * 64)
-        notes = [
-            {"geo_id": f"m49:{m49}", "text": {k: " ".join(v.split()) for k, v in text.items()}}
-            for m49, text in sorted(geo_cfg.boundary_notes.items())
-            if f"m49:{m49}" in known
-        ]
-        if notes:
-            record["notes"] = notes
-        geometry_input = GeometryInput(record, build.collection)
         b_lic = licences.require_publishable(lic_table, str(geo_cfg.boundary["licence_id"]), synthetic=False)
         extra = boundary_sources(b_receipt, release_id, b_lic)
     table = geography_table({"geographies": entries})

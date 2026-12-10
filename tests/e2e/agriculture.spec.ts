@@ -1,0 +1,119 @@
+// Agriculture module with the synthetic fixture release (R-MOD-01, R-UX-01, R-UX-06, R-STAT-05,
+// R-DATA-10, R-EXP-01, R-UX-06). Runs on desktop and at 360 px (playwright.config.ts projects).
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { expect, releaseFile, test } from './data';
+import { expectNoAxeViolations } from './axe';
+
+const AREA = 'faostat.qcl.56.5312'; // synthetic maize area harvested: Burkina Faso 0, Côte d'Ivoire absent
+const MILLET = 'faostat.qcl.79.5510'; // synthetic millet production: Burkina Faso not applicable, no number
+
+async function simpleMap(page: Page) {
+  // Headless Chromium may or may not offer WebGL; the simple map is the same everywhere.
+  const simple = page.getByTestId('map-simple');
+  if (await simple.isVisible()) await simple.click();
+  const map = page.getByTestId('svg-map');
+  await expect(map).toBeVisible();
+  return map;
+}
+
+test('the map tells a reported zero apart from no data, with no axe violations', async ({ page }) => {
+  await page.goto(`./#/agriculture?v=1&i=${AREA}`);
+  await expect(page.getByRole('heading', { level: 2, name: 'Maize area harvested, 2024' })).toBeVisible();
+  const map = await simpleMap(page);
+  const fill = (feature: string) => map.locator(`[data-feature="${feature}"]`).getAttribute('fill');
+  const zero = await fill('ne:BFA');
+  expect(zero).toMatch(/^#[0-9a-f]{6}$/);
+  expect(await fill('ne:CIV')).toBe('#eeeeea'); // no observation: no data
+  expect(await fill('ne:ZZA')).toBe('#eeeeea');
+  expect(await fill('ne-brk:B99')).toMatch(/^url\(#agrinexus-hatch-disputed/);
+  expect(zero).not.toBe('#eeeeea');
+  await expect(page.getByTestId('map-legend')).toContainText('No data');
+  await expect(page.getByTestId('boundary-disclaimer')).toContainText('Synthetic boxes used for tests only');
+  await expect(page.getByTestId('synthetic-module-warning')).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await page.getByTestId('series-select').selectOption(MILLET);
+  await expect(page).toHaveURL(new RegExp(`i=${MILLET.replace(/\./g, '\\.')}`));
+  // Millet has no number anywhere, so there is no year to map.
+  await expect(page.getByTestId('no-values')).toContainText('no values for any country');
+});
+
+test('imputed values are mapped and labelled, largest first', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2024');
+  const map = await simpleMap(page);
+  // Production: both countries have numbers in 2024; Côte d'Ivoire's is imputed.
+  expect(await map.locator('[data-feature="ne:CIV"]').getAttribute('fill')).toMatch(/^#[0-9a-f]{6}$/);
+  const table = page.getByTestId('values-table');
+  await expect(table.getByRole('row')).toHaveCount(3);
+  await expect(table.getByRole('row').nth(1)).toContainText('Burkina Faso');
+  await expect(table.getByRole('row').nth(2)).toContainText('Imputed');
+  await expect(page.getByTestId('unmapped')).toHaveCount(0);
+});
+
+test('the interactive map starts where WebGL works, and the reader can switch', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
+  await expect(page.getByTestId('values-table')).toBeVisible();
+  const interactive = page.getByTestId('map-interactive');
+  test.skip(!(await interactive.isVisible()), 'this browser offers no WebGL; the SVG map is covered above');
+  await expect(page.getByTestId('gl-map')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByTestId('map-simple').click();
+  await expect(page.getByTestId('svg-map')).toBeVisible();
+  await expect(page.getByTestId('gl-map')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('selecting an area from the table shows its trend and keeps it in the link', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
+  await page.getByRole('button', { name: 'Show the trend for Burkina Faso' }).click();
+  await expect(page).toHaveURL(/#\/agriculture\/m49:854\?/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Maize production in Burkina Faso' })).toBeVisible();
+  await expect(page.getByTestId('trend-chart').locator('svg')).toBeVisible();
+  await page.getByText('Values as a table').click();
+  await expect(page.getByTestId('trend-table').getByRole('row')).toHaveCount(3);
+  await expectNoAxeViolations(page);
+});
+
+test('downloads carry the release, statuses, and the disclaimer', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
+  await expect(page.getByTestId('values-table')).toBeVisible();
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-year').click()]);
+  expect(csv.suggestedFilename()).toBe('agrinexus_fixture-0001_faostat.qcl.56.5510_2024_SYNTHETIC.csv');
+  const text = readFileSync((await csv.path()) as string, 'utf8');
+  expect(text.split('\r\n')[0]).toContain('series_id,series_label');
+  expect(text).toContain('imputed');
+  const [meta] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-metadata').click()]);
+  const json = JSON.parse(readFileSync((await meta.path()) as string, 'utf8')) as {
+    release: { release_id: string };
+    synthetic: boolean;
+    disclaimer: { fr: string };
+    boundaries: { geometry_id: string };
+  };
+  expect(json.release.release_id).toBe('fixture-0001');
+  expect(json.synthetic).toBe(true);
+  expect(json.disclaimer.fr).toContain('Dramane Bako');
+  expect(json.boundaries.geometry_id).toBe('fixture-boxes');
+});
+
+test('French, and only files the manifest lists are requested', async ({ page }) => {
+  const requested: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/data/')) requested.push(new URL(r.url()).pathname);
+  });
+  await page.goto('./#/agriculture?v=1&lang=fr');
+  await expect(page.getByRole('heading', { level: 1, name: 'Agriculture' })).toBeVisible();
+  await simpleMap(page);
+  await expect(page.getByTestId('map-legend')).toContainText('Aucune donnée');
+  await expectNoAxeViolations(page);
+  const manifest = JSON.parse(readFileSync(releaseFile('fixture-0001/manifest.json'), 'utf8')) as { files: { path: string }[] };
+  const listed = new Set(['/data/current.json', '/data/fixture-0001/manifest.json', ...manifest.files.map((f) => `/data/fixture-0001/${f.path}`)]);
+  expect(requested.filter((p) => !listed.has(p))).toEqual([]);
+  expect(requested).toContain('/data/fixture-0001/geometry/fixture-boxes.json');
+});

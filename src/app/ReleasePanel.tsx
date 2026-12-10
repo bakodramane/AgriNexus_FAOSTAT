@@ -1,7 +1,16 @@
 // Overview of the loaded data release (R-REL-03): release id, build date, contents, and the as-of
 // date of every source. Synthetic releases carry a visible warning (R-REL-05).
-import { asOfDates, type ReleaseState } from '@/data';
+import { type AsOf, asOfDates, type ReleaseState } from '@/data';
 import { formatDate, formatNumber, useLang } from '@/i18n';
+
+/** A readable name for a source release: "FAOSTAT QCL", "Natural Earth boundaries (countries)". */
+function sourceLabel(s: AsOf, t: ReturnType<typeof useLang>['t']): string {
+  if (s.sourceId === 'faostat' && s.domain) return t('data.sources.faostat', { domain: s.domain });
+  const layer = s.sourceReleaseId.split(':')[1];
+  if (s.sourceId === 'natural_earth' && layer === 'admin0-countries') return t('data.sources.naturalEarthCountries');
+  if (s.sourceId === 'natural_earth' && layer === 'admin0-disputed') return t('data.sources.naturalEarthDisputed');
+  return s.domain ?? s.sourceReleaseId;
+}
 
 export function ReleaseStatus({ state }: { state: ReleaseState }) {
   const { t } = useLang();
@@ -49,7 +58,7 @@ export function ReleasePanel({ state }: { state: ReleaseState }) {
       <ul data-testid="as-of">
         {asOfDates(state.release).map((s) => (
           <li key={s.sourceReleaseId}>
-            <strong>{t('data.sourceName', { name: s.domain ?? s.sourceReleaseId })}</strong> {t('data.sourceEdition', { edition: s.edition })},{' '}
+            <strong>{t('data.sourceName', { name: sourceLabel(s, t) })}</strong> {t('data.sourceEdition', { edition: s.edition })},{' '}
             {t('data.sourceRetrieved', { date: formatDate(s.retrieved, lang) })}, {t('data.sourceLicence', { licence: s.licence })}
           </li>
         ))}

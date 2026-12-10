@@ -2,6 +2,7 @@
 // and loads series observations through one bounded shard cache. Framework-free; React bindings are
 // in ./react.tsx.
 import type { Observation } from '@/core';
+import { type LoadedGeometry, loadGeometry } from './geometry';
 import { type LoadedRelease, loadRelease } from './release';
 import { DEFAULT_LIMITS, type ShardCacheLimits, ShardCache, shardsFor } from './shards';
 import { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
@@ -25,6 +26,7 @@ export class DataClient {
   private readonly fetcher: Fetcher;
   private readonly limits: ShardCacheLimits;
   private loadSeq = 0;
+  private geometryFor: { key: string; promise: Promise<LoadedGeometry | null> } | null = null;
 
   constructor(
     readonly base: string,
@@ -77,6 +79,30 @@ export class DataClient {
     const entries = shardsFor(release, seriesId, options.from, options.to);
     const parts = await Promise.all(entries.map((e) => cache.get(e, options.signal)));
     return parts.flat();
+  }
+
+  /**
+   * The release's boundaries (loaded once per release, on first use), or null when it has none. A
+   * failed or aborted load is not cached, so the next map retries.
+   */
+  geometry(signal?: AbortSignal): Promise<LoadedGeometry | null> {
+    const { release } = this.state;
+    if (!release) return Promise.reject(new DataError('not_in_release', 'no release is loaded'));
+    const key = release.pointer.manifest_sha256;
+    if (this.geometryFor?.key === key) return this.geometryFor.promise;
+    // One shared load: it is not tied to the caller's signal, so one unmounting map cannot cancel it.
+    const promise = loadGeometry(release, this.fetcher).catch((err: unknown) => {
+      if (this.geometryFor?.promise === promise) this.geometryFor = null;
+      throw err;
+    });
+    this.geometryFor = { key, promise };
+    if (!signal) return promise;
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(new DataError('aborted', 'geometry request aborted'));
+      if (signal.aborted) return onAbort();
+      signal.addEventListener('abort', onAbort, { once: true });
+      promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+    });
   }
 
   /** Shard requests sent so far (diagnostics and tests). */

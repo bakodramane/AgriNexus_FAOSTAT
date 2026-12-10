@@ -1,0 +1,96 @@
+/* Maps, legend, and tooltip (src/geo). Colours of data come from palette.ts; text uses the
+   interface text colours. */
+.geo-frame {
+  position: relative;
+  margin: 0.5rem 0 1rem;
+}
+
+.geo-frame__switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.geo-frame__switch button {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.geo-frame__switch button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+.geo-frame__switch button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.geo-map {
+  position: relative;
+}
+
+.geo-map--svg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.geo-map__area--selectable {
+  cursor: pointer;
+}
+
+.geo-map--gl .geo-map__canvas {
+  width: 100%;
+  height: clamp(16rem, 55vw, 30rem);
+}
+
+.geo-tooltip {
+  position: absolute;
+  z-index: 2;
+  max-width: 16rem;
+  padding: 0.25rem 0.5rem;
+  transform: translate(0.75rem, 0.75rem);
+  font-size: 0.875rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  pointer-events: none;
+}
+
+.geo-legend {
+  margin: 0 0 1rem;
+}
+
+.geo-legend__title {
+  font-weight: 600;
+}
+
+.geo-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.geo-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.geo-legend__swatch {
+  flex: none;
+}
