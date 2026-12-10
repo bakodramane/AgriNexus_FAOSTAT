@@ -92,6 +92,8 @@ export interface FakeOptions {
   releaseId?: string;
   synthetic?: boolean;
   shards?: Record<string, Row[]>; // decade start -> rows
+  /** Censored bounds per decade start (contracts 1.5.0): [row index, side, comparator, bound]. */
+  boundQualifiers?: Record<string, unknown[][]>;
   familyVersion?: string;
   /** Release id written inside shard files (default: the release's own). */
   shardReleaseId?: string;
@@ -178,6 +180,7 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
     await add(path, 'shard', 'shard', {
       shard_id: shardId, release_id: opts.shardReleaseId ?? id, synthetic, series_id: SERIES_ID,
       period_start: `${start}-01-01`, period_end: `${end}-12-31`, columns: [...SHARD_COLUMNS], rows,
+      ...(opts.boundQualifiers?.[start] ? { bound_qualifiers: opts.boundQualifiers[start] } : {}),
     });
     shards.push({ shard_id: shardId, path, series_id: SERIES_ID, period_start: `${start}-01-01`, period_end: `${end}-12-31`, rows: rows.length });
   }

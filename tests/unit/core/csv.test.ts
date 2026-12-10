@@ -13,6 +13,7 @@ import {
 } from '@/core/export/csv';
 import geoFixture from '../../../fixtures/contracts/valid/geography--country.json';
 import censoredFixture from '../../../fixtures/contracts/valid/observation--censored.json';
+import censoredBoundFixture from '../../../fixtures/contracts/valid/observation--censored-lower-bound.json';
 import ciFixture from '../../../fixtures/contracts/valid/observation--confidence-interval.json';
 import missingFixture from '../../../fixtures/contracts/valid/observation--missing.json';
 import zeroFixture from '../../../fixtures/contracts/valid/observation--true-zero.json';
@@ -132,7 +133,7 @@ describe('observation CSV (R-EXP-02)', () => {
   const series = as<Series>(seriesFixture);
   const geography = as<Geography>(geoFixture);
   const period = as<Period>(periodFixture);
-  const rows = [zeroFixture, censoredFixture, missingFixture, ciFixture].map((f) => ({
+  const rows = [zeroFixture, censoredFixture, missingFixture, ciFixture, censoredBoundFixture].map((f) => ({
     observation: as<Observation>(f),
     series,
     geography,
@@ -181,6 +182,12 @@ describe('observation CSV (R-EXP-02)', () => {
     expect([col(ci, 'iso3'), col(ci, 'm49'), col(ci, 'faostat_area_code')]).toEqual(['BFA', '854', '233']);
     expect(col(ci, 'source_release_id')).toBe('faostat:FS:2026-11-23');
     expect(col(ci, 'provenance_class')).toBe('faostat');
+  });
+
+  it('writes a censored bound as published, never as a number (M2-04)', () => {
+    const cb = parsed[5] as string[];
+    expect([col(cb, 'numeric_value'), col(cb, 'lower_bound'), col(cb, 'upper_bound')]).toEqual(['0.9', '<0.5', '1.4']);
+    expect([col(cb, 'uncertainty_type'), col(cb, 'uncertainty_level')]).toEqual(['confidence_interval', '']);
   });
 
   it('uses French labels when asked', () => {

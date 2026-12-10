@@ -1,7 +1,8 @@
 // expandShardRow: inverse of the pipeline's shard_rows, with the value rules the tuple form cannot express.
 import { describe, expect, it } from 'vitest';
-import { expandShardRow, SHARD_COLUMNS, ShardRowError } from '@/core';
+import { boundQualifiersByRow, expandShardRow, SHARD_COLUMNS, ShardRowError } from '@/core';
 import shardFixture from '../../../fixtures/contracts/valid/shard--decade.json';
+import censoredBoundShard from '../../../fixtures/contracts/valid/shard--censored-bound.json';
 
 const base = (): unknown[] => [
   'm49:854', '2024', '5', 5, 'observed', null, null, ['A'], null, null, null, null, {}, 'faostat:QCL:x', 'QCL:1', null,
@@ -48,5 +49,54 @@ describe('expandShardRow', () => {
 
   it('rejects a row of the wrong length', () => {
     expect(() => expandShardRow('s.x', base().slice(0, SHARD_COLUMNS.length - 1))).toThrow(ShardRowError);
+  });
+});
+
+// M2-04, contracts 1.5.0: a bound never appears without its type, and a censored bound (<0.5) keeps its
+// qualifier instead of a number. Cases follow pipeline/tests/test_bounds.py.
+describe('bounds', () => {
+  const ci = { 10: 'confidence_interval', 11: null };
+  const lessThanHalf = { comparator: '<' as const, bound: 0.5 };
+
+  it('expands the censored-bound contract fixture', () => {
+    const { rows, bound_qualifiers: entries } = censoredBoundShard.instance;
+    const quals = boundQualifiersByRow(entries, rows.length);
+    const [o] = rows.map((r, i) => expandShardRow('s.x', r, quals.get(i) ?? null));
+    expect(o).toMatchObject({
+      lower_bound: null,
+      upper_bound: 1.4,
+      uncertainty: { type: 'confidence_interval', level: null },
+      bound_qualifiers: { lower: lessThanHalf, upper: null },
+    });
+  });
+
+  it('leaves bound_qualifiers out when no bound is censored', () => {
+    const o = expandShardRow('s.x', withCells({ 8: 4, 9: 6, ...ci }));
+    expect(o).not.toHaveProperty('bound_qualifiers');
+    expect(o.uncertainty).toEqual({ type: 'confidence_interval', level: null });
+  });
+
+  it.each([
+    ['a bound without a type', { 8: 4, 9: 6 }, null],
+    ['one bound without a type', { 9: 6 }, null],
+    ['a censored bound without a type', { 9: 6 }, { lower: lessThanHalf, upper: null }],
+    ['a type without bounds', ci, null],
+    ['a null side without a qualifier', { 9: 6, ...ci }, null],
+    ['a number and a qualifier on one side', { 8: 0.4, 9: 6, ...ci }, { lower: lessThanHalf, upper: null }],
+    ['lower above upper', { 8: 7, 9: 6, ...ci }, null],
+    ['an unknown uncertainty type', { 8: 4, 9: 6, 10: 'ci95' }, null],
+  ])('rejects %s', (_name, cells, quals) => {
+    expect(() => expandShardRow('s.x', withCells(cells), quals)).toThrow(ShardRowError);
+  });
+
+  it.each([
+    ['not a list', {}],
+    ['a short entry', [[0, 'lower', '<']]],
+    ['an index outside the rows', [[3, 'lower', '<', 0.5]]],
+    ['an unknown side', [[0, 'middle', '<', 0.5]]],
+    ['an unknown comparator', [[0, 'lower', '~', 0.5]]],
+    ['a side given twice', [[0, 'lower', '<', 0.5], [0, 'lower', '<', 0.1]]],
+  ])('rejects bound_qualifiers with %s', (_name, entries) => {
+    expect(() => boundQualifiersByRow(entries, 1)).toThrow(ShardRowError);
   });
 });
