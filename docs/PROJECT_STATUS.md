@@ -1,10 +1,41 @@
 # Project status
 
-Updated: 10 December 2026, M1-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-04 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0, M1-01, and M1-02 merged to `main`. M1-03 (`src/core`) done on branch `claude/m1-03-core`, see below.
+**M1 — Foundation and vertical slice.** M0 to M1-03 merged to `main`. M1-04 (`src/i18n`) done on branch `claude/m1-04-i18n`, see below.
+
+## M1-04 i18n (done)
+
+`src/i18n` provides:
+
+- Typed EN/FR dictionaries. `fr` must match the `Messages` type derived from `en`, so a missing key fails the compiler.
+- An i18next instance (bundled resources, synchronous, falls back to English, never to raw keys) with key-typed `t`.
+- Language resolution: unknown codes give English; browser preference is matched by primary subtag.
+- Locale formatters: numbers, compact numbers, percentages, percentage points, units, observation values, UTC dates, name sorting, and accent-insensitive search.
+- A provider that keeps `<html lang>` in step.
+
+The shell now takes all text from the dictionaries and has an EN/FR switch (`aria-pressed`, `lang` on each button, 44 px targets). The disclaimer stays bilingual in both languages, and the title and FAOSTAT link follow the language.
+
+Ported vectors with citations: AgriWorld `format.test.ts` and `i18n.test.ts`, AgriClimate `format_geometry.test.ts`, and Food Trade Navigator `i18n.test.ts`. The tests now assert exact characters (upstream tests normalised spaces away). Dates are fixed to UTC, because AgriWorld used the reader's time zone and dates could shift by a day.
+
+| Check | Result |
+|---|---|
+| `npm test` | 136/136 (26 i18n cases, 6 shell cases) |
+| Tests are load-bearing | a plain space before `:`, a straight apostrophe, and a renamed placeholder each fail a test; a deleted French key fails typecheck. Sources restored |
+| `CI=1 npm run e2e` | 4/4 (desktop and 360 px; English and French after a keyboard switch), no axe violations |
+| Typecheck, lint, build | pass |
+| Size | 85.9 KiB gzip (was 67.5; i18next and react-i18next), within 500 KiB |
+| `npm audit`; `uv run --project pipeline pytest` | 0 vulnerabilities; 59/59 |
+
+Manual look: French at 360 px, chosen from an `fr-FR` browser preference (screenshot in the session only, not committed).
+
+Deferred:
+
+- FAOSTAT flag descriptions: they come from each source's flag table in the release (M1-09), so they are not hard-coded.
+- Unit scaling for display: this needs series unit metadata (M1-09).
+- The language in the URL: this is part of the URL state work (M1-05).
 
 ## M1-03 core (done)
 
@@ -116,4 +147,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-04** (`src/i18n`: typed EN/FR dictionaries, locale formatters, key-parity and French typography tests), then M1-05 (shell, routing, URL state). M1-09 (real QCL slice) is unblocked.
+**M1-05** (shell, hash routing, typed URL state with the language and release pin, R-UX-02 and R-UX-04), then M1-06. M1-09 (real QCL slice) is unblocked.
