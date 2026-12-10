@@ -1,0 +1,48 @@
+{
+  "Datasets": {
+    "Dataset": [
+      {
+        "DatasetCode": "QCL",
+        "DatasetName": "Production: Crops and livestock products (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2025-12-31T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "8",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "FS",
+        "DatasetName": "Suite of Food Security Indicators (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-11-23T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "7",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Food_Security_Data_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "RL",
+        "DatasetName": "Land Use (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-10-02T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "1",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Inputs_LandUse_E_All_Data_(Normalized).zip"
+      }
+    ]
+  }
+}

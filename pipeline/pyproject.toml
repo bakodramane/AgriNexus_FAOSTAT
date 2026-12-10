@@ -12,6 +12,7 @@ dependencies = [
     "jsonschema[format-nongpl]>=4.25",
     "polars>=1.30",
     "pyarrow>=21",
+    "pyyaml>=6.0",
 ]
 
 [project.scripts]

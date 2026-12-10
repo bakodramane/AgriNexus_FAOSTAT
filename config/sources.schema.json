@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/config/sources.schema.json",
+  "title": "AgriNexus source register",
+  "description": "Schema for config/sources.yaml (R-DATA-03).",
+  "type": "object",
+  "properties": {
+    "version": { "const": 1 },
+    "sources": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/Source" },
+      "minProperties": 1
+    }
+  },
+  "required": ["version", "sources"],
+  "additionalProperties": false,
+  "$defs": {
+    "Host": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" },
+    "LicenceId": { "type": "string", "pattern": "^L-[0-9]{2}$" },
+    "Limits": {
+      "type": "object",
+      "properties": {
+        "max_download_bytes": { "type": "integer", "minimum": 1 },
+        "max_uncompressed_bytes": { "type": "integer", "minimum": 1 },
+        "max_member_bytes": { "type": "integer", "minimum": 1 },
+        "max_compression_ratio": { "type": "number", "exclusiveMinimum": 1 },
+        "max_members": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["max_download_bytes", "max_uncompressed_bytes", "max_member_bytes", "max_compression_ratio", "max_members"],
+      "additionalProperties": false
+    },
+    "Domain": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "licence": { "$ref": "#/$defs/LicenceId" },
+        "file": { "type": "string", "pattern": "^[A-Za-z0-9_()-]+_E_All_Data_\\(Normalized\\)\\.zip$" },
+        "members": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9_()-]+\\.csv$" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "columns": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true },
+        "inspected": { "type": "string", "format": "date" }
+      },
+      "required": ["title", "licence", "file"],
+      "dependentRequired": { "columns": ["members", "inspected"], "members": ["columns"] },
+      "additionalProperties": false
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "publisher": { "type": "string", "minLength": 1 },
+        "adapter": { "enum": ["faostat_bulk", null] },
+        "access": { "enum": ["bulk", "api"] },
+        "catalogue_url": { "type": "string", "pattern": "^https://" },
+        "allowed_hosts": { "type": "array", "items": { "$ref": "#/$defs/Host" }, "minItems": 1, "uniqueItems": true },
+        "expected_format": { "type": "string" },
+        "request_interval_seconds": { "type": "number", "minimum": 0 },
+        "limits": { "$ref": "#/$defs/Limits" },
+        "licence": { "$ref": "#/$defs/LicenceId" },
+        "domains": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[A-Z][A-Z0-9]{0,9}$" },
+          "additionalProperties": { "$ref": "#/$defs/Domain" }
+        }
+      },
+      "required": ["publisher", "adapter", "access", "allowed_hosts"],
+      "if": { "properties": { "adapter": { "const": "faostat_bulk" } } },
+      "then": { "required": ["catalogue_url", "expected_format", "request_interval_seconds", "limits", "domains"] },
+      "else": { "required": ["licence"] },
+      "additionalProperties": false
+    }
+  }
+}
