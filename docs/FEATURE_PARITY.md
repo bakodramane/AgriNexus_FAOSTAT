@@ -37,7 +37,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-AG-01 | Crop production, area, published yield (17 crops + cereals) | AW, ACE | refactor | agriculture | P0 | T-AG-01 | M1 (cereals), M2 (rest) | planned | M1 vertical slice is QCL cereal production (OV-01) |
+| P-AG-01 | Crop production, area, published yield (17 crops + cereals) | AW, ACE | refactor | agriculture | P0 | T-AG-01 | M1 (cereals), M2 (rest) | in progress (M1-09 part A: real release of QCL cereal production, 12,941 observations; map, trend, table, and export in part B) | M1 vertical slice is QCL cereal production (OV-01) |
 | P-AG-02 | Recomputed yield as a separate derived series | ACE | refactor | agriculture | P0 | T-AG-02 | M2 | planned | R-STAT-04 (OV-04) |
 | P-AG-03 | Livestock stocks and products | AW | refactor | agriculture | P0 | T-AG-03 | M2 | planned | Stock vs flow concept kept |
 | P-AG-04 | Land use: agricultural land, cropland, arable, permanent crops, pasture, forest | AW, ACE | refactor | agriculture / climate | P0 | T-AG-04 | M2 | planned | OV-05, OV-06 |
@@ -121,8 +121,8 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-PL-01 | Conditional, resumable bulk download with receipts (ETag, SHA-256, UTC time) | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-01 | M1 | done (M1-06) | R-DATA-02; ZHE and ACE lack ETag, AW has it |
 | P-PL-02 | Safe ZIP extraction, host allowlist, credential stripping | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-PL-02 | M1 | done (M1-06) | R-SEC-01 |
 | P-PL-03 | Flag → status, censored parsing, period parsing | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-03 | M1 | in progress (FAOSTAT flags, censoring, and periods done in M1-06; UNICEF OBS_STATUS map with the JME adapter, M2) | Add flag `T`; fix ZHE month-end and empty-status defaults (R-DATA-10) |
-| P-PL-04 | Geography crosswalk with disputed areas, historical entities, aggregates | AW, ACE, FTN | refactor | pipeline | P0 | T-PL-04 | M1 | planned | R-DATA-07 |
-| P-PL-05 | Validation gates and seeded reconciliation sample | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-QA-01 | M1 | in progress (release gate done in M1-07: every record and shard row checked against its contract, every source row counted as published, skipped, warned, or an error, and any error writes nothing; the seeded reconciliation sample against real FAOSTAT values comes with M1-09) | R-GATE reconciliation |
+| P-PL-04 | Geography crosswalk with disputed areas, historical entities, aggregates | AW, ACE, FTN | refactor | pipeline | P0 | T-PL-04 | M1 | done (M1-09: `config/geography.yaml`, `geography.py`; codes only, bilingual labels from FAOSTAT code lists, Natural Earth v5.1.2 geometry with no-data and disputed overlay; D-20, D-22) | R-DATA-07 |
+| P-PL-05 | Validation gates and seeded reconciliation sample | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-QA-01 | M1 | done (release gate in M1-07; seeded stratified reconciliation sample in M1-09: 399 of 12,941 QCL cereal observations re-read independently, 0 mismatches, and a full row count; D-23) | R-GATE reconciliation |
 | P-PL-06 | Release diff and change log | FTN | refactor | pipeline | P0 | T-PL-05 | M6 | planned | `data-release.yml` |
 | P-PL-07 | Source approval lock (catalogue date + hash) | FTN | refactor | pipeline | P0 | T-PL-06 | M1 | planned | Plus raw-archive retention (ADR 0002) |
 | P-PL-08 | Secret scanning script | ZHE, FTN, ACE | reuse | `scripts/` | P0 | T-SEC-01 | M1 | planned | R-SEC-03 |
