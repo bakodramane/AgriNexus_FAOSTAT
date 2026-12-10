@@ -20,7 +20,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-SH-07 | Globe projection toggle | AW, ACE | reuse | shared (`src/geo`) | P1 | T-GEO-05 | M5 | planned | MapLibre native, no extra dependency |
 | P-SH-08 | Time machine (period slider, playback) | AW, ZHE | refactor | shared (`src/ui`) | P0 | T-UI-01 | M2 | planned | Playback is P1; slider is P0 |
 | P-SH-09 | Universal search (country, indicator, commodity) | AW, FTN | reimplement | shared (`src/app`) | P0 | T-UI-02 | M1 | planned | One search over the catalogue (R-UX-01) |
-| P-SH-10 | EN/FR interface with key parity tests and French typography | AW, ZHE, FTN, ACE | reimplement | shared (`src/i18n`) | P0 | T-I18N-01 | M1 | planned | i18next with typed dictionaries; migrate upstream strings (R-UX-07) |
+| P-SH-10 | EN/FR interface with key parity tests and French typography | AW, ZHE, FTN, ACE | reimplement | shared (`src/i18n`) | P0 | T-I18N-01 | M1 | in progress (framework, parity and typography tests done in M1-04; upstream strings migrate with each feature) | i18next with typed dictionaries; migrate upstream strings (R-UX-07) |
 | P-SH-11 | Share URL with validated parameters and release pin | AW, ZHE, FTN, ACE | reimplement | shared (`src/app`) | P0 | T-URL-01 | M1 | planned | ADR 0003; port ACE's rejection-list tests |
 | P-SH-12 | CSV export with metadata JSON, citation, formula-injection guard | AW, ZHE, FTN, ACE | refactor | shared (`src/core`) | P0 | T-EXP-01 | M1 | in progress (core logic tested, M1-03; UI pending) | Use FTN `csvCell` rules (leading whitespace, BOM, control characters) (R-EXP-02, R-EXP-03) |
 | P-SH-13 | SVG/PNG chart and map export with source caption | AW, FTN | refactor | shared (`src/ui`) | P1 | T-EXP-02 | M5 | planned | R-EXP-04 |

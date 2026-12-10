@@ -47,3 +47,43 @@ a:focus-visible {
   margin-top: 3rem;
   font-size: 0.875rem;
 }
+
+.shell__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.shell__bar h1 {
+  margin: 0;
+}
+
+.shell__lang {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.shell__lang button {
+  font: inherit;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.shell__lang button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+.shell__lang button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
