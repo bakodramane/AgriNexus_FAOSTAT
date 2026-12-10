@@ -1,0 +1,28 @@
+# Series register (R-DATA-08, R-DATA-09, M2-01): FAOSTAT OA, Annual population.
+# One entry per canonical series. Identity is the source, domain, item, element, and fixed dimensions;
+# the series_id is derived from them and checked by `agrinexus series`. Aliases are thematic names that
+# point at one canonical series; `upstream` lists the AgriWorld (AW) and Zero Hunger Explorer (ZHE)
+# identifiers it replaces, read at the SHAs in config/upstreams.yaml. Codes, units, and periods were
+# checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
+source_id: faostat
+domain: OA
+series:
+- series_id: faostat.oa.3010.511
+  item: '3010'
+  element: '511'
+  source_unit: 1000 No
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.context.population]
+  upstream: ['AW:OA.3010.511']
+  note: Includes UN projections after the estimates period (to 2100 in the 2026-03-09 file); AW cut them from 2024.
+    Period policy in M2-03.
+- series_id: faostat.oa.3010.551
+  item: '3010'
+  element: '551'
+  source_unit: 1000 No
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.rural_population]
+  upstream: ['AW:OA.3010.551']
+  note: Includes projections (to 2050 in the 2026-03-09 file); AW cut them from 2019. Period policy in M2-03.

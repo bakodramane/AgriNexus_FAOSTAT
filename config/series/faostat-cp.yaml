@@ -1,0 +1,30 @@
+# Series register (R-DATA-08, R-DATA-09, M2-01): FAOSTAT CP, Consumer price indices.
+# One entry per canonical series. Identity is the source, domain, item, element, and fixed dimensions;
+# the series_id is derived from them and checked by `agrinexus series`. Aliases are thematic names that
+# point at one canonical series; `upstream` lists the AgriWorld (AW) and Zero Hunger Explorer (ZHE)
+# identifiers it replaces, read at the SHAs in config/upstreams.yaml. Codes, units, and periods were
+# checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
+source_id: faostat
+domain: CP
+series:
+- series_id: faostat.cp.23013.6125
+  item: '23013'
+  element: '6125'
+  source_unit: ''
+  period_frequency: monthly
+  modules: [food_security]
+  aliases: [food_security.cpi.food]
+  upstream: ['ZHE:food_cpi:23013']
+  overlap: OV-21
+  note: Index, 2015 = 100 (item label); the data file leaves Unit empty. ZHE published annual means; those become
+    a derived series (M2-06).
+- series_id: faostat.cp.23014.6121
+  item: '23014'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: monthly
+  modules: [food_security]
+  aliases: [food_security.cpi.food_inflation]
+  upstream: ['ZHE:food_cpi:23014']
+  overlap: OV-21
+  note: Year-on-year food price inflation, monthly.

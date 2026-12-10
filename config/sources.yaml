@@ -38,6 +38,9 @@ sources:
         title: Land use
         licence: L-01
         file: Inputs_LandUse_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
       FS:
         title: Suite of food security indicators
         licence: L-01
@@ -55,6 +58,41 @@ sources:
         columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year,
                   Release Code, Release, Unit, Value, Flag]
         inspected: '2026-12-10'
+      OA:
+        title: Annual population
+        licence: L-03
+        file: Population_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
+      OEA:
+        title: Employment indicators, agriculture
+        licence: L-04
+        file: Employment_Indicators_Agriculture_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, Indicators.csv, Sexes.csv, Sources.csv]
+        columns: [Area Code, Area Code (M49), Area, Source Code, Source, Indicator Code, Indicator, Sex Code, Sex, Element Code, Element, Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
+      RFN:
+        title: Fertilizers by nutrient
+        licence: L-01
+        file: Inputs_FertilizersNutrient_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
+      RP:
+        title: Pesticides use
+        licence: L-01
+        file: Inputs_Pesticides_Use_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
+      WCAD:
+        title: World census of agriculture
+        licence: L-01
+        file: World_Census_Agriculture_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, WCA Round code, WCA Round, Census Year Code, Census Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
       TCL:
         title: Crops and livestock products, trade totals
         licence: L-01
@@ -71,6 +109,9 @@ sources:
         title: Consumer price indices
         licence: L-01
         file: ConsumerPriceIndices_E_All_Data_(Normalized).zip
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Months Code, Months, Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-10'
       ET:
         title: Temperature change on land
         licence: L-01

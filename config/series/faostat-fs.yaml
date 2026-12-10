@@ -1,0 +1,165 @@
+# Series register (R-DATA-08, R-DATA-09, M2-01): FAOSTAT FS, Suite of food security indicators.
+# One entry per canonical series. Identity is the source, domain, item, element, and fixed dimensions;
+# the series_id is derived from them and checked by `agrinexus series`. Aliases are thematic names that
+# point at one canonical series; `upstream` lists the AgriWorld (AW) and Zero Hunger Explorer (ZHE)
+# identifiers it replaces, read at the SHAs in config/upstreams.yaml. Codes, units, and periods were
+# checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
+source_id: faostat
+domain: FS
+series:
+- series_id: faostat.fs.210041.6121
+  item: '210041'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  modules: [food_security, agriculture]
+  aliases: [food_security.pou, agriculture.context.pou]
+  upstream: ['AW:FS.210041.6121', 'ZHE:pou_3yr_pct']
+  overlap: OV-09
+- series_id: faostat.fs.210011.6132
+  item: '210011'
+  element: '6132'
+  source_unit: million No
+  period_frequency: multi_year
+  modules: [food_security]
+  aliases: [food_security.pou_count]
+  upstream: ['AW:FS.210011.6132', 'ZHE:pou_3yr_millions']
+  overlap: OV-10
+- series_id: faostat.fs.210091.6121
+  item: '210091'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.fies.moderate_or_severe]
+  upstream: ['AW:FS.210091.6121', 'ZHE:fies_mod_sev_3yr_pct']
+  overlap: OV-11
+- series_id: faostat.fs.210081.6132
+  item: '210081'
+  element: '6132'
+  source_unit: million No
+  period_frequency: multi_year
+  bounds: {lower: '61321', upper: '61322', type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.fies_count.moderate_or_severe]
+  upstream: ['ZHE:fies_mod_sev_3yr_millions']
+- series_id: faostat.fs.210401.6121
+  item: '210401'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.fies.severe]
+  upstream: ['AW:FS.210401.6121', 'ZHE:fies_sev_3yr_pct']
+  overlap: OV-11
+- series_id: faostat.fs.210071.6132
+  item: '210071'
+  element: '6132'
+  source_unit: million No
+  period_frequency: multi_year
+  bounds: {lower: '61321', upper: '61322', type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.fies_count.severe]
+  upstream: ['ZHE:fies_sev_3yr_millions']
+- series_id: faostat.fs.210091F.6121
+  item: 210091F
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.fies.moderate_or_severe.female_adult]
+  upstream: ['ZHE:fies_disagg:210091F']
+- series_id: faostat.fs.210091M.6121
+  item: 210091M
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.fies.moderate_or_severe.male_adult]
+  upstream: ['ZHE:fies_disagg:210091M']
+- series_id: faostat.fs.210401F.6121
+  item: 210401F
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.fies.severe.female_adult]
+  upstream: ['ZHE:fies_disagg:210401F']
+- series_id: faostat.fs.210401M.6121
+  item: 210401M
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  bounds: {lower: '61211', upper: '61212', type: confidence_interval}
+  modules: [food_security]
+  aliases: [food_security.fies.severe.male_adult]
+  upstream: ['ZHE:fies_disagg:210401M']
+- series_id: faostat.fs.21010.6121
+  item: '21010'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  modules: [food_security]
+  aliases: [food_security.des_adequacy]
+  upstream: ['AW:FS.21010.6121', 'ZHE:des_adequacy_3yr_pct']
+  overlap: OV-12
+  note: Supply as a percentage of the average requirement; values above 100 are valid (AW unbounded_percent).
+- series_id: faostat.fs.22000.6128
+  item: '22000'
+  element: '6128'
+  source_unit: kcal/cap/d
+  period_frequency: multi_year
+  modules: [food_security, agriculture]
+  aliases: [food_security.des, agriculture.context.des]
+  upstream: ['AW:FS.22000.6128', 'ZHE:context_extra:des_kcal']
+  overlap: OV-13
+- series_id: faostat.fs.21013.6123
+  item: '21013'
+  element: '6123'
+  source_unit: g/cap/d
+  period_frequency: multi_year
+  modules: [food_security]
+  aliases: [food_security.protein_supply]
+  upstream: ['AW:FS.21013.6123']
+- series_id: faostat.fs.21061.6123
+  item: '21061'
+  element: '6123'
+  source_unit: g/cap/d
+  period_frequency: multi_year
+  modules: [food_security]
+  aliases: [food_security.fat_supply]
+  upstream: ['AW:FS.21061.6123']
+- series_id: faostat.fs.21035.6121
+  item: '21035'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: multi_year
+  modules: [food_security, trade]
+  aliases: [food_security.context.cereal_import_dependency, trade.cereal_import_dependency]
+  upstream: ['AW:FS.21035.6121', 'ZHE:context_extra:cereal_import_dep']
+  overlap: OV-14
+  note: FS definition; distinct from the FBS dependency M/(P+M-X) of OV-20. Values above 100 are valid (AW unbounded_percent).
+- series_id: faostat.fs.21043.6121
+  item: '21043'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.anaemia_women]
+  upstream: ['ZHE:women_anaemia_15_49_pct']
+- series_id: faostat.fs.210250.6132
+  item: '210250'
+  element: '6132'
+  source_unit: million No
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.stunting_count]
+  upstream: ['ZHE:jme_stunting_u5_millions']
+  overlap: OV-18
+  note: Published by FAOSTAT (FS), not taken from the JME SDMX feed; ZHE named and grouped it as JME. The JME rate
+    is a separate series (M2-05).

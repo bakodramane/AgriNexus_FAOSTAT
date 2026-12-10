@@ -1,0 +1,114 @@
+# Series register (R-DATA-08, R-DATA-09, M2-01): FAOSTAT RL, Land use.
+# One entry per canonical series. Identity is the source, domain, item, element, and fixed dimensions;
+# the series_id is derived from them and checked by `agrinexus series`. Aliases are thematic names that
+# point at one canonical series; `upstream` lists the AgriWorld (AW) and Zero Hunger Explorer (ZHE)
+# identifiers it replaces, read at the SHAs in config/upstreams.yaml. Codes, units, and periods were
+# checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
+source_id: faostat
+domain: RL
+series:
+- series_id: faostat.rl.6601.5110
+  item: '6601'
+  element: '5110'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land.land_area]
+  upstream: ['AW:RL.6601.5110']
+- series_id: faostat.rl.6610.5110
+  item: '6610'
+  element: '5110'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land.agricultural_land]
+  upstream: ['AW:RL.6610.5110']
+  overlap: OV-05
+- series_id: faostat.rl.6620.5110
+  item: '6620'
+  element: '5110'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land.cropland]
+  upstream: ['AW:RL.6620.5110']
+  overlap: OV-05
+- series_id: faostat.rl.6621.5110
+  item: '6621'
+  element: '5110'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land.arable_land]
+  upstream: ['AW:RL.6621.5110']
+- series_id: faostat.rl.6646.5110
+  item: '6646'
+  element: '5110'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land.forest_land]
+  upstream: ['AW:RL.6646.5110']
+  overlap: OV-05
+- series_id: faostat.rl.6650.5110
+  item: '6650'
+  element: '5110'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land.permanent_crops]
+  upstream: ['AW:RL.6650.5110']
+- series_id: faostat.rl.6655.5110
+  item: '6655'
+  element: '5110'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land.permanent_meadows_pastures]
+  upstream: ['AW:RL.6655.5110']
+  overlap: OV-05
+- series_id: faostat.rl.6690.5110
+  item: '6690'
+  element: '5110'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.inputs.irrigation_area]
+  upstream: ['AW:RL.6690.5110']
+  overlap: OV-07
+  note: Largely AQUASTAT in origin (FAOSTAT domain notes); label the provenance.
+- series_id: faostat.rl.6610.7209
+  item: '6610'
+  element: '7209'
+  source_unit: '%'
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land_share.agricultural_land]
+  upstream: ['AW:RL.6610.7209']
+  overlap: OV-06
+- series_id: faostat.rl.6646.7209
+  item: '6646'
+  element: '7209'
+  source_unit: '%'
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land_share.forest_land]
+  upstream: ['AW:RL.6646.7209']
+  overlap: OV-06
+- series_id: faostat.rl.6690.7252
+  item: '6690'
+  element: '7252'
+  source_unit: '%'
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.inputs.irrigation_share]
+  upstream: ['AW:RL.6690.7252']
+  overlap: OV-07
+- series_id: faostat.rl.6620.7277
+  item: '6620'
+  element: '7277'
+  source_unit: ha/cap
+  period_frequency: annual
+  modules: [agriculture]
+  aliases: [agriculture.land_per_capita.cropland]
+  upstream: ['AW:RL.6620.7277']

@@ -178,6 +178,9 @@ def test_series_definitions_must_be_unique() -> None:
     extra = copy.deepcopy(raw["series"][0])
     extra["series_id"] = "faostat.qcl.56.5510b"
     clash["series"].append(extra)
+    with pytest.raises(ValueError, match=r"should be faostat\.qcl\.56\.5510"):  # FAOSTAT ids follow codes
+        series_defs(clash)
+    extra["provenance_class"] = "supplementary"  # no derived id, so the row-matching rule must catch it
     with pytest.raises(ValueError, match="match the same rows"):
         series_defs(clash)
     nounit = copy.deepcopy(raw)

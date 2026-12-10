@@ -1,0 +1,83 @@
+# Series register (R-DATA-08, R-DATA-09, M2-01): FAOSTAT CAHD, Cost and affordability of a healthy diet.
+# One entry per canonical series. Identity is the source, domain, item, element, and fixed dimensions;
+# the series_id is derived from them and checked by `agrinexus series`. Aliases are thematic names that
+# point at one canonical series; `upstream` lists the AgriWorld (AW) and Zero Hunger Explorer (ZHE)
+# identifiers it replaces, read at the SHAs in config/upstreams.yaml. Codes, units, and periods were
+# checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
+source_id: faostat
+domain: CAHD
+series:
+- series_id: faostat.cahd.70040.6226
+  item: '70040'
+  element: '6226'
+  source_unit: Int$ (PPP) per person per day
+  period_frequency: annual
+  modules: [food_security, agriculture]
+  aliases: [food_security.diet_cost, agriculture.context.diet_cost]
+  upstream: ['AW:CAHD.70040.6226', 'ZHE:coahd_cost_ppp']
+  overlap: OV-15
+- series_id: faostat.cahd.7005.6121
+  item: '7005'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.diet_unaffordability]
+  upstream: ['AW:CAHD.7005.6121', 'ZHE:coahd_unaffordability_pct']
+  overlap: OV-15
+- series_id: faostat.cahd.7006.6132
+  item: '7006'
+  element: '6132'
+  source_unit: million No
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.diet_unaffordability_count]
+  upstream: ['ZHE:coahd_unaffordability_millions']
+- series_id: faostat.cahd.70070.6226
+  item: '70070'
+  element: '6226'
+  source_unit: Int$ (PPP) per person per day
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.diet_cost.starchy_staples]
+  upstream: ['ZHE:coahd_food_groups:starchy_staples']
+- series_id: faostat.cahd.70080.6226
+  item: '70080'
+  element: '6226'
+  source_unit: Int$ (PPP) per person per day
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.diet_cost.animal_source_foods]
+  upstream: ['ZHE:coahd_food_groups:animal_source_foods']
+- series_id: faostat.cahd.70090.6226
+  item: '70090'
+  element: '6226'
+  source_unit: Int$ (PPP) per person per day
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.diet_cost.legumes_nuts_seeds]
+  upstream: ['ZHE:coahd_food_groups:legumes_nuts_seeds']
+- series_id: faostat.cahd.70100.6226
+  item: '70100'
+  element: '6226'
+  source_unit: Int$ (PPP) per person per day
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.diet_cost.vegetables]
+  upstream: ['ZHE:coahd_food_groups:vegetables']
+- series_id: faostat.cahd.70110.6226
+  item: '70110'
+  element: '6226'
+  source_unit: Int$ (PPP) per person per day
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.diet_cost.fruits]
+  upstream: ['ZHE:coahd_food_groups:fruits']
+- series_id: faostat.cahd.70120.6226
+  item: '70120'
+  element: '6226'
+  source_unit: Int$ (PPP) per person per day
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.diet_cost.oils_fats]
+  upstream: ['ZHE:coahd_food_groups:oils_fats']

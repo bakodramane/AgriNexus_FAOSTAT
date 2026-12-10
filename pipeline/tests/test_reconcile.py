@@ -13,7 +13,7 @@ import pytest
 import yaml
 from conftest import FIXTURES, fixture_zip
 
-from agrinexus import faostat, inputs, labels, reconcile, registry, topology
+from agrinexus import faostat, inputs, labels, reconcile, registry, series, topology
 from agrinexus.archive import ArchiveLimits
 from agrinexus.release import verify_release
 
@@ -211,12 +211,22 @@ def _release_yaml(tmp: Path) -> Path:
         (registry.CONFIG_DIR / "releases" / "2026-12-qcl-cereals-1.yaml").read_text(encoding="utf-8")
     )
     raw["release_id"] = "test-real-1"
-    raw["series"]["series"][0].update(
-        series_id="faostat.qcl.56.5510", item={"code": "56", "taxonomy": "faostat_item"}
-    )
+    raw["series"] = ["agriculture.production.maize"]  # selected by alias, resolved to faostat.qcl.56.5510
     p = tmp / "release.yaml"
     p.write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
     return p
+
+
+def _series_register(tmp: Path) -> Path:
+    """The committed register with the cereal entry's release block copied onto maize (fixture data)."""
+    d = tmp / "series"
+    shutil.copytree(series.SERIES_DIR, d)
+    path = d / "faostat-qcl.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    by_id = {e["series_id"]: e for e in data["series"]}
+    by_id["faostat.qcl.56.5510"]["release"] = by_id["faostat.qcl.1717.5510"]["release"]
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return d
 
 
 @pytest.fixture
@@ -235,6 +245,7 @@ def real_inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, 
     geo_yaml = tmp_path / "geography.yaml"
     _boundaries(data_dir, geo_yaml)
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1765324800")
+    monkeypatch.setattr(series, "SERIES_DIR", _series_register(tmp_path))
     return _release_yaml(tmp_path), data_dir, geo_yaml
 
 
@@ -275,11 +286,14 @@ def test_real_release_from_receipts_labels_and_boundaries(tmp_path: Path, real_i
 
 
 def test_real_release_refuses_hand_typed_code_labels(tmp_path: Path, real_inputs) -> None:
+    """Item labels come from the code lists: the register has no place for them (M2-01)."""
     config, data_dir, geo_yaml = real_inputs
-    raw = yaml.safe_load(config.read_text(encoding="utf-8"))
-    raw["series"]["series"][0]["item"]["label"] = {"en": "Corn", "fr": "Maïs"}
-    config.write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
-    with pytest.raises(inputs.InputError, match="must come from the code lists"):
+    path = series.SERIES_DIR / "faostat-qcl.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    entry = next(e for e in raw["series"] if e["series_id"] == "faostat.qcl.56.5510")
+    entry["release"]["item"] = {"code": "56", "label": {"en": "Corn", "fr": "Maïs"}}
+    path.write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(inputs.InputError, match="item"):
         inputs.build_real_release(config, tmp_path / "out", data_dir, geography_config=geo_yaml)
 
 

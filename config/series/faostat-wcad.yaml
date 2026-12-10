@@ -1,0 +1,69 @@
+# Series register (R-DATA-08, R-DATA-09, M2-01): FAOSTAT WCAD, World census of agriculture.
+# One entry per canonical series. Identity is the source, domain, item, element, and fixed dimensions;
+# the series_id is derived from them and checked by `agrinexus series`. Aliases are thematic names that
+# point at one canonical series; `upstream` lists the AgriWorld (AW) and Zero Hunger Explorer (ZHE)
+# identifiers it replaces, read at the SHAs in config/upstreams.yaml. Codes, units, and periods were
+# checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
+source_id: faostat
+domain: WCAD
+series:
+- series_id: faostat.wcad.27002.60850
+  item: '27002'
+  element: '60850'
+  source_unit: 'No'
+  period_frequency: census_round
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.holdings]
+  upstream: ['AW:WCAD.27002.60850']
+  note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
+    periods are never annualised.
+- series_id: faostat.wcad.27002.5017
+  item: '27002'
+  element: '5017'
+  source_unit: ha
+  period_frequency: census_round
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.holding_average_area]
+  upstream: ['AW:WCAD.27002.5017']
+  note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
+    periods are never annualised.
+- series_id: faostat.wcad.27002.50260
+  item: '27002'
+  element: '50260'
+  source_unit: ha
+  period_frequency: census_round
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.holdings_area]
+  upstream: ['AW:WCAD.27002.50260']
+  note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
+    periods are never annualised.
+- series_id: faostat.wcad.2700510.62020
+  item: '2700510'
+  element: '62020'
+  source_unit: '%'
+  period_frequency: census_round
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.female_holders_share]
+  upstream: ['AW:WCAD.2700510.62020']
+  note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
+    periods are never annualised.
+- series_id: faostat.wcad.2700510.60850
+  item: '2700510'
+  element: '60850'
+  source_unit: 'No'
+  period_frequency: census_round
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.female_holders]
+  upstream: ['AW:WCAD.2700510.60850']
+  note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
+    periods are never annualised.
+- series_id: faostat.wcad.2700520.60850
+  item: '2700520'
+  element: '60850'
+  source_unit: 'No'
+  period_frequency: census_round
+  modules: [agriculture]
+  aliases: [agriculture.farm_structure.male_holders]
+  upstream: ['AW:WCAD.2700520.60850']
+  note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
+    periods are never annualised.

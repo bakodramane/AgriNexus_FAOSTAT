@@ -3,7 +3,7 @@
 # with `agrinexus fetch faostat --domain QCL`, `--labels fr`, and `agrinexus fetch boundaries`.
 #
 # Item and element labels are filled in from FAOSTAT's own English and French code lists; the series
-# label and definition below are AgriNexus wording. Licence, citation, and permission status come from
+# label and definition are AgriNexus wording, kept in config/series/faostat-qcl.yaml. Licence, citation, and permission status come from
 # the licence register. No figure is written here.
 synthetic: false
 release_id: 2026-12-qcl-cereals-1
@@ -17,37 +17,7 @@ reconciliation:
   seed: 20261210
   per_stratum: 25
 
+# Series are selected from the series register (config/series/, M2-01) by id or alias; their
+# definitions live there and are never repeated here.
 series:
-  defaults:
-    provenance_class: faostat
-    source_id: faostat
-    denominator: null
-    dimensions: []
-    allowed_geo_types: [country, aggregate, historical]
-    aggregation_rule: publisher_aggregates_only
-    map_eligible: true
-    rank_eligible: true
-    comparable_series_ids: []
-    uncertainty_type: null
-    baseline: null
-    derived_method_id: null
-    status: experimental
-  series:
-    - series_id: faostat.qcl.1717.5510
-      domain: QCL
-      item: {code: '1717', taxonomy: faostat_item}
-      element: {code: '5510'}
-      label: {en: Cereal production, fr: Production de céréales}
-      definition:
-        en: >-
-          Production quantity of the FAOSTAT item group "Cereals, primary" (item 1717, element 5510),
-          as published by FAO in the Crops and livestock products domain. Regional and world totals are
-          FAO's own aggregates.
-        fr: >-
-          Quantité produite du groupe de produits FAOSTAT « Céréales, primaires » (produit 1717,
-          élément 5510), telle que publiée par la FAO dans le domaine Cultures et produits animaux. Les
-          totaux régionaux et mondiaux sont les agrégats de la FAO.
-      source_unit: t
-      unit: {code: t, label: {en: tonnes, fr: tonnes}, multiplier: 1}
-      period_frequency: annual
-      display_precision: 0
+  - faostat.qcl.1717.5510

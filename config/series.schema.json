@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/config/series.schema.json",
+  "title": "Series register file",
+  "description": "One file of config/series/: the canonical series of one source domain, their aliases, and the upstream identifiers they replace (R-DATA-08, R-DATA-09). Cross-file rules (unique identities, aliases, and upstream identifiers) are checked by pipeline/src/agrinexus/series.py.",
+  "type": "object",
+  "properties": {
+    "source_id": {"enum": ["faostat"]},
+    "domain": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{0,5}$"},
+    "release_defaults": {
+      "description": "Series contract fields shared by every entry of this file when a release selects it. Identity fields come from the entry and may not be set here.",
+      "type": "object",
+      "propertyNames": {"not": {"enum": ["series_id", "domain", "item", "element", "source_unit", "period_frequency", "label", "definition", "unit", "display_precision"]}}
+    },
+    "series": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/entry"}
+    }
+  },
+  "required": ["source_id", "domain", "series"],
+  "additionalProperties": false,
+  "$defs": {
+    "code": {"type": "string", "pattern": "^[0-9]+[A-Z]*$"},
+    "entry": {
+      "type": "object",
+      "properties": {
+        "series_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[A-Za-z0-9_@-]+)+$"},
+        "item": {"$ref": "#/$defs/code"},
+        "element": {"$ref": "#/$defs/code"},
+        "dimensions": {
+          "description": "Fixed values of further key columns, by dimension name (for example sex and source in OEA).",
+          "type": "object",
+          "propertyNames": {"enum": ["sex", "source"]},
+          "additionalProperties": {"type": "string", "pattern": "^[0-9A-Za-z]+$"},
+          "minProperties": 1
+        },
+        "source_unit": {
+          "description": "The Unit column exactly as published; an empty string where the publisher leaves it empty.",
+          "type": "string"
+        },
+        "period_frequency": {"enum": ["annual", "monthly", "multi_year", "census_round"]},
+        "bounds": {
+          "description": "Elements of the same item that carry this series' published bounds (attached in M2-04).",
+          "type": "object",
+          "properties": {
+            "lower": {"$ref": "#/$defs/code"},
+            "upper": {"$ref": "#/$defs/code"},
+            "type": {"enum": ["confidence_interval", "model_bounds"]}
+          },
+          "required": ["lower", "upper", "type"],
+          "additionalProperties": false
+        },
+        "modules": {
+          "type": "array",
+          "items": {"enum": ["agriculture", "food_security", "trade", "climate"]},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "aliases": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^(agriculture|food_security|trade|climate)(\\.[a-z0-9_]+)+$"},
+          "uniqueItems": true
+        },
+        "upstream": {
+          "description": "Identifiers in AgriWorld (AW:) or Zero Hunger Explorer (ZHE:) that this series replaces.",
+          "type": "array",
+          "items": {"type": "string", "pattern": "^(AW|ZHE|FTN|ACE):[A-Za-z0-9_.:/-]+$"},
+          "uniqueItems": true
+        },
+        "overlap": {"type": "string", "pattern": "^OV-[0-9]{2}$"},
+        "note": {"type": "string", "minLength": 1},
+        "release": {
+          "description": "Series contract fields a release needs beyond the identity: label, definition, unit, display precision. Present only once a release publishes the series.",
+          "type": "object",
+          "properties": {
+            "label": {"$ref": "#/$defs/text"},
+            "definition": {"$ref": "#/$defs/text"},
+            "unit": {"type": "object"},
+            "display_precision": {"type": "integer", "minimum": 0, "maximum": 6}
+          },
+          "required": ["label", "definition", "unit", "display_precision"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["series_id", "item", "element", "source_unit", "period_frequency", "modules", "aliases", "upstream"],
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "properties": {"en": {"type": "string", "minLength": 1}, "fr": {"type": "string", "minLength": 1}},
+      "required": ["en", "fr"],
+      "additionalProperties": false
+    }
+  }
+}

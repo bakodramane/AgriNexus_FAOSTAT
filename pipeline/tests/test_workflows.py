@@ -112,6 +112,7 @@ REQUIRED = [
     "uv run --project pipeline ruff format --check pipeline",
     "uv run --project pipeline pytest pipeline",
     "uv run --project pipeline pip-audit --skip-editable",
+    "uv run --project pipeline agrinexus series",
     'uv run --project pipeline agrinexus release --fixtures --out "$RUNNER_TEMP/releases"',
 ]
 
@@ -128,6 +129,7 @@ def test_claude_md_lists_the_checks_ci_runs():
         assert f"npm run {script}" in commands
     assert "ruff check pipeline" in commands and "pip-audit" in commands
     assert ".github/workflows/ci.yml" in commands
+    assert "agrinexus series" in commands
 
 
 def test_e2e_job_uses_playwrights_own_chromium():

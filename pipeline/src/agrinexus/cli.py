@@ -2,7 +2,7 @@
 
 Subcommands are registered only once they work: ``sources`` and ``fetch`` (M1-06), ``release
 --fixtures`` (M1-07), and, from M1-09, ``fetch faostat --labels fr``, ``fetch boundaries``, and
-``release --config`` for real releases.
+``release --config`` for real releases, and from M2-01 ``series`` (the series register).
 """
 
 from __future__ import annotations
@@ -31,6 +31,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     sub.add_parser("sources", help="list the source register (config/sources.yaml)")
+
+    ser = sub.add_parser(
+        "series", help="check the series register (config/series/); with --verify, against fetched archives"
+    )
+    ser.add_argument("--verify", action="store_true", help="re-read fetched archives: codes, units, periods")
+    ser.add_argument("--domain", action="append", help="verify only this domain (repeatable)")
+    ser.add_argument("--out", type=Path, help="write the verification report (JSON) to this file")
+    ser.add_argument("--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)")
 
     fetch = sub.add_parser(
         "fetch", help="fetch or register official FAOSTAT bulk archives, their French labels, or boundaries"
@@ -118,6 +126,34 @@ def _sources() -> int:
             state = f"layout inspected {d['inspected']}" if "columns" in d else "layout not yet reviewed"
             print(f"  {code:5} {d['licence']}  {d['title']} ({state})")
     return EXIT_OK
+
+
+def _series(args: argparse.Namespace) -> int:
+    """Check the series register; with ``--verify``, compare it with the fetched archives (M2-01)."""
+    from agrinexus import faostat, series
+
+    try:
+        register = series.load()
+    except series.SeriesRegisterError as exc:
+        print(json.dumps({"status": "error", "reason": str(exc)}, ensure_ascii=False))
+        return EXIT_REJECTED
+    out: dict[str, object] = {"status": "ok", "counts": register.counts()}
+    if args.verify:
+        data_dir = args.data_dir or faostat.default_data_dir()
+        try:
+            report = series.verify(register, data_dir, args.domain)
+        except series.SeriesRegisterError as exc:
+            print(json.dumps({"status": "error", "reason": str(exc)}, ensure_ascii=False))
+            return EXIT_SOURCE_PROBLEM
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        out["verified_series"] = len(report["series"])
+        out["problems"] = report["problems"]
+        if report["problems"]:
+            out["status"] = "mismatch"
+    print(json.dumps(out, ensure_ascii=False))
+    return EXIT_OK if out["status"] == "ok" else EXIT_REJECTED
 
 
 def _fetch_boundaries(data_dir: Path) -> int:
@@ -230,6 +266,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "sources":
         return _sources()
+    if args.command == "series":
+        return _series(args)
     if args.command == "fetch":
         return _fetch(args)
     if args.command == "release":

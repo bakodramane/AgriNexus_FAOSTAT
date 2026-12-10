@@ -26,6 +26,12 @@ import polars as pl
 
 from agrinexus.parse import ParseError, clean_code, parse_period, value_fields
 
+
+def canonical_id(source_id: str, domain: str, item: str, element: str) -> str:
+    """Series id derived from its codes; :func:`agrinexus.series.canonical_id` adds fixed dimensions."""
+    return f"{source_id}.{domain.lower()}.{item}.{element}"
+
+
 REQUIRED_COLUMNS = ("Area Code", "Item Code", "Element Code", "Year Code", "Year", "Unit", "Value", "Flag")
 MAX_EXAMPLES = 10
 
@@ -115,6 +121,10 @@ def series_defs(raw: Mapping[str, Any]) -> dict[tuple[str, str, str], SeriesDef]
         if not source_unit:
             raise ValueError(f"series {record.get('series_id')} has no source_unit")
         sd = SeriesDef(record, str(source_unit))
+        if record.get("provenance_class") == "faostat":
+            want = canonical_id(str(record.get("source_id")), *sd.key)
+            if sd.series_id != want:
+                raise ValueError(f"series {sd.series_id} should be {want} (derived from its codes, M2-01)")
         if sd.series_id in ids:
             raise ValueError(f"series {sd.series_id} is defined twice")
         if sd.key in out:
