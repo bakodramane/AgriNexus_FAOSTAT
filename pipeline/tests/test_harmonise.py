@@ -203,3 +203,118 @@ def test_report_matches_the_contract() -> None:
     report = issues.report("fixture-0001", True)
     assert contracts.errors("validation-report", report) == []
     assert [g["code"] for g in report["errors"]] == ["unit_mismatch"]
+
+
+# -- non-standard layouts (M2-03): OEA indicators and dimensions, WCAD census years, CP months ----------
+
+
+def _layout_series(domain: str, item: str, element: str, unit: str, freq: str, dims: dict | None = None):
+    base = copy.deepcopy(next(iter(SERIES.values())).record)
+    sid = f"faostat.{domain.lower()}.{item}.{element}" + "".join(
+        f".{k}-{v}" for k, v in sorted((dims or {}).items())
+    )
+    base.update(
+        series_id=sid,
+        domain=domain,
+        item={"code": item, "label": {"en": "x", "fr": "x"}, "taxonomy": "faostat_item"},
+        element={"code": element, "label": {"en": "x", "fr": "x"}},
+        source_unit=unit,
+        period_frequency=freq,
+        dimensions=[{"name": k, "values": [v]} for k, v in sorted((dims or {}).items())],
+    )
+    return series_defs({"series": [base]})
+
+
+def _layout_frame(rows: list[dict[str, str]], drop: tuple[str, ...] = (), **extra: str) -> pl.DataFrame:
+    base = {
+        "Area Code": "233",
+        "Element Code": "6199",
+        "Year Code": "2020",
+        "Year": "2020",
+        "Unit": "1000 No",
+        "Value": "10.0",
+        "Flag": "X",
+        **extra,
+    }
+    out = [{k: v for k, v in {**base, **r}.items() if k not in drop} for r in rows]
+    return pl.DataFrame(out, schema=dict.fromkeys(out[0], pl.String))
+
+
+def test_oea_indicators_and_fixed_dimensions() -> None:
+    series = _layout_series("OEA", "21144", "6199", "1000 No", "annual", {"sex": "1", "source": "3043"})
+    df = _layout_frame(
+        [
+            {"Sex Code": "1", "Source Code": "3043"},
+            {"Sex Code": "2", "Source Code": "3043", "Value": "6.0"},  # male: another series
+            {"Sex Code": "1", "Source Code": "3047", "Value": "9.0"},  # another source
+        ],
+        **{"Indicator Code": "21144"},
+    )
+    issues = Issues()
+    h = harmonise(df, "OEA", SRID, series, GEOS, issues)
+    (o,) = h.observations
+    assert o["series_id"] == "faostat.oea.21144.6199.sex-1.source-3043"
+    assert o["dimensions"] == {"sex": "1", "source": "3043"} and o["numeric_value"] == 10.0
+    assert o["source_row_ref"] == "OEA:233:21144:6199:2020:sex-1:source-3043"
+    assert codes(issues.skipped) == {"no_series_definition": 2} and not issues.errors
+    contracts.validate("observation", o)
+
+
+def test_wcad_census_years_become_census_periods() -> None:
+    series = _layout_series("WCAD", "27002", "60850", "No", "census_round")
+    df = _layout_frame(
+        [
+            {"Census Year Code": "1996", "Census Year": "1996"},
+            {"Census Year Code": "198586", "Census Year": "1985/86", "Area Code": "107"},
+            {"Census Year Code": "20042008", "Census Year": "2004-2008", "Area Code": "5000"},
+        ],
+        drop=("Year", "Year Code"),
+        **{
+            "Item Code": "27002",
+            "Element Code": "60850",
+            "Unit": "No",
+            "WCA Round code": "1990",
+            "Flag": "A",
+        },
+    )
+    issues = Issues()
+    h = harmonise(df, "WCAD", SRID, series, GEOS, issues)
+    assert not issues.errors
+    assert sorted(o["period_id"] for o in h.observations) == [
+        "census-1985-86",
+        "census-1996",
+        "census-2004-2008",
+    ]
+    assert {p["frequency"] for p in h.periods.values()} == {"census_round"}
+    assert {o["source_row_ref"] for o in h.observations} >= {"WCAD:107:27002:60850:198586"}
+
+
+def test_cp_months_become_monthly_periods_and_a_bad_month_is_an_error() -> None:
+    series = _layout_series("CP", "23013", "6125", "", "monthly")
+    df = _layout_frame(
+        [{"Months Code": "7001"}, {"Months Code": "7012"}, {"Months Code": "7013"}],
+        **{"Item Code": "23013", "Element Code": "6125", "Unit": "", "Year Code": "2024", "Year": "2024"},
+    )
+    issues = Issues()
+    h = harmonise(df, "CP", SRID, series, GEOS, issues)
+    assert sorted(o["period_id"] for o in h.observations) == ["2024-01", "2024-12"]
+    assert {o["source_row_ref"] for o in h.observations} == {
+        "CP:233:23013:6125:2024:7001",
+        "CP:233:23013:6125:2024:7012",
+    }
+    assert codes(issues.errors) == {"unreadable_period": 1}
+
+
+def test_a_series_without_dimensions_matches_no_row_of_a_dimensioned_layout() -> None:
+    series = _layout_series("OEA", "21144", "6199", "1000 No", "annual")
+    df = _layout_frame([{"Sex Code": "1", "Source Code": "3043"}], **{"Indicator Code": "21144"})
+    issues = Issues()
+    h = harmonise(df, "OEA", SRID, series, GEOS, issues)
+    assert h.observations == [] and codes(issues.skipped) == {"no_series_definition": 1}
+
+
+def test_a_dimension_with_several_values_is_refused() -> None:
+    raw = copy.deepcopy(_yaml("series.yaml"))
+    raw["series"][0]["dimensions"] = [{"name": "sex", "values": ["1", "2"]}]
+    with pytest.raises(ValueError, match="must fix one value"):
+        series_defs(raw)

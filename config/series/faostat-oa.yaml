@@ -6,6 +6,28 @@
 # checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
 source_id: faostat
 domain: OA
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), as published
+    by FAO in the Annual population domain. The domain carries UN estimates and projections (World Population Prospects
+    2024; World Urbanization Prospects 2018) without marking which is which; only years up to the last estimate
+    are published. Regional and world totals are FAO''s own aggregates.', fr: 'Produit FAOSTAT « {item_label} »
+    ({item}), élément « {element_label} » ({element}), tel que publié par la FAO dans le domaine Population annuelle.
+    Le domaine contient des estimations et des projections des Nations Unies (World Population Prospects 2024 ;
+    World Urbanization Prospects 2018) sans les distinguer ; seules les années jusqu’à la dernière estimation sont
+    publiées. Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
 series:
 - series_id: faostat.oa.3010.511
   item: '3010'
@@ -17,6 +39,11 @@ series:
   upstream: ['AW:OA.3010.511']
   note: Includes UN projections after the estimates period (to 2100 in the 2026-03-09 file); AW cut them from 2024.
     Period policy in M2-03.
+  period_limit: {last_year: 2023, verified: true, basis: 'FAO catalogue (2026-03-09): World Population Prospects
+      2024. UN DESA, World Population Prospects 2024: Summary of Results (population.un.org, read 2026-12-10),
+      Figure 1.3: "estimates, 1950–2023, and projections (medium scenario), 2024–2100"'}
+  release:
+    label: {en: Total population, fr: Population totale}
 - series_id: faostat.oa.3010.551
   item: '3010'
   element: '551'
@@ -26,3 +53,9 @@ series:
   aliases: [agriculture.farm_structure.rural_population]
   upstream: ['AW:OA.3010.551']
   note: Includes projections (to 2050 in the 2026-03-09 file); AW cut them from 2019. Period policy in M2-03.
+  period_limit: {last_year: 2018, verified: true, basis: 'FAO catalogue (2026-03-09): World Urbanization Prospects
+      2018. UN DESA, World Urbanization Prospects: The 2018 Revision, report ST/ESA/SER.A/420 (population.un.org,
+      read 2026-12-10), chapter I: "estimates of the urban and rural populations of 233 countries or areas from
+      1950 to 2018 and projections to 2050"'}
+  release:
+    label: {en: Rural population, fr: Population rurale}

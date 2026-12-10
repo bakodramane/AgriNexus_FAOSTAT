@@ -35,7 +35,7 @@ from typing import Any
 import polars as pl
 
 from agrinexus import __version__, contracts, topology
-from agrinexus.harmonise import Harmonised, Issues, SeriesDef, check_series_records, harmonise
+from agrinexus.harmonise import Harmonised, Issues, SeriesDef, SeriesKey, check_series_records, harmonise
 from agrinexus.licences import Licence, LicenceError, require_publishable
 
 FIXTURE_PREFIX = "fixture-"
@@ -174,7 +174,7 @@ def build_release(
     source_date_epoch: int | None,
     repository_commit: str | None,
     sources: Sequence[SourceInput],
-    series: Mapping[tuple[str, str, str], SeriesDef],
+    series: Mapping[SeriesKey, SeriesDef],
     geographies: Mapping[str, dict[str, Any]],
     upstreams: Sequence[dict[str, Any]],
     licences: Mapping[str, Licence],

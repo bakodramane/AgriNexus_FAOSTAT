@@ -181,6 +181,60 @@ def parse_period(year: Any, year_code: Any = None) -> dict[str, Any]:
     return period
 
 
+_CENSUS_SPLIT = re.compile(r"^(\d{4})/(\d{2})$")
+FIRST_MONTH_CODE = 7001  # FAOSTAT Months Code: 7001 January ... 7012 December (CP)
+
+
+def parse_census_period(census_year: Any, census_year_code: Any = None) -> dict[str, Any]:
+    """Contract ``Period`` for a WCAD ``Census Year`` (M2-03): ``1996``, ``1985/86``, or ``2004-2008``.
+
+    A census is one enumeration, never an annual series or a multi-year average: the frequency is
+    ``census_round``, there is no window, and the id says ``census`` so that no census year is ever
+    matched with an annual value of the same year by its label. A split year (``1985/86``) is an
+    agricultural year spanning two calendar years; a range (``2004-2008``) is a census carried out over
+    several years. ``census_year_code`` is checked when given (``198586``, ``20042008``).
+    """
+    s = str(census_year).strip()
+    if m := _YEAR.match(s):
+        y = int(m.group(1))
+        start, end, calendar_kind, label, code = y, y, "gregorian", s, s
+        pid = f"census-{y}"
+    elif m := _CENSUS_SPLIT.match(s):
+        a, b2 = int(m.group(1)), int(m.group(2))
+        b = a - a % 100 + b2 + (100 if b2 < a % 100 else 0)
+        if b != a + 1:
+            raise ParseError(f"census year {s!r} is not two consecutive years")
+        start, end, calendar_kind, label, code = a, b, "split_year", s, f"{a}{b2:02d}"
+        pid = f"census-{a}-{b2:02d}"
+    elif m := _RANGE.match(s):
+        a, b = int(m.group(1)), int(m.group(2))
+        if b <= a:
+            raise ParseError(f"census period {s!r} ends before it starts")
+        start, end, calendar_kind, label, code = a, b, "gregorian", f"{a}\u2013{b}", f"{a}{b}"
+        pid = f"census-{a}-{b}"
+    else:
+        raise ParseError(f"unreadable census year {s!r}")
+    if census_year_code is not None and str(census_year_code).strip() != code:
+        raise ParseError(f"census year code {census_year_code!r} does not match {s!r}")
+    period = _period(pid, f"{start:04d}-01-01", f"{end:04d}-12-31", "census_round", "not_applicable", None)
+    period["calendar"] = calendar_kind
+    period["label"] = {"en": label, "fr": label}
+    return period
+
+
+def parse_month_period(year: Any, months_code: Any, year_code: Any = None) -> dict[str, Any]:
+    """Contract ``Period`` for a CP row: ``Year`` 2024 and ``Months Code`` 7003 give ``2024-03``."""
+    y = str(year).strip()
+    if not _YEAR.match(y):
+        raise ParseError(f"unreadable year {y!r}")
+    code = str(months_code).strip()
+    if not code.isdigit() or not FIRST_MONTH_CODE <= int(code) <= FIRST_MONTH_CODE + 11:
+        raise ParseError(f"months code {code!r} is not a calendar month (7001 to 7012)")
+    if year_code is not None and str(year_code).strip() != y:
+        raise ParseError(f"year code {year_code!r} does not match year {y!r}")
+    return parse_period(f"{y}-{int(code) - FIRST_MONTH_CODE + 1:02d}")
+
+
 def _period(
     pid: str, start: str, end: str, frequency: str, policy: str, window: int | None
 ) -> dict[str, Any]:

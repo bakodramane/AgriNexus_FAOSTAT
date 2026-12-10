@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.3.0"
+SCHEMA_FAMILY_VERSION = "1.4.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -218,7 +218,13 @@ class Dimension(TypedDict):
     values: list[str]
 
 
-class Series(TypedDict):
+class DisplayUnit(TypedDict):
+    code: str
+    label: LocalisedText
+    factor: float
+
+
+class _SeriesRequired(TypedDict):
     series_id: str
     provenance_class: ProvenanceClass
     source_id: str | None
@@ -244,6 +250,10 @@ class Series(TypedDict):
     permission_status: PermissionStatus
     derived_method_id: str | None
     status: LifecycleStatus
+
+
+class Series(_SeriesRequired, total=False):
+    display_units: list[DisplayUnit]  # 1.4.0, display only (M2-03)
 
 
 class Uncertainty(TypedDict):

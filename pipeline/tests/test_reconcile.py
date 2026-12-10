@@ -27,6 +27,7 @@ def obs(
         "series_id": "s.56.5510",
         "geo_id": geo,
         "period_id": year,
+        "dimensions": {},
         "raw_value": raw,
         "numeric_value": number,
         "status": status,
@@ -51,7 +52,7 @@ def source_file(tmp: Path) -> reconcile.SourceFile:
         fixture_zip(tmp, "QCL"),
         QCL_MEMBER,
         ArchiveLimits(),
-        {("56", "5510"): ("s.56.5510", "t")},
+        {("56", "5510", ()): ("s.56.5510", "t")},
         {"233": "m49:854", "107": "m49:384", "5000": "fao:5000"},
     )
 
@@ -103,10 +104,26 @@ def test_a_dropped_observation_fails_the_row_count(tmp_path: Path) -> None:
     assert any(e.startswith("row count: 5 source rows, 4 published") for e in out["examples"])
 
 
+def test_rows_after_the_last_published_year_are_excluded_and_counted(tmp_path: Path) -> None:
+    """Projections (D-39): the reader drops rows after a series' last year, reading the period itself."""
+    src = source_file(tmp_path)
+    src = reconcile.SourceFile(
+        src.domain, src.archive, src.member, src.limits, src.series, src.areas, {"s.56.5510": 2023}
+    )
+    up_to_2023 = [o for o in GOOD if o["period_id"] == "2023"]
+    out = reconcile.reconcile(up_to_2023, [src], GEO_TYPES, seed=1, excluded_expected=3)
+    assert out["mismatches"] == 0, out["examples"]
+    out = reconcile.reconcile(up_to_2023, [src], GEO_TYPES, seed=1, excluded_expected=2)
+    assert out["examples"] == ["rows after the last published year: 3 in the source, 2 skipped by the build"]
+    # A projection that was published anyway fails the row count.
+    out = reconcile.reconcile(GOOD, [src], GEO_TYPES, seed=1, excluded_expected=3)
+    assert any(e.startswith("row count: 2 source rows, 5 published") for e in out["examples"])
+
+
 def test_an_empty_cell_published_as_a_number_is_caught(tmp_path: Path) -> None:
     src = source_file(tmp_path)
     src = reconcile.SourceFile(
-        src.domain, src.archive, src.member, src.limits, {("79", "5510"): ("s.79.5510", "t")}, src.areas
+        src.domain, src.archive, src.member, src.limits, {("79", "5510", ()): ("s.79.5510", "t")}, src.areas
     )
     missing = obs("233", "m49:854", "2024", None, None, "M", "not_applicable")
     missing["series_id"] = "s.79.5510"
@@ -360,3 +377,85 @@ def test_real_release_config_must_not_be_synthetic(tmp_path: Path) -> None:
     p.write_text("synthetic: true\nrelease_id: x\n", encoding="utf-8")
     with pytest.raises(inputs.InputError, match="synthetic: false"):
         inputs.build_real_release(p, tmp_path, tmp_path)
+
+
+# -- non-standard layouts (M2-03): the reconciliation reader keys and dates them on its own ------------
+
+_LAYOUTS = {
+    "OEA": (
+        {
+            "Indicator Code": "21144",
+            "Element Code": "6199",
+            "Unit": "1000 No",
+            "Year Code": "2020",
+            "Year": "2020",
+        },
+        [{"Sex Code": "1", "Source Code": "3043"}, {"Sex Code": "2", "Source Code": "3043", "Value": "4.0"}],
+        ("21144", "6199", (("sex", "1"), ("source", "3043"))),
+        "annual",
+    ),
+    "WCAD": (
+        {"Item Code": "27002", "Element Code": "60850", "Unit": "No", "WCA Round code": "1990"},
+        [
+            {"Census Year Code": "198586", "Census Year": "1985/86"},
+            {"Census Year Code": "20042008", "Census Year": "2004-2008", "Area Code": "107"},
+        ],
+        ("27002", "60850", ()),
+        "census_round",
+    ),
+    "CP": (
+        {"Item Code": "23013", "Element Code": "6125", "Unit": "", "Year Code": "2024", "Year": "2024"},
+        [{"Months Code": "7001"}, {"Months Code": "7002", "Value": "11.5"}],
+        ("23013", "6125", ()),
+        "monthly",
+    ),
+}
+
+
+@pytest.mark.parametrize("domain", sorted(_LAYOUTS))
+def test_reconciliation_reads_each_layout(tmp_path: Path, domain: str) -> None:
+    import csv
+    import io
+    import zipfile
+
+    from test_harmonise import GEOS, SRID, _layout_series
+
+    from agrinexus.harmonise import Issues, harmonise
+
+    fixed, rows, key, freq = _LAYOUTS[domain]
+    full = [{"Area Code": "233", "Value": "10.0", "Flag": "A", **fixed, **r} for r in rows]
+    cols = list(dict.fromkeys(c for r in full for c in r))
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=cols, lineterminator="\r\n")
+    w.writeheader()
+    w.writerows(full)
+    archive = tmp_path / f"{domain}.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("data.csv", buf.getvalue())
+    import polars as pl
+
+    df = pl.DataFrame(full, schema=dict.fromkeys(cols, pl.String))
+    unit = fixed["Unit"]
+    defs = _layout_series(domain, key[0], key[1], unit, freq, dict(key[2]) or None)
+    issues = Issues()
+    h = harmonise(df, domain, SRID, defs, GEOS, issues)
+    assert not issues.errors and h.observations
+    (sd,) = defs.values()
+    src = reconcile.SourceFile(
+        domain,
+        archive,
+        "data.csv",
+        ArchiveLimits(),
+        {key: (sd.series_id, unit)},
+        {"233": "m49:854", "107": "m49:384"},
+    )
+    out = reconcile.reconcile(h.observations, [src], {"m49:854": "country", "m49:384": "country"}, seed=1)
+    assert out["mismatches"] == 0, out["examples"]
+    assert "dimensions" in out["checked_fields"]
+    # A shifted period or dropped dimension is caught.
+    bad = copy.deepcopy(h.observations)
+    bad[0]["dimensions"] = {"sex": "2"} if key[2] else {"x": "1"}
+    assert (
+        reconcile.reconcile(bad, [src], {"m49:854": "country", "m49:384": "country"}, seed=1)["mismatches"]
+        == 1
+    )

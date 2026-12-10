@@ -7,6 +7,9 @@ licences:
   L-01:
     licence: CC BY 4.0
     citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0."
+  L-03:
+    licence: CC BY 4.0
+    citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0. Estimates from United Nations, Department of Economic and Social Affairs, Population Division: World Population Prospects 2024 and World Urbanization Prospects 2018."
   L-05:
     licence: CC BY 4.0
     citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0."

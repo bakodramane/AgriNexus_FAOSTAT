@@ -19,6 +19,8 @@ from agrinexus.parse import (
     clean_code,
     clean_m49,
     is_m49_variant,
+    parse_census_period,
+    parse_month_period,
     parse_period,
     parse_value,
     status_for,
@@ -194,3 +196,60 @@ def test_regional_m49_variants_are_kept_verbatim() -> None:
     for bad in ("'002.", "'02.03", "'002.0"):
         with pytest.raises(ParseError):
             clean_m49(bad)
+
+
+# -- census and monthly periods (M2-03) ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("year", "code", "pid", "start", "end", "calendar", "label"),
+    [
+        ("1996", "1996", "census-1996", "1996-01-01", "1996-12-31", "gregorian", "1996"),
+        ("1985/86", "198586", "census-1985-86", "1985-01-01", "1986-12-31", "split_year", "1985/86"),
+        ("1999/00", "199900", "census-1999-00", "1999-01-01", "2000-12-31", "split_year", "1999/00"),
+        (
+            "2004-2008",
+            "20042008",
+            "census-2004-2008",
+            "2004-01-01",
+            "2008-12-31",
+            "gregorian",
+            "2004\u20132008",
+        ),
+    ],
+)
+def test_census_years_are_census_periods(year, code, pid, start, end, calendar, label) -> None:
+    p = parse_census_period(year, code)
+    assert (p["period_id"], p["start"], p["end"], p["calendar"]) == (pid, start, end, calendar)
+    assert p["frequency"] == "census_round" and p["window_years"] is None
+    assert p["label"] == {"en": label, "fr": label}
+    assert contracts.errors("period", p) == []
+
+
+def test_a_census_year_never_takes_the_id_of_an_annual_period() -> None:
+    assert parse_census_period("2010")["period_id"] != parse_period("2010")["period_id"]
+
+
+@pytest.mark.parametrize(
+    ("year", "code"),
+    [("1985/87", None), ("2008-2004", None), ("1996", "1997"), ("85/86", None), ("1985/86", "1985")],
+)
+def test_unreadable_census_years_are_refused(year, code) -> None:
+    with pytest.raises(ParseError):
+        parse_census_period(year, code)
+
+
+def test_months_code_gives_a_monthly_period() -> None:
+    p = parse_month_period("2024", "7002", "2024")
+    assert (p["period_id"], p["start"], p["end"], p["frequency"]) == (
+        "2024-02",
+        "2024-02-01",
+        "2024-02-29",
+        "monthly",
+    )
+    assert parse_month_period("2000", "7012")["period_id"] == "2000-12"
+    for code in ("7000", "7013", "7020", "Jan", ""):
+        with pytest.raises(ParseError):
+            parse_month_period("2024", code)
+    with pytest.raises(ParseError):
+        parse_month_period("2024", "7001", "2023")

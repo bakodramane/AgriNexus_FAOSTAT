@@ -6,6 +6,26 @@
 # checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
 source_id: faostat
 domain: CP
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), as published
+    by FAO in the Consumer price indices domain. Monthly values, as published; FAO fills gaps in the source series
+    by statistical estimation. Regional and world totals are FAO''s own aggregates.', fr: 'Produit FAOSTAT « {item_label} »
+    ({item}), élément « {element_label} » ({element}), tel que publié par la FAO dans le domaine Indices des prix
+    à la consommation. Valeurs mensuelles, telles que publiées ; la FAO comble les lacunes des séries sources par
+    estimation statistique. Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
 series:
 - series_id: faostat.cp.23013.6125
   item: '23013'
@@ -18,6 +38,17 @@ series:
   overlap: OV-21
   note: Index, 2015 = 100 (item label); the data file leaves Unit empty. ZHE published annual means; those become
     a derived series (M2-06).
+  unit_kind: index
+  release:
+    label: {en: Food consumer price index (2015 = 100), fr: Indice des prix à la consommation des produits alimentaires
+        (2015 = 100)}
+    unit:
+      code: index (2015 = 100)
+      label: {en: index (2015 = 100), fr: indice (2015 = 100)}
+      multiplier: 1
+    display_precision: 1
+    map_eligible: false
+    rank_eligible: false
 - series_id: faostat.cp.23014.6121
   item: '23014'
   element: '6121'
@@ -28,3 +59,5 @@ series:
   upstream: ['ZHE:food_cpi:23014']
   overlap: OV-21
   note: Year-on-year food price inflation, monthly.
+  release:
+    label: {en: Food price inflation, fr: Inflation des prix alimentaires}

@@ -35,18 +35,19 @@ import polars as pl
 import yaml
 from jsonschema import Draft202012Validator
 
-from agrinexus import faostat, registry
+from agrinexus import faostat, harmonise, registry
+from agrinexus import units as units_register
 from agrinexus.archive import open_member
 from agrinexus.labels import display_label
 
 SERIES_DIR = registry.CONFIG_DIR / "series"
-UNITS_PATH = registry.CONFIG_DIR / "units.yaml"
+UNITS_PATH = units_register.UNITS_PATH
 TEMPLATE_FIELDS = ("item", "item_label", "element", "element_label")
 SCHEMA_PATH = registry.CONFIG_DIR / "series.schema.json"
 OVERLAP_MATRIX = registry.REPO_ROOT / "docs" / "DATA_OVERLAP_MATRIX.csv"
 
-# Columns that carry a fixed dimension of a series, by dimension name.
-DIMENSION_COLUMNS = {"sex": "Sex Code", "source": "Source Code"}
+# Columns that carry a fixed dimension of a series, by dimension name (shared with harmonisation).
+DIMENSION_COLUMNS = harmonise.DIMENSION_COLUMNS
 # Code lists of the item column, by data-file column (OEA uses indicators in place of items).
 ITEM_COLUMNS = {"Item Code": "ItemCodes.csv", "Indicator Code": "Indicators.csv"}
 PERIOD_PATTERNS = {
@@ -81,18 +82,24 @@ class Entry:
     release: Mapping[str, Any] | None = None
     release_defaults: Mapping[str, Any] = field(default_factory=dict)
     definition_template: Mapping[str, str] | None = None
+    unit_kind: str | None = None
+    period_limit: Mapping[str, Any] | None = None
 
     @property
     def identity(self) -> tuple[str, str, str, str, tuple[tuple[str, str], ...]]:
         return (self.source_id, self.domain, self.item, self.element, self.dimensions)
 
 
+def held(e: Entry) -> bool:
+    """A release-ready entry whose last published year is not yet verified stays out of releases."""
+    return e.release is not None and bool(e.period_limit) and not (e.period_limit or {}).get("verified")
+
+
 def canonical_id(
     source_id: str, domain: str, item: str, element: str, dimensions: Iterable[tuple[str, str]] = ()
 ) -> str:
-    """The one series_id a set of facts may have (without dimensions, as in ``harmonise.canonical_id``)."""
-    suffix = "".join(f".{name}-{code}" for name, code in sorted(dimensions))
-    return f"{source_id}.{domain.lower()}.{item}.{element}{suffix}"
+    """The one series_id a set of facts may have (the same function the release builder checks with)."""
+    return harmonise.canonical_id(source_id, domain, item, element, dimensions)
 
 
 @dataclass(frozen=True)
@@ -121,7 +128,8 @@ class Register:
             "upstream_identifiers": sum(len(e.upstream) for e in self.entries),
             "by_domain": dict(sorted(Counter(e.domain for e in self.entries).items())),
             "by_module": dict(sorted(Counter(m for e in self.entries for m in e.modules).items())),
-            "release_ready": sum(1 for e in self.entries if e.release is not None),
+            "release_ready": sum(1 for e in self.entries if e.release is not None and not held(e)),
+            "held_until_period_limit_verified": sorted(e.series_id for e in self.entries if held(e)),
         }
 
 
@@ -158,6 +166,8 @@ def _entries(data: Mapping[str, Any], where: str) -> list[Entry]:
                 release=raw.get("release"),
                 release_defaults=defaults,
                 definition_template=data.get("definition_template"),
+                unit_kind=raw.get("unit_kind"),
+                period_limit=raw.get("period_limit"),
             )
         )
     return out
@@ -211,9 +221,8 @@ def identity_problems(
 
 
 def units(path: Path | None = None) -> dict[str, dict[str, Any]]:
-    """The units register: published Unit string -> label, multiplier, display precision."""
-    raw = yaml.safe_load((path or UNITS_PATH).read_text(encoding="utf-8"))
-    return {str(k): dict(v) for k, v in (raw.get("units") or {}).items()}
+    """The units register (:mod:`agrinexus.units`): published Unit string -> its entry."""
+    return units_register.load(path)
 
 
 def readiness_problems(entries: Sequence[Entry], unit_table: Mapping[str, Any]) -> list[str]:
@@ -226,6 +235,14 @@ def readiness_problems(entries: Sequence[Entry], unit_table: Mapping[str, Any]) 
             problems.append(f"{e.file}: {e.series_id} has no definition and its file no definition_template")
         if "unit" not in e.release and e.source_unit not in unit_table:
             problems.append(f"{e.file}: {e.series_id} unit {e.source_unit!r} is not in config/units.yaml")
+        kind = e.unit_kind or unit_table.get(e.source_unit, {}).get("kind")
+        if kind is None:
+            problems.append(
+                f"{e.file}: {e.series_id} needs a unit_kind (its unit is not in config/units.yaml)"
+            )
+        rule = e.release.get("aggregation_rule", e.release_defaults.get("aggregation_rule"))
+        if rule == "sum" and kind not in units_register.ADDITIVE_KINDS:
+            problems.append(f"{e.file}: {e.series_id} is a {kind}; its values may not be summed (R-DATA-12)")
     for e in {id(x.definition_template): x for x in entries if x.definition_template}.values():
         for lang, text in (e.definition_template or {}).items():
             try:
@@ -274,8 +291,8 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
 
     Each name is a series id or an alias; the canonical series is selected once however it is named.
     A series is release-ready once its register entry carries a ``release`` block (label, definition,
-    unit, precision). Series with fixed dimensions or bounds need the M2-02 and M2-04 harmonisation
-    and are refused until then rather than published without them.
+    unit, precision). Series with bounds need the M2-04 harmonisation and are refused until then rather
+    than published without them.
     """
     chosen: list[Entry] = []
     seen: set[str] = set()
@@ -288,9 +305,14 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
             raise SeriesRegisterError(
                 f"{e.series_id} is not release-ready: its register entry has no release block"
             )
-        if e.dimensions or e.bounds:
+        if e.bounds:
+            raise SeriesRegisterError(f"{e.series_id} has bounds, not carried by releases yet (M2-04)")
+        if e.period_limit and not e.period_limit.get("verified"):
+            last = e.period_limit.get("last_year")
+            what = f"its last published year ({last}) is" if last else "the year its projections start is"
             raise SeriesRegisterError(
-                f"{e.series_id} has fixed dimensions or bounds, not carried by releases yet (M2-02, M2-04)"
+                f"{e.series_id}: {what} not yet verified against the source's documentation "
+                f"({e.period_limit['basis']})"
             )
         chosen.append(e)
     unit_table = units()
@@ -308,12 +330,22 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
             entry["definition"] = {"template": dict(e.definition_template or {})}
         entry["source_unit"] = e.source_unit
         known = unit_table.get(e.source_unit, {})
-        entry["unit"] = rel.pop("unit", None) or {
+        explicit_unit = rel.pop("unit", None)
+        entry["unit"] = explicit_unit or {
             "code": e.source_unit,
             "label": dict(known["label"]),
             "multiplier": known["multiplier"],
         }
+        conversions = [] if explicit_unit else units_register.display_units(unit_table, e.source_unit)
+        if conversions:
+            entry["display_units"] = conversions
         entry["period_frequency"] = e.period_frequency
+        if e.period_limit and e.period_limit.get(
+            "last_year"
+        ):  # read by series_defs; rows after it are skipped, never published
+            entry["last_year"] = int(e.period_limit["last_year"])
+        if e.dimensions:  # fixed: rows must carry these codes, and observations repeat them
+            entry["dimensions"] = [{"name": n, "values": [c]} for n, c in e.dimensions]
         precision = rel.pop("display_precision", None)
         entry.update(rel)
         entry["display_precision"] = known.get("display_precision", 0) if precision is None else precision

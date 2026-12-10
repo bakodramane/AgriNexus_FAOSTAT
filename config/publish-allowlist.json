@@ -24,6 +24,7 @@
     "fixtures/faostat",
     "fixtures/release",
     "fixtures/contracts",
+    "fixtures/statistics",
     "Synthetic test data"
   ],
   "licence_register": "docs/LICENCE_REGISTER.md"

@@ -6,6 +6,28 @@
 # checked against the bulk archive on 2026-12-10 (docs/registry/). No figure is written here.
 source_id: faostat
 domain: WCAD
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), as published
+    by FAO in the World census of agriculture domain. Each value comes from a national census of agriculture and
+    refers to the census year shown; census years differ between countries and are never treated as annual values,
+    and countries may define an agricultural holding differently.', fr: 'Produit FAOSTAT « {item_label} » ({item}),
+    élément « {element_label} » ({element}), tel que publié par la FAO dans le domaine Recensement mondial de l’agriculture.
+    Chaque valeur provient d’un recensement national de l’agriculture et se rapporte à l’année de recensement indiquée ;
+    les années de recensement diffèrent d’un pays à l’autre et ne sont jamais traitées comme des valeurs annuelles,
+    et les pays peuvent définir différemment une exploitation agricole.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
 series:
 - series_id: faostat.wcad.27002.60850
   item: '27002'
@@ -17,6 +39,9 @@ series:
   upstream: ['AW:WCAD.27002.60850']
   note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
     periods are never annualised.
+  release:
+    label: {en: Agricultural holdings (number), fr: Exploitations agricoles (nombre)}
+    rank_eligible: false
 - series_id: faostat.wcad.27002.5017
   item: '27002'
   element: '5017'
@@ -27,6 +52,10 @@ series:
   upstream: ['AW:WCAD.27002.5017']
   note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
     periods are never annualised.
+  unit_kind: rate
+  release:
+    label: {en: Average area of agricultural holdings, fr: Superficie moyenne des exploitations agricoles}
+    rank_eligible: false
 - series_id: faostat.wcad.27002.50260
   item: '27002'
   element: '50260'
@@ -37,6 +66,9 @@ series:
   upstream: ['AW:WCAD.27002.50260']
   note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
     periods are never annualised.
+  release:
+    label: {en: Area of agricultural holdings, fr: Superficie des exploitations agricoles}
+    rank_eligible: false
 - series_id: faostat.wcad.2700510.62020
   item: '2700510'
   element: '62020'
@@ -47,6 +79,9 @@ series:
   upstream: ['AW:WCAD.2700510.62020']
   note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
     periods are never annualised.
+  release:
+    label: {en: Share of women among agricultural holders, fr: Part des femmes parmi les exploitants agricoles}
+    rank_eligible: false
 - series_id: faostat.wcad.2700510.60850
   item: '2700510'
   element: '60850'
@@ -57,6 +92,9 @@ series:
   upstream: ['AW:WCAD.2700510.60850']
   note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
     periods are never annualised.
+  release:
+    label: {en: Women agricultural holders (number), fr: Exploitantes agricoles (nombre)}
+    rank_eligible: false
 - series_id: faostat.wcad.2700520.60850
   item: '2700520'
   element: '60850'
@@ -67,3 +105,6 @@ series:
   upstream: ['AW:WCAD.2700520.60850']
   note: Census years are written several ways (1996, 1985/86, 2004-2008); period identity is set in M2-03 and census
     periods are never annualised.
+  release:
+    label: {en: Men agricultural holders (number), fr: Exploitants agricoles hommes (nombre)}
+    rank_eligible: false

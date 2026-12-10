@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import tempfile
 import time
@@ -397,19 +398,23 @@ def build_real_release(
     table = geography_table({"geographies": entries})
 
     areas = {area: geo["geo_id"] for area, geo in table.items()}
+    last_years = {sd.series_id: sd.last_year for sd in series.values() if sd.last_year is not None}
     keyed = {
-        d: {(k[1], k[2]): (sd.series_id, sd.source_unit) for k, sd in series.items() if k[0] == d}
+        d: {(k[1], k[2], k[3]): (sd.series_id, sd.source_unit) for k, sd in series.items() if k[0] == d}
         for d in cfg["domains"]
     }
     recon_files = [
-        reconcile.SourceFile(f.domain, f.archive, f.member, f.limits, keyed[f.domain], areas)
+        reconcile.SourceFile(f.domain, f.archive, f.member, f.limits, keyed[f.domain], areas, last_years)
         for f in recon_files
     ]
     geo_types = {geo["geo_id"]: geo["geo_type"] for geo in table.values()}
     rc = cfg.get("reconciliation") or {}
 
     def reconciler(published: Sequence[dict[str, Any]]) -> dict[str, Any]:
-        starts = {str(o["period_id"]): {"start": f"{str(o['period_id'])[:4]}-01-01"} for o in published}
+        starts = {
+            str(o["period_id"]): {"start": f"{re.search(r'[0-9]{4}', str(o['period_id'])).group()}-01-01"}  # type: ignore[union-attr]
+            for o in published
+        }
         geography.check_historical_years(published, starts, entries, geo_cfg, issues)
         return reconcile.reconcile(
             published,
@@ -417,6 +422,9 @@ def build_real_release(
             geo_types,
             seed=int(rc.get("seed", 0)),
             per_stratum=int(rc.get("per_stratum", reconcile.PER_STRATUM)),
+            excluded_expected=skipped.count
+            if (skipped := issues.skipped.get("after_last_published_year"))
+            else 0,
         )
 
     return build_release(

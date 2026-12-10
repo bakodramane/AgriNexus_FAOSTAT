@@ -80,6 +80,33 @@
     "unit": {
       "$ref": "common.schema.json#/$defs/Unit"
     },
+    "display_units": {
+      "type": "array",
+      "description": "Other units the value may be shown in (M2-03, R-DATA-11): a stored value times factor is the value in that unit. Derived from the units register (same base, exact factor), for display only; shards and exports keep the published value and unit. Optional (from 1.4.0).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "$ref": "common.schema.json#/$defs/LocalisedText"
+          },
+          "factor": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "factor"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true
+    },
     "denominator": {
       "oneOf": [
         {

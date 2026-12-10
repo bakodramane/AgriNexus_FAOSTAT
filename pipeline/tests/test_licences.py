@@ -30,6 +30,7 @@ def _register(tmp_path: Path, status: str) -> Path:
         "| ID | Dataset | Publisher | Claimed | Attribution | Status | Evidence |\n"
         "|---|---|---|---|---|---|---|\n"
         f"| L-01 | Thing | FAO | CC BY 4.0 | — | {status} | x |\n"
+        "| L-03 | Third party | FAO | CC BY 4.0 | — | `cleared` | x |\n"
         "| L-05 | Other | FAO | CC BY 4.0 | — | `pending` | x |\n"
         "| L-12 | Boundaries | Natural Earth | Public domain | — | `cleared` | x |\n"
         "| L-14 | Fixtures | AgriNexus | Apache-2.0 | — | `cleared` for tests only | x |\n",
