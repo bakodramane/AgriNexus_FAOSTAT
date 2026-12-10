@@ -7,3 +7,4 @@ export * from './statistics/breaks';
 export * from './statistics/correlation';
 export * from './statistics/series';
 export * from './export/csv';
+export * from './state';

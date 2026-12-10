@@ -1,16 +1,19 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+}
 
 test('shell renders with the bilingual disclaimer and no axe violations (WCAG 2.2 AA)', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1, name: 'AgriNexus' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
   await expect(page.getByTestId('disclaimer-en')).toContainText('Dramane Bako');
   await expect(page.getByTestId('disclaimer-fr')).toContainText('Dramane Bako');
-
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  await expect(page).toHaveURL(/#\/overview\?v=1$/);
+  await expectNoAxeViolations(page);
 });
 
 test('language switch shows French with no axe violations, and keyboard reaches it', async ({ page }) => {
@@ -21,9 +24,34 @@ test('language switch shows French with no axe violations, and keyboard reaches 
   await expect(page.getByRole('status')).toContainText('aucune publication de données');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(toFrench).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/lang=fr/);
+  await expectNoAxeViolations(page);
+});
 
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+test('deep links survive a refresh, and back and forward move between modules (R-ARCH-04, R-UX-04)', async ({ page }) => {
+  await page.goto('./#/trade/m49:854?v=1&lang=fr&p=2023');
+  await expect(page.getByRole('heading', { level: 1, name: 'Commerce' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Commerce' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&lang=fr&p=2023$/);
+
+  await page.getByRole('link', { name: 'Climat et environnement' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Climat et environnement' })).toBeFocused();
+  await expect(page).toHaveURL(/#\/climate\/m49:854\?v=1&lang=fr&p=2023$/);
+
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Commerce' })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole('heading', { level: 1, name: 'Climat et environnement' })).toBeVisible();
+});
+
+test('a malformed link is cleaned, explained, and accessible (R-UX-04)', async ({ page }) => {
+  await page.goto('./#/compare?v=1&cmp=m49:1&i=<script>alert(1)</script>&token=secret');
+  const notice = page.getByRole('alert');
+  await expect(notice).toContainText('have been ignored');
+  await expect(notice).not.toContainText('secret');
+  await expect(page).toHaveURL(/#\/compare\?v=1$/);
+  await expectNoAxeViolations(page);
+  await notice.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(notice).toBeHidden();
 });

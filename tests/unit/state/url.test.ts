@@ -1,0 +1,178 @@
+// URL state codec (ADR 0003, R-UX-02, R-UX-04). Rejection vectors are ported from AgriClimate
+// Explorer frontend/tests/unit/url_loader.test.ts ("rejects unknown or malicious parameters instead
+// of trusting them") and AgriWorld tests/unit/i18n.test.ts ("ignores malicious or unknown values"),
+// at the SHAs pinned in docs/UPSTREAM_AUDIT.md, adapted to AgriNexus keys.
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_VIEW,
+  MAX_HASH_LENGTH,
+  MODULES,
+  onlyCameraChanged,
+  parseHash,
+  serialiseHash,
+  type ViewState,
+} from '@/core';
+
+const full: ViewState = {
+  module: 'trade',
+  lang: 'fr',
+  release: '2026.12.0',
+  geography: 'm49:854',
+  compare: ['m49:854', 'm49:466', 'm49:562'],
+  period: '2023',
+  periodPolicy: 'latest',
+  indicator: 'faostat.QCL.15.5510',
+  commodity: '0111',
+  partner: 'm49:384',
+  measure: 'import_value',
+  mapMode: 'symbols',
+  scale: 'quantile',
+  camera: { lon: -1.5, lat: 12.25, zoom: 4.5 },
+};
+
+describe('round trips', () => {
+  it('a full state survives serialise → parse unchanged, with no issues', () => {
+    const { state, issues } = parseHash(serialiseHash(full));
+    expect(issues).toEqual([]);
+    expect(state).toEqual(full);
+  });
+
+  it('the default state is a short, versioned link', () => {
+    expect(serialiseHash(DEFAULT_VIEW)).toBe('#/overview?v=1');
+    expect(parseHash('#/overview?v=1')).toEqual({ state: DEFAULT_VIEW, issues: [] });
+  });
+
+  it('every module route round-trips', () => {
+    for (const module of MODULES) expect(parseHash(serialiseHash({ ...DEFAULT_VIEW, module })).state.module).toBe(module);
+  });
+
+  it('a period policy round-trips when no explicit period is set', () => {
+    const s = { ...DEFAULT_VIEW, periodPolicy: 'latest_common' as const };
+    expect(serialiseHash(s)).toBe('#/overview?v=1&pp=latest_common');
+    expect(parseHash(serialiseHash(s)).state).toEqual(s);
+  });
+
+  it('keeps keys in a canonical order and identifiers readable', () => {
+    expect(serialiseHash(full)).toBe(
+      '#/trade/m49:854?v=1&r=2026.12.0&lang=fr&cmp=m49:854,m49:466,m49:562&p=2023&i=faostat.QCL.15.5510&c=0111&pt=m49:384&m=import_value&mm=symbols&s=quantile&cam=-1.5,12.25,4.5',
+    );
+  });
+
+  it('an empty hash or a bare slash is the overview', () => {
+    expect(parseHash('').state).toEqual(DEFAULT_VIEW);
+    expect(parseHash('#/').state).toEqual(DEFAULT_VIEW);
+  });
+
+  it('accepts links with no version parameter as version 1', () => {
+    expect(parseHash('#/climate?lang=fr')).toEqual({ state: { ...DEFAULT_VIEW, module: 'climate', lang: 'fr' }, issues: [] });
+  });
+
+  it('camera values are rounded so links stay short', () => {
+    const s = { ...DEFAULT_VIEW, camera: { lon: 1.234567891, lat: -0.00001, zoom: 3.14159 } };
+    expect(serialiseHash(s)).toBe('#/overview?v=1&cam=1.2346,0,3.14');
+  });
+});
+
+describe('rejection of malformed or malicious links', () => {
+  it('AgriClimate vectors: script, unknown geography, bad year are refused and reported', () => {
+    const { state, issues } = parseHash('#/overview?i=<script>&p=abc def&pt=999&from=x');
+    expect(state.indicator).toBeNull();
+    expect(state.period).toBeNull();
+    expect(state.partner).toBeNull();
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        { key: 'i', reason: 'invalid_value' },
+        { key: 'p', reason: 'invalid_value' },
+        { key: 'pt', reason: 'invalid_value' },
+        { key: 'from', reason: 'unknown_parameter' },
+      ]),
+    );
+  });
+
+  it('AgriWorld vectors: every value is refused and the state stays at defaults', () => {
+    const { state, issues } = parseHash('#/<script>?m=<script>&lang=xx&cmp=1,2,javascript:alert(1)&p=%3Cimg%3E');
+    expect(state).toEqual(DEFAULT_VIEW);
+    expect(issues.map((i) => i.key).sort()).toEqual(['cmp', 'lang', 'm', 'module', 'p']);
+  });
+
+  it('refuses unknown modules and malformed geography segments', () => {
+    expect(parseHash('#/admin').issues).toEqual([{ key: 'module', reason: 'unknown_module' }]);
+    expect(parseHash('#/trade/../../etc').state.geography).toBeNull();
+    expect(parseHash('#/trade/BFA').issues).toEqual([{ key: 'geography', reason: 'invalid_geography' }]);
+    expect(parseHash('#/trade/m49:854/extra').issues).toEqual([{ key: 'path', reason: 'invalid_value' }]);
+    expect(parseHash('#/%E0%A4%A').issues).toEqual([{ key: 'module', reason: 'unknown_module' }]);
+  });
+
+  it('comparison sets must hold 2 to 5 distinct valid geographies', () => {
+    expect(parseHash('#/compare?cmp=m49:854').state.compare).toEqual([]);
+    expect(parseHash('#/compare?cmp=m49:854,m49:854').state.compare).toEqual([]);
+    expect(parseHash('#/compare?cmp=m49:1,m49:2,m49:3,m49:4,m49:5,m49:6').state.compare).toEqual([]);
+    expect(parseHash('#/compare?cmp=m49:1,m49:2,m49:3,m49:4,m49:5').state.compare).toHaveLength(5);
+  });
+
+  it('camera values outside their ranges are refused', () => {
+    for (const cam of ['200,0,1', '0,90,1', '0,0,20', '0,0', 'a,b,c', '1e3,0,1', '0,0,1,2']) {
+      expect(parseHash(`#/overview?cam=${cam}`).issues, cam).toEqual([{ key: 'cam', reason: 'invalid_value' }]);
+    }
+    expect(parseHash('#/overview?cam=-180,-85,0').state.camera).toEqual({ lon: -180, lat: -85, zoom: 0 });
+  });
+
+  it('enumerations accept only listed values', () => {
+    expect(parseHash('#/overview?mm=heatmap&s=log&pp=never').issues.map((i) => i.key)).toEqual(['pp', 'mm', 's']);
+  });
+
+  it('an explicit period wins over a period policy, and the conflict is reported', () => {
+    const { state, issues } = parseHash('#/overview?p=2020&pp=latest_common');
+    expect(state.period).toBe('2020');
+    expect(state.periodPolicy).toBe('latest');
+    expect(issues).toEqual([{ key: 'pp', reason: 'conflict' }]);
+  });
+
+  it('duplicate keys are refused rather than guessed', () => {
+    const { state, issues } = parseHash('#/overview?lang=fr&lang=en');
+    expect(state.lang).toBeNull();
+    expect(issues).toEqual([{ key: 'lang', reason: 'duplicate_parameter' }]);
+  });
+
+  it('a different version ignores every parameter but keeps the route', () => {
+    const { state, issues } = parseHash('#/trade/m49:854?v=2&lang=fr&i=faostat.QCL.15.5510');
+    expect(state).toEqual({ ...DEFAULT_VIEW, module: 'trade', geography: 'm49:854' });
+    expect(issues).toEqual([{ key: 'v', reason: 'unsupported_version' }]);
+  });
+
+  it('over-long links are refused outright', () => {
+    const { state, issues } = parseHash(`#/trade?c=${'1'.repeat(MAX_HASH_LENGTH)}`);
+    expect(state).toEqual(DEFAULT_VIEW);
+    expect(issues).toEqual([{ key: 'url', reason: 'too_long' }]);
+  });
+
+  it('never echoes rejected values, and hides odd parameter names', () => {
+    const { issues } = parseHash('#/overview?%3Cimg%20src%3Dx%3E=1&token=abc&i=<b>');
+    expect(issues).toEqual([
+      { key: '…', reason: 'unknown_parameter' },
+      { key: 'token', reason: 'unknown_parameter' },
+      { key: 'i', reason: 'invalid_value' },
+    ]);
+    expect(JSON.stringify(issues)).not.toMatch(/img|abc|<b>/);
+  });
+
+  it('the serialised form of a parsed malicious link contains none of its payload', () => {
+    const hash = serialiseHash(parseHash('#/trade?i=<script>alert(1)</script>&c=";DROP&pt=javascript:alert(1)').state);
+    expect(hash).toBe('#/trade?v=1');
+  });
+
+  it('a well-formed but unknown identifier passes the codec; the release catalogue removes it', () => {
+    // "javascript:x" matches the GeoId pattern. It is only ever data or part of a "#/" fragment,
+    // never a URL scheme, and validateAgainstCatalogue drops it once a release is loaded.
+    expect(parseHash('#/trade?pt=javascript:x').state.partner).toBe('javascript:x');
+    expect(serialiseHash(parseHash('#/trade?pt=javascript:x').state)).toMatch(/^#\/trade\?/);
+  });
+});
+
+describe('history policy', () => {
+  it('camera-only changes are recognised', () => {
+    const a = { ...DEFAULT_VIEW, camera: { lon: 0, lat: 0, zoom: 1 } };
+    expect(onlyCameraChanged(a, { ...a, camera: { lon: 5, lat: 5, zoom: 2 } })).toBe(true);
+    expect(onlyCameraChanged(a, { ...a, module: 'trade' })).toBe(false);
+  });
+});

@@ -1,10 +1,41 @@
 # Project status
 
-Updated: 10 December 2026, M1-04 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-05 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-03 merged to `main`. M1-04 (`src/i18n`) done on branch `claude/m1-04-i18n`, see below.
+**M1 — Foundation and vertical slice.** M0 to M1-04 merged to `main`. M1-05 (shell, routing, URL state) done on branch `claude/m1-05-shell`, see below.
+
+## M1-05 shell, routing, and URL state (done)
+
+- **`src/core/state` (pure):**
+  - Typed view state with every R-UX-02 field: module, language, release pin, geography, a comparison set of 2–5, period or period policy, indicator, commodity, partner, measure, map mode, scale, and camera.
+  - A hash codec, `#/<module>/<geo>?v=1&r=…&lang=…`, with canonical key order and defaults left out.
+  - Every rejected part is reported with a reason and never echoes its value. Rejected parts include unknown or duplicate keys, bad patterns, enums, or ranges, a period that conflicts with a policy, an unsupported version (the route is kept and the parameters ignored), and links over 2,048 characters.
+  - A check of ids against the release catalogue, and a release-pin status (current, older available, unavailable, or unpinned). Both are ready for when a release loads.
+- **`src/app`:**
+  - A Zustand store with URL sync: the URL is rewritten to canonical form on load; committed changes push a history entry; camera moves and language switches replace the current one; back, forward, and hand-edited hashes reload the view.
+  - Persistent module navigation (`aria-current`, and links keep the current selections), a skip link, and focus moved to the page heading after navigation.
+  - A dismissible notice for ignored link settings, and module pages that say plainly they are not built yet.
+  - The language in the link wins over the browser preference.
+- **Decision D-18:** state types are in core and the store is in app; features get state as props.
+
+| Check | Result |
+|---|---|
+| `npm test` | 175/175 (22 codec, 5 catalogue, 5 history-sync, 13 shell cases) |
+| Tests are load-bearing | always using replaceState fails the history and back/forward tests; dropping the duplicate-key check or the length limit fails its test. Sources restored |
+| `CI=1 npm run e2e` | 8/8 (desktop and 360 px): a deep link survives a refresh; back and forward work; a malformed link is cleaned and explained; no axe violations |
+| Typecheck, lint, build (also with `AGRINEXUS_BASE=/AgriNexus_FAOSTAT/`) | pass |
+| Size | 89.3 KiB gzip, within 500 KiB |
+| `npm audit`; pipeline pytest | 0 vulnerabilities; 59/59 |
+
+Manual look: the French trade route at 360 px with the notice (screenshot in the session only).
+
+Deferred:
+
+- The pinned-release warning and catalogue checks in the UI: these need a loaded release manifest (M1-07, M1-08).
+- Keeping or explaining filters when switching modules (R-UX-03): this needs feature filters (M2 onwards).
+- Search and methodology pages (R-UX-01): later milestones.
 
 ## M1-04 i18n (done)
 
@@ -147,4 +178,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-05** (shell, hash routing, typed URL state with the language and release pin, R-UX-02 and R-UX-04), then M1-06. M1-09 (real QCL slice) is unblocked.
+**M1-06** (pipeline: source registry, FAOSTAT bulk adapter with receipts, safe ZIP handling, offline mode, schema-change quarantine, flag, period, and censor parsing), then M1-07 (fixture release). M1-09 (real QCL slice) is unblocked.

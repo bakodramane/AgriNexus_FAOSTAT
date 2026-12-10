@@ -1,8 +1,18 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '@/app/App';
-import { renderWithI18n } from './render';
+import { renderAtHash, renderWithI18n } from './render';
+
+const stops: (() => void)[] = [];
+afterEach(() => {
+  while (stops.length) stops.pop()?.();
+});
+const at = (hash: string, lang?: 'en' | 'fr') => {
+  const r = renderAtHash(<App />, hash, lang);
+  stops.push(r.stop);
+  return r;
+};
 
 describe('app shell', () => {
   it('shows the bilingual independent-project disclaimer with the developer credit (R-BRAND-02, D-11)', () => {
@@ -18,6 +28,7 @@ describe('app shell', () => {
 
   it('states that no data is loaded rather than showing placeholder statistics (R-GOAL-03)', () => {
     renderWithI18n(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('no data release is loaded');
   });
 
@@ -27,10 +38,59 @@ describe('app shell', () => {
   });
 });
 
+describe('routing and navigation (R-UX-01, ADR 0003)', () => {
+  it('opens the module and geography in a deep link', () => {
+    at('#/trade/m49:854?v=1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Trade' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Trade' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('status')).toHaveTextContent('This module is not built yet');
+  });
+
+  it('module links keep the current selections and lead to the module', async () => {
+    const user = userEvent.setup();
+    at('#/overview?v=1&lang=en&p=2023');
+    const link = screen.getByRole('link', { name: 'Food security' });
+    expect(link).toHaveAttribute('href', '#/food-security?v=1&lang=en&p=2023');
+    await user.click(link);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Food security'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    expect(window.location.hash).toBe('#/food-security?v=1&lang=en&p=2023');
+  });
+
+  it('the skip link moves focus to the page heading without changing the route', async () => {
+    const user = userEvent.setup();
+    at('#/climate?v=1');
+    await user.click(screen.getByRole('link', { name: 'Skip to main content' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Climate and environment' })).toHaveFocus();
+    expect(window.location.hash).toBe('#/climate?v=1');
+  });
+});
+
+describe('ignored link settings (R-UX-04)', () => {
+  it('lists what was ignored, and can be dismissed', async () => {
+    const user = userEvent.setup();
+    at('#/overview?v=1&cmp=m49:1&token=abc');
+    expect(screen.getByRole('alert')).toHaveTextContent('have been ignored: token, cmp.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('abc');
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('explains a link made for another version', () => {
+    at('#/overview?v=9&lang=fr');
+    expect(screen.getByRole('alert')).toHaveTextContent('made for a different version');
+  });
+
+  it('shows no notice for a clean link', () => {
+    at('#/overview?v=1');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
 describe('language switch (R-UX-07)', () => {
   it('switches the interface to French and back, keeping the disclaimer bilingual', async () => {
     const user = userEvent.setup();
-    renderWithI18n(<App />);
+    at('#/overview');
     const toFrench = screen.getByRole('button', { name: 'Français' });
     expect(toFrench).toHaveAttribute('lang', 'fr');
     expect(toFrench).toHaveAttribute('aria-pressed', 'false');
@@ -39,22 +99,30 @@ describe('language switch (R-UX-07)', () => {
     await user.click(toFrench);
     expect(screen.getByRole('status')).toHaveTextContent('aucune publication de données n’est encore chargée');
     expect(screen.getByRole('group', { name: 'Langue' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Modules' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'FAOSTAT' })).toHaveAttribute('href', 'https://www.fao.org/faostat/fr/');
     expect(document.documentElement.lang).toBe('fr');
-    expect(document.title).toBe('AgriNexus — Explorer le potentiel des données FAOSTAT');
+    expect(document.title).toBe('Vue d’ensemble · AgriNexus — Explorer le potentiel des données FAOSTAT');
+    expect(window.location.hash).toBe('#/overview?v=1&lang=fr');
     expect(screen.getByTestId('disclaimer-en')).toHaveTextContent('independent open-source project');
     expect(screen.getByTestId('disclaimer-fr')).toHaveTextContent('projet indépendant');
 
     await user.click(screen.getByRole('button', { name: 'English' }));
     expect(screen.getByRole('status')).toHaveTextContent('no data release is loaded');
     expect(document.documentElement.lang).toBe('en');
+    expect(window.location.hash).toBe('#/overview?v=1&lang=en');
   });
 
-  it('starts in the language it is given', () => {
-    renderWithI18n(<App />, 'fr');
+  it('the language in the link wins over the given default', () => {
+    at('#/overview?v=1&lang=fr', 'en');
     // Raw textContent: toHaveTextContent collapses no-break spaces, which French typography needs.
-    expect(screen.getByRole('status').textContent).toContain('En construction\u00a0: aucune publication');
+    expect(screen.getByRole('status').textContent).toContain('En construction : aucune publication');
     expect(document.documentElement.lang).toBe('fr');
+  });
+
+  it('starts in the language it is given when the link has none', () => {
+    renderWithI18n(<App />, 'fr');
+    expect(screen.getByRole('heading', { level: 1, name: 'Vue d’ensemble' })).toBeInTheDocument();
   });
 
   it('follows a language change made outside the switch', async () => {

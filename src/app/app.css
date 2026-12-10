@@ -87,3 +87,76 @@ a:focus-visible {
   outline: 3px solid var(--link);
   outline-offset: 2px;
 }
+
+.shell__brand {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.shell__skip {
+  position: absolute;
+  left: -100vw;
+}
+
+.shell__skip:focus {
+  position: static;
+  display: inline-block;
+  margin-bottom: 0.5rem;
+}
+
+.shell__nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shell__nav a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  min-height: 1.5rem;
+}
+
+.shell__nav a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+}
+
+.shell__main h1:focus {
+  outline: none;
+}
+
+.shell__main h1:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.shell__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--fg);
+  border-radius: 0.25rem;
+}
+
+.shell__notice p {
+  margin: 0;
+  flex: 1 1 16rem;
+}
+
+.shell__notice button {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--fg);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}

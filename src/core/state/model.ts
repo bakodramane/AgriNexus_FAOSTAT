@@ -1,0 +1,91 @@
+// Typed global view state (R-UX-02). It holds only selections: never data, credentials, or
+// personal information, so every field can safely appear in a shared URL (R-UX-04).
+
+/** Module routes (ADR 0003). The order is the navigation order. */
+export const MODULES = [
+  'overview',
+  'agriculture',
+  'food-security',
+  'trade',
+  'climate',
+  'compare',
+  'profile',
+  'catalogue',
+  'build',
+] as const;
+export type ModuleId = (typeof MODULES)[number];
+export const DEFAULT_MODULE: ModuleId = 'overview';
+
+/** Period policies, used when no explicit period is chosen. */
+export const PERIOD_POLICIES = ['latest', 'latest_common'] as const;
+export type PeriodPolicy = (typeof PERIOD_POLICIES)[number];
+
+export const MAP_MODES = ['choropleth', 'symbols'] as const;
+export type MapMode = (typeof MAP_MODES)[number];
+
+/** Legend scale: fixed breaks for like-for-like comparison, or quantiles of the current view. */
+export const SCALES = ['fixed', 'quantile'] as const;
+export type Scale = (typeof SCALES)[number];
+
+export const COMPARE_MIN = 2;
+export const COMPARE_MAX = 5;
+
+export interface Camera {
+  /** Longitude of the centre, -180 to 180. */
+  lon: number;
+  /** Latitude of the centre, -85 to 85 (Web Mercator limit). */
+  lat: number;
+  /** Zoom, 0 to 12. */
+  zoom: number;
+}
+
+export type StateLang = 'en' | 'fr';
+
+export interface ViewState {
+  module: ModuleId;
+  lang: StateLang | null;
+  /** Release pin: the AgriNexus release the view was made with. */
+  release: string | null;
+  geography: string | null;
+  /** 2 to 5 distinct geographies, or empty. */
+  compare: string[];
+  /** Explicit period id; when null, `periodPolicy` applies. */
+  period: string | null;
+  periodPolicy: PeriodPolicy;
+  indicator: string | null;
+  commodity: string | null;
+  partner: string | null;
+  measure: string | null;
+  mapMode: MapMode;
+  scale: Scale;
+  camera: Camera | null;
+}
+
+export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
+  module: DEFAULT_MODULE,
+  lang: null,
+  release: null,
+  geography: null,
+  compare: [],
+  period: null,
+  periodPolicy: 'latest',
+  indicator: null,
+  commodity: null,
+  partner: null,
+  measure: null,
+  mapMode: 'choropleth',
+  scale: 'fixed',
+  camera: null,
+});
+
+// Identifier patterns follow schemas/common.schema.json (GeoId, PeriodId, SeriesId, ReleaseId),
+// with length limits so a link cannot carry large payloads.
+export const PATTERNS = {
+  geo: /^[a-z][a-z0-9]*:[A-Za-z0-9_-]{1,40}$/,
+  period: /^[A-Za-z0-9][A-Za-z0-9_/-]{0,31}$/,
+  series: /^[a-z][a-z0-9_]*(\.[A-Za-z0-9_@-]+)+$/,
+  release: /^[a-z0-9][a-z0-9._-]{0,63}$/,
+  commodity: /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/,
+  measure: /^[a-z][a-z0-9_]{0,31}$/,
+} as const;
+export const MAX_SERIES_ID_LENGTH = 128;
