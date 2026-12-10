@@ -1,0 +1,43 @@
+{
+  "synthetic": true,
+  "schema": "geometry",
+  "description": "GeoJSON boundary record with a caution note (schema 1.2.0).",
+  "instance": {
+    "geometry_id": "ne-5.1.2-admin0-50m",
+    "source_url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson",
+    "boundary_vintage": "natural-earth-5.1.2",
+    "resolution": "1:50m",
+    "format": "geojson",
+    "checksum": "0000000000000000000000000000000000000000000000000000000000000000",
+    "licence_id": "L-12",
+    "attribution": {
+      "en": "Made with Natural Earth.",
+      "fr": "Réalisé avec Natural Earth."
+    },
+    "disclaimer": {
+      "en": "Boundaries do not imply any opinion on the legal status of any territory.",
+      "fr": "Les frontières n’impliquent aucune opinion sur le statut juridique d’un territoire."
+    },
+    "feature_mapping": [
+      {
+        "feature_id": "BFA",
+        "geo_id": "m49:854",
+        "treatment": "value"
+      },
+      {
+        "feature_id": "ATA",
+        "geo_id": null,
+        "treatment": "no_data"
+      }
+    ],
+    "notes": [
+      {
+        "geo_id": "m49:250",
+        "text": {
+          "en": "The polygon includes French Guiana.",
+          "fr": "Le polygone inclut la Guyane française."
+        }
+      }
+    ]
+  }
+}

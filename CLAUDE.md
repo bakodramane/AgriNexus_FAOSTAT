@@ -72,7 +72,10 @@ npm run e2e -- <spec>                         # Playwright + axe (builds the fix
 uv run --project pipeline pytest <path>       # pipeline tests
 uv run --project pipeline agrinexus sources             # list the source register (config/sources.yaml)
 uv run --project pipeline agrinexus fetch faostat --domain QCL [--input DIR]   # fetch or register a bulk archive
+uv run --project pipeline agrinexus fetch faostat --domain QCL --labels fr   # French code lists only, by range requests
+uv run --project pipeline agrinexus fetch boundaries      # Natural Earth files named in config/geography.yaml
 uv run --project pipeline agrinexus release --fixtures   # build the synthetic fixture release into releases/
+uv run --project pipeline agrinexus release --config config/releases/<id>.yaml   # real release from fetched inputs
 npm run build && npm run size                 # production build and size budget
 npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data
 npm run schemas:types                         # regenerate TS contract types after editing schemas/ (schemas:check verifies)

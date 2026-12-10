@@ -1,0 +1,54 @@
+{
+  "synthetic": true,
+  "schema": "validation-report",
+  "description": "Real-release report with a reconciliation block (schema 1.2.0).",
+  "instance": {
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "errors": [],
+    "warnings": [
+      {
+        "code": "unmapped_area",
+        "message": "Area code not in the geography table; rows dropped.",
+        "count": 1,
+        "examples": [
+          "QCL:999"
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "code": "no_series_definition",
+        "message": "Item and element without a series definition.",
+        "count": 1,
+        "examples": [
+          "FS:21047:6125"
+        ]
+      }
+    ],
+    "reconciliation": {
+      "method": "Seeded stratified sample re-read from the source file.",
+      "seed": 1,
+      "population": 5,
+      "sample_size": 5,
+      "strata": [
+        {
+          "stratum": "status_observed",
+          "population": 4,
+          "sampled": 4
+        },
+        {
+          "stratum": "empty_cell",
+          "population": 1,
+          "sampled": 1
+        }
+      ],
+      "checked_fields": [
+        "raw_value",
+        "flag"
+      ],
+      "mismatches": 0,
+      "examples": []
+    }
+  }
+}

@@ -1,0 +1,94 @@
+# Geography crosswalk and boundaries (R-DATA-05, R-STAT-05). Read by pipeline/src/agrinexus/geography.py.
+#
+# Joins are made on codes only: FAOSTAT area code -> UN M49 (from the FAOSTAT area code list) ->
+# Natural Earth ISO_N3_EH (with the overrides below). Names are never used to join.
+#
+# Ported from AgriWorld config/sources/geography.yaml (ee36c4a) and AgriClimate Explorer
+# config/geographies/special_areas.yml (91c7983). Differences: one file for all areas; historical
+# entities keep their last year of data only as a check, not as a legal end date; disputed areas are
+# drawn as an overlay with no value.
+version: 1
+
+boundary:
+  geometry_id: ne-admin0-50m-v5-1-2
+  name: Natural Earth 1:50m Admin 0 - Countries, v5.1.2
+  vintage: Natural Earth v5.1.2
+  resolution: "1:50m"
+  licence_id: L-12
+  source_id: natural_earth
+  countries_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
+  disputed_url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_breakaway_disputed_areas.geojson
+  max_bytes: 20000000
+  # Decimal places kept (0.01 degree is about 1.1 km at the equator, finer than 1:50m detail).
+  coordinate_precision: 2
+  attribution:
+    en: Made with Natural Earth.
+    fr: Réalisé avec Natural Earth.
+  disclaimer:
+    en: >-
+      Boundaries are Natural Earth de facto representations used for display only. The boundaries,
+      names and designations shown do not imply the expression of any opinion whatsoever on the part
+      of the authors concerning the legal status of any country, territory, city or area or of its
+      authorities, or concerning the delimitation of its frontiers or boundaries.
+    fr: >-
+      Les frontières proviennent de Natural Earth et sont utilisées uniquement pour l'affichage. Les
+      frontières, noms et désignations n'impliquent de la part des auteurs aucune prise de position
+      quant au statut juridique des pays, territoires, villes ou zones, ou de leurs autorités, ni
+      quant au tracé de leurs frontières ou limites.
+
+# Natural Earth features with no ISO numeric code that FAOSTAT reports as part of another area.
+m49_overrides:
+  SOL: "706"   # Somaliland -> Somalia
+  CYN: "196"   # Northern Cyprus -> Cyprus
+
+# Natural Earth features that match no area of the domain (Antarctica, Kosovo, and territories the domain
+# does not report) are drawn in the no-data style and listed in the build report.
+
+# Breakaway and disputed areas drawn over the countries as hatched, value-free shapes (BRK_NAME).
+disputed_overlay:
+  - Crimea
+  - Golan Heights
+  - Jammu and Kashmir
+  - Aksai Chin
+  - Gilgit-Baltistan
+  - Siachen Glacier
+  - Arunachal Pradesh
+  - Abyei
+  - Ilemi Triangle
+  - Kuril Is.
+  - Shaksam Valley
+  - Demchok
+
+# FAOSTAT areas below code 5000 that are aggregates. Codes 5000 and above are always aggregates.
+aggregate_areas:
+  "351":
+    members: ["41", "96", "128", "214"]
+    note: China = mainland, Hong Kong SAR, Macao SAR, and Taiwan Province of China; mapped through its members to avoid double counting.
+  "420":
+    members: []
+    note: Sub-Saharan Africa, a regional aggregate below code 5000.
+
+# Historical areas: no present-day boundary, never painted onto current polygons. `last_year` is the
+# last year FAOSTAT reports for the area; it is a check, not a legal end date.
+historical_areas:
+  "228": {last_year: 1991, successors: ["1", "52", "57", "63", "73", "108", "113", "119", "126", "146", "185", "208", "213", "230", "235"]}
+  "248": {last_year: 1991, successors: ["80", "98", "154", "198", "186"]}
+  "186": {last_year: 2005, successors: ["272", "273"]}
+  "51": {last_year: 1992, successors: ["167", "199"]}
+  "62": {last_year: 1992, successors: ["238", "178"]}
+  "206": {last_year: 2011, successors: ["276", "277"]}
+  "15": {last_year: 1999, successors: ["255", "256"]}
+  "151": {last_year: 2010, successors: ["278", "279", "280"]}
+  "164": {last_year: 1990, successors: ["127", "145", "163", "180"]}
+
+# Caution notes on polygons whose extent differs from the FAOSTAT area (shown with the map).
+boundary_notes:
+  "036":
+    en: Natural Earth gives code 036 to Australia, Ashmore and Cartier Islands, and the Indian Ocean Territories; all three are shaded with Australia's value.
+    fr: Natural Earth attribue le code 036 à l'Australie, aux îles Ashmore et Cartier et aux territoires australiens de l'océan Indien ; les trois sont colorés avec la valeur de l'Australie.
+  "250":
+    en: Natural Earth's France polygon includes French Guiana; FAOSTAT reports French Guiana, Guadeloupe, Martinique, and Réunion separately, and those have no polygon of their own at this scale.
+    fr: Le polygone de la France de Natural Earth inclut la Guyane française ; FAOSTAT publie séparément la Guyane française, la Guadeloupe, la Martinique et La Réunion, qui n'ont pas de polygone propre à cette échelle.
+  "578":
+    en: Natural Earth v5.1.2 gives Norway no ISO numeric code in ISO_N3; its ISO_N3_EH code 578 is used.
+    fr: Natural Earth v5.1.2 n'attribue pas de code ISO numérique à la Norvège dans ISO_N3 ; son code ISO_N3_EH 578 est utilisé.

@@ -1,10 +1,72 @@
 # Project status
 
-Updated: 10 December 2026, M1-08 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M1-09 session (part A). Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M1 — Foundation and vertical slice.** M0 to M1-07 merged to `main`. M1-08 (data client) done on branch `claude/m1-08-data-client`, see below.
+**M1 — Foundation and vertical slice.** M0 to M1-08 merged to `main`. M1-09 is delivered in two PRs: **part A (pipeline)** on branch `claude/m1-09-qcl-slice`, see below; part B (map, trend, table, and export in the app) next.
+
+## M1-09 part A: first real release, geography crosswalk, boundaries, reconciliation (done)
+
+Requirements: R-GOAL-03, R-GATE (reconciliation), R-DATA-02, R-DATA-05, R-DATA-07, R-STAT-05, R-I18N; parity P-PL-04, P-PL-05, P-AG-01 (data side).
+
+- **Live fetches (10 December 2026):**
+  - QCL bulk archive: 33,921,825 bytes, SHA-256 `c5835418…6853`, edition 2025-12-31, 4,209,110 rows.
+  - QCL French code lists, read by range requests: 84,130 bytes of the 34,228,386-byte French archive, pinned by ETag.
+  - Natural Earth v5.1.2 50m countries (`3e458fc0…fdeb`) and breakaway/disputed areas (`e91f0f95…e01`), from the v5.1.2 tag on GitHub.
+- **New pipeline modules:**
+  - `remote_zip` (port of AgriWorld `acquisition/remote_zip.py`). Range reads through `Http`, with ETag pinning, member and transfer caps, and CRC checks.
+  - `labels`: English and French code lists, the display form of labels (D-21), and a per-build check against the data file.
+  - `geography` (port of AgriWorld `classify_area` and `build_geometry`, plus AgriClimate special areas). Classification, the area table, and Natural Earth matching with overrides, no-data features, and the disputed overlay. Coordinate rounding falls back to finer precision so small islands survive (D-20, D-22).
+  - `boundaries`: Natural Earth files with a receipt.
+  - `reconcile`: seeded stratified sample, an independent `csv` reader, and a full row count (D-23).
+  - `inputs.build_real_release`: receipts, code lists, geography, boundaries, reconciliation, then the existing release builder.
+- **CLI:**
+  - `fetch faostat --domain QCL --labels fr`
+  - `fetch boundaries`
+  - `release --config config/releases/<id>.yaml [--data-dir]`
+- **Fix found by the live run:** `Http.download` compared a gzip-decoded body with the compressed `Content-Length` (GitHub serves gzip). Downloads now ask for identity encoding, and the length is checked only for unencoded bodies.
+- **Contracts 1.2.0 (additive):**
+  - Geometry files in the manifest (`kind: geometry`, `schema: geojson`) and `catalogue/geometries.json`.
+  - An optional `reconciliation` block in `validation.json`, and optional `notes` on `Geometry`.
+  - TS types regenerated and fixtures added. The app reads 1.2.0.
+- **Config:**
+  - `config/geography.yaml` and `config/releases/2026-12-qcl-cereals-1.yaml`.
+  - The Natural Earth host is now `raw.githubusercontent.com` in `config/sources.yaml`, and French catalogues are under `label_catalogues`.
+  - L-12 is in `config/licences.yaml`, and `data/*/geometry/*.json` is on the production allowlist.
+- **Licence evidence:** L-12 (Natural Earth) evidence pages read and recorded in `docs/LICENCE_REGISTER.md`.
+
+Release `2026-12-qcl-cereals-1` (built here, not published; release data stays out of Git, ADR 0002):
+
+| Item | Value |
+|---|---|
+| Series | `faostat.qcl.1717.5510`, Cereals, primary: production (t). Item and element labels from FAOSTAT's code lists in EN and FR |
+| Observations | 12,941, equal to the number of source rows for item 1717 and element 5510: observed 10,317 (A and X), estimated 2,581 (E), not applicable 43 (M, empty cells kept empty), 50 exact zeros kept as zeros |
+| Geographies | 244: 202 reporting areas (198 mapped; Martinique, Réunion, French Guiana, and Guadeloupe have no polygon at 1:50m and are disclosed), 35 aggregates, 7 historical |
+| Periods | 64 (1961–2024); 7 decade shards |
+| Geometry | 254 features: 202 with values for 198 areas (Somaliland with Somalia and Northern Cyprus with Cyprus by override; Ashmore and Cartier Islands and the Indian Ocean Territories share Australia's code 036, with a caution note), 40 no-data, 12 disputed overlay; about 1.5 MB, 430 KB gzipped |
+| Reconciliation | seed 20261210; 399 of 12,941 observations sampled across 17 strata (every status, 35 of 43 empty cells, 30 of 50 zeros, every decade, aggregates, historical areas, top and bottom 1%); **0 mismatches**; full row count equal |
+| Validation | 0 errors, 0 warnings. Skipped (informational): 4,196,169 rows of other items and elements; 40 boundary features with no area in this domain; 3 configured areas absent from QCL (151, 164, 420) |
+
+| Check | Result |
+|---|---|
+| `uv run --project pipeline pytest` | 310/310 (new: remote ZIP and labels 11, geography 10, reconciliation and real release 13, release +5, CLI +2, contracts +5 via fixtures) |
+| Same `SOURCE_DATE_EPOCH`, two builds | byte-identical (`diff -r`); rebuilding into the same directory reports `unchanged` |
+| `verify_release` on the real release | no problems |
+| Real release copied into a built `dist/data/` | `check:dist` passes: 20 files on the allowlist, L-01 and L-12 cleared |
+| Dev server with the real release | release panel shows title, 1 series, 244 geographies, 12,941 observations, and the three sources; 0 console errors (screenshot checked) |
+| `npm test`, typecheck, lint, `schemas:check` | 272/272, pass, pass, up to date |
+| `npm run e2e` | 18/18 (fixture release rebuilt at contracts 1.2.0) |
+| `ruff check`, `ruff format --check` | pass |
+| Tests are load-bearing | 21 mutations, each caught: the row count, the raw-value, flag, and missing-not-zero checks; ETag pinning, member and transfer caps, and the Content-Range check; identity encoding; the M49 override and the override ISO3 rule; aggregate classification; disputed-area presence; duplicate geo_id; the rounding fallback; the label display form; the French list checksum; the hand-typed label rule; the unknown-geography and checksum rules for geometry; and the reconciliation gate |
+
+Not done here (part B and later):
+
+- `src/geo` (MapLibre map, SVG fallback, table fallback), the agriculture slice (map, country trend, table, CSV and metadata export), and its e2e and axe tests (M1-09 part B).
+- The release panel lists Natural Earth sources by their id; part B gives them readable names.
+- 1:110m low-bandwidth geometry and a TopoJSON or budget decision (M1-11).
+- A release spanning several domains needs a merged area table (M2).
+
 
 ## M1-08 data client (done)
 
@@ -298,7 +360,7 @@ Nothing blocks M1.
 
 ## Owner actions (open)
 
-1. **Evidence follow-up (non-blocking):** rows L-02 to L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset.
+1. **Evidence follow-up (non-blocking):** rows L-02 to L-11 and L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset. L-12 (Natural Earth) evidence was recorded in M1-09.
 2. **IPC/CH:** supply an IPC API token as a GitHub Actions secret if IPC data is wanted (P1).
 3. **Later hosts:** `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when climate rainfall work starts (M4/M7).
 4. **Still proposed:** flag F handling for emissions (D-09, M4 statistical review); manual-only data refreshes (D-14).
@@ -306,4 +368,4 @@ Nothing blocks M1.
 
 ## Next
 
-**M1-09** (real QCL slice: fetch QCL, a geography crosswalk for FAOSTAT area codes, and a real release built with `agrinexus release` from fetched archives with receipts; seeded reconciliation sample). Then the map with SVG and table fallback, the country trend, and the table and CSV export for that slice.
+**M1-09 part B** (app side of the real QCL slice): `src/geo` with a lazily loaded MapLibre map reading the release geometry, a d3-geo SVG fallback, and a table fallback. Missing values are distinct from zero, disputed areas are hatched, aggregates are never drawn, and the boundary disclaimer is shown. The agriculture slice adds the map, a country trend, a table, and CSV plus metadata export through `useSeries`, with a synthetic fixture geometry for e2e and axe tests and a size-budget check. Then M1-10 (CI) and M1-11 (budgets).

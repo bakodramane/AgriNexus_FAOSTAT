@@ -1,7 +1,8 @@
 """Command-line entry point: ``agrinexus``.
 
-Subcommands are registered only once they work: ``sources`` and ``fetch`` (M1-06), and
-``release --fixtures`` (M1-07). Real releases from fetched archives arrive with M1-09.
+Subcommands are registered only once they work: ``sources`` and ``fetch`` (M1-06), ``release
+--fixtures`` (M1-07), and, from M1-09, ``fetch faostat --labels fr``, ``fetch boundaries``, and
+``release --config`` for real releases.
 """
 
 from __future__ import annotations
@@ -31,20 +32,33 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("sources", help="list the source register (config/sources.yaml)")
 
-    fetch = sub.add_parser("fetch", help="fetch or register official FAOSTAT bulk archives")
-    fetch.add_argument("source", choices=["faostat"])
-    fetch.add_argument("--domain", action="append", required=True, help="domain code, e.g. QCL (repeatable)")
+    fetch = sub.add_parser(
+        "fetch", help="fetch or register official FAOSTAT bulk archives, their French labels, or boundaries"
+    )
+    fetch.add_argument("source", choices=["faostat", "boundaries"])
+    fetch.add_argument("--domain", action="append", help="domain code, e.g. QCL (repeatable; faostat only)")
     fetch.add_argument("--input", type=Path, help="offline mode: directory holding the official ZIP files")
+    fetch.add_argument(
+        "--labels",
+        choices=["fr"],
+        help="read only the code lists of the archive in this language (by range requests)",
+    )
     fetch.add_argument("--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)")
 
     release = sub.add_parser("release", help="build a release directory (manifest, catalogue, shards)")
-    release.add_argument(
-        "--fixtures",
-        action="store_true",
-        required=True,
-        help="build the synthetic fixture release from fixtures/ (the only mode until M1-09)",
+    mode = release.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--fixtures", action="store_true", help="build the synthetic fixture release from fixtures/"
+    )
+    mode.add_argument(
+        "--config",
+        type=Path,
+        help="build a real release from fetched archives, e.g. config/releases/<id>.yaml",
     )
     release.add_argument("--out", type=Path, help="releases directory (default: ./releases)")
+    release.add_argument(
+        "--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)"
+    )
     return parser
 
 
@@ -65,15 +79,28 @@ def _git_commit() -> str | None:
 
 
 def _release(args: argparse.Namespace) -> int:
-    from agrinexus import inputs
+    from agrinexus import faostat, geography, inputs, labels, licences
+    from agrinexus.net import DownloadError
     from agrinexus.registry import REPO_ROOT
     from agrinexus.release import ReleaseError
 
     out = args.out or REPO_ROOT / "releases"
     out.mkdir(parents=True, exist_ok=True)
     try:
-        result = inputs.build_fixture_release(out, repository_commit=_git_commit())
-    except (ReleaseError, inputs.InputError) as exc:
+        if args.config:
+            data_dir = args.data_dir or faostat.default_data_dir()
+            result = inputs.build_real_release(args.config, out, data_dir, repository_commit=_git_commit())
+        else:
+            result = inputs.build_fixture_release(out, repository_commit=_git_commit())
+    except (
+        ReleaseError,
+        inputs.InputError,
+        labels.LabelError,
+        geography.GeographyError,
+        licences.LicenceError,
+        DownloadError,
+        FileNotFoundError,
+    ) as exc:
         print(json.dumps({"status": "error", "reason": str(exc)}))
         return EXIT_SOURCE_PROBLEM
     print(inputs.summary(result))
@@ -93,12 +120,68 @@ def _sources() -> int:
     return EXIT_OK
 
 
+def _fetch_boundaries(data_dir: Path) -> int:
+    from agrinexus import boundaries, geography
+    from agrinexus.net import DownloadError, Http
+
+    cfg = geography.load_config()
+    try:
+        with Http(boundaries.allowed_hosts(), min_interval=1.0) as http:
+            receipt, _ = boundaries.fetch(cfg, data_dir, http)
+    except DownloadError as exc:
+        print(json.dumps({"source": "boundaries", "status": "error", "reason": str(exc)}))
+        return EXIT_SOURCE_PROBLEM
+    files = {k: v["sha256"] for k, v in receipt.files.items()}
+    print(json.dumps({"source": "boundaries", "geometry_id": receipt.geometry_id, "sha256": files}))
+    return EXIT_OK
+
+
+def _fetch_labels(args: argparse.Namespace, data_dir: Path) -> int:
+    from agrinexus import faostat, labels, registry
+    from agrinexus.archive import UnsafeArchiveError
+    from agrinexus.net import DownloadError, Http
+
+    source = registry.faostat()
+    worst = EXIT_OK
+    with Http(source.allowed_hosts, min_interval=source.request_interval_seconds) as http:
+        for code in args.domain:
+            try:
+                receipt, _ = labels.fetch_french(source, source.domain(code), data_dir, http)
+                print(
+                    json.dumps(
+                        {
+                            "domain": code,
+                            "labels": "fr",
+                            "version": receipt.version,
+                            "bytes_fetched": receipt.bytes_fetched,
+                        }
+                    )
+                )
+            except (
+                faostat.SourceChanged,
+                DownloadError,
+                UnsafeArchiveError,
+                labels.LabelError,
+                registry.RegistryError,
+            ) as exc:
+                print(json.dumps({"domain": code, "labels": "fr", "status": "error", "reason": str(exc)}))
+                worst = EXIT_SOURCE_PROBLEM
+    return worst
+
+
 def _fetch(args: argparse.Namespace) -> int:
     from agrinexus import faostat, registry
     from agrinexus.net import DownloadError, Http
 
-    source = registry.faostat()
     data_dir = args.data_dir or faostat.default_data_dir()
+    if args.source == "boundaries":
+        return _fetch_boundaries(data_dir)
+    if not args.domain:
+        print(json.dumps({"status": "error", "reason": "--domain is required for faostat"}))
+        return EXIT_SOURCE_PROBLEM
+    if args.labels:
+        return _fetch_labels(args, data_dir)
+    source = registry.faostat()
     worst = EXIT_OK
     http: Http | None = None
     catalogue = None

@@ -13,3 +13,6 @@ licences:
   L-14:
     licence: Apache-2.0
     citation: "Synthetic test data — not real statistics."
+  L-12:
+    licence: Public domain (Natural Earth)
+    citation: "Made with Natural Earth. Natural Earth v5.1.2, Admin 0 (1:50m). https://www.naturalearthdata.com/"

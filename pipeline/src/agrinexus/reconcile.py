@@ -1,0 +1,188 @@
+"""Reconciliation sample (R-GATE, R-DATA-10): published observations against the source file.
+
+A seeded, stratified sample of the observations as they will be published (expanded back from the
+shard rows) is compared with the source rows they cite, re-read from the archive by a second, separate
+reader: the standard-library :mod:`csv` module over the ZIP member, sharing no parsing code with the
+polars path used by the build. Each sampled observation is checked for:
+
+- series item and element, area code (through the geography table), and period (``Year``);
+- unit (the series' source unit against the row's ``Unit``);
+- the raw value string, exactly as published (empty stays empty: missing is not zero);
+- the numeric value (the float of the raw string, or none for an empty or non-numeric cell);
+- the flag.
+
+The reader also counts every source row of the released series and mapped areas; the count must equal
+the number of published observations, so no row is dropped or duplicated unnoticed.
+
+Strata cover statuses, exact zeros, missing values, geography types, decades, and the top and bottom 1%
+of values per series, so that rare cases are sampled even when the sample is small. Any mismatch is an
+error and the release is not written.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import math
+import random
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from agrinexus.archive import ArchiveLimits, open_member
+from agrinexus.contracts import NUMERIC_STATUSES
+
+METHOD = (
+    "Seeded stratified sample of published observations, re-read from the source ZIP member with the "
+    "Python csv module (independent of the build reader); full count of released source rows."
+)
+CHECKED_FIELDS = [
+    "series",
+    "area",
+    "period",
+    "unit",
+    "raw_value",
+    "numeric_value",
+    "flag",
+    "status",
+    "row_count",
+]
+PER_STRATUM = 25
+_NUMBER = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
+
+
+@dataclass(frozen=True)
+class SourceFile:
+    """One source archive and the series and areas taken from it."""
+
+    domain: str
+    archive: Path
+    member: str
+    limits: ArchiveLimits
+    series: Mapping[tuple[str, str], tuple[str, str]]  # (item, element) -> (series_id, source unit)
+    areas: Mapping[str, str]  # FAOSTAT area code -> geo_id
+
+
+def _strip(code: str) -> str:
+    return code.strip().lstrip("'").strip()
+
+
+def strata(observations: Sequence[Mapping[str, Any]], geo_types: Mapping[str, str]) -> dict[str, list[int]]:
+    """Stratum name -> indices of observations in it. One observation may be in several strata."""
+    out: dict[str, list[int]] = {}
+
+    def add(name: str, i: int) -> None:
+        out.setdefault(name, []).append(i)
+
+    by_series: dict[str, list[int]] = {}
+    for i, o in enumerate(observations):
+        add(f"status_{o['status']}", i)
+        add(f"geo_{geo_types.get(o['geo_id'], 'unknown')}", i)
+        year = int(str(o["period_id"])[:4])
+        add(f"decade_{year - year % 10}", i)
+        if o["numeric_value"] == 0:
+            add("zero", i)
+        if o["raw_value"] is None:
+            add("empty_cell", i)
+        if o["numeric_value"] is not None:
+            by_series.setdefault(o["series_id"], []).append(i)
+    for idx in by_series.values():
+        ranked = sorted(idx, key=lambda i: (observations[i]["numeric_value"], i))
+        k = max(1, math.ceil(len(ranked) / 100))
+        for i in ranked[:k]:
+            add("extreme_low", i)
+        for i in ranked[-k:]:
+            add("extreme_high", i)
+    return out
+
+
+def draw(groups: Mapping[str, list[int]], seed: int, per_stratum: int = PER_STRATUM) -> list[int]:
+    rng = random.Random(seed)  # noqa: S311 - reproducible sampling, not security
+    chosen: set[int] = set()
+    for name in sorted(groups):
+        members = groups[name]
+        chosen.update(members if len(members) <= per_stratum else rng.sample(members, per_stratum))
+    return sorted(chosen)
+
+
+def _expected(row: Mapping[str, str]) -> tuple[str | None, float | None]:
+    raw = row["Value"].strip()
+    if not raw:
+        return None, None
+    return raw, float(raw) if _NUMBER.match(raw) else None
+
+
+def reconcile(
+    observations: Sequence[Mapping[str, Any]],
+    sources: Iterable[SourceFile],
+    geo_types: Mapping[str, str],
+    *,
+    seed: int,
+    per_stratum: int = PER_STRATUM,
+) -> dict[str, Any]:
+    """The ``reconciliation`` block of the validation report. ``mismatches`` > 0 means failure."""
+    groups = strata(observations, geo_types)
+    sample = draw(groups, seed, per_stratum)
+    wanted = {str(observations[i]["source_row_ref"]): i for i in sample}
+    found: dict[str, dict[str, str]] = {}
+    source_rows = 0
+    problems: list[str] = []
+    for src in sources:
+        with open_member(src.archive, src.member, src.limits) as fh:
+            text = io.TextIOWrapper(io.BufferedReader(fh, 1 << 20), encoding="utf-8-sig", newline="")
+            for row in csv.DictReader(text):
+                key = (_strip(row["Item Code"]), _strip(row["Element Code"]))
+                if key not in src.series or _strip(row["Area Code"]) not in src.areas:
+                    continue
+                source_rows += 1
+                ref = ":".join(
+                    [src.domain, _strip(row["Area Code"]), key[0], key[1], _strip(row["Year Code"])]
+                )
+                if ref in wanted:
+                    if ref in found:
+                        problems.append(f"{ref}: source row appears twice")
+                    found[ref] = {**row, "_series": src.series[key][0], "_unit": src.series[key][1]}
+                    found[ref]["_geo"] = src.areas[_strip(row["Area Code"])]
+    if source_rows != len(observations):
+        problems.append(f"row count: {source_rows} source rows, {len(observations)} published observations")
+
+    for ref, i in sorted(wanted.items()):
+        o = observations[i]
+        row = found.get(ref)
+        if row is None:
+            problems.append(f"{ref}: no source row")
+            continue
+        raw, number = _expected(row)
+        checks = {
+            "series": (o["series_id"], row["_series"]),
+            "area": (o["geo_id"], row["_geo"]),
+            "period": (o["period_id"], row["Year"].strip()),
+            "unit": (row["_unit"], row["Unit"].strip()),
+            "raw_value": (o["raw_value"], raw),
+            "flag": (o["flags"], [row["Flag"].strip()]),
+        }
+        # A value-free status (missing, suppressed, censored) publishes no number; an empty cell never
+        # has a numeric status (missing is not zero).
+        numeric = o["status"] in NUMERIC_STATUSES
+        checks["numeric_value"] = (o["numeric_value"], number if numeric else None)
+        if raw is None:
+            checks["status"] = ("numeric" if numeric else "value-free", "value-free")
+        for field, (published, source) in checks.items():
+            if published != source:
+                problems.append(f"{ref}: {field} published {published!r}, source {source!r}")
+
+    return {
+        "method": METHOD,
+        "seed": seed,
+        "population": len(observations),
+        "sample_size": len(sample),
+        "strata": [
+            {"stratum": name, "population": len(members), "sampled": len(set(members) & set(sample))}
+            for name, members in sorted(groups.items())
+        ],
+        "checked_fields": list(CHECKED_FIELDS),
+        "mismatches": len(problems),
+        "examples": problems[:10],
+    }

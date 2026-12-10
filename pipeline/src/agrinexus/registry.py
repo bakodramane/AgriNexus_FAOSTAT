@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +67,7 @@ class FaostatSource:
     request_interval_seconds: float
     limits: Limits
     domains: dict[str, FaostatDomain]
+    label_catalogues: dict[str, str] = field(default_factory=dict)
 
     def domain(self, code: str) -> FaostatDomain:
         try:
@@ -118,4 +119,5 @@ def faostat(path: Path | None = None, source_id: str = "faostat") -> FaostatSour
         request_interval_seconds=float(src["request_interval_seconds"]),
         limits=Limits(**src["limits"]),
         domains=domains,
+        label_catalogues=dict(src.get("label_catalogues") or {}),
     )

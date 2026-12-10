@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.1.0"
+SCHEMA_FAMILY_VERSION = "1.2.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -316,7 +316,12 @@ class FeatureMapping(TypedDict):
     treatment: Literal["value", "disputed_no_value", "no_data"]
 
 
-class Geometry(TypedDict):
+class BoundaryNote(TypedDict):
+    geo_id: str
+    text: LocalisedText
+
+
+class _GeometryRequired(TypedDict):
     geometry_id: str
     source_url: str
     boundary_vintage: str
@@ -329,7 +334,11 @@ class Geometry(TypedDict):
     feature_mapping: list[FeatureMapping]
 
 
-# --- Releases (schema family 1.1.0) ---------------------------------------------------------------
+class Geometry(_GeometryRequired, total=False):
+    notes: list[BoundaryNote]
+
+
+# --- Releases (1.1.0; geometry files and reconciliation 1.2.0) -----------------------------------
 
 
 class Build(TypedDict):
@@ -386,8 +395,10 @@ class Coverage(TypedDict):
 
 class ReleaseFile(TypedDict):
     path: str
-    kind: Literal["catalogue", "shard", "report"]
-    schema: Literal["series", "geography", "period", "source-release", "shard", "validation-report"]
+    kind: Literal["catalogue", "shard", "report", "geometry"]
+    schema: Literal[
+        "series", "geography", "period", "source-release", "shard", "validation-report", "geometry", "geojson"
+    ]
     sha256: str
     bytes: int
 
@@ -425,12 +436,33 @@ class Issue(TypedDict):
     examples: list[str]
 
 
-class ValidationReport(TypedDict):
+class Stratum(TypedDict):
+    stratum: str
+    population: int
+    sampled: int
+
+
+class Reconciliation(TypedDict):
+    method: str
+    seed: int
+    population: int
+    sample_size: int
+    strata: list[Stratum]
+    checked_fields: list[str]
+    mismatches: int
+    examples: list[str]
+
+
+class _ValidationReportRequired(TypedDict):
     release_id: str
     synthetic: bool
     errors: list[Issue]
     warnings: list[Issue]
     skipped: list[Issue]
+
+
+class ValidationReport(_ValidationReportRequired, total=False):
+    reconciliation: Reconciliation
 
 
 class ReleasePointer(TypedDict):
