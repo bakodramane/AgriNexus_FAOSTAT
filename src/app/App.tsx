@@ -4,7 +4,7 @@
 // are loaded lazily and receive the view state and its updater as props (decision D-18).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, type UrlIssue, validateAgainstCatalogue } from '@/core';
-import { type IndicatorModule, moduleSeries } from '@/ui';
+import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
 import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
 import { useView } from './context';
