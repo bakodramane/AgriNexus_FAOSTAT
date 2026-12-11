@@ -23,7 +23,7 @@ export const URL_VERSION = 1;
 export const MAX_HASH_LENGTH = 2048;
 
 /** Query keys in canonical order. */
-export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'cam'] as const;
+export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'cam'] as const;
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export type UrlIssueReason =
@@ -149,6 +149,11 @@ export function parseHash(hash: string): ParsedUrl {
     if (PATTERNS.period.test(p)) state.period = p;
     else bad('p');
   }
+  const f = get('f');
+  if (f !== undefined) {
+    if (PATTERNS.period.test(f)) state.changeFrom = f;
+    else bad('f');
+  }
   const pp = get('pp');
   if (pp !== undefined) {
     if (!isOneOf(PERIOD_POLICIES, pp)) bad('pp');
@@ -208,7 +213,8 @@ export function serialiseHash(state: ViewState): string {
   if (state.lang) p.set('lang', state.lang);
   if (state.compare.length > 0) p.set('cmp', state.compare.join(','));
   if (state.period) p.set('p', state.period);
-  else if (state.periodPolicy !== DEFAULT_VIEW.periodPolicy) p.set('pp', state.periodPolicy);
+  if (state.changeFrom) p.set('f', state.changeFrom);
+  if (!state.period && state.periodPolicy !== DEFAULT_VIEW.periodPolicy) p.set('pp', state.periodPolicy);
   if (state.indicator) p.set('i', state.indicator);
   if (state.commodity) p.set('c', state.commodity);
   if (state.partner) p.set('pt', state.partner);

@@ -3,7 +3,7 @@
 // and CAGR"), and Zero Hunger Explorer tests/unit/statistical_rules.test.ts ("computes pp change and
 // guards against zero baseline"), at the SHAs pinned in docs/UPSTREAM_AUDIT.md.
 import { describe, expect, it } from 'vitest';
-import { cagr, change, changeBetween, changeUnit, safeRatio } from '@/core/statistics/change';
+import { cagr, change, changeBetween, changeRuleFor, changeUnit, safeRatio } from '@/core/statistics/change';
 import { v } from './helpers';
 
 describe('change rules (R-CMP-04)', () => {
@@ -50,5 +50,20 @@ describe('change rules (R-CMP-04)', () => {
     expect(safeRatio(null, 2)).toBeNull();
     expect(safeRatio(6, 3)).toBe(2);
     expect(safeRatio(6, 3, 100)).toBe(200);
+  });
+});
+
+describe('change rule by unit (AgriClimate registry 91c7983)', () => {
+  it('percentage points for %, absolute for signed units, relative for levels and indices', () => {
+    // AgriClimate: agricultural_land_share (%), temperature_change (°C), precip_jjas_zscore (z),
+    // precip_annual_spi (SPI), crop_production (t), crop_yield (t/ha), crop_area_harvested (ha).
+    expect(changeRuleFor('%')).toBe('percentage_point');
+    expect(changeRuleFor('°C')).toBe('absolute');
+    expect(changeRuleFor('z')).toBe('absolute');
+    expect(changeRuleFor('SPI')).toBe('absolute');
+    expect(changeRuleFor('t')).toBe('percent');
+    expect(changeRuleFor('t/ha')).toBe('percent');
+    expect(changeRuleFor('ha')).toBe('percent');
+    expect(changeRuleFor('index (2015 = 100)')).toBe('percent');
   });
 });

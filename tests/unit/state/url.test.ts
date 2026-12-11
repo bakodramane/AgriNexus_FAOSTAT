@@ -20,6 +20,7 @@ const full: ViewState = {
   geography: 'm49:854',
   compare: ['m49:854', 'm49:466', 'm49:562'],
   period: '2023',
+  changeFrom: '2013',
   periodPolicy: 'latest',
   indicator: 'faostat.QCL.15.5510',
   commodity: '0111',
@@ -29,6 +30,16 @@ const full: ViewState = {
   scale: 'quantile',
   camera: { lon: -1.5, lat: 12.25, zoom: 4.5 },
 };
+
+describe('change period (P-SH-21)', () => {
+  it('keeps the start of a change view in f, and refuses a malformed one', () => {
+    const hash = serialiseHash({ ...DEFAULT_VIEW, module: 'agriculture', period: '2024', changeFrom: '2014' });
+    expect(hash).toBe('#/agriculture?v=1&p=2024&f=2014');
+    expect(parseHash(hash).state.changeFrom).toBe('2014');
+    expect(parseHash('#/agriculture?v=1&f=2014-2016').state.changeFrom).toBe('2014-2016');
+    expect(parseHash('#/agriculture?v=1&f=%3Cx%3E')).toMatchObject({ state: { changeFrom: null }, issues: [{ key: 'f', reason: 'invalid_value' }] });
+  });
+});
 
 describe('round trips', () => {
   it('a full state survives serialise → parse unchanged, with no issues', () => {
@@ -54,7 +65,7 @@ describe('round trips', () => {
 
   it('keeps keys in a canonical order and identifiers readable', () => {
     expect(serialiseHash(full)).toBe(
-      '#/trade/m49:854?v=1&r=2026.12.0&lang=fr&cmp=m49:854,m49:466,m49:562&p=2023&i=faostat.QCL.15.5510&c=0111&pt=m49:384&m=import_value&mm=symbols&s=quantile&cam=-1.5,12.25,4.5',
+      '#/trade/m49:854?v=1&r=2026.12.0&lang=fr&cmp=m49:854,m49:466,m49:562&p=2023&f=2013&i=faostat.QCL.15.5510&c=0111&pt=m49:384&m=import_value&mm=symbols&s=quantile&cam=-1.5,12.25,4.5',
     );
   });
 

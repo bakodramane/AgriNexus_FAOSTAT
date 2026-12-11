@@ -9,5 +9,6 @@ export * from './statistics/correlation';
 export * from './statistics/series';
 export * from './statistics/periods';
 export * from './statistics/aggregate';
+export * from './statistics/symbols';
 export * from './export/csv';
 export * from './state';

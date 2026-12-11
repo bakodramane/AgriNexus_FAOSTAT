@@ -51,6 +51,8 @@ export interface ViewState {
   compare: string[];
   /** Explicit period id; when null, `periodPolicy` applies. */
   period: string | null;
+  /** Start period of a change view (P-SH-21): the view shows change from it to the shown period. */
+  changeFrom: string | null;
   periodPolicy: PeriodPolicy;
   indicator: string | null;
   commodity: string | null;
@@ -68,6 +70,7 @@ export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
   geography: null,
   compare: [],
   period: null,
+  changeFrom: null,
   periodPolicy: 'latest',
   indicator: null,
   commodity: null,

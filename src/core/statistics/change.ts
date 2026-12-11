@@ -44,3 +44,17 @@ export function safeRatio(num: number | null, den: number | null, factor = 1): n
   if (!finite(num) || !finite(den) || den === 0) return null;
   return (num / den) * factor;
 }
+
+/**
+ * The change rule for a unit, as AgriClimate Explorer's indicator register assigns it (91c7983
+ * config/indicators/registry.yml): percentage points for a share or rate in %, absolute change for
+ * signed or baseline-relative units (°C, z-scores, SPI), and relative change (%) for levels and
+ * indices, which `change` returns only for a positive start value.
+ */
+export function changeRuleFor(unitCode: string): ChangeRule {
+  if (unitCode === '%') return 'percentage_point';
+  if (SIGNED_UNITS.has(unitCode)) return 'absolute';
+  return 'percent';
+}
+
+const SIGNED_UNITS: ReadonlySet<string> = new Set(['°C', 'z', 'SPI']);
