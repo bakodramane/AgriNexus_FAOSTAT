@@ -154,6 +154,15 @@ test.describe('Food Security on a real release', () => {
     await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 30_000 });
     await expectNoAxeViolations(page);
   });
+  test('Food prices: monthly food price inflation and the derived annual index, under Food prices (P-FS-08)', async ({ page }) => {
+    await page.goto('./#/food-security?v=1&i=faostat.cp.23014.6121');
+    await expect(page.getByTestId('theme-select').locator('option:checked')).toHaveText('Food prices', { timeout: 30_000 });
+    await expect(page.getByTestId('period-kind')).toContainText('Month', { timeout: 30_000 });
+    await expect(page.getByTestId('values-table')).toBeVisible();
+    await page.goto('./#/food-security?v=1&i=derived.annual_mean_of_months.cp.23013.6125');
+    await expect(page.getByTestId('series-provenance')).toContainText('Derived by AgriNexus from FAOSTAT values', { timeout: 30_000 });
+    await expect(page.getByTestId('values-table')).toBeVisible();
+  });
   test('Release quality checks: the reconciliation sample and the derived recomputation, with counts (R-GATE)', async ({ page }) => {
     await page.goto('./');
     const checks = page.getByTestId('release-checks');

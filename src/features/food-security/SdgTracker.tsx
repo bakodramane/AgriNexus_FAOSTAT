@@ -80,34 +80,36 @@ function SdgCard({ item, series, release, geoIds, update }: SdgCardProps) {
       ) : status !== 'ready' ? (
         <p role="status">{t('foodSecurity.sdg.loading')}</p>
       ) : (
-        <table className="indicator__table" data-testid="sdg-table">
-          <caption>{t('foodSecurity.sdg.tableCaption', { code: item.code, period: baselineLabel })}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('indicator.columns.area')}</th>
-              <th scope="col">{t('foodSecurity.sdg.columns.baseline')}</th>
-              <th scope="col">{t('foodSecurity.sdg.columns.latest')}</th>
-              <th scope="col">{t('foodSecurity.sdg.columns.change')}</th>
-              <th scope="col">{t('foodSecurity.sdg.columns.note')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.geoId} data-geo={r.geoId}>
-                <th scope="row">{release.geoById.get(r.geoId)?.label[lang] ?? r.geoId}</th>
-                <td className="indicator__num">{value(r.baseline)}</td>
-                <td className="indicator__num">
-                  {value(r.latest)}
-                  {r.latest ? ` (${periodOf(r.latest)})` : ''}
-                </td>
-                <td className="indicator__num" data-testid="sdg-change">
-                  {changeText(r)}
-                </td>
-                <td data-testid="sdg-reason">{r.reason ? t(`foodSecurity.sdg.reasons.${r.reason}`, { period: baselineLabel }) : ''}</td>
+        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="sdg-caption">
+          <table className="indicator__table" data-testid="sdg-table">
+            <caption id="sdg-caption">{t('foodSecurity.sdg.tableCaption', { code: item.code, period: baselineLabel })}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('indicator.columns.area')}</th>
+                <th scope="col">{t('foodSecurity.sdg.columns.baseline')}</th>
+                <th scope="col">{t('foodSecurity.sdg.columns.latest')}</th>
+                <th scope="col">{t('foodSecurity.sdg.columns.change')}</th>
+                <th scope="col">{t('foodSecurity.sdg.columns.note')}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.geoId} data-geo={r.geoId}>
+                  <th scope="row">{release.geoById.get(r.geoId)?.label[lang] ?? r.geoId}</th>
+                  <td className="indicator__num">{value(r.baseline)}</td>
+                  <td className="indicator__num">
+                    {value(r.latest)}
+                    {r.latest ? ` (${periodOf(r.latest)})` : ''}
+                  </td>
+                  <td className="indicator__num" data-testid="sdg-change">
+                    {changeText(r)}
+                  </td>
+                  <td data-testid="sdg-reason">{r.reason ? t(`foodSecurity.sdg.reasons.${r.reason}`, { period: baselineLabel }) : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <button
         type="button"

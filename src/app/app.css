@@ -206,3 +206,14 @@ a:focus-visible {
 .release__facts dd {
   margin: 0;
 }
+
+/* Reflow at 320 CSS px (WCAG 1.4.10): a long option name, or a fieldset's min-content width,
+   must not widen the page. */
+select,
+label {
+  max-inline-size: 100%;
+}
+
+fieldset {
+  min-inline-size: 0;
+}
