@@ -22,7 +22,7 @@ from typing import Any
 
 import yaml
 
-from agrinexus import boundaries, faostat, geography, labels, licences, reconcile, registry
+from agrinexus import boundaries, faostat, geography, jme, labels, licences, reconcile, registry, unicef
 from agrinexus import series as series_register
 from agrinexus.harmonise import Issues, geography_table, series_defs
 from agrinexus.labels import CodeList
@@ -269,6 +269,71 @@ def _fill_code_labels(raw: dict[str, Any], en: Mapping[str, CodeList], fr: Mappi
         series_register.definition_text(entry)
 
 
+def sdmx_source_record(
+    receipt: unicef.SdmxReceipt, source: registry.SdmxSource, *, release_id: str, licence: Licence
+) -> dict[str, Any]:
+    """Contract ``SourceRelease`` for one SDMX download (M2-05). Needs a real retrieval time."""
+    if not receipt.retrieved_at_utc:
+        raise InputError(
+            f"{source.source_id} {receipt.version}: registered from a local file without a retrieval time; "
+            f"run `agrinexus fetch {source.source_id}` before a real release"
+        )
+    return {
+        "source_release_id": f"{source.source_id}:{source.dataflow}:{receipt.version}",
+        "source_id": source.source_id,
+        "publisher": source.publisher,
+        "domain": source.dataflow,
+        "source_url": receipt.url,
+        # The API states no edition or publication date (PUBLICATION_DATE is empty in every row).
+        "edition": f"not stated by the API; retrieved {receipt.retrieved_at_utc[:10]}",
+        "retrieval_utc": receipt.retrieved_at_utc,
+        "checksum": {"algorithm": "sha256", "value": receipt.sha256},
+        "bytes": receipt.bytes,
+        "etag": receipt.etag,
+        "licence_id": licence.licence_id,
+        "licence": licence.licence,
+        "citation": licence.citation.format(
+            dataflow=receipt.dataflow, accessed=_long_date(receipt.retrieved_at_utc), url=receipt.url
+        ),
+        "permission_status": licence.permission_status,
+        "methodology_url": None,
+        "release_id": release_id,
+    }
+
+
+def _fill_sdmx_labels(entry: dict[str, Any], structure: unicef.Structure) -> None:
+    """Item and element labels from the SDMX codelists; a register label must match the codelist's English."""
+    sid, item, element = entry["series_id"], str(entry["item"]["code"]), str(entry["element"]["code"])
+    names = structure.codes.get("INDICATOR", {}).get(item)
+    if names is None or not names.get("en"):
+        raise InputError(f"{sid}: indicator {item} is not in the structure's codelist")
+    given = entry["item"].get("label")
+    if given is None:
+        if not names.get("fr"):
+            raise InputError(f"{sid}: indicator {item} has no French name; give item_label in the register")
+        entry["item"]["label"] = {"en": names["en"], "fr": names["fr"]}
+    elif given["en"] != names["en"]:
+        raise InputError(f"{sid}: item_label {given['en']!r} differs from the codelist's {names['en']!r}")
+    unit = structure.attribute_codes.get("UNIT_MEASURE", {}).get(element)
+    if unit is None or not (unit.get("en") and unit.get("fr")):
+        raise InputError(f"{sid}: unit {element} is not named in both languages in the structure")
+    entry["element"]["label"] = {"en": unit["en"], "fr": unit["fr"]}
+    series_register.definition_text(entry)
+
+
+def iso3_to_m49(countries_geojson: Mapping[str, Any]) -> dict[str, str]:
+    """ISO 3166 alpha-3 -> numeric code (M49 for countries) from Natural Earth's ISO_A3_EH and ISO_N3_EH."""
+    out: dict[str, str] = {}
+    for f in countries_geojson.get("features") or []:
+        p = f.get("properties") or {}
+        a3, n3 = str(p.get("ISO_A3_EH") or ""), str(p.get("ISO_N3_EH") or "")
+        if len(a3) != 3 or a3 == "-99" or not n3.isdigit():
+            continue
+        if out.setdefault(a3, n3.zfill(3)) != n3.zfill(3):
+            raise InputError(f"Natural Earth gives {a3} two numeric codes")
+    return out
+
+
 def boundary_sources(
     receipt: boundaries.BoundaryReceipt, release_id: str, licence: Licence
 ) -> list[dict[str, Any]]:
@@ -322,7 +387,14 @@ def build_real_release(
         raw_series = series_register.release_series(register, cfg["series"])
     except series_register.SeriesRegisterError as exc:
         raise InputError(str(exc)) from exc
-    outside = sorted({str(s["domain"]) for s in raw_series["series"]} - {str(d) for d in cfg["domains"]})
+    sdmx_ids = [str(x) for x in cfg.get("sdmx_sources") or []]
+    sdmx_srcs = {sid: registry.sdmx(source_id=sid) for sid in sdmx_ids}
+    flows = {src.dataflow: sid for sid, src in sdmx_srcs.items()}
+    if sdmx_ids and not cfg.get("boundaries"):
+        raise InputError(f"{config_path}: SDMX sources map countries by ISO code through the boundaries")
+    outside = sorted(
+        {str(s["domain"]) for s in raw_series["series"]} - {str(d) for d in cfg["domains"]} - set(flows)
+    )
     if outside:
         raise InputError(f"{config_path}: series from {outside} need those domains listed")
     release_id = str(cfg["release_id"])
@@ -364,8 +436,21 @@ def build_real_release(
         inputs.append(SourceInput(record, df))
         recon_files.append(reconcile.SourceFile(domain.code, archive, domain.data_member, limits, {}, {}))
 
+    sdmx_found: dict[str, tuple[unicef.SdmxReceipt, Path, unicef.Structure, dict[str, Any]]] = {}
+    for sid, src in sdmx_srcs.items():
+        got = unicef.latest(data_dir, src)
+        if got is None:
+            raise InputError(f"no intact {sid} download; run `agrinexus fetch {sid}`")
+        s_receipt, s_path = got
+        s_lic = licences.require_publishable(lic_table, src.licence, synthetic=False)
+        s_record = sdmx_source_record(s_receipt, src, release_id=release_id, licence=s_lic)
+        sdmx_found[sid] = (s_receipt, s_path, unicef.load_structure(s_path, src), s_record)
+
     for entry in raw_series["series"]:
         d = str(entry["domain"])
+        if d in flows:
+            _fill_sdmx_labels(entry, sdmx_found[flows[d]][2])
+            continue
         _fill_code_labels({"series": [entry]}, en_lists[d], fr_lists[d])
     try:
         series = series_defs(raw_series)
@@ -383,12 +468,15 @@ def build_real_release(
     entries = geography.area_entries(area_en, area_fr, geo_cfg, issues)
     extra: list[dict[str, Any]] = []
     geometry_input = None
+    iso_m49: dict[str, str] = {}
     if cfg.get("boundaries"):
         b_receipt, b_dir = boundaries.load(geo_cfg, data_dir)
         cap = int(geo_cfg.boundary.get("max_bytes", 20_000_000))
+        countries = geography.load_geojson(b_dir / "countries.geojson", cap)
+        iso_m49 = iso3_to_m49(countries)
         geometry_input = geometry_for(
             geo_cfg,
-            geography.load_geojson(b_dir / "countries.geojson", cap),
+            countries,
             geography.load_geojson(b_dir / "disputed.geojson", cap),
             entries,
             issues,
@@ -396,6 +484,24 @@ def build_real_release(
         b_lic = licences.require_publishable(lic_table, str(geo_cfg.boundary["licence_id"]), synthetic=False)
         extra = boundary_sources(b_receipt, release_id, b_lic)
     table = geography_table({"geographies": entries})
+
+    def sdmx_harmoniser(src: registry.SdmxSource, path: Path, record: dict[str, Any]) -> Any:
+        def run(defs: Any, geos: Any, found_issues: Issues, h: Any) -> None:
+            jme.harmonise(
+                unicef.iter_rows(path),
+                record["source_release_id"],
+                defs,
+                geos,
+                iso_m49,
+                src.aggregates,
+                found_issues,
+                h,
+            )
+
+        return run
+
+    for sid, (_r, s_path, _st, s_record) in sdmx_found.items():
+        inputs.append(SourceInput(s_record, harmoniser=sdmx_harmoniser(sdmx_srcs[sid], s_path, s_record)))
 
     areas = {area: geo["geo_id"] for area, geo in table.items()}
     last_years = {sd.series_id: sd.last_year for sd in series.values() if sd.last_year is not None}
@@ -412,12 +518,34 @@ def build_real_release(
         }
         for d in cfg["domains"]
     }
-    recon_files = [
+    by_m49 = {
+        str(g["m49"]): g["geo_id"]
+        for g in table.values()
+        if g.get("m49") and g["geo_type"] in ("country", "territory")
+    }
+    jme_sources = [
+        reconcile.JmeSource(
+            s_path,
+            {
+                (k[1], k[2]): (sd.series_id, str(sd.record["period_frequency"]))
+                for k, sd in series.items()
+                if k[0] == sdmx_srcs[sid].dataflow
+            },
+            {a3: by_m49[n3] for a3, n3 in iso_m49.items() if n3 in by_m49},
+            {
+                code: table[area]["geo_id"]
+                for code, area in sdmx_srcs[sid].aggregates.items()
+                if area in table
+            },
+        )
+        for sid, (_r, s_path, _st, _rec) in sdmx_found.items()
+    ]
+    recon_sources: list[reconcile.SourceFile | reconcile.JmeSource] = [
         reconcile.SourceFile(
             f.domain, f.archive, f.member, f.limits, keyed[f.domain], areas, last_years, bound_keys[f.domain]
         )
         for f in recon_files
-    ]
+    ] + jme_sources
     geo_types = {geo["geo_id"]: geo["geo_type"] for geo in table.values()}
     rc = cfg.get("reconciliation") or {}
 
@@ -429,7 +557,7 @@ def build_real_release(
         geography.check_historical_years(published, starts, entries, geo_cfg, issues)
         return reconcile.reconcile(
             published,
-            recon_files,
+            recon_sources,
             geo_types,
             seed=int(rc.get("seed", 0)),
             per_stratum=int(rc.get("per_stratum", reconcile.PER_STRATUM)),

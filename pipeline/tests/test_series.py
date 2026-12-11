@@ -44,7 +44,7 @@ def _entry(data: dict, series_id: str) -> dict:
 def test_register_has_zero_duplicate_identities() -> None:
     reg = series.load()
     ids = [e.series_id for e in reg.entries]
-    assert len(ids) == len(set(ids)) == 118
+    assert len(ids) == len(set(ids)) == 121
     assert len({e.identity for e in reg.entries}) == len(ids)
     aliases = [a for e in reg.entries for a in e.aliases]
     assert len(aliases) == len(set(aliases)) and not set(aliases) & set(ids)
@@ -96,8 +96,12 @@ def test_upstream_identifiers_cover_every_agriworld_and_zero_hunger_source_serie
         "women_anaemia_15_49_pct",
     }  # fmt: skip
     assert {f"ZHE:{z}" for z in zhe} <= refs
-    # The three JME rates come from UNICEF SDMX (M2-05), not FAOSTAT: none is registered yet.
-    assert not any(r.startswith("ZHE:jme_") and r != "ZHE:jme_stunting_u5_millions" for r in refs)
+    # The three JME rates come from UNICEF SDMX (M2-05); the count of stunted children stays FAOSTAT's
+    # (OV-18).
+    owner = {r: e for e in series.load().entries for r in e.upstream}
+    for rate in ("jme_stunting_u5_pct", "jme_overweight_u5_pct", "jme_wasting_u5_pct"):
+        assert owner[f"ZHE:{rate}"].source_id == "unicef_jme"
+    assert owner["ZHE:jme_stunting_u5_millions"].source_id == "faostat"
     # AgriWorld map lenses outside trade (M3) and emissions (M4) (indicators.yaml at ee36c4a).
     aw = {
         "RL.6610.5110", "RL.6610.7209", "RL.6620.5110", "RL.6621.5110", "RL.6650.5110", "RL.6655.5110",
@@ -495,7 +499,7 @@ def test_committed_verification_report_matches_the_register() -> None:
 def test_cli_series_checks_the_register(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["series"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["status"] == "ok" and out["counts"]["series"] == 118
+    assert out["status"] == "ok" and out["counts"]["series"] == 121
 
 
 def test_cli_series_verify_without_archives_is_a_source_problem(

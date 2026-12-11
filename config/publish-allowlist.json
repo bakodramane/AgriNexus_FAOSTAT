@@ -25,6 +25,7 @@
     "fixtures/release",
     "fixtures/contracts",
     "fixtures/statistics",
+    "fixtures/unicef",
     "Synthetic test data"
   ],
   "licence_register": "docs/LICENCE_REGISTER.md"

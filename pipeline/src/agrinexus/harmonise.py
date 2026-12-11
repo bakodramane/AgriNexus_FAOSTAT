@@ -155,7 +155,11 @@ class Issues:
 
 @dataclass(frozen=True)
 class Bounds:
-    """Elements of the series' own item that carry its published bounds, and what the bounds are."""
+    """Where a series' published bounds are, and what they are.
+
+    FAOSTAT: two elements of the series' own item (M2-04). UNICEF SDMX: two attributes of the value row
+    (``LOWER_BOUND``, ``UPPER_BOUND``; M2-05).
+    """
 
     lower: str
     upper: str
@@ -174,6 +178,9 @@ class SeriesDef:
     source_unit: str
     last_year: int | None = None  # register period_limit: later rows are not published (M2-03)
     bounds: Bounds | None = None  # M2-04
+    # The status an empty publisher status means for this series, when the register states it (M2-05:
+    # JME's modelled indicators); None means an empty status is an error.
+    status_if_empty: str | None = None
 
     @property
     def series_id(self) -> str:
@@ -217,6 +224,7 @@ def series_defs(raw: Mapping[str, Any]) -> dict[SeriesKey, SeriesDef]:
             if d.get("name") not in DIMENSION_COLUMNS:
                 raise ValueError(f"series {record.get('series_id')}: unknown dimension {d.get('name')!r}")
         last_year = record.pop("last_year", None)
+        status_if_empty = record.pop("status_if_empty", None)
         raw_bounds = record.pop("bounds", None)
         bounds = None
         if raw_bounds:
@@ -237,7 +245,13 @@ def series_defs(raw: Mapping[str, Any]) -> dict[SeriesKey, SeriesDef]:
                 f"series {record.get('series_id')}: uncertainty_type must name the type of its bounds "
                 "(none without bounds): a bound never appears without its type"
             )
-        sd = SeriesDef(record, str(source_unit), int(last_year) if last_year is not None else None, bounds)
+        sd = SeriesDef(
+            record,
+            str(source_unit),
+            int(last_year) if last_year is not None else None,
+            bounds,
+            None if status_if_empty is None else str(status_if_empty),
+        )
         if record.get("provenance_class") == "faostat":
             want = canonical_id(str(record.get("source_id")), *sd.key)
             if sd.series_id != want:

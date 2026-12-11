@@ -14,6 +14,10 @@ polars path used by the build. Each sampled observation is checked for:
   published bound is the float of the raw string, none for an empty cell, and none with the comparator
   and bound kept for a censored cell (``<0.5``).
 
+JME rows from the UNICEF SDMX data file (M2-05) are re-read by :class:`JmeSource`, also with the
+:mod:`csv` module and its own reading of which rows are published (totals, preferred surveys, mapped
+areas), period ids, statuses' flags, and bound attributes; it shares no code with :mod:`agrinexus.jme`.
+
 The reader also counts every source row of the released series and mapped areas; the count must equal
 the number of published observations, so no row is dropped or duplicated unnoticed. Bound rows are
 counted apart: there must be exactly two for each published observation of a series with bounds.
@@ -82,6 +86,81 @@ class SourceFile:
     )
 
 
+@dataclass(frozen=True)
+class JmeSource:
+    """The UNICEF SDMX data file of a release and how its rows map (M2-05)."""
+
+    path: Path
+    # (INDICATOR, UNIT_MEASURE) -> (series_id, period frequency)
+    series: Mapping[tuple[str, str], tuple[str, str]]
+    countries: Mapping[str, str]  # ISO 3166 alpha-3 -> geo_id
+    aggregates: Mapping[str, str]  # UNICEF aggregate code -> geo_id
+
+
+_JME_DISAGGREGATIONS = ("AGE", "WEALTH_QUINTILE", "RESIDENCE", "MATERNAL_EDU_LVL", "HEAD_OF_HOUSE")
+
+
+def _read_jme(src: JmeSource, wanted: Mapping[str, int]) -> tuple[int, dict[str, dict[str, Any]]]:
+    """Count the rows that should be published and keep the sampled ones, as expected fields."""
+    count = 0
+    found: dict[str, dict[str, Any]] = {}
+    with src.path.open(encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            target = src.series.get((row["INDICATOR"], row["UNIT_MEASURE"]))
+            if target is None or any(row[c] != "_T" for c in _JME_DISAGGREGATIONS):
+                continue
+            series_id, frequency = target
+            if frequency == "survey" and row["DATA_SOURCE_PRIORITY"] == "0":
+                continue
+            table = src.countries if row["REPORTING_LVL"] == "C" else src.aggregates
+            geo = table.get(row["REF_AREA"])
+            if geo is None:
+                continue
+            count += 1
+            ref = f"JME:{row['REF_AREA']}:{row['INDICATOR']}:{row['TIME_PERIOD']}"
+            if ref not in wanted:
+                continue
+            raw = row["OBS_VALUE"].strip() or None
+
+            def number(cell: str) -> float | None:
+                return float(cell) if _NUMBER.match(cell.strip()) else None
+
+            found[ref] = {
+                "series": series_id,
+                "area": geo,
+                "period": ("survey-" if frequency == "survey" else "") + row["TIME_PERIOD"],
+                "dimensions": {},
+                "raw_value": raw,
+                "numeric_value": number(raw or ""),
+                "flag": [row["OBS_STATUS"]] if row["OBS_STATUS"] else [],
+                "lower_bound": number(row["LOWER_BOUND"]),
+                "upper_bound": number(row["UPPER_BOUND"]),
+            }
+    return count, found
+
+
+def _check_jme(o: Mapping[str, Any], expected: Mapping[str, Any]) -> list[str]:
+    published = {
+        "series": o["series_id"],
+        "area": o["geo_id"],
+        "period": o["period_id"],
+        "dimensions": o["dimensions"],
+        "raw_value": o["raw_value"],
+        "numeric_value": o["numeric_value"] if o["status"] in NUMERIC_STATUSES else None,
+        "flag": o["flags"],
+        "lower_bound": o["lower_bound"],
+        "upper_bound": o["upper_bound"],
+    }
+    out = [
+        f"{o['source_row_ref']}: {k} published {published[k]!r}, source {v!r}"
+        for k, v in expected.items()
+        if published[k] != v
+    ]
+    if (o["uncertainty"] is None) != (expected["lower_bound"] is None):
+        out.append(f"{o['source_row_ref']}: uncertainty does not follow the published bounds")
+    return out
+
+
 def _strip(code: str) -> str:
     return code.strip().lstrip("'").strip()
 
@@ -127,7 +206,7 @@ def _first_year(period_id: str) -> int:
 
 
 def _period_kind(period_id: str) -> str:
-    """Period type from the id alone (no build code): 2024, 2000-2002, or 2024-02."""
+    """Period type from the id alone (no build code): 2024, 2000-2002, 2024-02, census-, or survey-."""
     if re.fullmatch(r"\d{4}", period_id):
         return "annual"
     if re.fullmatch(r"\d{4}-\d{4}", period_id):
@@ -136,6 +215,10 @@ def _period_kind(period_id: str) -> str:
         return "monthly"
     if period_id.startswith("census-"):
         return "census_round"
+    if re.fullmatch(r"survey-\d{4}", period_id):
+        return "survey_year"
+    if re.fullmatch(r"survey-\d{4}-\d{2}", period_id):
+        return "survey_month"
     return "other"
 
 
@@ -205,7 +288,7 @@ def _expected_bound(row: Mapping[str, str] | None) -> tuple[float | None, dict[s
 
 def reconcile(
     observations: Sequence[Mapping[str, Any]],
-    sources: Iterable[SourceFile],
+    sources: Iterable[SourceFile | JmeSource],
     geo_types: Mapping[str, str],
     *,
     seed: int,
@@ -227,7 +310,13 @@ def reconcile(
     source_rows = 0
     excluded = 0
     problems: list[str] = []
+    jme_found: dict[str, dict[str, Any]] = {}
     for src in sources:
+        if isinstance(src, JmeSource):
+            n, got = _read_jme(src, wanted)
+            source_rows += n
+            jme_found.update(got)
+            continue
         with open_member(src.archive, src.member, src.limits) as fh:
             text = io.TextIOWrapper(io.BufferedReader(fh, 1 << 20), encoding="utf-8-sig", newline="")
             for (item, _b, dims), (element, _side) in src.bounds.items():
@@ -300,6 +389,12 @@ def reconcile(
 
     for ref, i in sorted(wanted.items()):
         o = observations[i]
+        if ref.startswith("JME:"):
+            if ref not in jme_found:
+                problems.append(f"{ref}: no source row")
+            else:
+                problems += _check_jme(o, jme_found[ref])
+            continue
         row = found.get(ref)
         if row is None:
             problems.append(f"{ref}: no source row")

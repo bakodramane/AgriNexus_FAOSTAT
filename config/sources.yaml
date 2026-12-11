@@ -131,10 +131,37 @@ sources:
 
   unicef_jme:
     publisher: UNICEF, WHO, and World Bank (Joint Malnutrition Estimates)
-    adapter: null   # planned (M2): UNICEF SDMX
+    adapter: unicef_sdmx
     access: api
     allowed_hosts: [sdmx.data.unicef.org]
     licence: L-07
+    # SDMX REST API of UNICEF's data warehouse. The written documentation (data.unicef.org) answers
+    # automated reads with a bot challenge, so everything below was read from the API itself on
+    # 2026-12-10: the dataflow and its data structure (`dataflow/UNICEF/NUTRITION/1.0?references=all`,
+    # SDMX-JSON) and a data query. The server pads a short key without error, so the fetch checks the
+    # key against the structure's dimension order and quarantines a download that does not match.
+    api_base: https://sdmx.data.unicef.org/ws/public/sdmxapi/rest
+    dataflow: {agency: UNICEF, id: NUTRITION, version: '1.0'}
+    dimensions: [REF_AREA, INDICATOR, SEX, AGE, WEALTH_QUINTILE, RESIDENCE, MATERNAL_EDU_LVL, HEAD_OF_HOUSE]
+    key:
+      # Stunting and overweight (modelled estimates, CL_UNICEF_INDICATOR "Modeled Estimates"),
+      # and wasting (survey estimates). Severe wasting (NT_ANT_WHZ_NE3) is not requested.
+      INDICATOR: [NT_ANT_HAZ_NE2_MOD, NT_ANT_WHZ_PO2_MOD, NT_ANT_WHZ_NE2]
+      SEX: [_T]
+    # Aggregates that may be published, by UNICEF area code -> FAOSTAT area code. Countries map by their
+    # ISO 3166 codes (through Natural Earth). UNSDG_REGION_GLOBAL holds the global modelled estimates
+    # (WORLD holds only the regional wasting model, which no series publishes). UNICEF's other regional
+    # groupings are not mapped until their membership is checked against FAOSTAT's M49 regions.
+    aggregates: {UNSDG_REGION_GLOBAL: '5000'}
+    expected_format: text/csv (SDMX REST data query with format=csv, UTF-8)
+    request_interval_seconds: 2
+    max_download_bytes: 268435456   # 256 MiB; the 2026-12-10 response was 19.3 MB
+    columns: [REF_AREA, INDICATOR, SEX, AGE, WEALTH_QUINTILE, RESIDENCE, MATERNAL_EDU_LVL, HEAD_OF_HOUSE,
+              REPORTING_LVL, INDICATOR_METADATA, UNIT_MULTIPLIER, UNIT_MEASURE, SOURCE_LINK, SERIES_FOOTNOTE,
+              CUSTODIAN, PUBLICATION_DATE, TIME_PERIOD, OBS_VALUE, DATA_SOURCE_PRIORITY, SOWC_FLAG_A,
+              DATA_SOURCE, OBS_STATUS, OBS_CONF, LOWER_BOUND, UPPER_BOUND, STD_ERR, WGTD_SAMPL_SIZE,
+              TIME_PERIOD_METHOD, COVERAGE_TIME, FREQ_COLL, OBS_FOOTNOTE]
+    inspected: '2026-12-10'
 
   natural_earth:
     publisher: Natural Earth

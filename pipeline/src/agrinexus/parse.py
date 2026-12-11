@@ -249,3 +249,56 @@ def _period(
         "calendar": "gregorian",
         "season": None,
     }
+
+
+_SURVEY = re.compile(r"^(\d{4})(?:-(\d{2}))?$")
+_MONTHS_EN = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]  # fmt: skip
+_MONTHS_FR = [
+    "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+]  # fmt: skip
+
+
+def _de(word: str) -> str:
+    """French "de" before a word, elided before a vowel with the typographic apostrophe (d\u2019avril)."""
+    return f"d\u2019{word}" if word[0] in "aeiou" else f"de {word}"
+
+
+def parse_survey_period(time_period: Any) -> dict[str, Any]:
+    """Contract ``Period`` for a survey's reference time (M2-05): ``2021`` or ``2021-10``.
+
+    One identity per published year or month, in its own namespace (``survey-2021``, ``survey-2021-10``),
+    so a survey year is never the same period as an annual estimate for that year. The reference time is
+    the survey's (JME: the middle of fieldwork), so the reference year policy is ``survey_fieldwork``.
+    """
+    s = str(time_period).strip()
+    m = _SURVEY.match(s)
+    if not m:
+        raise ParseError(f"unreadable survey period {s!r}")
+    y = int(m.group(1))
+    if m.group(2) is None:
+        period = _period(
+            f"survey-{y}", f"{y:04d}-01-01", f"{y:04d}-12-31", "survey", "survey_fieldwork", None
+        )
+        period["label"] = {"en": f"{y} survey", "fr": f"enquête {y}"}
+        return period
+    mo = int(m.group(2))
+    if not 1 <= mo <= 12:
+        raise ParseError(f"survey period {s!r} has no month {mo}")
+    last = calendar.monthrange(y, mo)[1]
+    period = _period(
+        f"survey-{y}-{mo:02d}",
+        f"{y:04d}-{mo:02d}-01",
+        f"{y:04d}-{mo:02d}-{last:02d}",
+        "survey",
+        "survey_fieldwork",
+        None,
+    )
+    period["label"] = {
+        "en": f"{_MONTHS_EN[mo - 1]} {y} survey",
+        "fr": f"enquête {_de(_MONTHS_FR[mo - 1])} {y}",
+    }
+    return period

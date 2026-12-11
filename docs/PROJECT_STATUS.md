@@ -1,12 +1,53 @@
 # Project status
 
-Updated: 10 December 2026, M2-04 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 10 December 2026, M2-05 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-03 are merged (PRs 16, 17, and 18). **M2-04 (uncertainty and supplements)** is on branch `claude/m2-04-uncertainty`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-04 are merged (PRs 16 to 19). **M2-05 (JME through UNICEF SDMX)** is on branch `claude/m2-05-jme`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M2-05 JME through UNICEF SDMX (done)
+
+Requirements: R-DATA-01 to R-DATA-03, R-DATA-10, R-STAT-01; parity P-FS-05, P-PL-03; licence L-07. Decisions D-43 to D-47. Contracts unchanged (1.5.0).
+
+- **Documentation read:** data.unicef.org (UNICEF's API documentation and terms) answers automated reads with a bot challenge, also after the owner added it to the environment on 10 December 2026 (OD-02). The API's own structure message was read instead (`dataflow/UNICEF/NUTRITION/1.0?references=all`, SDMX-JSON): 8 key dimensions, REPORTING_LVL an attribute, 39 `CL_OBS_STATUS` codes. Zero Hunger's 9-position key was wrong, and the server pads or ignores a wrong key without error.
+- **Adapter (D-43):** `pipeline/src/agrinexus/unicef.py`, `agrinexus fetch unicef_jme [--input DIR]`. One data query built from `config/sources.yaml` plus the structure message. Dimension order and requested codes are checked against the structure, the CSV header against the 31 registered columns, every row against the requested codes; otherwise quarantined. Receipts, offline registration (no retrieval time, so no real release), and `latest` as for FAOSTAT.
+- **What the file holds** (retrieved 2026-12-10, SHA-256 `abb30fa9d706…`, 19.3 MB, 50,092 rows): modelled stunting and overweight annual 2000–2024 with an empty status on every row and model bounds on country rows; wasting from surveys 1983–2024 as `YYYY` or `YYYY-MM`, status RA, RP, ER, or AD, with bounds on 769 of 1,178 country totals; 56 totals with `DATA_SOURCE_PRIORITY` 0.
+- **Harmonisation (`jme.py`, D-44 to D-46):** totals only; RA, RP, ER observed, AD estimated, any other code an error; an empty status only in the two series whose register entry says it means modelled; wasting periods `survey-2021-10` (frequency `survey`, policy `survey_fieldwork`), never annual ids; bounds typed `model_bounds` or `confidence_interval`, level null; countries by ISO3 to M49 through Natural Earth (all 164 map); the global aggregate to FAOSTAT World only.
+- **Series register:** `config/series/unicef-jme.yaml`, three rates with aliases `food_security.stunting_rate`, `overweight_rate`, `wasting_rate`. 210250 (stunted children, millions) stays a FAOSTAT series (OV-18). `series --verify` checks them against the fetched file.
+- **Reconciliation:** an independent `csv` reader of the JME file (its own reading of totals, preferred surveys, areas, periods, and bounds) compares the sample and counts the rows.
+- **ZHE golden cases** (`pipeline/tests/test_goldens_jme.py`, audit §12): all six match through the register and harmoniser: World stunting 2024 23.2250 (modelled); Burkina Faso stunting 19.5408 (18.13–21.04) and wasting October 2021 survey 9.3434 (8.63–10.10, RA); Uganda 23.4973; Brazil 8.8894; India 32.9066. The test needs the fetched file (pinned by SHA-256) and skips without it, so CI skips it; it ran here.
+- **Release `2026-12-agri-fs-4`** (`config/releases/2026-12-agri-fs-4.yaml`) replaces `-3`: the same nine FAOSTAT domains and editions plus the three JME series. Built in this sandbox only; nothing is published.
+
+  | Count | Value |
+  |---|---|
+  | Series | 118 (115 FAOSTAT, 3 JME) |
+  | Areas, periods | 331, 634 (87 more: survey years and months) |
+  | Observations | 1,047,625: 9,297 more than `-3` (stunting 4,075, overweight 4,100, wasting 1,122) |
+  | By status | observed 524,546; estimated 396,172; imputed 97,636; modelled 8,175; missing 6,909; not applicable 6,501; censored 4,082; suppressed 3,599; provisional 5 |
+  | JME skipped, counted | disaggregated 31,589; UNICEF regional groupings 9,150; not preferred surveys 56 |
+  | Build | 1,327 s; 0 errors; warnings: 25 area labels differ between domains, as in `-3` |
+  | `verify_release` | no problems |
+
+- **Reconciliation:** 1,411 of 1,047,625 observations sampled and re-read, 0 mismatches; row counts match. New strata `status_modelled` (86 of 8,175), `period_survey_year` (123 of 1,069), `period_survey_month` (25 of 53).
+- **Source record:** edition "not stated by the API; retrieved 2026-12-10", checksum, query URL, licence "Owner permission (OD-01); UNICEF terms of use not yet verified", and the JME citation (D-47).
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 507 passed (44 new: adapter 11, harmonisation, periods and reconciliation 26, JME goldens 7) |
+| `ruff check`, `ruff format --check` | pass |
+| `agrinexus series`, `series --verify` | 121 series, 118 release-ready, 3 held (OEA); 121 verified, 0 problems |
+| `agrinexus release --fixtures` | written, 15 observations, 0 errors |
+| `agrinexus release --config config/releases/2026-12-agri-fs-4.yaml` | written, 0 errors, reconciliation 0 mismatches |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 381 passed |
+| `npm run e2e` | 34/34 |
+| `npm run build`, `size`, `check:dist` | shell 102.0 KiB gzip (budget 500 KiB); 14 files, all on the allowlist |
+| Mutation checks | 7, each caught: unknown status defaulted, priority 0 kept, empty survey status accepted, survey month as annual id, reconciler reading the value as a bound, dimension-order check removed, one-sided bounds accepted |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them), and `npm run perf` (no app change; M2-12 re-measures). The app does not yet show JME; labels for model bounds and confidence intervals come in M2-08.
 
 ## M2-04 Uncertainty and supplements (done)
 
@@ -666,11 +707,12 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 7. **Local real release (if you built one in M1-09):** delete `releases/2026-12-qcl-cereals-1` and rebuild it with `agrinexus release --config config/releases/2026-12-qcl-cereals-1.yaml`. The builder refuses different content under an existing id, and the boundaries are now TopoJSON (contracts 1.3.0). Nothing was published, so no public URL changes.
 8. **OEA projection start year (non-blocking):** ilostat.ilo.org blocks automated reads (bot challenge), so the year ILOSTAT's modelled employment estimates (ILOEST) turn into projections could not be verified. Either supply that year with its source (a page or PDF from ILO), or approve leaving OEA out until a later task. OEA is otherwise ready: its sex and source dimensions are carried.
 9. **FIES confidence level (non-blocking, D-42):** FAO's FIES bounds are published with `level: null` because no FAO page read in this session states the level. If you know of FAO documentation that does (for example the FAOSTAT FS metadata or a SOFI annex), send the link; the register's `bounds.level` then carries it.
+10. **UNICEF terms of use (non-blocking, D-47, L-07):** data.unicef.org blocks automated reads (bot challenge), so the JME terms could not be read. JME is published under your OD-01 permission, named "UNICEF terms of use not yet verified". If you can send the terms page (or a saved copy), its licence and link replace that wording.
 
 ## Next
 
-**M2-05, JME through UNICEF SDMX** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-01 to R-DATA-03, R-STAT-01; P-FS-05, P-PL-03; L-07). First steps:
+**M2-06, Derived series** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-05, R-STAT-04, R-BRAND-06; P-AG-02, P-AG-07, P-FS-08, P-CL-10). First steps:
 
-1. Read the current UNICEF SDMX documentation; invent no endpoint.
-2. An adapter with receipts, offline mode, and quarantine, as for FAOSTAT; an OBS_STATUS map where empty or unknown stays unknown.
-3. Modelled stunting and overweight kept apart from survey wasting; model bounds typed `model_bounds`, survey intervals `confidence_interval` (D-40 already carries both types and censored bounds).
+1. Port the AgriWorld and AgriClimate vectors for yield, share of world, and per capita before writing the methods.
+2. A derived-indicator record per series (method id and version, formula, inputs, status), labelled derived, never replacing a published value.
+3. Food CPI annual mean only where all twelve months are present (OV-21), the monthly series kept; the yield outlier warning (Azerbaijan 2024 millet) warns and changes nothing.

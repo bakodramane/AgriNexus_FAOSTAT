@@ -41,11 +41,16 @@ def build_parser() -> argparse.ArgumentParser:
     ser.add_argument("--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)")
 
     fetch = sub.add_parser(
-        "fetch", help="fetch or register official FAOSTAT bulk archives, their French labels, or boundaries"
+        "fetch",
+        help="fetch or register FAOSTAT bulk archives and their French labels, UNICEF JME, or boundaries",
     )
-    fetch.add_argument("source", choices=["faostat", "boundaries"])
+    fetch.add_argument("source", choices=["faostat", "unicef_jme", "boundaries"])
     fetch.add_argument("--domain", action="append", help="domain code, e.g. QCL (repeatable; faostat only)")
-    fetch.add_argument("--input", type=Path, help="offline mode: directory holding the official ZIP files")
+    fetch.add_argument(
+        "--input",
+        type=Path,
+        help="offline mode: directory holding the official files (FAOSTAT ZIPs; JME CSV and structure.json)",
+    )
     fetch.add_argument(
         "--labels",
         choices=["fr"],
@@ -172,6 +177,38 @@ def _fetch_boundaries(data_dir: Path) -> int:
     return EXIT_OK
 
 
+def _fetch_unicef(args: argparse.Namespace, data_dir: Path) -> int:
+    from agrinexus import registry, unicef
+    from agrinexus.net import DownloadError, Http
+
+    source = registry.sdmx(source_id="unicef_jme")
+    try:
+        if args.input:
+            status, receipt = "registered", unicef.import_local(source, args.input, data_dir)
+        else:
+            with Http(source.allowed_hosts, min_interval=source.request_interval_seconds) as http:
+                status, receipt = unicef.fetch(source, data_dir, http)
+    except unicef.Quarantined as exc:
+        print(json.dumps({"source": source.source_id, "status": "quarantined", "reason": str(exc)}))
+        return EXIT_REJECTED
+    except (DownloadError, unicef.SdmxError, FileNotFoundError) as exc:
+        print(json.dumps({"source": source.source_id, "status": "error", "reason": str(exc)}))
+        return EXIT_SOURCE_PROBLEM
+    print(
+        json.dumps(
+            {
+                "source": source.source_id,
+                "dataflow": receipt.dataflow,
+                "status": status,
+                "version": receipt.version,
+                "rows": receipt.rows,
+                "sha256": receipt.sha256,
+            }
+        )
+    )
+    return EXIT_OK
+
+
 def _fetch_labels(args: argparse.Namespace, data_dir: Path) -> int:
     from agrinexus import faostat, labels, registry
     from agrinexus.archive import UnsafeArchiveError
@@ -212,6 +249,8 @@ def _fetch(args: argparse.Namespace) -> int:
     data_dir = args.data_dir or faostat.default_data_dir()
     if args.source == "boundaries":
         return _fetch_boundaries(data_dir)
+    if args.source == "unicef_jme":
+        return _fetch_unicef(args, data_dir)
     if not args.domain:
         print(json.dumps({"status": "error", "reason": "--domain is required for faostat"}))
         return EXIT_SOURCE_PROBLEM

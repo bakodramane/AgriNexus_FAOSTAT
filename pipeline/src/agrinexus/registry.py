@@ -121,3 +121,80 @@ def faostat(path: Path | None = None, source_id: str = "faostat") -> FaostatSour
         domains=domains,
         label_catalogues=dict(src.get("label_catalogues") or {}),
     )
+
+
+@dataclass(frozen=True)
+class SdmxSource:
+    """A source read through an SDMX REST API (``adapter: unicef_sdmx``)."""
+
+    source_id: str
+    publisher: str
+    licence: str
+    allowed_hosts: tuple[str, ...]
+    api_base: str
+    agency: str
+    dataflow: str
+    version: str
+    dimensions: tuple[str, ...]
+    key: dict[str, tuple[str, ...]]
+    expected_format: str
+    request_interval_seconds: float
+    max_download_bytes: int
+    columns: tuple[str, ...]
+    inspected: str
+    aggregates: dict[str, str] = field(default_factory=dict)  # source area code -> FAOSTAT area code
+
+    @property
+    def flow_ref(self) -> str:
+        """``UNICEF,NUTRITION,1.0``: the dataflow as an SDMX data query names it."""
+        return f"{self.agency},{self.dataflow},{self.version}"
+
+    @property
+    def key_string(self) -> str:
+        """The data query key: one position per dimension, in the structure's order (``.`` = all)."""
+        return ".".join("+".join(self.key.get(d, ())) for d in self.dimensions)
+
+    @property
+    def data_url(self) -> str:
+        return f"{self.api_base}/data/{self.flow_ref}/{self.key_string}?format=csv"
+
+    @property
+    def structure_url(self) -> str:
+        return (
+            f"{self.api_base}/dataflow/{self.agency}/{self.dataflow}/{self.version}"
+            "?references=all&detail=full&format=sdmx-json"
+        )
+
+
+def sdmx(path: Path | None = None, source_id: str = "unicef_jme") -> SdmxSource:
+    raw = load_raw(path)
+    src = raw["sources"].get(source_id)
+    if src is None or src["adapter"] != "unicef_sdmx":
+        raise RegistryError(f"{source_id!r} is not an SDMX source")
+    unknown = sorted(set(src["key"]) - set(src["dimensions"]))
+    if unknown:
+        raise RegistryError(f"{source_id}: key names dimensions the structure does not have: {unknown}")
+    return SdmxSource(
+        source_id=source_id,
+        publisher=src["publisher"],
+        licence=src["licence"],
+        allowed_hosts=tuple(src["allowed_hosts"]),
+        api_base=src["api_base"],
+        agency=src["dataflow"]["agency"],
+        dataflow=src["dataflow"]["id"],
+        version=src["dataflow"]["version"],
+        dimensions=tuple(src["dimensions"]),
+        key={d: tuple(v) for d, v in src["key"].items()},
+        expected_format=src["expected_format"],
+        request_interval_seconds=float(src["request_interval_seconds"]),
+        max_download_bytes=int(src["max_download_bytes"]),
+        columns=tuple(src["columns"]),
+        inspected=str(src["inspected"]),
+        aggregates=dict(src.get("aggregates") or {}),
+    )
+
+
+def sdmx_sources(path: Path | None = None) -> dict[str, SdmxSource]:
+    """Every source with ``adapter: unicef_sdmx``, by source id."""
+    raw = load_raw(path)
+    return {sid: sdmx(path, sid) for sid, src in raw["sources"].items() if src["adapter"] == "unicef_sdmx"}
