@@ -1,11 +1,13 @@
-// Food Security and Nutrition module, first view (M2-07): its series by theme in the shared indicator
-// view, so a three-year average, a censored value, and a confidence interval show as they will in the
-// full module (M2-08). The view state comes from the shell as props (D-18).
+// Food Security and Nutrition module (M2-07 first view, M2-08): its series by theme in the shared
+// indicator view (three-year averages, censored values, confidence intervals and model bounds told
+// apart, coverage), a note that the measures are never combined, and acute food insecurity (IPC/CH) as
+// status and official links only. The view state comes from the shell as props (D-18).
 import { useMemo } from 'react';
 import type { ViewState } from '@/core';
 import { type LoadedRelease, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
 import { chooseSeries, IndicatorView, moduleSeries } from '@/ui';
+import { AcuteSection } from './AcuteSection';
 
 export interface FoodSecurityProps {
   view: ViewState;
@@ -26,7 +28,9 @@ function FoodSecurity({ release, view, update }: FoodSecurityProps & { release: 
   return (
     <div className="indicator" data-testid="food-security">
       <p>{t('foodSecurity.intro')}</p>
+      <p data-testid="measures-note">{t('foodSecurity.measures')}</p>
       <IndicatorView module="food_security" release={release} series={series} options={options} view={view} update={update} />
+      <AcuteSection series={release.series} />
     </div>
   );
 }

@@ -5,9 +5,11 @@ import { describe, expect, it } from 'vitest';
 import type { Geography, Observation, ObservationStatus, Period, Series } from '@/core';
 import {
   band,
+  boundsLevel,
   chooseSeries,
   chooseTheme,
   choosePeriod,
+  coverage,
   DEFAULT_SERIES,
   derivedMethod,
   hasBounds,
@@ -261,5 +263,41 @@ describe('unmapped areas, trends, and bounds', () => {
     expect(band(censoredLower)).toBeNull();
     expect(hasBounds([censoredLower])).toBe(true);
     expect(hasBounds([obs('c', '2023', 1)])).toBe(false);
+  });
+});
+
+describe('coverage (P-FS-10)', () => {
+  it('counts the areas the series covers, and in the shown period numbers, censored, no value, and not reported', () => {
+    const geoById = new Map([
+      ['a', geo('a', 'country')],
+      ['b', geo('b', 'country')],
+      ['c', geo('c', 'territory')],
+      ['d', geo('d', 'country')],
+      ['e', geo('e', 'country')],
+      ['w', geo('w', 'aggregate')],
+    ]);
+    const all = [
+      obs('a', '2023', 4),
+      obs('b', '2023', null, 'censored', { raw_value: '<2.5' }),
+      obs('c', '2023', null, 'suppressed'),
+      obs('d', '2022', 7),
+      obs('w', '2023', 9),
+    ];
+    const shown = all.filter((o) => o.period_id === '2023');
+    // e has no row at all: never counted as missing. d is covered but not in 2023. The world aggregate
+    // is not an area.
+    expect(coverage(all, shown, geoById)).toEqual({ covered: 4, numeric: 1, censored: 1, noValue: 1, notReported: 1 });
+    expect(coverage([], [], geoById)).toEqual({ covered: 0, numeric: 0, censored: 0, noValue: 0, notReported: 0 });
+  });
+});
+
+describe('boundsLevel', () => {
+  const ci = (level: number | null) => ({ uncertainty: { type: 'confidence_interval', level } }) as Partial<Observation>;
+  it('never assumes a level: null when none is stated, mixed when they differ', () => {
+    expect(boundsLevel([obs('a', '2023', 1, 'observed', ci(null)), obs('b', '2023', 2)])).toBeNull();
+    expect(boundsLevel([obs('a', '2023', 1, 'observed', ci(0.95)), obs('b', '2023', 2, 'observed', ci(0.95))])).toBe(0.95);
+    expect(boundsLevel([obs('a', '2023', 1, 'observed', ci(0.95)), obs('b', '2023', 2, 'observed', ci(0.9))])).toBe('mixed');
+    expect(boundsLevel([obs('a', '2023', 1, 'observed', ci(0.95)), obs('b', '2023', 2, 'observed', ci(null))])).toBe('mixed');
+    expect(boundsLevel([obs('a', '2023', 1)])).toBeNull();
   });
 });

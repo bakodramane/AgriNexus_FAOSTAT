@@ -329,3 +329,53 @@ export function hasBounds(observations: readonly Observation[]): boolean {
     (o) => o.lower_bound !== null || o.upper_bound !== null || Boolean(o.bound_qualifiers?.lower) || Boolean(o.bound_qualifiers?.upper),
   );
 }
+
+/**
+ * Coverage of one indicator (P-FS-10, from Zero Hunger Explorer's per-indicator coverage counts): the
+ * areas the series reports at all, and in the shown period how many have a number, a censored value, or
+ * no value (missing, suppressed, or not applicable). Areas the series never reports are not counted as
+ * missing: the denominator is what the publisher covers, never a list of countries assumed.
+ */
+export interface Coverage {
+  /** Areas (not aggregates) with at least one row for the series, in any period. */
+  covered: number;
+  /** Of the shown rows for areas: with a number, censored, and without a value. */
+  numeric: number;
+  censored: number;
+  noValue: number;
+  /** Covered areas with no row in the shown period. */
+  notReported: number;
+}
+
+export function coverage(
+  observations: readonly Observation[],
+  shown: readonly Observation[],
+  geoById: ReadonlyMap<string, Geography>,
+): Coverage {
+  const covered = new Set<string>();
+  for (const o of observations) if (isAreaType(geoById.get(o.geo_id))) covered.add(o.geo_id);
+  const reported = new Set<string>();
+  let numeric = 0;
+  let censored = 0;
+  let noValue = 0;
+  for (const o of shown) {
+    if (!isAreaType(geoById.get(o.geo_id)) || reported.has(o.geo_id)) continue;
+    reported.add(o.geo_id);
+    if (hasNumber(o)) numeric += 1;
+    else if (o.status === 'censored') censored += 1;
+    else noValue += 1;
+  }
+  return { covered: covered.size, numeric, censored, noValue, notReported: covered.size - reported.size };
+}
+
+/**
+ * The confidence level the shown bounds state: one level when they all state the same, `null` when none
+ * states one (the publisher does not give it), `'mixed'` otherwise. Never assumed to be 95 %.
+ */
+export function boundsLevel(shown: readonly Observation[]): number | null | 'mixed' {
+  const levels = new Set<number | null>();
+  for (const o of shown) if (o.uncertainty) levels.add(o.uncertainty.level);
+  if (levels.size === 0) return null;
+  if (levels.size > 1) return 'mixed';
+  return [...levels][0] ?? null;
+}
