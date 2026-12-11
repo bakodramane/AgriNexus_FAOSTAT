@@ -190,6 +190,11 @@
             "type": "integer",
             "minimum": 0
           }
+        },
+        "trade_observations": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Bilateral trade rows in the trade shards (1.10.0, M3-04). Absent in releases without trade."
         }
       },
       "required": [
@@ -311,7 +316,9 @@
               "release-manifest",
               "series-index",
               "latest-index",
-              "area-latest"
+              "area-latest",
+              "trade-shard",
+              "trade-index"
             ]
           },
           "sha256": {
@@ -331,7 +338,8 @@
         ],
         "additionalProperties": false
       },
-      "minItems": 1
+      "minItems": 1,
+      "description": "Every file of the release (complete scope) or every file but the shards (entry scope). Trade shards (1.10.0) have kind shard and schema trade-shard, so the entry leaves them out too; the trade indexes pin them."
     },
     "shards": {
       "type": "array",
@@ -367,6 +375,48 @@
           "series_id",
           "period_start",
           "period_end",
+          "rows"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "trade": {
+      "description": "1.10.0 (M3-04): the commodities of the bilateral trade shards, each with its index. Absent in releases without trade.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "commodity_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "item_code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "index": {
+            "type": "string",
+            "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._/-]*\\.json$"
+          },
+          "reporters": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "partitions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "commodity_id",
+          "item_code",
+          "index",
+          "reporters",
+          "partitions",
           "rows"
         ],
         "additionalProperties": false
@@ -619,6 +669,167 @@
             "examples"
           ],
           "additionalProperties": false
+        },
+        "trade_reconciliation": {
+          "$ref": "#/$defs/ValidationReport/properties/reconciliation",
+          "description": "1.10.0 (M3-04): the same check for bilateral trade rows, a seeded stratified sample re-read from the TM data file by a reader of its own."
+        },
+        "trade_coverage": {
+          "type": "object",
+          "description": "1.10.0 (M3-04): identified partner sums (TM) against reported totals (TCL) for each reporter, commodity, year, and flow, after Food Trade Navigator's reconcile report. A total is never a sum of partners; this is descriptive (R-STAT-02). `rules` gives the distribution with self-pairs excluded from the identified sum (AgriNexus) and included (Food Trade Navigator), so that the two can be compared.",
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "totals_source_release_id": {
+              "$ref": "common.schema.json#/$defs/SourceReleaseId"
+            },
+            "matrix_source_release_id": {
+              "$ref": "common.schema.json#/$defs/SourceReleaseId"
+            },
+            "first_year": {
+              "type": "integer"
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rule": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "counts": {
+                    "type": "object",
+                    "properties": {
+                      "tcl_country_rows": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "tcl_null_or_nonpositive": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "positive_tcl_without_identified_tm": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "matched_positive_tcl": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "below_90": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "from_90_to_100": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "above_100": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "tm_keys_without_tcl_country_row": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "tcl_country_rows",
+                      "tcl_null_or_nonpositive",
+                      "positive_tcl_without_identified_tm",
+                      "matched_positive_tcl",
+                      "below_90",
+                      "from_90_to_100",
+                      "above_100",
+                      "tm_keys_without_tcl_country_row"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "median_coverage_pct": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "rule",
+                  "counts",
+                  "median_coverage_pct"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "self_pair_rows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "other_partner_rows": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Rows with a historical or special partner, outside the identified sum."
+            },
+            "examples": {
+              "type": "array",
+              "maxItems": 120,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "identified": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "total": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "total_flags": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "common.schema.json#/$defs/Flag"
+                    }
+                  },
+                  "coverage_pct": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "key",
+                  "identified",
+                  "total",
+                  "total_flags",
+                  "coverage_pct"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "method",
+            "totals_source_release_id",
+            "matrix_source_release_id",
+            "first_year",
+            "rules",
+            "self_pair_rows",
+            "other_partner_rows",
+            "examples"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -767,6 +978,87 @@
         "release_id",
         "synthetic",
         "areas"
+      ],
+      "additionalProperties": false
+    },
+    "TradeIndex": {
+      "title": "TradeIndex",
+      "description": "index/trade/<item code>.json (1.10.0, M3-04): one commodity's bilateral trade shards, one per reporter and decade, with their hashes and sizes. The release entry pins it; a reader checks each trade shard against it before parsing.",
+      "type": "object",
+      "properties": {
+        "schema_family_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "release_id": {
+          "$ref": "common.schema.json#/$defs/ReleaseId"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "commodity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "item_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_release_id": {
+          "$ref": "common.schema.json#/$defs/SourceReleaseId"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._/-]*\\.json$"
+              },
+              "reporter_geo_id": {
+                "$ref": "common.schema.json#/$defs/GeoId"
+              },
+              "period_start": {
+                "$ref": "common.schema.json#/$defs/IsoDate"
+              },
+              "period_end": {
+                "$ref": "common.schema.json#/$defs/IsoDate"
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "sha256": {
+                "$ref": "common.schema.json#/$defs/Sha256"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "path",
+              "reporter_geo_id",
+              "period_start",
+              "period_end",
+              "rows",
+              "sha256",
+              "bytes"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "schema_family_version",
+        "release_id",
+        "synthetic",
+        "commodity_id",
+        "item_code",
+        "source_release_id",
+        "files"
       ],
       "additionalProperties": false
     }

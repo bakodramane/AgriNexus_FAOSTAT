@@ -240,6 +240,10 @@ export type Observation = ValueFields & {
   } | null;
   source_row_ref: string | null;
   transformation_id: string | null;
+  /**
+   * The source row's Note cell as published (1.10.0, M3-04). Absent when the row has none.
+   */
+  source_note?: string;
 };
 /**
  * Value semantics shared by observations and trade observations (R-DATA-10). raw_value keeps the published string.
@@ -311,6 +315,25 @@ export type Rows = [
  * Censored bounds of the rows (1.5.0, M2-04), one entry per censored side: [row index, side, comparator, bound]. The row's lower_bound or upper_bound cell is null for that side. Optional; absent when no bound is censored.
  */
 export type BoundQualifiers = [number, 'lower' | 'upper', Comparator, number][];
+/**
+ * Publisher notes on rows (1.10.0, M3-04), one entry per row that has one: [row index, note]. The note is the source file's Note cell as published, for example TCL's "Estimated data using trading partners database". Optional; absent when no row has a note.
+ */
+export type Notes = [number, string][];
+export type TradeRows = [
+  GeoId,
+  string,
+  PeriodId,
+  string,
+  'import' | 'export',
+  'quantity' | 'value',
+  string,
+  string | null,
+  number | null,
+  ObservationStatus,
+  Comparator | null,
+  number | null,
+  Flag[],
+][];
 
 export interface AgriNexusContracts {
   SourceRelease?: SourceRelease;
@@ -326,8 +349,10 @@ export interface AgriNexusContracts {
   ReleasePointer?: ReleasePointer;
   SeriesIndex?: SeriesIndex;
   LatestIndex?: LatestIndex;
+  TradeIndex?: TradeIndex;
   Shard?: Shard;
   AreaLatest?: AreaLatest;
+  TradeShard?: TradeShard;
 }
 /**
  * One version of one source dataset as retrieved (R-DATA-02, R-DATA-05). Built from the fetch receipt.
@@ -530,6 +555,10 @@ export interface ReleaseManifest {
     by_status: {
       [k: string]: number | undefined;
     };
+    /**
+     * Bilateral trade rows in the trade shards (1.10.0, M3-04). Absent in releases without trade.
+     */
+    trade_observations?: number;
   };
   validation: {
     /**
@@ -548,6 +577,8 @@ export interface ReleaseManifest {
     last_period: PeriodId | null;
   }[];
   /**
+   * Every file of the release (complete scope) or every file but the shards (entry scope). Trade shards (1.10.0) have kind shard and schema trade-shard, so the entry leaves them out too; the trade indexes pin them.
+   *
    * @minItems 1
    */
   files: [Items, ...Items[]];
@@ -560,6 +591,17 @@ export interface ReleaseManifest {
     series_id: SeriesId;
     period_start: IsoDate;
     period_end: IsoDate;
+    rows: number;
+  }[];
+  /**
+   * 1.10.0 (M3-04): the commodities of the bilateral trade shards, each with its index. Absent in releases without trade.
+   */
+  trade?: {
+    commodity_id: string;
+    item_code: string;
+    index: string;
+    reporters: number;
+    partitions: number;
     rows: number;
   }[];
 }
@@ -590,7 +632,9 @@ export interface Items {
     | "release-manifest"
     | "series-index"
     | "latest-index"
-    | "area-latest";
+    | "area-latest"
+    | "trade-shard"
+    | "trade-index";
   sha256: Sha256;
   bytes: number;
 }
@@ -727,6 +771,101 @@ export interface ValidationReport {
       | [string, string, string, string, string, string, string, string, string]
       | [string, string, string, string, string, string, string, string, string, string];
   };
+  trade_reconciliation?: Reconciliation;
+  /**
+   * 1.10.0 (M3-04): identified partner sums (TM) against reported totals (TCL) for each reporter, commodity, year, and flow, after Food Trade Navigator's reconcile report. A total is never a sum of partners; this is descriptive (R-STAT-02). `rules` gives the distribution with self-pairs excluded from the identified sum (AgriNexus) and included (Food Trade Navigator), so that the two can be compared.
+   */
+  trade_coverage?: {
+    method: string;
+    totals_source_release_id: SourceReleaseId;
+    matrix_source_release_id: SourceReleaseId;
+    first_year: number;
+    /**
+     * @minItems 1
+     */
+    rules: [
+      {
+        rule: string;
+        counts: {
+          tcl_country_rows: number;
+          tcl_null_or_nonpositive: number;
+          positive_tcl_without_identified_tm: number;
+          matched_positive_tcl: number;
+          below_90: number;
+          from_90_to_100: number;
+          above_100: number;
+          tm_keys_without_tcl_country_row: number;
+        };
+        median_coverage_pct: number | null;
+      },
+      ...{
+        rule: string;
+        counts: {
+          tcl_country_rows: number;
+          tcl_null_or_nonpositive: number;
+          positive_tcl_without_identified_tm: number;
+          matched_positive_tcl: number;
+          below_90: number;
+          from_90_to_100: number;
+          above_100: number;
+          tm_keys_without_tcl_country_row: number;
+        };
+        median_coverage_pct: number | null;
+      }[]
+    ];
+    self_pair_rows: number;
+    /**
+     * Rows with a historical or special partner, outside the identified sum.
+     */
+    other_partner_rows: number;
+    /**
+     * @maxItems 120
+     */
+    examples: {
+      key: string;
+      identified: number | null;
+      total: number | null;
+      total_flags: Flag[];
+      coverage_pct: number | null;
+    }[];
+  };
+}
+/**
+ * 1.10.0 (M3-04): the same check for bilateral trade rows, a seeded stratified sample re-read from the TM data file by a reader of its own.
+ */
+export interface Reconciliation {
+  method: string;
+  seed: number;
+  /**
+   * Published observations the sample was drawn from.
+   */
+  population: number;
+  sample_size: number;
+  strata: {
+    stratum: string;
+    population: number;
+    sampled: number;
+  }[];
+  /**
+   * @minItems 1
+   */
+  checked_fields: [string, ...string[]];
+  mismatches: number;
+  /**
+   * @maxItems 10
+   */
+  examples:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string];
 }
 /**
  * releases/current.json: names the release the app loads. The app reads the release entry at <release_id>/entry.json when the pointer names one (1.9.0, ADR 0006), and otherwise the manifest at <release_id>/manifest.json, and checks its hash before trusting it (R-REL-01, R-REL-03).
@@ -777,6 +916,40 @@ export interface LatestIndex {
   }[];
 }
 /**
+ * index/trade/<item code>.json (1.10.0, M3-04): one commodity's bilateral trade shards, one per reporter and decade, with their hashes and sizes. The release entry pins it; a reader checks each trade shard against it before parsing.
+ */
+export interface TradeIndex {
+  schema_family_version: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  commodity_id: string;
+  item_code: string;
+  source_release_id: SourceReleaseId;
+  /**
+   * @minItems 1
+   */
+  files: [
+    {
+      path: string;
+      reporter_geo_id: GeoId;
+      period_start: IsoDate;
+      period_end: IsoDate;
+      rows: number;
+      sha256: Sha256;
+      bytes: number;
+    },
+    ...{
+      path: string;
+      reporter_geo_id: GeoId;
+      period_start: IsoDate;
+      period_end: IsoDate;
+      rows: number;
+      sha256: Sha256;
+      bytes: number;
+    }[]
+  ];
+}
+/**
  * Observations of one series in one period range (R-REL-04), in compact row form. Each row expands to one Observation (observation.schema.json) using the series_id and the column names.
  */
 export interface Shard {
@@ -806,6 +979,7 @@ export interface Shard {
   ];
   rows: Rows;
   bound_qualifiers?: BoundQualifiers;
+  notes?: Notes;
 }
 /**
  * index/latest/<area>.json (1.9.0, ADR 0006): for one area, the latest observation of each series, in shard row form with every column. series_ids[i] names the series of rows[i]. Each row is the one the app's rule picks from all of the series' shards: no dimensions; latest period start, then latest end; the first in shard order on a tie. Series without an observation of the area are absent.
@@ -836,4 +1010,44 @@ export interface AreaLatest {
   series_ids: SeriesId[];
   rows: Rows;
   bound_qualifiers?: BoundQualifiers;
+  notes?: Notes;
+}
+/**
+ * Bilateral trade rows of one commodity, one reporter, and the periods starting in one decade (1.10.0, M3-04, R-REL-04), in compact row form. Each row expands to one TradeObservation (trade-observation.schema.json) with record_type bilateral, the reporter, commodity, source release, and reporter and item codes from the shard, and the rest from the row; the row's unit column is a code, expanded from the shard's `units`. Rows are always from the reporter's perspective: an import row is what the reporter says it imported from the partner.
+ */
+export interface TradeShard {
+  schema_family_version: string;
+  shard_id: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  record_type: "bilateral";
+  commodity_id: string;
+  item_code: string;
+  reporter_geo_id: GeoId;
+  reporter_code: string;
+  source_release_id: SourceReleaseId;
+  period_start: IsoDate;
+  period_end: IsoDate;
+  /**
+   * The unit records the rows name by code.
+   */
+  units: {
+    [k: string]: Unit | undefined;
+  };
+  columns: [
+    "partner_geo_id",
+    "partner_code",
+    "period_id",
+    "element_code",
+    "direction",
+    "measure",
+    "unit",
+    "raw_value",
+    "numeric_value",
+    "status",
+    "comparator",
+    "bound",
+    "flags"
+  ];
+  rows: TradeRows;
 }

@@ -1,5 +1,17 @@
 # Schema changelog
 
+## 1.10.0 — 11 December 2026 (M3-04)
+
+Additive:
+
+- `TradeShard` (in `shard.schema.json`, `trade/<item code>/<namespace>-<code>/<YYYY>-<YYYY>.json`): the bilateral rows of one commodity, one reporter, and one decade. Columns `partner_geo_id`, `partner_code`, `period_id`, `element_code`, `direction`, `measure`, `unit` (a code, expanded from the shard's `units`), and the value fields. Each row expands to one `TradeObservation` with `record_type: bilateral`, always from the reporter's perspective.
+- `TradeIndex` (in `release-manifest.schema.json`, `index/trade/<item code>.json`): one commodity's trade shards with their hashes and sizes. The entry pins it; trade shards have kind `shard`, so the entry leaves them out like the series shards.
+- `ReleaseManifest`: file schema names `trade-shard` and `trade-index`; optional `trade` (one entry per commodity: index, reporters, partitions, rows) and `counts.trade_observations`.
+- `ValidationReport`: optional `trade_reconciliation` (the reconciliation block's shape) and `trade_coverage` (identified partner sums against reported totals, with self-pairs excluded and included).
+- `Observation` gains optional `source_note`, and `Shard` and `AreaLatest` optional `notes` (`[row index, note]`): the source row's Note cell as published.
+
+1.9.0 instances stay valid.
+
 ## 1.9.0 — 11 December 2026 (M3-02)
 
 Additive (ADR 0006):

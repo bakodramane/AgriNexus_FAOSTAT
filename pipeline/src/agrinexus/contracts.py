@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.9.0"
+SCHEMA_FAMILY_VERSION = "1.10.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -38,6 +38,8 @@ DEF_SCHEMAS = {
     "series-index": "release-manifest.schema.json#/$defs/SeriesIndex",  # 1.9.0 (M3-02, ADR 0006)
     "latest-index": "release-manifest.schema.json#/$defs/LatestIndex",  # 1.9.0
     "area-latest": "shard.schema.json#/$defs/AreaLatest",  # 1.9.0
+    "trade-shard": "shard.schema.json#/$defs/TradeShard",  # 1.10.0 (M3-04)
+    "trade-index": "release-manifest.schema.json#/$defs/TradeIndex",  # 1.10.0
 }
 
 
@@ -303,6 +305,7 @@ class _ObservationRequired(ValueFields):
 
 class Observation(_ObservationRequired, total=False):
     bound_qualifiers: BoundQualifiers | None  # 1.5.0, censored bounds (M2-04)
+    source_note: str  # 1.10.0, the source row's Note cell (M3-04)
 
 
 class OriginalCodes(TypedDict):
@@ -411,12 +414,16 @@ class ManifestLicence(TypedDict):
     permission_status: PermissionStatus
 
 
-class Counts(TypedDict):
+class _CountsRequired(TypedDict):
     series: int
     geographies: int
     periods: int
     observations: int
     by_status: dict[str, int]
+
+
+class Counts(_CountsRequired, total=False):
+    trade_observations: int  # 1.10.0 (M3-04)
 
 
 class ValidationSummary(TypedDict):
@@ -452,6 +459,8 @@ class ReleaseFile(TypedDict):
         "series-index",
         "latest-index",
         "area-latest",
+        "trade-shard",
+        "trade-index",
     ]
     sha256: str
     bytes: int
@@ -483,8 +492,18 @@ class _ReleaseManifestRequired(TypedDict):
     shards: list[ShardEntry]
 
 
+class TradeCommodity(TypedDict):
+    commodity_id: str
+    item_code: str
+    index: str
+    reporters: int
+    partitions: int
+    rows: int
+
+
 class ReleaseManifest(_ReleaseManifestRequired, total=False):
     scope: Literal["complete", "entry"]  # 1.9.0 (M3-02, ADR 0006)
+    trade: list[TradeCommodity]  # 1.10.0 (M3-04)
 
 
 class Issue(TypedDict):
@@ -519,6 +538,42 @@ class DerivedCheck(TypedDict):
     examples: list[str]
 
 
+class CoverageCounts(TypedDict):
+    tcl_country_rows: int
+    tcl_null_or_nonpositive: int
+    positive_tcl_without_identified_tm: int
+    matched_positive_tcl: int
+    below_90: int
+    from_90_to_100: int
+    above_100: int
+    tm_keys_without_tcl_country_row: int
+
+
+class CoverageRule(TypedDict):
+    rule: str
+    counts: CoverageCounts
+    median_coverage_pct: float | None
+
+
+class CoverageExample(TypedDict):
+    key: str
+    identified: float | None
+    total: float | None
+    total_flags: list[str]
+    coverage_pct: float | None
+
+
+class TradeCoverage(TypedDict):
+    method: str
+    totals_source_release_id: str
+    matrix_source_release_id: str
+    first_year: int
+    rules: list[CoverageRule]
+    self_pair_rows: int
+    other_partner_rows: int
+    examples: list[CoverageExample]
+
+
 class _ValidationReportRequired(TypedDict):
     release_id: str
     synthetic: bool
@@ -530,6 +585,8 @@ class _ValidationReportRequired(TypedDict):
 class ValidationReport(_ValidationReportRequired, total=False):
     reconciliation: Reconciliation
     derived_check: DerivedCheck  # 1.6.0 (M2-06)
+    trade_reconciliation: Reconciliation  # 1.10.0 (M3-04)
+    trade_coverage: TradeCoverage  # 1.10.0
 
 
 class _ReleasePointerRequired(TypedDict):
@@ -604,6 +661,7 @@ class _ShardRequired(TypedDict):
 
 class Shard(_ShardRequired, total=False):
     bound_qualifiers: list[list[Any]]  # 1.5.0: [row index, side, comparator, bound] (M2-04)
+    notes: list[list[Any]]  # 1.10.0: [row index, note] (M3-04)
 
 
 class _AreaLatestRequired(TypedDict):
@@ -620,6 +678,66 @@ class AreaLatest(_AreaLatestRequired, total=False):
     """index/latest/<area>.json (1.9.0): the latest observation of each series for one area."""
 
     bound_qualifiers: list[list[Any]]
+    notes: list[list[Any]]  # 1.10.0: [row index, note]
+
+
+TRADE_SHARD_COLUMNS = (
+    "partner_geo_id",
+    "partner_code",
+    "period_id",
+    "element_code",
+    "direction",
+    "measure",
+    "unit",
+    "raw_value",
+    "numeric_value",
+    "status",
+    "comparator",
+    "bound",
+    "flags",
+)
+
+
+class TradeShard(TypedDict):
+    """A bilateral trade shard (1.10.0, M3-04): one commodity, one reporter, one decade."""
+
+    schema_family_version: str
+    shard_id: str
+    release_id: str
+    synthetic: bool
+    record_type: Literal["bilateral"]
+    commodity_id: str
+    item_code: str
+    reporter_geo_id: str
+    reporter_code: str
+    source_release_id: str
+    period_start: str
+    period_end: str
+    units: dict[str, Unit]
+    columns: list[str]
+    rows: list[list[Any]]
+
+
+class TradeIndexFile(TypedDict):
+    path: str
+    reporter_geo_id: str
+    period_start: str
+    period_end: str
+    rows: int
+    sha256: str
+    bytes: int
+
+
+class TradeIndex(TypedDict):
+    """index/trade/<item code>.json (1.10.0): one commodity's trade shards with hashes."""
+
+    schema_family_version: str
+    release_id: str
+    synthetic: bool
+    commodity_id: str
+    item_code: str
+    source_release_id: str
+    files: list[TradeIndexFile]
 
 
 RECORD_TYPES: dict[str, type] = {
@@ -638,6 +756,8 @@ RECORD_TYPES: dict[str, type] = {
     "series-index": SeriesIndex,
     "latest-index": LatestIndex,
     "area-latest": AreaLatest,
+    "trade-shard": TradeShard,
+    "trade-index": TradeIndex,
 }
 
 __all__ = [
@@ -647,6 +767,7 @@ __all__ = [
     "RECORD_TYPES",
     "SCHEMA_FAMILY_VERSION",
     "SHARD_COLUMNS",
+    "TRADE_SHARD_COLUMNS",
     "ContractError",
     "errors",
     "schema_url",

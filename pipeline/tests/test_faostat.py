@@ -12,10 +12,11 @@ import shutil
 from pathlib import Path
 
 import httpx
+import polars as pl
 import pytest
 from conftest import BULK, FakeServer, catalogue_json, fixture_zip
 
-from agrinexus import faostat
+from agrinexus import faostat, registry
 from agrinexus.registry import FaostatSource
 
 QCL_FILE = "Production_Crops_Livestock_E_All_Data_(Normalized).zip"
@@ -261,3 +262,23 @@ def test_read_data_keeps_published_strings(tmp_path: Path, server: FakeServer, s
     assert set(df["Value"].to_list()) >= {"<2.5", "<0.1", "", "0", "-1.5", "12.5"}
     assert df["Area Code (M49)"][0] == "'854"
     assert df["Year Code"].to_list()[0] == "20222024"
+
+
+def test_reading_chosen_items_keeps_their_rows_cell_for_cell(tmp_path: Path) -> None:
+    """The streamed reader (large data files, M3-04) agrees with read_data on the rows it keeps."""
+    domain = registry.faostat().domain("QCL")
+    archive = fixture_zip(tmp_path, "QCL")
+    whole = faostat.read_data(archive, domain)
+    items = sorted({str(c) for c in whole["Item Code"]})
+    assert len(items) > 1
+    every = faostat.read_data_for_items(archive, domain, set(items))
+    assert every.df.equals(whole) and every.rows_dropped == 0 and every.rows_read == whole.height
+
+    one = items[0]
+    some = faostat.read_data_for_items(archive, domain, {one.lstrip("'")})
+    kept = whole.filter(pl.col("Item Code").str.strip_chars_start("'") == one.lstrip("'"))
+    assert some.df.equals(kept) and some.df.height > 0
+    assert some.rows_dropped == whole.height - kept.height and some.items_dropped == len(items) - 1
+    # Labels are collected from every row, so the code-list check still covers the whole file.
+    assert some.label_pairs["items"] == set(whole.select(["Item Code", "Item"]).unique().iter_rows())
+    assert some.label_pairs["areas"] == set(whole.select(["Area Code", "Area"]).unique().iter_rows())

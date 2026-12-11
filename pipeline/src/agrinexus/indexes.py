@@ -57,21 +57,25 @@ def _safe(path: str) -> str:
     return path
 
 
+Latest = tuple[list[Any], list[list[Any]], str | None]  # row, bound qualifiers, note
+
+
 def latest_rows(
     shards: Iterable[tuple[Mapping[str, Any], Mapping[str, Any]]],
     periods: Mapping[str, Mapping[str, Any]],
-) -> dict[str, dict[str, tuple[list[Any], list[list[Any]]]]]:
-    """geo_id -> series_id -> (row, its bound qualifiers [side, comparator, bound]) by the app's rule."""
+) -> dict[str, dict[str, Latest]]:
+    """geo_id -> series_id -> (row, bound qualifiers [side, comparator, bound], note) by the app's rule."""
     by_series: dict[str, list[tuple[Mapping[str, Any], Mapping[str, Any]]]] = {}
     for entry, shard in shards:
         by_series.setdefault(entry["series_id"], []).append((entry, shard))
-    out: dict[str, dict[str, tuple[list[Any], list[list[Any]]]]] = {}
+    out: dict[str, dict[str, Latest]] = {}
     for sid in sorted(by_series):
-        best: dict[str, tuple[str, str, list[Any], list[list[Any]]]] = {}
+        best: dict[str, tuple[str, str, list[Any], list[list[Any]], str | None]] = {}
         for _, shard in sorted(by_series[sid], key=lambda es: es[0]["period_start"]):
             quals: dict[int, list[list[Any]]] = {}
             for i, side, comparator, bound in shard.get("bound_qualifiers", []):
                 quals.setdefault(i, []).append([side, comparator, bound])
+            notes = {i: note for i, note in shard.get("notes", [])}
             for i, row in enumerate(shard["rows"]):
                 if row[_DIMENSIONS_COL]:
                     continue
@@ -82,18 +86,19 @@ def latest_rows(
                 start, end = period["start"], period["end"]
                 cur = best.get(geo)
                 if cur is None or start > cur[0] or (start == cur[0] and end > cur[1]):
-                    best[geo] = (start, end, row, quals.get(i, []))
-        for geo, (_, _, row, q) in best.items():
-            out.setdefault(geo, {})[sid] = (list(row), q)
+                    best[geo] = (start, end, row, quals.get(i, []), notes.get(i))
+        for geo, (_, _, row, q, note) in best.items():
+            out.setdefault(geo, {})[sid] = (list(row), q, note)
     return out
 
 
 def area_latest_document(
-    release_id: str, synthetic: bool, geo_id: str, by_series: Mapping[str, tuple[list[Any], list[list[Any]]]]
+    release_id: str, synthetic: bool, geo_id: str, by_series: Mapping[str, Latest]
 ) -> dict[str, Any]:
     series_ids = sorted(by_series)
     rows = [by_series[sid][0] for sid in series_ids]
     bound_qualifiers = [[i, *q] for i, sid in enumerate(series_ids) for q in by_series[sid][1]]
+    notes = [[i, by_series[sid][2]] for i, sid in enumerate(series_ids) if by_series[sid][2]]
     return {
         "schema_family_version": contracts.SCHEMA_FAMILY_VERSION,
         "release_id": release_id,
@@ -103,6 +108,7 @@ def area_latest_document(
         "series_ids": series_ids,
         "rows": rows,
         **({"bound_qualifiers": bound_qualifiers} if bound_qualifiers else {}),
+        **({"notes": notes} if notes else {}),
     }
 
 

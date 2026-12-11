@@ -16,7 +16,7 @@ test('overview shows the loaded release, its sources, and the synthetic warning,
   await page.goto('./');
   const panel = page.getByTestId('release-panel');
   await expect(panel).toContainText('fixture-0001');
-  await expect(panel).toContainText('9 series, 3 geographies, 18 observations');
+  await expect(panel).toContainText('13 series, 3 geographies, 28 observations');
   await expect(page.getByTestId('synthetic-warning')).toContainText('Its figures are not real statistics');
   await expect(page.getByTestId('as-of')).toContainText('FS: edition 2026-11-23, retrieved 10 December 2026, licence Apache-2.0');
   await expect(page.getByTestId('as-of')).toContainText('QCL: edition 2025-12-31');

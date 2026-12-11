@@ -139,15 +139,18 @@ def test_manifest_content(built: Path) -> None:
         "agriclimate-explorer",
     ]
     assert m["licences"] == [{"licence_id": "L-14", "licence": "Apache-2.0", "permission_status": "cleared"}]
-    # 20 synthetic rows: one has no series definition and four are bounds attached to their value
-    # (M2-04), so 15 published observations; plus 3 derived shares of world maize production (M2-06).
-    assert m["counts"]["observations"] == 18
-    assert sum(m["counts"]["by_status"].values()) == 18
-    assert sum(s["rows"] for s in m["shards"]) == 18
-    assert sum(c["observations"] for c in m["coverage"]) == 18
+    # 20 synthetic QCL and FS rows: one has no series definition and four are bounds attached to their
+    # value (M2-04), so 15 published observations; plus 3 derived shares of world maize production (M2-06);
+    # plus 10 of the 11 synthetic TCL rows (M3-04; maize has no series definition).
+    assert m["counts"]["observations"] == 28
+    assert sum(m["counts"]["by_status"].values()) == 28
+    assert sum(s["rows"] for s in m["shards"]) == 28
+    assert sum(c["observations"] for c in m["coverage"]) == 28
+    # Nine bilateral rows in scope of eleven synthetic TM rows (one before 2010, one item outside).
+    assert m["counts"]["trade_observations"] == 9
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
     skipped = {s["code"]: s["examples"] for s in report["skipped"]}
-    assert report["errors"] == [] and skipped["no_series_definition"] == ["FS:21047:6125"]
+    assert report["errors"] == [] and skipped["no_series_definition"] == ["FS:21047:6125", "TCL:56:5610"]
     assert skipped["boundary_feature_without_area"] == ["ZZA (Synthetic area without data, M49 None)"]
     catalogue = built / "fixture-0001" / "catalogue/geometries.json"
     geometry = json.loads(catalogue.read_text(encoding="utf-8"))[0]
@@ -164,7 +167,7 @@ def test_shard_rows_expand_to_valid_observations(built: Path) -> None:
             assert contracts.errors("observation", obs) == []
             assert shard_rows([obs]) == [row]
             seen += 1
-    assert seen == 18
+    assert seen == 28
 
 
 def test_censored_and_zero_values_in_the_release(built: Path) -> None:

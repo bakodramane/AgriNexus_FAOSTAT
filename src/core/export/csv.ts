@@ -97,11 +97,13 @@ export const OBSERVATION_CSV_COLUMNS = [
   'source_release_id',
   'transformation_id',
   'source_row_ref',
+  'source_note',
 ] as const;
 
 /**
  * Full observation CSV: codes and labels, raw and numeric values, status, qualifier, flags, period
- * start and end, uncertainty, source release, and provenance (R-EXP-02). Labels use `lang`.
+ * start and end, uncertainty, source release, provenance, and the source row's note (R-EXP-02, 1.10.0).
+ * Labels use `lang`.
  */
 export function observationsCsv(rows: readonly ObservationExportRow[], lang: 'en' | 'fr'): string {
   const body = rows.map(({ observation: o, series: s, geography: g, period: p }): Cell[] => {
@@ -145,6 +147,7 @@ export function observationsCsv(rows: readonly ObservationExportRow[], lang: 'en
       { text: o.source_release_id },
       { text: o.transformation_id },
       { text: o.source_row_ref },
+      { text: o.source_note ?? null },
     ];
   });
   return toCsv(OBSERVATION_CSV_COLUMNS, body);

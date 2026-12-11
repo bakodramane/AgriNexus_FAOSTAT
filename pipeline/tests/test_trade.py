@@ -1,0 +1,402 @@
+"""Bilateral trade grain, coverage, and the trade reconciliation reader (M3-04, R-REL-04, R-STAT-02).
+
+All rows here are synthetic test data (licence register L-14), written by hand; none is an FAO figure.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import zipfile
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from agrinexus import contracts, partners, reconcile, trade
+from agrinexus.archive import ArchiveLimits
+from agrinexus.harmonise import Issues
+from agrinexus.inputs import build_fixture_release
+
+SCOPE = partners.load().scope
+UNITS = {
+    "t": {"label": {"en": "tonnes", "fr": "tonnes"}, "multiplier": 1},
+    "1000 USD": {"label": {"en": "thousand US dollars", "fr": "milliers de dollars"}, "multiplier": 1000},
+}
+GEOS = {
+    "233": {"geo_id": "m49:854", "geo_type": "country"},
+    "107": {"geo_id": "m49:384", "geo_type": "country"},
+    "206": {"geo_id": "fao:206", "geo_type": "historical"},
+    "5000": {"geo_id": "fao:5000", "geo_type": "aggregate"},
+}
+TYPES = {"233": "country", "107": "country", "206": "historical", "5000": "aggregate"}
+UNIT_OF = {"5610": "t", "5622": "1000 USD", "5910": "t", "5922": "1000 USD"}
+COLUMNS = [
+    "Reporter Country Code",
+    "Reporter Country Code (M49)",
+    "Reporter Countries",
+    "Partner Country Code",
+    "Partner Country Code (M49)",
+    "Partner Countries",
+    "Item Code",
+    "Item Code (CPC)",
+    "Item",
+    "Element Code",
+    "Element",
+    "Year Code",
+    "Year",
+    "Unit",
+    "Value",
+    "Flag",
+]
+
+
+def row(
+    reporter: str, partner: str, element: str, year: str, value: str, flag: str = "A", **kw: str
+) -> dict[str, str]:
+    out = {c: "" for c in COLUMNS}
+    out.update(
+        {
+            "Reporter Country Code": reporter,
+            "Partner Country Code": partner,
+            "Item Code": "15",
+            "Element Code": element,
+            "Year Code": year,
+            "Year": year,
+            "Unit": UNIT_OF.get(element, "t"),
+            "Value": value,
+            "Flag": flag,
+        }
+    )
+    out.update(kw)
+    return out
+
+
+GOOD = [
+    row("233", "107", "5610", "2024", "1350.000000"),
+    row("233", "107", "5622", "2024", "500.000000", "E"),
+    row("233", "233", "5910", "2024", "10.000000"),  # self-pair
+    row("233", "107", "5922", "2024", ""),  # empty: missing, never zero
+    row("107", "233", "5922", "2024", "0.000000"),  # a reported zero
+    row("107", "206", "5610", "2011", "4.000000"),  # a historical partner
+    row("107", "233", "5610", "2009", "10.000000"),  # before the scope
+    row("107", "233", "5510", "2024", "10.000000"),  # an element outside the scope
+]
+
+
+def grain(rows: list[dict[str, str]], issues: Issues | None = None) -> tuple[trade.Grain, Issues]:
+    issues = issues or Issues()
+    g = trade.build_grain(
+        rows,
+        source_release_id="faostat:TM:2025-12-23",
+        scope=SCOPE,
+        partner_types=TYPES,
+        geographies=GEOS,
+        units=UNITS,
+        issues=issues,
+    )
+    return g, issues
+
+
+def errors(issues: Issues) -> dict[str, list[str]]:
+    return {e["code"]: e["examples"] for e in issues.report("fixture-0001", True)["errors"]}
+
+
+def test_rows_keep_the_reporters_perspective_and_value_semantics() -> None:
+    g, issues = grain(GOOD)
+    assert issues.ok and g.rows == 6
+    view = trade.GrainView(g)
+    obs = {(o["reporter_geo_id"], o["partner_geo_id"], o["original_codes"]["element_code"]): o for o in view}
+    imp = obs[("m49:854", "m49:384", "5610")]
+    assert (imp["direction"], imp["measure"], imp["unit"]["code"]) == ("import", "quantity", "t")
+    assert imp["record_type"] == "bilateral" and imp["commodity_id"] == "faostat_item:15"
+    exp = obs[("m49:854", "m49:384", "5922")]
+    assert (exp["direction"], exp["measure"], exp["status"], exp["numeric_value"]) == (
+        "export",
+        "value",
+        "missing",
+        None,
+    )
+    zero = obs[("m49:384", "m49:854", "5922")]
+    assert (zero["status"], zero["numeric_value"], zero["raw_value"]) == ("observed", 0.0, "0.000000")
+    assert obs[("m49:854", "m49:384", "5622")]["flags"] == ["E"]
+    assert ("m49:854", "m49:854", "5910") in obs  # the self-pair is published as reported
+    assert ("m49:384", "fao:206", "5610") in obs  # a historical partner keeps its own area
+    for o in view:
+        assert contracts.errors("trade-observation", o) == []
+    skipped = {s["code"]: s["count"] for s in issues.report("fixture-0001", True)["skipped"]}
+    assert skipped == {"trade_outside_scope": 2}
+    assert (g.self_pair_rows, g.other_partner_rows) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    ("bad", "code"),
+    [
+        (row("233", "999", "5610", "2024", "1"), "trade_partner_untyped"),
+        (row("233", "5000", "5610", "2024", "1"), "trade_partner_not_area"),
+        (row("5000", "233", "5610", "2024", "1"), "trade_area_unmapped"),
+        (row("233", "107", "5610", "2024", "1", Unit="kg"), "unit_mismatch"),
+        (row("233", "107", "5610", "2024", "1", Flag="Q"), "unreadable_value"),
+        (row("233", "107", "5610", "2024", "1350.000000"), "trade_duplicate_grain"),
+    ],
+)
+def test_bad_rows_are_errors(bad: dict[str, str], code: str) -> None:
+    geos = {**GEOS, "5000": {"geo_id": "fao:5000", "geo_type": "aggregate"}}
+    issues = Issues()
+    trade.build_grain(
+        [*GOOD, bad],
+        source_release_id="faostat:TM:2025-12-23",
+        scope=SCOPE,
+        partner_types=TYPES,
+        geographies={k: v for k, v in geos.items() if not (code == "trade_area_unmapped" and k == "5000")},
+        units=UNITS,
+        issues=issues,
+    )
+    assert code in errors(issues)
+
+
+def test_aggregate_reporters_and_contradicting_types_are_errors() -> None:
+    issues = Issues()
+    trade.build_grain(
+        [row("5000", "233", "5610", "2024", "1"), row("233", "206", "5610", "2024", "1")],
+        source_release_id="faostat:TM:2025-12-23",
+        scope=SCOPE,
+        partner_types={**TYPES, "206": "country"},
+        geographies=GEOS,
+        units=UNITS,
+        issues=issues,
+    )
+    assert {"trade_reporter_not_country", "trade_partner_type_mismatch"} <= set(errors(issues))
+
+
+def test_shards_partition_by_commodity_reporter_and_decade_and_expand_back() -> None:
+    g, issues = grain([*GOOD, row("233", "107", "5610", "2019", "7.000000")])
+    files, entries = trade.shard_files(
+        g,
+        release_id="fixture-0001",
+        synthetic=True,
+        issues=issues,
+        dumps=lambda o: json.dumps(o).encode(),
+        sha256_bytes=lambda b: hashlib.sha256(b).hexdigest(),
+    )
+    assert issues.ok
+    shards = sorted(p for p, f in files.items() if f[1] == "trade-shard")
+    assert shards == [
+        "trade/15/m49-384/2010-2019.json",
+        "trade/15/m49-384/2020-2029.json",
+        "trade/15/m49-854/2010-2019.json",
+        "trade/15/m49-854/2020-2029.json",
+    ]
+    index = json.loads(files["index/trade/15.json"][2])
+    assert contracts.errors("trade-index", index) == []
+    assert {f["path"] for f in index["files"]} == set(shards)
+    for f in index["files"]:
+        body = files[f["path"]][2]
+        assert (f["sha256"], f["bytes"]) == (hashlib.sha256(body).hexdigest(), len(body))
+        shard = json.loads(body)
+        assert contracts.errors("trade-shard", shard) == []
+        for o in trade.expand_trade_shard(shard):
+            assert o["reporter_geo_id"] == f["reporter_geo_id"]
+            assert trade.compact_row(o) in shard["rows"]
+    assert entries == [
+        {
+            "commodity_id": "faostat_item:15",
+            "item_code": "15",
+            "index": "index/trade/15.json",
+            "reporters": 2,
+            "partitions": 4,
+            "rows": 7,
+        }
+    ]
+
+
+def _total(geo: str, key: str, year: str, value: float | None, flag: str = "A") -> dict[str, Any]:
+    return {
+        "geo_id": geo,
+        "period_id": year,
+        "numeric_value": value,
+        "flags": [flag],
+        "_item": "15",
+        "_key": key,
+    }
+
+
+def test_coverage_follows_ftn_and_reports_both_self_pair_rules() -> None:
+    g, _ = grain(
+        [
+            row("233", "107", "5610", "2024", "90.0"),  # 90 of 100: 90 %
+            row("233", "107", "5622", "2024", "60.0"),
+            row("233", "233", "5622", "2024", "60.0"),  # self-pair: 60 or 120 of 100
+            row("233", "233", "5910", "2024", "5.0"),  # only a self-pair
+            row("107", "233", "5610", "2024", "5.0"),  # no TCL row
+        ]
+    )
+    totals = [
+        _total("m49:854", "iq", "2024", 100.0),
+        _total("m49:854", "iv", "2024", 100.0),
+        _total("m49:854", "eq", "2024", 50.0),
+        _total("m49:854", "ev", "2024", 0.0),  # non-positive
+        _total("fao:5000", "iq", "2024", 1e6),  # an aggregate: outside
+        _total("m49:854", "iq", "2009", 1.0),  # before the first year
+    ]
+    out = trade.coverage(
+        g,
+        totals,
+        totals_source_release_id="faostat:TCL:2026-07-24",
+        first_year=2010,
+        geo_types={"m49:854": "country", "m49:384": "country", "fao:5000": "aggregate"},
+        geo_codes={"m49:854": "233", "m49:384": "107", "fao:5000": "5000"},
+    )
+    rules = {r["rule"]: r for r in out["rules"]}
+    excl, incl = rules["self_pairs_excluded"], rules["self_pairs_included"]
+    assert excl["counts"] == {
+        "tcl_country_rows": 4,
+        "tcl_null_or_nonpositive": 1,
+        "positive_tcl_without_identified_tm": 1,
+        "matched_positive_tcl": 2,
+        "below_90": 1,
+        "from_90_to_100": 1,
+        "above_100": 0,
+        "tm_keys_without_tcl_country_row": 1,
+    }
+    assert excl["median_coverage_pct"] == pytest.approx(75.0)  # 90 % and 60 %
+    assert incl["counts"]["matched_positive_tcl"] == 3 and incl["counts"]["above_100"] == 1
+    assert out["self_pair_rows"] == 2
+    assert contracts.errors("validation-report", _report(trade_coverage=out)) == []
+
+
+def _report(**blocks: Any) -> dict[str, Any]:
+    return {
+        "release_id": "fixture-0001",
+        "synthetic": True,
+        "errors": [],
+        "warnings": [],
+        "skipped": [],
+        **blocks,
+    }
+
+
+# -- reconciliation reader ------------------------------------------------------------------------------
+
+
+def _zip(tmp_path: Path, rows: list[dict[str, str]]) -> Path:
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, COLUMNS, lineterminator="\r\n")
+    w.writeheader()
+    w.writerows(rows)
+    path = tmp_path / "tm.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("TM_All_Data_(Normalized).csv", buf.getvalue())
+    return path
+
+
+def _source(tmp_path: Path, rows: list[dict[str, str]]) -> reconcile.TradeFile:
+    return reconcile.TradeFile(
+        _zip(tmp_path, rows),
+        "TM_All_Data_(Normalized).csv",
+        ArchiveLimits(),
+        frozenset(SCOPE.items),
+        frozenset(SCOPE.elements),
+        2010,
+        {k: v["geo_id"] for k, v in GEOS.items()},
+    )
+
+
+GEO_TYPES = {v["geo_id"]: v["geo_type"] for v in GEOS.values()}
+
+
+def test_trade_reader_finds_no_mismatch_in_good_rows(tmp_path: Path) -> None:
+    g, _ = grain(GOOD)
+    out = reconcile.reconcile_trade(trade.GrainView(g), _source(tmp_path, GOOD), GEO_TYPES, seed=1)
+    assert out["mismatches"] == 0 and out["examples"] == []
+    assert out["population"] == out["sample_size"] == 6
+    names = {s["stratum"] for s in out["strata"]}
+    assert {
+        "self_pair",
+        "zero",
+        "empty_cell",
+        "partner_historical",
+        "import_quantity",
+        "export_value",
+    } <= names
+    assert contracts.errors("validation-report", _report(trade_reconciliation=out)) == []
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "expect"),
+    [
+        ("raw_value", "1350", "raw_value published '1350'"),
+        ("numeric_value", 1350.5, "numeric_value published 1350.5"),
+        ("flags", ["E"], "flag published ['E']"),
+        ("direction", "export", "direction published 'export'"),
+        ("partner_geo_id", "m49:854", "partner published 'm49:854'"),
+        ("period_id", "2023", "no source row"),
+    ],
+)
+def test_trade_reader_catches_each_kind_of_mismatch(
+    tmp_path: Path, field: str, value: Any, expect: str
+) -> None:
+    g, _ = grain(GOOD)
+    published = list(trade.GrainView(g))
+    i = next(
+        i
+        for i, o in enumerate(published)
+        if o["original_codes"]["element_code"] == "5610"
+        and o["partner_geo_id"] == "m49:384"
+        and o["reporter_geo_id"] == "m49:854"
+    )
+    published[i] = {**published[i], field: value}
+    out = reconcile.reconcile_trade(published, _source(tmp_path, GOOD), GEO_TYPES, seed=1)
+    assert out["mismatches"] >= 1 and any(expect in e for e in out["examples"]), out["examples"]
+
+
+def test_trade_reader_counts_every_row_in_scope(tmp_path: Path) -> None:
+    g, _ = grain(GOOD)
+    extra = [*GOOD, row("107", "233", "5910", "2024", "3.000000")]  # in the file, not published
+    out = reconcile.reconcile_trade(trade.GrainView(g), _source(tmp_path, extra), GEO_TYPES, seed=1)
+    assert any("row count: 7 TM rows in scope, 6 published" in e for e in out["examples"])
+
+
+# -- the fixture release ----------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out = tmp_path_factory.mktemp("releases")
+    result = build_fixture_release(out, repository_commit="a" * 40)
+    assert result.ok, result.report["errors"]
+    return out / "fixture-0001"
+
+
+def test_fixture_release_pins_trade_shards_through_the_index(built: Path) -> None:
+    manifest = json.loads((built / "manifest.json").read_text(encoding="utf-8"))
+    entry = json.loads((built / "entry.json").read_text(encoding="utf-8"))
+    listed = {f["path"]: f for f in manifest["files"]}
+    trade_shards = {p for p, f in listed.items() if f["schema"] == "trade-shard"}
+    assert trade_shards and all(f["kind"] == "shard" for p, f in listed.items() if p in trade_shards)
+    entry_paths = {f["path"] for f in entry["files"]}
+    assert not trade_shards & entry_paths and "index/trade/15.json" in entry_paths
+    assert manifest["trade"] == entry["trade"] and manifest["counts"]["trade_observations"] == 9
+    pinned = set()
+    for commodity in manifest["trade"]:
+        index = json.loads((built / commodity["index"]).read_text(encoding="utf-8"))
+        assert contracts.errors("trade-index", index) == []
+        for f in index["files"]:
+            body = (built / f["path"]).read_bytes()
+            assert (hashlib.sha256(body).hexdigest(), len(body)) == (f["sha256"], f["bytes"])
+            shard = json.loads(body)
+            for o in trade.expand_trade_shard(shard):
+                assert contracts.errors("trade-observation", o) == []
+            pinned.add(f["path"])
+    assert pinned == trade_shards
+    report = json.loads((built / "validation.json").read_text(encoding="utf-8"))
+    assert report["trade_reconciliation"]["mismatches"] == 0
+    assert report["trade_reconciliation"]["population"] == 9
+    assert report["trade_coverage"]["self_pair_rows"] == 1
+
+
+def test_fixture_release_keeps_the_tcl_note(built: Path) -> None:
+    shard = json.loads((built / "shards/faostat.tcl.15.5910/2020-2029.json").read_text(encoding="utf-8"))
+    assert shard["notes"] == [[1, "Estimated data using trading partners database"]]

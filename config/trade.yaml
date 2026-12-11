@@ -19,6 +19,13 @@ scope:
   aggregate_items: ['1882', '1944']
   # Import quantity (t), import value (1000 USD), export quantity (t), export value (1000 USD).
   elements: ['5610', '5622', '5910', '5922']
+  # What each element is, from the reporter's perspective, and the unit its rows must carry (M3-04). A row
+  # with another unit is refused, never relabelled.
+  roles:
+    '5610': {direction: import, measure: quantity, unit: t}
+    '5622': {direction: import, measure: value, unit: 1000 USD}
+    '5910': {direction: export, measure: quantity, unit: t}
+    '5922': {direction: export, measure: value, unit: 1000 USD}
   # TCL totals keep their full period range (AgriWorld from 1961); TM bilateral rows start in 2010, as in
   # Food Trade Navigator. Widening either is a later, measured change.
   totals_from_year: null

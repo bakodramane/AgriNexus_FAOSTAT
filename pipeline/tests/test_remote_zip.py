@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 import httpx
+import polars as pl
 import pytest
 from conftest import FIXTURES, catalogue_json
 
@@ -193,6 +194,34 @@ def test_english_code_lists_agree_with_the_data_file(tmp_path: Path) -> None:
     assert labels.check_against_data(df, en) == []
     en["areas"].labels["233"] = "Burkina"
     assert labels.check_against_data(df, en) == ["areas:233: data 'Burkina Faso', code list 'Burkina'"]
+
+
+def test_a_lossy_code_list_label_is_accepted_and_the_data_label_adopted() -> None:
+    """TCL's code list writes every ',' as ';' and "'" as '"': a real ';' in a label cannot be read back."""
+    data = "Other meat, salted, dried or smoked; edible flours of meat"
+    lossy = "Other meat; salted; dried or smoked; edible flours of meat"
+    df = pl.DataFrame({"Area Code": ["4"], "Area": ["Algeria"], "Item Code": ["1164"], "Item": [data]})
+    en = {
+        "areas": labels.CodeList({"4": "Algeria"}),
+        "items": labels.parse_code_list(f'Item Code,CPC Code,Item\n1164,x,"{lossy}"\n'.encode(), "items"),
+    }
+    assert en["items"].labels["1164"] != data  # display_label reads every '; ' as ', '
+    assert labels.check_against_data(df, en) == []
+    fixed, adopted = labels.adopt_data_labels(df, en)
+    assert fixed["items"].labels["1164"] == data and adopted == ["items:1164"]
+    assert fixed["areas"] is not en["areas"] and fixed["areas"].labels == {"4": "Algeria"}
+    assert en["items"].labels["1164"] != data  # the input lists are left as they were
+    quoted = pl.DataFrame(
+        {"Area Code": ["4"], "Area": ["Algeria"], "Item Code": ["831"], "Item": ["Tobacco; 'homogenized'"]}
+    )
+    en831 = {"areas": en["areas"], "items": labels.CodeList({"831": 'Tobacco; "homogenized"'})}
+    assert labels.check_against_data(quoted, en831) == []
+    assert labels.adopt_data_labels(quoted, en831)[0]["items"].labels["831"] == "Tobacco; 'homogenized'"
+    en_other = {"areas": en["areas"], "items": labels.CodeList({"1164": "Other meat; salted"})}
+    assert labels.check_against_data(df, en_other) == [
+        f"items:1164: data {data!r}, code list 'Other meat; salted'"
+    ]
+    assert labels.adopt_data_labels(df, en_other)[1] == []
 
 
 def test_downloads_ask_for_identity_encoding_and_tolerate_encoded_bodies(tmp_path: Path) -> None:

@@ -6,7 +6,7 @@
 // - aborting stops the network request once no caller still wants it (upstream only stopped
 //   waiting, so abandoned downloads kept running);
 // - a failed request is never cached, so a retry fetches again.
-import { boundQualifiersByRow, expandShardRow, type Observation, ShardRowError } from '@/core';
+import { boundQualifiersByRow, expandShardRow, notesByRow, type Observation, ShardRowError } from '@/core';
 import { checkShard } from './guards';
 import { isIndexed, loadSeriesIndex } from './indexes';
 import type { LoadedRelease } from './release';
@@ -152,7 +152,10 @@ export class ShardCache {
     let obs: Observation[];
     try {
       const quals = boundQualifiersByRow(shard.bound_qualifiers, shard.rows.length);
-      obs = shard.rows.map((row, i) => expandShardRow(entry.series_id, row, quals.get(i) ?? null));
+      const notes = notesByRow(shard.notes, shard.rows.length);
+      obs = shard.rows.map((row, i) =>
+        expandShardRow(entry.series_id, row, quals.get(i) ?? null, notes.get(i) ?? null),
+      );
     } catch (err) {
       if (err instanceof ShardRowError) throw new DataError('invalid', `${entry.shard_id}: ${err.message}`);
       throw err;

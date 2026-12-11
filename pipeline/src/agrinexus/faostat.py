@@ -35,7 +35,7 @@ import polars as pl
 from agrinexus import __version__
 from agrinexus.archive import ArchiveLimits, UnsafeArchiveError, inspect, open_member
 from agrinexus.net import DownloadError, Http, redact, sha256_file
-from agrinexus.parse import FLAG_STATUS
+from agrinexus.parse import FLAG_STATUS, clean_code
 from agrinexus.registry import FaostatDomain, FaostatSource
 
 log = logging.getLogger(__name__)
@@ -446,6 +446,59 @@ def read_data(archive: Path, domain: FaostatDomain, limits: ArchiveLimits | None
     return pl.read_csv(
         io.BytesIO(body), infer_schema=False, encoding="utf8", empty_string_is_null=False, null_values=[]
     )
+
+
+@dataclass(frozen=True)
+class ItemSelection:
+    """The rows of chosen items, with what was left out (:func:`read_data_for_items`)."""
+
+    df: pl.DataFrame
+    label_pairs: dict[str, set[tuple[str, str]]]  # "areas"/"items" -> (code, label) over every row
+    rows_read: int
+    rows_dropped: int
+    items_dropped: int
+
+
+def read_data_for_items(
+    archive: Path, domain: FaostatDomain, items: set[str], limits: ArchiveLimits | None = None
+) -> ItemSelection:
+    """The rows of ``items`` only, read row by row so a large data file is never held whole.
+
+    The kept rows are the cells of :func:`read_data`, byte for byte as strings. The area and item labels
+    of every row, kept or not, are collected so the code-list check still covers the whole file.
+    """
+    keep = {clean_code(i) for i in items}
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    pairs: dict[str, set[tuple[str, str]]] = {"areas": set(), "items": set()}
+    read = dropped = 0
+    dropped_items: set[str] = set()
+    with open_member(archive, domain.data_member, limits or ArchiveLimits()) as fh:
+        text = io.TextIOWrapper(io.BufferedReader(fh, 1 << 20), encoding="utf-8", newline="")
+        reader = csv.reader(text)
+        header = next(reader)
+        writer.writerow(header)
+        ac, a, ic, i = (header.index(c) for c in ("Area Code", "Area", "Item Code", "Item"))
+        width = len(header)
+        for row in reader:
+            if len(row) != width:
+                raise ValueError(f"{domain.code}: a data row has {len(row)} cells, the header {width}")
+            read += 1
+            pairs["areas"].add((row[ac], row[a]))
+            pairs["items"].add((row[ic], row[i]))
+            if clean_code(row[ic]) in keep:
+                writer.writerow(row)
+            else:
+                dropped += 1
+                dropped_items.add(row[ic])
+    df = pl.read_csv(
+        io.BytesIO(out.getvalue().encode("utf-8")),
+        infer_schema=False,
+        encoding="utf8",
+        empty_string_is_null=False,
+        null_values=[],
+    )
+    return ItemSelection(df, pairs, read, dropped, len(dropped_items))
 
 
 def default_data_dir() -> Path:

@@ -1,6 +1,7 @@
 // expandShardRow: inverse of the pipeline's shard_rows, with the value rules the tuple form cannot express.
 import { describe, expect, it } from 'vitest';
-import { boundQualifiersByRow, expandShardRow, SHARD_COLUMNS, ShardRowError } from '@/core';
+import { boundQualifiersByRow, expandShardRow, notesByRow, SHARD_COLUMNS, ShardRowError } from '@/core';
+import notedShard from '../../../fixtures/contracts/valid/shard--with-note.json';
 import shardFixture from '../../../fixtures/contracts/valid/shard--decade.json';
 import censoredBoundShard from '../../../fixtures/contracts/valid/shard--censored-bound.json';
 
@@ -98,5 +99,24 @@ describe('bounds', () => {
     ['a side given twice', [[0, 'lower', '<', 0.5], [0, 'lower', '<', 0.1]]],
   ])('rejects bound_qualifiers with %s', (_name, entries) => {
     expect(() => boundQualifiersByRow(entries, 1)).toThrow(ShardRowError);
+  });
+});
+
+describe('notes (contracts 1.10.0)', () => {
+  it('keeps the source row note on its row only', () => {
+    const notes = notesByRow(notedShard.instance.notes, notedShard.instance.rows.length);
+    const [first, second] = notedShard.instance.rows.map((r, i) =>
+      expandShardRow('faostat.qcl.56.5510', r, null, notes.get(i) ?? null),
+    );
+    expect(first?.source_note).toBe('Estimated data using trading partners database');
+    expect(second).not.toHaveProperty('source_note');
+  });
+
+  it('rejects malformed notes', () => {
+    expect(() => notesByRow([[5, 'x']], 2)).toThrow(ShardRowError);
+    expect(() => notesByRow([[0, '']], 2)).toThrow(ShardRowError);
+    expect(() => notesByRow([[0, 'a'], [0, 'b']], 2)).toThrow(ShardRowError);
+    expect(() => notesByRow('x', 2)).toThrow(ShardRowError);
+    expect(notesByRow(undefined, 2).size).toBe(0);
   });
 });

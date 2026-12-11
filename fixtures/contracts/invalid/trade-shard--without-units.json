@@ -1,0 +1,104 @@
+{
+  "synthetic": true,
+  "schema": "trade-shard",
+  "description": "Trade rows whose unit codes are not expanded.",
+  "instance": {
+    "schema_family_version": "1.10.0",
+    "shard_id": "faostat_item:15@fao:59@2020-2029",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "record_type": "bilateral",
+    "commodity_id": "faostat_item:15",
+    "item_code": "15",
+    "reporter_geo_id": "fao:59",
+    "reporter_code": "59",
+    "source_release_id": "faostat:TM:2025-12-23",
+    "period_start": "2020-01-01",
+    "period_end": "2029-12-31",
+    "columns": [
+      "partner_geo_id",
+      "partner_code",
+      "period_id",
+      "element_code",
+      "direction",
+      "measure",
+      "unit",
+      "raw_value",
+      "numeric_value",
+      "status",
+      "comparator",
+      "bound",
+      "flags"
+    ],
+    "rows": [
+      [
+        "fao:185",
+        "185",
+        "2024",
+        "5622",
+        "import",
+        "value",
+        "1000 USD",
+        "3057344",
+        3057344,
+        "observed",
+        null,
+        null,
+        [
+          "A"
+        ]
+      ],
+      [
+        "fao:185",
+        "185",
+        "2024",
+        "5610",
+        "import",
+        "quantity",
+        "t",
+        "9012082.58",
+        9012082.58,
+        "imputed",
+        null,
+        null,
+        [
+          "I"
+        ]
+      ],
+      [
+        "fao:59",
+        "59",
+        "2024",
+        "5910",
+        "export",
+        "quantity",
+        "t",
+        null,
+        null,
+        "missing",
+        null,
+        null,
+        [
+          "A"
+        ]
+      ],
+      [
+        "fao:117",
+        "117",
+        "2024",
+        "5922",
+        "export",
+        "value",
+        "1000 USD",
+        "0",
+        0,
+        "observed",
+        null,
+        null,
+        [
+          "A"
+        ]
+      ]
+    ]
+  }
+}

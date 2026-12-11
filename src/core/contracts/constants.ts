@@ -1,7 +1,7 @@
 // Contract constants shared by TypeScript readers; Python mirrors them in pipeline/src/agrinexus/contracts.py.
 
 /** Version of the schema family in schemas/ (semantic versioning; see schemas/README.md). */
-export const SCHEMA_FAMILY_VERSION = '1.9.0';
+export const SCHEMA_FAMILY_VERSION = '1.10.0';
 
 /** Statuses that carry a numeric value. All others have numeric_value null: missing is not zero. */
 export const NUMERIC_STATUSES = ['observed', 'estimated', 'imputed', 'modelled', 'provisional'] as const;
@@ -24,4 +24,21 @@ export const SHARD_COLUMNS = [
   'source_release_id',
   'source_row_ref',
   'transformation_id',
+] as const;
+
+/** Column order of bilateral trade shard rows (schemas/shard.schema.json `$defs.TradeShard.columns`, 1.10.0). */
+export const TRADE_SHARD_COLUMNS = [
+  'partner_geo_id',
+  'partner_code',
+  'period_id',
+  'element_code',
+  'direction',
+  'measure',
+  'unit',
+  'raw_value',
+  'numeric_value',
+  'status',
+  'comparator',
+  'bound',
+  'flags',
 ] as const;

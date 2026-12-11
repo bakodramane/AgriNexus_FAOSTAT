@@ -111,3 +111,47 @@ series:
     unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
     period_frequency: multi_year
     display_precision: 0
+  - series_id: faostat.tcl.15.5610
+    themes: [trade.totals]  # M3-04: the reporter's own trade totals (synthetic)
+    domain: TCL
+    item: {code: '15', label: {en: Wheat, fr: Blé}, taxonomy: faostat_item}
+    element: {code: '5610', label: {en: Import quantity, fr: Quantité importée}}
+    label: {en: 'Import quantity, wheat', fr: 'Quantité importée : blé'}
+    source_unit: t
+    unit: {code: t, label: {en: tonnes, fr: tonnes}, multiplier: 1}
+    period_frequency: annual
+    aggregation_rule: sum
+    display_precision: 0
+  - series_id: faostat.tcl.15.5622
+    themes: [trade.totals]  # M3-04: the reporter's own trade totals (synthetic)
+    domain: TCL
+    item: {code: '15', label: {en: Wheat, fr: Blé}, taxonomy: faostat_item}
+    element: {code: '5622', label: {en: Import value, fr: Valeur des importations}}
+    label: {en: 'Import value, wheat', fr: 'Valeur des importations : blé'}
+    source_unit: 1000 USD
+    unit: {code: 1000 USD, label: {en: thousand US dollars, fr: milliers de dollars des États-Unis}, multiplier: 1000}
+    period_frequency: annual
+    aggregation_rule: sum
+    display_precision: 0
+  - series_id: faostat.tcl.15.5910
+    themes: [trade.totals]  # M3-04: the reporter's own trade totals (synthetic)
+    domain: TCL
+    item: {code: '15', label: {en: Wheat, fr: Blé}, taxonomy: faostat_item}
+    element: {code: '5910', label: {en: Export quantity, fr: Quantité exportée}}
+    label: {en: 'Export quantity, wheat', fr: 'Quantité exportée : blé'}
+    source_unit: t
+    unit: {code: t, label: {en: tonnes, fr: tonnes}, multiplier: 1}
+    period_frequency: annual
+    aggregation_rule: sum
+    display_precision: 0
+  - series_id: faostat.tcl.15.5922
+    themes: [trade.totals]  # M3-04: the reporter's own trade totals (synthetic)
+    domain: TCL
+    item: {code: '15', label: {en: Wheat, fr: Blé}, taxonomy: faostat_item}
+    element: {code: '5922', label: {en: Export value, fr: Valeur des exportations}}
+    label: {en: 'Export value, wheat', fr: 'Valeur des exportations : blé'}
+    source_unit: 1000 USD
+    unit: {code: 1000 USD, label: {en: thousand US dollars, fr: milliers de dollars des États-Unis}, multiplier: 1000}
+    period_frequency: annual
+    aggregation_rule: sum
+    display_precision: 0

@@ -23,8 +23,10 @@ const ENTITIES = {
   ReleasePointer: 'release-manifest.schema.json#/$defs/ReleasePointer',
   SeriesIndex: 'release-manifest.schema.json#/$defs/SeriesIndex',
   LatestIndex: 'release-manifest.schema.json#/$defs/LatestIndex',
+  TradeIndex: 'release-manifest.schema.json#/$defs/TradeIndex',
   Shard: 'shard.schema.json',
   AreaLatest: 'shard.schema.json#/$defs/AreaLatest',
+  TradeShard: 'shard.schema.json#/$defs/TradeShard',
 };
 
 const files = readdirSync(SCHEMA_DIR).filter((f) => f.endsWith('.schema.json'));
@@ -81,15 +83,41 @@ const ROWS_TUPLE = `export type Rows = [
 // The censored-bound entries added in 1.5.0: [row index, side, comparator, bound].
 const BOUNDS_UNTYPED = 'export type BoundQualifiers = never[][];';
 const BOUNDS_TUPLE = "export type BoundQualifiers = [number, 'lower' | 'upper', Comparator, number][];";
+// Row notes (1.10.0): [row index, note].
+const NOTES_UNTYPED = 'export type Notes = never[][];';
+const NOTES_TUPLE = 'export type Notes = [number, string][];';
+// Bilateral trade rows (1.10.0), column for column as in TradeShard.columns.
+const TRADE_ROWS_UNTYPED = 'export type TradeRows = never[][];';
+const TRADE_ROWS_TUPLE = `export type TradeRows = [
+  GeoId,
+  string,
+  PeriodId,
+  string,
+  'import' | 'export',
+  'quantity' | 'value',
+  string,
+  string | null,
+  number | null,
+  ObservationStatus,
+  Comparator | null,
+  number | null,
+  Flag[],
+][];`;
 for (const [untyped, what] of [
   [ROWS_UNTYPED, 'Rows'],
   [BOUNDS_UNTYPED, 'BoundQualifiers'],
+  [NOTES_UNTYPED, 'Notes'],
+  [TRADE_ROWS_UNTYPED, 'TradeRows'],
 ]) {
   if (compiled.split(untyped).length !== 2) {
     throw new Error(`${what}: expected exactly one untyped alias to replace; update gen-contract-types.mjs`);
   }
 }
-const ts = compiled.replace(ROWS_UNTYPED, ROWS_TUPLE).replace(BOUNDS_UNTYPED, BOUNDS_TUPLE);
+const ts = compiled
+  .replace(ROWS_UNTYPED, ROWS_TUPLE)
+  .replace(BOUNDS_UNTYPED, BOUNDS_TUPLE)
+  .replace(NOTES_UNTYPED, NOTES_TUPLE)
+  .replace(TRADE_ROWS_UNTYPED, TRADE_ROWS_TUPLE);
 
 if (process.argv.includes('--check')) {
   let current = '';

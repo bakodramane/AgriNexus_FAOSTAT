@@ -173,6 +173,25 @@
         "items": false,
         "minItems": 4
       }
+    },
+    "notes": {
+      "description": "Publisher notes on rows (1.10.0, M3-04), one entry per row that has one: [row index, note]. The note is the source file's Note cell as published, for example TCL's \"Estimated data using trading partners database\". Optional; absent when no row has a note.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          }
+        ],
+        "items": false,
+        "minItems": 2
+      }
     }
   },
   "required": [
@@ -220,6 +239,9 @@
         },
         "bound_qualifiers": {
           "$ref": "#/properties/bound_qualifiers"
+        },
+        "notes": {
+          "$ref": "#/properties/notes"
         }
       },
       "required": [
@@ -229,6 +251,176 @@
         "geo_id",
         "columns",
         "series_ids",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "TradeShard": {
+      "title": "TradeShard",
+      "description": "Bilateral trade rows of one commodity, one reporter, and the periods starting in one decade (1.10.0, M3-04, R-REL-04), in compact row form. Each row expands to one TradeObservation (trade-observation.schema.json) with record_type bilateral, the reporter, commodity, source release, and reporter and item codes from the shard, and the rest from the row; the row's unit column is a code, expanded from the shard's `units`. Rows are always from the reporter's perspective: an import row is what the reporter says it imported from the partner.",
+      "$comment": "Column order is fixed by `columns`; readers must check it before decoding.",
+      "type": "object",
+      "properties": {
+        "schema_family_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "shard_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+        },
+        "release_id": {
+          "$ref": "common.schema.json#/$defs/ReleaseId"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "record_type": {
+          "const": "bilateral"
+        },
+        "commodity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "item_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reporter_geo_id": {
+          "$ref": "common.schema.json#/$defs/GeoId"
+        },
+        "reporter_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_release_id": {
+          "$ref": "common.schema.json#/$defs/SourceReleaseId"
+        },
+        "period_start": {
+          "$ref": "common.schema.json#/$defs/IsoDate"
+        },
+        "period_end": {
+          "$ref": "common.schema.json#/$defs/IsoDate"
+        },
+        "units": {
+          "type": "object",
+          "description": "The unit records the rows name by code.",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/Unit"
+          },
+          "minProperties": 1
+        },
+        "columns": {
+          "const": [
+            "partner_geo_id",
+            "partner_code",
+            "period_id",
+            "element_code",
+            "direction",
+            "measure",
+            "unit",
+            "raw_value",
+            "numeric_value",
+            "status",
+            "comparator",
+            "bound",
+            "flags"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "common.schema.json#/$defs/GeoId"
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "$ref": "common.schema.json#/$defs/PeriodId"
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "enum": [
+                  "import",
+                  "export"
+                ]
+              },
+              {
+                "enum": [
+                  "quantity",
+                  "value"
+                ]
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "$ref": "common.schema.json#/$defs/ObservationStatus"
+              },
+              {
+                "oneOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/Comparator"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/Flag"
+                }
+              }
+            ],
+            "items": false,
+            "minItems": 13
+          },
+          "title": "TradeRows"
+        }
+      },
+      "required": [
+        "schema_family_version",
+        "shard_id",
+        "release_id",
+        "synthetic",
+        "record_type",
+        "commodity_id",
+        "item_code",
+        "reporter_geo_id",
+        "reporter_code",
+        "source_release_id",
+        "period_start",
+        "period_end",
+        "units",
+        "columns",
         "rows"
       ],
       "additionalProperties": false

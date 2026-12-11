@@ -17,7 +17,9 @@
     "data/*/shards/**/*.json",
     "data/*/index/series/*.json",
     "data/*/index/latest.json",
-    "data/*/index/latest/*/*.json"
+    "data/*/index/latest/*/*.json",
+    "data/*/index/trade/*.json",
+    "data/*/trade/*/*/*.json"
   ],
   "forbidden_segments": [
     "fixture",

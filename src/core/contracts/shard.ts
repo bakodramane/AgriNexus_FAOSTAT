@@ -79,11 +79,34 @@ export function boundQualifiersByRow(entries: unknown, rowCount: number): Map<nu
   return out;
 }
 
+/**
+ * Group a shard's `notes` entries ([row index, note], contracts 1.10.0) by row index: the source row's
+ * Note cell as published. Throws ShardRowError for a malformed entry, an index outside the rows, or a
+ * row given two notes.
+ */
+export function notesByRow(entries: unknown, rowCount: number): Map<number, string> {
+  const out = new Map<number, string>();
+  if (entries === undefined) return out;
+  if (!Array.isArray(entries)) throw new ShardRowError('notes is not a list');
+  for (const e of entries as unknown[]) {
+    if (!Array.isArray(e) || e.length !== 2) throw new ShardRowError('notes entry is not a pair');
+    const [i, note] = e as unknown[];
+    if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= rowCount) {
+      throw new ShardRowError('notes entry names no row');
+    }
+    if (typeof note !== 'string' || note.length === 0) throw new ShardRowError('note is not a non-empty string');
+    if (out.has(i)) throw new ShardRowError('a row has two notes');
+    out.set(i, note);
+  }
+  return out;
+}
+
 /** Expand one shard row. Throws ShardRowError when the row breaks a value rule. */
 export function expandShardRow(
   seriesId: string,
   row: readonly unknown[],
   boundQualifiers: BoundQualifiers | null = null,
+  note: string | null = null,
 ): Observation {
   if (row.length !== SHARD_COLUMNS.length) throw new ShardRowError('row length differs from the columns');
   const [geo, period, raw, num, status, comparator, bound, flags, lower, upper, uType, uLevel, dims, srid, ref, tid] =
@@ -157,5 +180,6 @@ export function expandShardRow(
     ...(quals ? { bound_qualifiers: quals } : {}),
     source_row_ref: strOrNull(ref, 'source_row_ref'),
     transformation_id: strOrNull(tid, 'transformation_id'),
+    ...(note ? { source_note: note } : {}),
   } as Observation;
 }

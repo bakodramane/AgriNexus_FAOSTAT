@@ -1,16 +1,79 @@
 # Project status
 
-Updated: 11 December 2026, M3-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M3-04 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M3 — Trade.** M3-03 (trade sources, scope, and partner areas) is done on branch `claude/m3-03-trade-sources`: TCL, TM, and FBS are inspected, 50 TCL series are registered and verified, and every TM partner is typed by code. M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
+**M3 — Trade.** M3-04 (trade grain and partitions in the release) is done on branch `claude/m3-04-trade-grain`: a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 (trade sources, scope, and partner areas) is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M3-03 Trade sources, scope, and partner areas (done)
+## M3-04 Trade grain and partitions in the release (done)
+
+Requirements R-DATA-05, R-REL-01, R-REL-04, R-GATE, R-STAT-02; P-TR-02 (data). Decisions D-90 to D-96. Contracts 1.10.0.
+
+- **Trade files (R-REL-04, D-92):** TM rows go in their own shards, `trade/<item>/<ns>-<code>/<decade>.json`: one commodity, one reporter, one decade per file, with an index per commodity (`index/trade/<item>.json`) and a `trade` entry per commodity in the manifest. Every row keeps its partner, period, element, direction, measure, unit, raw value, status, and flags. The reporter's perspective is in the file header.
+- **Partners (D-87, D-89, D-90):** partners are typed from `config/trade.yaml`. World and aggregates never enter a partner sum. Self-pairs are kept as published and counted; the identified sum leaves them out (`self_pairs_excluded`), and FTN's rule (`self_pairs_included`) is reported beside it. Duplicate grain stops the build.
+- **Notes (D-93):** shards and per-area latest files carry `notes` as `[row, note]` pairs, and an observation carries `source_note`, so TCL's "Estimated data using trading partners database" stays with its value.
+- **Reconciliation (R-GATE, D-94):** a seeded, stratified sample of trade rows is re-read from the TM ZIP member with Python's csv module and its own element table, independent of the build reader.
+- **Coverage (R-STAT-02):** FTN's `reconcile` report is ported to `validation.json` (`trade_coverage`). It is descriptive only: a TCL total is never replaced by a partner sum.
+- **Real-data fixes found by the build:**
+  - TCL's code list writes ',' as ';' and loses six real semicolons; the data-file label is used, with a warning each (D-91).
+  - L-02 now has a name and citation in `config/licences.yaml` (D-95).
+  - A domain's data file is read row by row and only the release's items are kept: reading TCL whole needed more than 14 GB (D-96).
+  - TCL's five trade-only EU and China groupings (261, 265, 266, 268, 269) are aggregates, and a real build now stops on area-table errors before the long steps (D-96).
+- **Fixture release:** four synthetic TCL series and synthetic TM rows, labelled as such, cover the trade files in the fixture e2e.
+
+Real release `2026-12-agri-fs-9` (local only, `config/releases/2026-12-agri-fs-9.yaml`; evidence `docs/registry/2026-12-11-trade-release-9.json`):
+
+| Measure | Result |
+|---|---|
+| Series / observations | 217 / 2,122,926 (TCL 623,624 rows in the series shards) |
+| Trade observations | 1,157,284, equal to the M3-03 scope count |
+| Trade files | 3,720 shards and 11 indexes; shards 121.9 MB in all, median 17.4 KB, 95th percentile 123 KB, largest 358 KB |
+| Release on disk | 477.6 MB |
+| Series reconciliation | population 1,671,249, sample 1,462, **0 mismatches** |
+| Trade reconciliation | population 1,157,284, sample 703, **0 mismatches** |
+| Build | 5,344 s (89 min); peak resident memory 4.9 GB |
+| Warnings | label_from_data_file 6, area_label_differs 27, yield_identity 1,426, yield_outlier 18; no errors |
+
+Coverage of identified partner sums against TCL totals, from 2010 (FTN golden counts, BUILD_BRIEF §12):
+
+| Count | FTN | AgriNexus, FTN's rule (self-pairs included) | AgriNexus, self-pairs excluded |
+|---|---|---|---|
+| TCL country rows | 104,378 | 104,378 | 104,378 |
+| Matched (positive TCL with TM) | 78,439 | 78,439 | 78,435 |
+| 90–100 % | 61,423 | 61,423 | 61,420 |
+| Above 100 % | 14,054 | 14,054 | 13,985 |
+| Below 90 % | 2,962 | 2,962 | 3,030 |
+| Positive TCL without TM | 18,687 | 18,687 | 18,691 |
+| Median coverage | 100 % | 100 % | 100 % |
+
+FTN samples, all equal: `2010/15/231/eq` 26,946,455 of 27,629,318 (97.53 %); `2010/15/29/iv` 1,973 of 1,972 (100.05 %); `2017/15/181/eq` 0.05 of 16,500.05. Egypt ← Russia, wheat, 2024: import value 3,057,344 (flag A) and import quantity 9,012,082.58 (flag I, status imputed), as in FTN.
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 625 passed |
+| ruff check, ruff format | pass |
+| `npm test` | 534 passed (44 files) |
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | pass |
+| `npm run build`, `npm run size`, `npm run check:dist` | pass; initial shell 117.8 KiB gzip; 26 files, all on the allowlist |
+| `npm run e2e -- release.spec` (fixture) | 12 passed (the overview now expects the fixture's 13 series and 28 observations) |
+| `AGRINEXUS_E2E_RELEASE=<rel9> npm run e2e -- real-release` | 28 passed |
+| `verify_release` on the real release | no problems |
+| Mutation check: the area-table early stop removed | caught (its test fails) |
+
+Not run here:
+
+- The full fixture e2e suite after the last commit: only the overview spec changed, and it was rerun. CI runs the full suite.
+- `npm audit` and `pip-audit`: no dependency changed; CI runs them.
+- `npm run perf`: no app path changed; the trade files are not loaded by any page until M3-06.
+
+Build time rose from 37 min (release -6) to 89 min. Most of the increase is schema validation of trade rows, which are validated once as rows and again as whole shards. Recorded in `docs/PERFORMANCE.md` as a candidate for optimisation; it does not affect readers.
+
+## M3-03 Trade sources, scope, and partner areas (done, merged)
 
 Requirements R-DATA-01 to R-DATA-04, R-DATA-07, R-STAT-02; P-TR-01, P-TR-04; OV-16, OV-17. Decisions D-87 to D-89. No release is built in this task.
 
@@ -1066,11 +1129,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M3-04, Trade grain and partitions in the release** (`docs/IMPLEMENTATION_PLAN.md`):
+**M3-05, trade metrics in `src/core`** (`docs/IMPLEMENTATION_PLAN.md`): port FTN `src/metrics.ts` and its tests (Apache-2.0, notice kept), then close the audit's gaps, starting with self-pairs excluded from concentration. M3-06 (Trade & Markets module, national totals) follows on M3-04 and M3-05.
 
-1. Trade observations in their own shards, partitioned by commodity, reporter, and decade with an index (R-REL-04); direction, measure, unit, flags, notes, and the reporter's perspective on every row; TM read streamed.
-2. Partners from `config/trade.yaml` (D-87); self-pairs kept and counted, their place in partner sums decided (D-89); duplicate-grain rejection; World and aggregates kept apart.
-3. Reconciliation extended to TM rows; coverage of identified partner sums against TCL totals in `validation.json`.
-4. `check:dist` and the licence gate cover the new files; owner action 12 before any public release carries TM.
-
-M3-05 (the trade metrics port) can run in parallel with M3-04. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).
+Owner action 12 (TM third-party terms) stays open: bilateral flows are built and checked in local releases only, and none is published before it is resolved. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).

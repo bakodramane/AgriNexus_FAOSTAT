@@ -1,0 +1,24 @@
+{
+  "synthetic": true,
+  "schema": "trade-index",
+  "description": "A trade shard path with a parent segment.",
+  "instance": {
+    "schema_family_version": "1.10.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "commodity_id": "faostat_item:15",
+    "item_code": "15",
+    "source_release_id": "faostat:TM:2025-12-23",
+    "files": [
+      {
+        "path": "trade/../15.json",
+        "reporter_geo_id": "fao:59",
+        "period_start": "2020-01-01",
+        "period_end": "2029-12-31",
+        "rows": 4,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1234
+      }
+    ]
+  }
+}

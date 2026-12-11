@@ -80,6 +80,19 @@ def test_area_document_keeps_bound_qualifiers_on_the_right_row():
     assert contracts.errors("area-latest", {**doc, "series_ids": ["fixture.a.1", "fixture.b.1"]}) == []
 
 
+def test_area_document_keeps_notes_on_the_right_row():
+    # 1.10.0 (M3-04): the source row's note follows its row into the area file.
+    note = "Estimated data using trading partners database"
+    shard = _shard("s.b", "2020-01-01", [_row("m49:9", "2020", 1.0), _row("m49:1", "2020", 7.0)])
+    shard[1]["notes"] = [[1, note]]
+    latest = indexes.latest_rows([shard, _shard("s.a", "2020-01-01", [_row("m49:1", "2020", 1.0)])], PERIODS)
+    doc = indexes.area_latest_document("fixture-0001", True, "m49:1", latest["m49:1"])
+    assert doc["notes"] == [[1, note]]
+    assert "notes" not in indexes.area_latest_document("fixture-0001", True, "m49:9", latest["m49:9"])
+    assert expand_shard(shard[1])[1]["source_note"] == note
+    assert "source_note" not in expand_shard(shard[1])[0]
+
+
 def test_paths_are_safe_and_refuse_collisions():
     assert indexes.series_index_path("faostat.fs.210091F.6121") == "index/series/faostat.fs.210091f.6121.json"
     assert indexes.area_path("m49:854") == "index/latest/m49/854.json"
@@ -132,7 +145,7 @@ def test_fixture_release_series_indexes_pin_every_shard(tmp_path):
     base = _fixture(tmp_path)
     manifest = _read(base, "manifest.json")
     entry_files = {f["path"]: f for f in _read(base, "entry.json")["files"]}
-    shard_files = {f["path"]: f for f in manifest["files"] if f["kind"] == "shard"}
+    shard_files = {f["path"]: f for f in manifest["files"] if f["schema"] == "shard"}
     pinned: dict[str, dict[str, Any]] = {}
     for sid in sorted({s["series_id"] for s in manifest["shards"]}):
         path = indexes.series_index_path(sid)

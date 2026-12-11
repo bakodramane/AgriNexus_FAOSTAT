@@ -1,0 +1,12 @@
+Reporter Country Code,Reporter Country Code (M49),Reporter Countries,Partner Country Code,Partner Country Code (M49),Partner Countries,Item Code,Item Code (CPC),Item,Element Code,Element,Year Code,Year,Unit,Value,Flag
+233,'854,Burkina Faso,107,'384,Côte d'Ivoire,15,'0111,Wheat,5610,Import quantity,2023,2023,t,1100.000000,A
+233,'854,Burkina Faso,107,'384,Côte d'Ivoire,15,'0111,Wheat,5622,Import value,2023,2023,1000 USD,380.000000,A
+233,'854,Burkina Faso,107,'384,Côte d'Ivoire,15,'0111,Wheat,5610,Import quantity,2024,2024,t,1350.000000,A
+233,'854,Burkina Faso,107,'384,Côte d'Ivoire,15,'0111,Wheat,5622,Import value,2024,2024,1000 USD,500.000000,E
+233,'854,Burkina Faso,233,'854,Burkina Faso,15,'0111,Wheat,5910,Export quantity,2024,2024,t,10.000000,A
+233,'854,Burkina Faso,107,'384,Côte d'Ivoire,15,'0111,Wheat,5922,Export value,2024,2024,1000 USD,,A
+107,'384,Côte d'Ivoire,233,'854,Burkina Faso,15,'0111,Wheat,5910,Export quantity,2024,2024,t,1000.000000,A
+107,'384,Côte d'Ivoire,233,'854,Burkina Faso,15,'0111,Wheat,5922,Export value,2024,2024,1000 USD,0.000000,A
+107,'384,Côte d'Ivoire,233,'854,Burkina Faso,15,'0111,Wheat,5610,Import quantity,2024,2024,t,850.000000,I
+107,'384,Côte d'Ivoire,233,'854,Burkina Faso,15,'0111,Wheat,5610,Import quantity,2009,2009,t,10.000000,A
+233,'854,Burkina Faso,107,'384,Côte d'Ivoire,79,'0118,Millet,5610,Import quantity,2024,2024,t,3.000000,A
