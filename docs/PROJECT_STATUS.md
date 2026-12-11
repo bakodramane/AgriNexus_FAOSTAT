@@ -1,16 +1,42 @@
 # Project status
 
-Updated: 11 December 2026, M3-04 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M3-05 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M3 — Trade.** M3-04 (trade grain and partitions in the release) is done on branch `claude/m3-04-trade-grain`: a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 (trade sources, scope, and partner areas) is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
+**M3 — Trade.** M3-05 (trade metrics in `src/core`) is done on branch `claude/m3-05-trade-metrics`: Food Trade Navigator's metrics are ported with their tests, and the audit's gaps (self-pairs, unallocated, HHI scale and denominators) are closed around them. M3-04 (trade grain and partitions in the release) is merged (PR 32): a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M3-04 Trade grain and partitions in the release (done)
+## M3-05 Trade metrics in `src/core` (done)
+
+Requirements R-STAT-02; P-TR-04 to P-TR-08 (logic). Decision D-97. No release is built in this task, and no screen shows these metrics yet (M3-06 and M3-08).
+
+- **Port (FTN `src/metrics.ts` and `tests/metrics.test.ts` at bc39137, Apache-2.0):** `src/core/trade/metrics.ts` keeps upstream's arithmetic for `share`, `balance`, `growth`, `cagr`, `seriesGrowth`, `concentration`, `foodRatios`, `exposure`, `unitValue`, and `mirrorDiscrepancy`. Changes: formatting, return types, and doc comments.
+- **Ported tests:** `tests/unit/core/trade-metrics.test.ts` runs the eight metric tests with their bodies byte for byte (checked with `diff` against the upstream file); only the imports changed. The two upstream tests of `src/data.ts` are not ported: `csvCell` was ported in M1 with its vectors, and FTN's snapshot validators are replaced by JSON Schema contracts. NOTICE lists the port.
+- **Gaps closed (FTN audit §10, D-97), in `src/core/trade/partners.ts`:**
+  - `partnerBreakdown` gives the identified sum (countries and territories other than the reporter), the self-pair and historical amounts beside it, missing partners counted (never zero), aggregate and custom areas left out, coverage, and **unallocated = reported total − identified**, not clipped.
+  - `tradeConcentration` leaves self-pairs out, keeps HHI on the 0 to 1 scale with `hhiDenominator: identified_partner_sum` beside `topThreeDenominator: reported_total`, and gives one reason whenever it is withheld.
+  - EN/FR labels (`tradeMetrics`) state the 0 to 1 scale, both denominators, the unallocated and self-pair figures, and each withheld reason.
+- FTN's `cagr` takes whole years only; `src/core` keeps exporting `statistics/change.ts` `cagr` under that name, and the trade one is imported from `core/trade/metrics`.
+
+| Check (Linux sandbox, Node 22.23) | Result |
+|---|---|
+| `npm test` | 560 passed (46 files); 8 ported and 18 new trade tests |
+| Ported test bodies against upstream | identical (`diff` of upstream lines 17–45 and 61–118) |
+| `npm run typecheck`, `npm run lint` | pass (the ported test is type-checked with the Node types, as `breaks-vectors` is) |
+| `npm run build`, `npm run size`, `npm run check:dist` | pass; initial shell 118.5 KiB gzip (117.8 before: the new EN/FR labels) |
+| Mutation checks | 7, all caught: self-pairs kept in the identified sum (5 tests fail); unallocated clipped at 0 (1); HHI over the reported total (2); no 90 % threshold (4); historical and aggregate partners identified (2); missing partners not counted (1); the above-100 % reason lost (1) |
+
+Not run here:
+
+- e2e: no screen changed; CI runs it.
+- Pipeline tests: no pipeline file changed; CI runs them.
+- `npm audit` and `pip-audit`: no dependency changed.
+
+## M3-04 Trade grain and partitions in the release (done, merged)
 
 Requirements R-DATA-05, R-REL-01, R-REL-04, R-GATE, R-STAT-02; P-TR-02 (data). Decisions D-90 to D-96. Contracts 1.10.0.
 
@@ -1129,6 +1155,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M3-05, trade metrics in `src/core`** (`docs/IMPLEMENTATION_PLAN.md`): port FTN `src/metrics.ts` and its tests (Apache-2.0, notice kept), then close the audit's gaps, starting with self-pairs excluded from concentration. M3-06 (Trade & Markets module, national totals) follows on M3-04 and M3-05.
+**M3-06, Trade & Markets module: national totals** (`docs/IMPLEMENTATION_PLAN.md`): TCL totals in the shared indicator view (map, rankings, table, trend, and change) with an import/export and quantity/value choice; trade balance and unit value as derived series; CAGR with the count of missing years (`seriesGrowth`, M3-05); values stated as nominal current US dollars.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows are built and checked in local releases only, and none is published before it is resolved. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).
