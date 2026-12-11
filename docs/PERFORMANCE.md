@@ -2,6 +2,19 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, and D-81; ADR 0004 and ADR 0005.
 
+## Flow map (M3-07)
+
+Measured on 11 December 2026 (M3-07) with `2026-12-agri-fs-10` (M3-06's release; 261 series, 1,157,284 trade rows), three cold loads per profile. The raw report is [`docs/perf/2026-12-11-m3-07.json`](perf/2026-12-11-m3-07.json). `npm run perf` now also opens the Trade page of Egypt (`#/trade/m49:818?v=1&i=faostat.tcl.15.5610`, wheat import quantity) and stops when the interactive flow map is idle with its lines drawn (`data-flows-drawn`). BUILD_BRIEF 9.1 has no budget for this page; the numbers are recorded so later changes can be compared.
+
+| Profile | Flow map drawn, cold p50 / p95 | Data | Geometry | Lazy code |
+|---|---|---|---|---|
+| Mid-tier phone, slow 4G | 8,729 / 8,761 ms | 337.6 KiB | 176.5 KiB | 500.2 KiB |
+| Desktop, no throttling | 1,837 / 1,858 ms | 337.6 KiB | 176.5 KiB | 500.2 KiB |
+
+- **What the page loads:** the indicator map (TCL wheat imports), the trend chart of the selected area, the wheat trade index, and Egypt's 2020s trade shard, then a second MapLibre map for the flows. For comparison, the agriculture page's interactive map is drawn at 6,760 ms (mid-tier p50) in the same run.
+- **Budgets on the agriculture page** all pass in the same run: shell 123.3 KiB; first map 477.5 KiB; cold usable map p95 4,048 ms (mid-tier); filter response p95 230 ms. Three runs are fewer than the ten of M3-01 and M3-02, so these are not a new baseline for the budgets.
+- **Candidates for M3-11:** draw the flow map with the simple renderer until the reader asks for the interactive one, or start it only when it scrolls into view.
+
 ## Release build (M3-04, trade files)
 
 The pipeline has no budget in BUILD_BRIEF 9.1; these numbers are recorded so a later change can be compared.

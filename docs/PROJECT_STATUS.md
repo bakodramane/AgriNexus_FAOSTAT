@@ -1,16 +1,45 @@
 # Project status
 
-Updated: 11 December 2026, M3-06 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M3-07 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M3 — Trade.** M3-06 (Trade & Markets module, national totals) is done on branch `claude/m3-06-trade-totals`: TCL totals open in the shared indicator view with a flow and measure choice, trade balance and unit value are derived series (0 mismatches on recomputation in release -10), and growth states its missing years. M3-05 (trade metrics in `src/core`) is merged (PR 33). M3-04 (trade grain and partitions in the release) is merged (PR 32): a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
+**M3 — Trade.** M3-07 (bilateral flow map) is done on branch `claude/m3-07-flow-map`: the selected area's partners for an import or export total are drawn from its own rows on both maps, with the top 5, 10, or 20 partners, the share left out, and a partner table; Food Trade Navigator's label placement is ported with its tests. M3-06 (Trade & Markets module, national totals) is merged (PR 34). M3-05 (trade metrics in `src/core`) is merged (PR 33). M3-04 (trade grain and partitions in the release) is merged (PR 32): a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M3-06 Trade & Markets module: national totals (done)
+## M3-07 Bilateral flow map (done)
+
+Requirements R-STAT-02, R-STAT-05, R-ARCH-05; P-TR-02, P-TR-15. Decision D-99. No release is built in this task: release `2026-12-agri-fs-10` (M3-06) is used.
+
+- **One reporter's perspective:** under the Trade indicator view, for an import or export total, the selected area's own partner rows for one year. An import line runs from the partner to the reporter, an export line from the reporter to the partner. The year is the indicator view's, or the latest year with partner rows; the picked partner is kept in the URL (`pt`).
+- **Top partners (P-TR-02):** the largest 5, 10, or 20 identified partners are drawn, and the share of identified trade left out is stated (the table sums it). Self-pairs, historical, aggregate, and unlisted partners are never ranked or drawn; notes count them. Partner rows without a number are missing, not zero. A positive share under 0.05 % reads "<0.1%".
+- **Both renderers:** MapLibre line, arrowhead, and dot layers, with labels in an SVG overlay (the style has no fonts); the simple SVG map draws the same lines, arrowheads, dots, and labels.
+- **Ported (FTN at bc39137, Apache-2.0; NOTICE):** `src/labels.ts` with its ten tests, run unchanged (`tests/unit/geo/labels.test.ts`, type-checked by `tsconfig.ported.json`); the arc, widths, label order, and dot sizes of `src/map.ts`. AgriNexus adds the antimeridian cut and arrow bearings (`src/geo/flows.ts`).
+- **Partner table:** the same partners with rank, value, share of identified trade, status, and flags. It is the alternative to the map, and a partner can be picked from it or from the map with the keyboard, as on the area map.
+- **Trade files in the app:** `src/core/contracts/trade.ts` expands trade rows with the value rules; `src/data/trade.ts` reads the commodity index pinned by the entry, then the reporter's decade shard pinned by the index, each hash-checked; `DataClient.trade` and `useTradeRows` keep up to 16 shards.
+- **Flow colours:** `flow` and `flowSelected` in both schemes, checked with the dataviz palette validator; at least 4.2:1 against the land grey.
+
+| Check (Linux sandbox, Node 22.23) | Result |
+|---|---|
+| `npm test` | 604 passed (52 files): ported label tests (10), direction and antimeridian (8), top partners (3), partner rows (5), trade files (7). One run of eight showed one failing test that was not identified; seven reruns passed |
+| Ported test body against upstream | identical (`diff` of upstream lines 6–111) |
+| `npm run typecheck`, `npm run lint` | pass |
+| `npm run build`, `npm run size`, `npm run check:dist` | pass; initial shell 122.1 KiB gzip; 29 files on the allowlist |
+| `npm run e2e` (fixture) | 98 passed, desktop and 360 px with axe; three partner tests (map and table with another year, keyboard pick, self-pair) |
+| `npm run e2e -- real-release` on `-10` | 32 passed, including Egypt ← Russia 2024: 9,012,083 t, imputed (I), rank 1 |
+| `npm run perf` on `-10` (3 runs) | budgets pass; flow map drawn at 8,729 ms cold p50 mid-tier and 1,837 ms desktop (`docs/perf/2026-12-11-m3-07.json`) |
+| Screenshots | Egypt wheat imports (both renderers, desktop and 360 px) and United States wheat exports (antimeridian), viewed here; not committed |
+
+Not run here:
+
+- Pipeline tests and ruff: no pipeline file changed; CI runs them.
+- `npm audit` and `pip-audit`: no dependency changed.
+- A ten-run perf baseline: three runs per profile were taken for the new page; the budgets' baseline stays M3-02's.
+
+## M3-06 Trade & Markets module: national totals (done, merged)
 
 Requirements R-MOD-01, R-STAT-02, R-STAT-04; P-TR-01, P-TR-08, P-TR-10, P-TR-11; P-SH-21. Decision D-98.
 
@@ -1199,6 +1228,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M3-07, Bilateral flow map** (`docs/IMPLEMENTATION_PLAN.md`): great-circle arcs in `src/geo` ported from FTN `src/map.ts`, one reporter's perspective per map; MapLibre line and arrow layers and an SVG drawing for the simple map; the top 5, 10, or 20 partners with the omitted share of identified trade stated; FTN label placement with its tests (P-TR-15); a partner table as the alternative, with keyboard access.
+**M3-08, Partners, coverage, concentration, and mirrors** (`docs/IMPLEMENTATION_PLAN.md`): partner rankings and full tables; coverage of identified partners against the reported total, with unspecified and historical partners and the unallocated figure; concentration withheld outside 90–100 % coverage; mirror declarations as a descriptive panel; within- and outside-region shares; exports with the FAO citation and the TM third-party note.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows are built and checked in local releases only, and none is published before it is resolved. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).
