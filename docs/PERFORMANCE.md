@@ -67,7 +67,7 @@ Measured on 10 December 2026 with `2026-12-qcl-cereals-1` (12,941 observations),
 
 ```
 npm run build
-npm run perf -- --release 2026-12-qcl-cereals-1 [--releases releases] [--profile mid-tier|desktop|all] [--runs 10] [--out report.json]
+npm run perf -- --release 2026-12-agri-fs-6 [--releases releases] [--profile mid-tier|desktop|all] [--runs 10] [--out report.json] [--route '/#/agriculture?v=1']
 ```
 
 `scripts/perf.mjs` serves `dist/` and the named release as GitHub Pages serves them (gzip, `Cache-Control: max-age=600`, ETags), with a `current.json` that points at that release. It opens the agriculture map in Chromium through Playwright and uses the DevTools protocol for throttling and metrics. The release is read from disk and never copied into `dist/`. The exit status is 1 when a measured budget fails.
@@ -80,7 +80,7 @@ npm run perf -- --release 2026-12-qcl-cereals-1 [--releases releases] [--profile
 - **Heap**: `JSHeapUsedSize` after the cold load, and after the filter changes. These are snapshots, not peaks.
 - **Bytes**: the encoded (transferred) size of each response from the server, grouped into shell (the files `index.html` loads up front), lazy code, data, and boundaries.
 
-CI runs the profiler once, unthrottled, on the synthetic fixture release after the end-to-end tests, so the script keeps working. Budgets are judged only on the real release.
+CI runs the profiler once, unthrottled, on the synthetic fixture release after the end-to-end tests, so the script keeps working. Its route names the fixture's maize production, which has two years: the fixture's first agriculture series has one, and the filter step stops with an error when the slider has nothing to move, or when the map does not show a new period within 10 s. Budgets are judged only on the real release.
 
 ### Limits of these numbers
 

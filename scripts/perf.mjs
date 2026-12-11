@@ -4,7 +4,10 @@
 // transferred bytes by class, CPU time, JS heap, and the filter response on cached slices.
 //
 //   npm run build && npm run perf -- --release 2026-12-qcl-cereals-1 [--releases releases]
-//       [--profile mid-tier|desktop|all] [--runs 5] [--out perf.json]
+//       [--profile mid-tier|desktop|all] [--runs 5] [--out perf.json] [--route '/#/agriculture?v=1']
+//
+// --route is the page measured (default: the agriculture map). Its series needs two periods or more,
+// so that the filter step can move the period slider.
 //
 // The release is read from disk and never copied into dist/. Exit status 1 when a budget fails.
 /* global document, requestAnimationFrame, HTMLInputElement -- used only inside page.evaluate, which runs in the browser */
@@ -25,6 +28,7 @@ const { values: args } = parseArgs({
     profile: { type: 'string', default: 'all' },
     runs: { type: 'string', default: '5' },
     out: { type: 'string' },
+    route: { type: 'string', default: '/#/agriculture?v=1' },
   },
 });
 
@@ -108,7 +112,8 @@ const fallback = process.env.PW_CHROMIUM_PATH ?? '/opt/pw-browsers/chromium';
 const executablePath = process.env.PW_USE_BUNDLED ? undefined : existsSync(fallback) ? fallback : undefined;
 const browser = await chromium.launch(executablePath ? { executablePath } : {});
 
-const ROUTE = '/#/agriculture?v=1';
+const ROUTE = args.route;
+if (!ROUTE.startsWith('/#/')) fail('--route must be an app route starting with /#/.');
 
 /** Resolves with performance.now() once the map and its table are drawn. */
 const USABLE = `(() => {
@@ -180,6 +185,7 @@ async function filterResponses(page) {
     if (!slider) return null;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     const last = Number(slider.max);
+    if (!(last >= 1)) return 'one-period';
     const choices = Array.from({ length: Math.min(6, last + 1) }, (_, i) => last - i);
     const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
     const heading = () => document.querySelector('#ind-map')?.textContent ?? '';
@@ -192,6 +198,7 @@ async function filterResponses(page) {
       for (;;) {
         const label = slider.getAttribute('aria-valuetext') ?? '';
         if (label !== before && heading().includes(label)) break;
+        if (performance.now() - start > 10_000) return 'no-response';
         await frame();
       }
       await frame();
@@ -200,6 +207,8 @@ async function filterResponses(page) {
     return out;
   });
   if (found === null) throw new Error('perf: the period slider was not found; update the filter step to the current view.');
+  if (found === 'one-period') throw new Error(`perf: the series on ${ROUTE} has one period, so the filter step has nothing to move; pass --route with a series that has two or more.`);
+  if (found === 'no-response') throw new Error('perf: the map did not show the new period within 10 s of moving the slider.');
   return found;
 }
 
