@@ -67,6 +67,23 @@ aggregate_areas:
   "420":
     members: []
     note: Sub-Saharan Africa, a regional aggregate below code 5000.
+  # Trade-only aggregates in TCL (2026-07-24), with M49 variants such as 097.2703: each counts the group's
+  # trade with the rest of the world only, so it is never a sum of its members' figures (M3-04, D-96).
+  "261":
+    members: []
+    note: European Union (12), excluding trade among its members (TCL only).
+  "265":
+    members: []
+    note: China, excluding trade among mainland, Hong Kong SAR, Macao SAR, and Taiwan Province of China (TCL only).
+  "266":
+    members: []
+    note: European Union (15), excluding trade among its members (TCL only).
+  "268":
+    members: []
+    note: European Union (25), excluding trade among its members (TCL only).
+  "269":
+    members: []
+    note: European Union (27, excluding Croatia), excluding trade among its members (TCL only).
 
 # Historical areas: no present-day boundary, never painted onto current polygons. `last_year` is the
 # last year FAOSTAT reports for the area; it is a check, not a legal end date.

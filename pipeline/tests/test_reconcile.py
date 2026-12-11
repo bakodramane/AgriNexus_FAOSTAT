@@ -13,7 +13,7 @@ import pytest
 import yaml
 from conftest import FIXTURES, fixture_zip
 
-from agrinexus import faostat, inputs, labels, reconcile, registry, series, topology
+from agrinexus import faostat, geography, inputs, labels, reconcile, registry, series, topology
 from agrinexus.archive import ArchiveLimits
 from agrinexus.release import verify_release
 
@@ -364,6 +364,40 @@ def test_real_release_refuses_hand_typed_code_labels(tmp_path: Path, real_inputs
     path.write_text(yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8")
     with pytest.raises(inputs.InputError, match="item"):
         inputs.build_real_release(config, tmp_path / "out", data_dir, geography_config=geo_yaml)
+
+
+def test_real_release_stops_before_the_long_steps_when_the_area_table_has_errors(
+    tmp_path: Path, real_inputs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M3-04: an area error found at the start stops the build there, not after TM is read (83 min)."""
+    config, data_dir, geo_yaml = real_inputs
+    original = geography.area_entries
+
+    def with_error(*args, **kwargs):
+        entries = original(*args, **kwargs)
+        args[3].error("m49_variant_on_area", "A regional M49 variant is given to a non-aggregate.", "261")
+        return entries
+
+    def never(*args, **kwargs):
+        raise AssertionError("the release builder ran")
+
+    monkeypatch.setattr(geography, "area_entries", with_error)
+    monkeypatch.setattr(inputs, "build_release", never)
+    with pytest.raises(inputs.InputError, match=r"area table has errors: m49_variant_on_area \(261\)"):
+        inputs.build_real_release(config, tmp_path / "out", data_dir, geography_config=geo_yaml)
+
+
+def test_tcl_trade_only_aggregates_are_aggregates() -> None:
+    """TCL's "excluding intra-trade" groups carry M49 variants (097.2703); they are aggregates (D-96)."""
+    cfg = geography.load_config()
+    for code, m49 in (
+        ("261", "097.1203"),
+        ("265", "159.03"),
+        ("266", "097.1503"),
+        ("268", "097.2503"),
+        ("269", "097.2703"),
+    ):
+        assert geography.classify(code, m49, cfg) == "aggregate"
 
 
 def test_real_release_needs_a_retrieval_time(tmp_path: Path, real_inputs) -> None:

@@ -600,6 +600,10 @@ def build_real_release(
         issues,
     )
     entries = geography.area_entries(area_en, area_fr, geo_cfg, issues)
+    if not issues.ok:
+        # Stop before the long steps (TM alone is 8.5 GB): an area table with errors cannot be published.
+        found = "; ".join(f"{code} ({', '.join(g.examples[:5])})" for code, g in issues.errors.items())
+        raise InputError(f"the area table has errors: {found}")
     extra: list[dict[str, Any]] = []
     geometry_input = None
     iso_m49: dict[str, str] = {}
