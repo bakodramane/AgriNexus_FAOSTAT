@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_VIEW,
+  effectiveScale,
+  lowBandwidthOn,
   MAX_HASH_LENGTH,
   MODULES,
   onlyCameraChanged,
@@ -28,6 +30,7 @@ const full: ViewState = {
   measure: 'import_value',
   mapMode: 'symbols',
   scale: 'quantile',
+  lite: true,
   camera: { lon: -1.5, lat: 12.25, zoom: 4.5 },
 };
 
@@ -38,6 +41,34 @@ describe('change period (P-SH-21)', () => {
     expect(parseHash(hash).state.changeFrom).toBe('2014');
     expect(parseHash('#/agriculture?v=1&f=2014-2016').state.changeFrom).toBe('2014-2016');
     expect(parseHash('#/agriculture?v=1&f=%3Cx%3E')).toMatchObject({ state: { changeFrom: null }, issues: [{ key: 'f', reason: 'invalid_value' }] });
+  });
+});
+
+describe('low-bandwidth mode and the default scale (P-SH-16)', () => {
+  it('keeps the reader\'s choice in lite, and refuses other values', () => {
+    expect(serialiseHash({ ...DEFAULT_VIEW, module: 'agriculture', lite: true })).toBe('#/agriculture?v=1&lite=1');
+    expect(serialiseHash({ ...DEFAULT_VIEW, module: 'agriculture', lite: false })).toBe('#/agriculture?v=1&lite=0');
+    expect(parseHash('#/agriculture?v=1&lite=1').state.lite).toBe(true);
+    expect(parseHash('#/agriculture?v=1&lite=0').state.lite).toBe(false);
+    expect(parseHash('#/agriculture?v=1').state.lite).toBeNull();
+    expect(parseHash('#/agriculture?v=1&lite=yes')).toMatchObject({ state: { lite: null }, issues: [{ key: 'lite', reason: 'invalid_value' }] });
+  });
+
+  it('follows Save-Data only while the reader has not chosen', () => {
+    expect(lowBandwidthOn({ lite: null }, true)).toBe(true);
+    expect(lowBandwidthOn({ lite: null }, false)).toBe(false);
+    expect(lowBandwidthOn({ lite: false }, true)).toBe(false);
+    expect(lowBandwidthOn({ lite: true }, false)).toBe(true);
+  });
+
+  it('a chosen scale is kept in the link, both ways; without one the mode decides', () => {
+    expect(serialiseHash({ ...DEFAULT_VIEW, module: 'agriculture', scale: 'fixed' })).toBe('#/agriculture?v=1&s=fixed');
+    expect(parseHash('#/agriculture?v=1&s=fixed').state.scale).toBe('fixed');
+    expect(parseHash('#/agriculture?v=1').state.scale).toBeNull();
+    expect(effectiveScale({ scale: null }, false)).toBe('fixed');
+    expect(effectiveScale({ scale: null }, true)).toBe('quantile');
+    expect(effectiveScale({ scale: 'fixed' }, true)).toBe('fixed');
+    expect(effectiveScale({ scale: 'quantile' }, false)).toBe('quantile');
   });
 });
 
@@ -65,7 +96,7 @@ describe('round trips', () => {
 
   it('keeps keys in a canonical order and identifiers readable', () => {
     expect(serialiseHash(full)).toBe(
-      '#/trade/m49:854?v=1&r=2026.12.0&lang=fr&cmp=m49:854,m49:466,m49:562&p=2023&f=2013&i=faostat.QCL.15.5510&c=0111&pt=m49:384&m=import_value&mm=symbols&s=quantile&cam=-1.5,12.25,4.5',
+      '#/trade/m49:854?v=1&r=2026.12.0&lang=fr&cmp=m49:854,m49:466,m49:562&p=2023&f=2013&i=faostat.QCL.15.5510&c=0111&pt=m49:384&m=import_value&mm=symbols&s=quantile&lite=1&cam=-1.5,12.25,4.5',
     );
   });
 

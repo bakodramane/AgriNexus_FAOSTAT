@@ -9,3 +9,4 @@ export { CompareChart, type CompareChartProps, type CompareLine } from './Compar
 export { assignSlots, COMPARE_COLOURS } from './compare';
 export { latestObservation, WORLD_GEO_IDS, worldGeoId } from './world';
 export { sourceText, ValueCard, type ValueCardProps } from './ValueCard';
+export { saveDataRequested } from './bandwidth';

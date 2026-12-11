@@ -1,7 +1,7 @@
 // Public surface of src/data: release loading, verified fetching, the shard cache, and React hooks.
 export { DataClient, type DataClientOptions, type ReleaseState } from './client';
 export { asOfDates, type AsOf, CATALOGUE_FILES, type LoadedRelease, loadRelease } from './release';
-export { DEFAULT_LIMITS, ShardCache, type ShardCacheLimits, type ShardEntry, shardsFor } from './shards';
+export { DEFAULT_LIMITS, earlierShards, type EarlierShards, ShardCache, type ShardCacheLimits, type ShardEntry, shardsFor } from './shards';
 export { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
 export { checkBoundary, checkGeometries, GEOMETRY_CATALOGUE, type LoadedGeometry, loadGeometry } from './geometry';
 export {

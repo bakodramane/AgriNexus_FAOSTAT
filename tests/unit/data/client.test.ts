@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DataClient } from '@/data/client';
 import { loadRelease } from '@/data/release';
-import { ShardCache, shardsFor } from '@/data/shards';
+import { earlierShards, ShardCache, shardsFor } from '@/data/shards';
 import { DataError } from '@/data/verified';
 import { BASE, buildFakeRelease, fakeServer, row, SERIES_ID } from './fake-release';
 
@@ -308,6 +308,23 @@ describe('series and shards', () => {
   ])('rejects a shard with %s', async (_name, r, quals) => {
     const { client } = await ready(buildFakeRelease({ shards: { '2020': [r] }, ...(quals ? { boundQualifiers: { '2020': quals } } : {}) }));
     expect(await codeOf(client.series(SERIES_ID))).toBe('invalid');
+  });
+
+  it('names what a newest-first load holds back, from the manifest alone (P-SH-16)', async () => {
+    const shards: Record<string, ReturnType<typeof row>[]> = {};
+    for (const start of ['1990', '2000', '2020']) shards[start] = [row('m49:854', String(Number(start) + 1), '1', 1, 'observed')];
+    const { client } = await ready(buildFakeRelease({ shards }));
+    const { release } = await client.load();
+    if (!release) throw new Error('no release');
+    const held = earlierShards(release, SERIES_ID);
+    expect(held).toMatchObject({ files: 2 });
+    expect(held?.from.slice(0, 4)).toBe('1990');
+    expect(held?.to.slice(0, 4)).toBe('2009');
+    expect(held?.newestStart.slice(0, 4)).toBe('2020');
+    const one = await ready(buildFakeRelease({ shards: { '2020': [row('m49:854', '2021', '1', 1, 'observed')] } }));
+    const r1 = (await one.client.load()).release;
+    if (!r1) throw new Error('no release');
+    expect(earlierShards(r1, SERIES_ID)).toBeNull();
   });
 
   it('bounds the cache by shards and by rows, evicting the least recently used', async () => {

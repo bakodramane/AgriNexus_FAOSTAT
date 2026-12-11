@@ -28,10 +28,18 @@ class Fallback extends Component<{ onError: () => void; children: ReactNode }, {
 
 export type MapRenderer = 'interactive' | 'simple';
 
-export function GeoMap(props: MapViewProps) {
+export interface GeoMapProps extends MapViewProps {
+  /**
+   * Start with the simple map even where WebGL works (low-bandwidth mode, P-SH-16): the interactive
+   * map's code and worker are then fetched only if the reader asks for it.
+   */
+  startSimple?: boolean;
+}
+
+export function GeoMap({ startSimple = false, ...props }: GeoMapProps) {
   const { t } = useLang();
   const canUseGl = webglAvailable();
-  const [choice, setChoice] = useState<MapRenderer>(canUseGl ? 'interactive' : 'simple');
+  const [choice, setChoice] = useState<MapRenderer>(canUseGl && !startSimple ? 'interactive' : 'simple');
   const [failed, setFailed] = useState(false);
   const interactive = choice === 'interactive' && canUseGl && !failed;
   const text: MapText = {

@@ -23,7 +23,7 @@ export const URL_VERSION = 1;
 export const MAX_HASH_LENGTH = 2048;
 
 /** Query keys in canonical order. */
-export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'cam'] as const;
+export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam'] as const;
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export type UrlIssueReason =
@@ -190,6 +190,11 @@ export function parseHash(hash: string): ParsedUrl {
     if (isOneOf(SCALES, s)) state.scale = s;
     else bad('s');
   }
+  const lite = get('lite');
+  if (lite !== undefined) {
+    if (lite === '1' || lite === '0') state.lite = lite === '1';
+    else bad('lite');
+  }
   const cam = get('cam');
   if (cam !== undefined) {
     const parsed = parseCamera(cam);
@@ -220,7 +225,8 @@ export function serialiseHash(state: ViewState): string {
   if (state.partner) p.set('pt', state.partner);
   if (state.measure) p.set('m', state.measure);
   if (state.mapMode !== DEFAULT_VIEW.mapMode) p.set('mm', state.mapMode);
-  if (state.scale !== DEFAULT_VIEW.scale) p.set('s', state.scale);
+  if (state.scale !== null) p.set('s', state.scale);
+  if (state.lite !== null) p.set('lite', state.lite ? '1' : '0');
   if (state.camera) {
     const { lon, lat, zoom } = state.camera;
     p.set('cam', `${round(lon, 4)},${round(lat, 4)},${round(zoom, 2)}`);
