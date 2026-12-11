@@ -7,6 +7,8 @@ export interface TrendPoint {
   label: string;
   /** The number to plot, or null for a gap. */
   value: number | null;
+  /** Both bounds as numbers, drawn as a band behind the line (M2-07); absent or null for none. */
+  band?: { lower: number; upper: number } | null;
 }
 
 export interface TrendChartProps {

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { ValueFields } from '@/core';
 import {
   compareNames,
+  formatBound,
   formatCompact,
   formatDate,
   formatNumber,
@@ -118,5 +119,16 @@ describe('dates, sorting, and search', () => {
     expect(searchKey("Côte d'Ivoire")).toBe("cote d'ivoire");
     expect(searchKey('Côte d’Ivoire')).toBe(searchKey("cote d'ivoire"));
     expect(searchKey('  Réunion ')).toBe('reunion');
+  });
+});
+
+describe('bounds (M2-07, R-STAT-01)', () => {
+  const o = { lower_bound: null, upper_bound: 1.4, bound_qualifiers: { lower: { comparator: '<' as const, bound: 0.5 }, upper: null } };
+  it('a numeric bound is a number; a censored bound keeps its comparator; no bound is null', () => {
+    expect(formatBound(o, 'upper', 'en', { digits: 1 })).toBe('1.4');
+    expect(formatBound(o, 'lower', 'en', { digits: 1 })).toBe('<0.5');
+    expect(formatBound(o, 'lower', 'fr', { digits: 1 })).toBe(`<${NNBSP}0,5`);
+    expect(formatBound({ lower_bound: null, upper_bound: null, bound_qualifiers: null }, 'lower', 'en')).toBeNull();
+    expect(formatBound({ lower_bound: 0, upper_bound: 1, bound_qualifiers: null }, 'lower', 'en')).toBe('0');
   });
 });

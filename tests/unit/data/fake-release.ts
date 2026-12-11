@@ -125,7 +125,11 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
     listed.push({ path, kind, schema, sha256: await sha(bytes), bytes: bytes.length });
   };
 
-  const series = { ...fixture('series--faostat'), series_id: SERIES_ID };
+  const series = {
+    ...fixture('series--faostat'),
+    series_id: SERIES_ID,
+    themes: [{ id: 'agriculture.production', label: { en: 'Production', fr: 'Production' }, order: 0 }],
+  };
   const source = { ...fixture('source-release--faostat-bulk'), source_release_id: SRID, release_id: id };
   await add('catalogue/series.json', 'catalogue', 'series', [series]);
   await add('catalogue/geographies.json', 'catalogue', 'geography', [fixture('geography--country'), fixture('geography--aggregate')]);

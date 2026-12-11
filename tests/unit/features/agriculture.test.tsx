@@ -50,9 +50,9 @@ describe('agriculture module', () => {
     const table = await screen.findByTestId('values-table');
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toHaveTextContent('Burkina Faso0ObservedA');
+    expect(rows[1]).toHaveTextContent('Burkina Faso20240ObservedA');
     act(() => screen.getByRole('radio', { name: 'Regions and groups' }).click());
-    expect(within(screen.getByTestId('values-table')).getAllByRole('row')[1]).toHaveTextContent('World1,101EstimatedE');
+    expect(within(screen.getByTestId('values-table')).getAllByRole('row')[1]).toHaveTextContent('World20241,101EstimatedE');
   });
 
   it('selecting an area shows its trend, with a missing year as missing, and puts it in the link', async () => {
@@ -62,7 +62,7 @@ describe('agriculture module', () => {
     const trendSection = await screen.findByTestId('trend');
     expect(trendSection).toHaveTextContent('Cereal production in Burkina Faso');
     const rows = within(screen.getByTestId('trend-table')).getAllByRole('row');
-    expect(rows.map((r) => r.textContent)).toEqual(['YearValue (tonnes)StatusFlags', '20240ObservedA', '2023No dataMissingO']);
+    expect(rows.map((r) => r.textContent)).toEqual(['PeriodValue (tonnes)StatusFlags', '20240ObservedA', '2023No dataMissingO']);
     expect(store.getState().view.geography).toBe('m49:854');
     await waitFor(() => expect(window.location.hash).toBe('#/agriculture/m49:854?v=1'));
     act(() => screen.getByTestId('clear-selection').click());
@@ -99,10 +99,10 @@ describe('agriculture module', () => {
     });
     // 2024 has no number anywhere, so 2023 is the latest year with values.
     expect(await screen.findByRole('heading', { level: 2, name: 'Cereal production, 2023' })).toBeInTheDocument();
-    act(() => {
-      fireEvent.change(screen.getByTestId('period-select'), { target: { value: '' } });
-    });
-    expect(screen.getByTestId('period-select')).toHaveDisplayValue('Latest available (2023)');
+    // One period with values: the slider has nothing to move between, and the latest is shown.
+    expect(screen.getByTestId('period-slider')).toBeDisabled();
+    expect(screen.getByTestId('period-value')).toHaveTextContent('2023');
+    expect(screen.getByTestId('period-latest')).toBeDisabled();
   });
 
   it('shows the table without a map when the release has no boundaries', async () => {
@@ -116,18 +116,29 @@ describe('agriculture module', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Production de céréales, 2024' })).toBeInTheDocument();
     // The boundaries load separately from the values, so wait for the legend too.
     expect(await screen.findByTestId('map-legend')).toHaveTextContent('Aucune donnée');
-    expect(screen.getByRole('radio', { name: 'Identiques chaque année' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Identiques pour chaque période' })).toBeChecked();
+    expect(screen.getByTestId('theme-select')).toHaveDisplayValue('Production');
   });
 
-  it('changing the indicator or year updates the link', async () => {
-    const { store } = await agricultureAt('#/agriculture?v=1');
-    await screen.findByTestId('svg-map');
+  it('the period slider and the latest button update the link (P-SH-08, R-UX-04)', async () => {
+    const files = await buildFakeRelease({ years: ['2019', '2023', '2024'], geometry: true });
+    const r = renderAtHash(<App />, '#/agriculture?v=1', 'en', fakeServer(files).fetcher);
+    stops.push(r.stop);
+    const slider = await screen.findByTestId('period-slider');
+    await waitFor(() => expect(slider).toBeEnabled());
+    expect(slider).toHaveAttribute('aria-valuetext', '2024');
+    expect(screen.getByTestId('period-kind')).toHaveTextContent('Period type: Calendar year');
     act(() => {
-      fireEvent.change(screen.getByTestId('period-select'), { target: { value: '2024' } });
+      fireEvent.change(slider, { target: { value: '0' } });
     });
-    expect(store.getState().view.period).toBe('2024');
-    act(() => screen.getByRole('radio', { name: 'This year only' }).click());
-    expect(store.getState().view.scale).toBe('quantile');
+    expect(r.store.getState().view.period).toBe('2019');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cereal production, 2019' })).toBeInTheDocument();
+    expect(screen.getByTestId('period-value')).toHaveTextContent('2019');
+    await waitFor(() => expect(window.location.hash).toBe('#/agriculture?v=1&p=2019'));
+    act(() => screen.getByTestId('period-latest').click());
+    expect(r.store.getState().view.period).toBeNull();
+    act(() => screen.getByRole('radio', { name: 'This period only' }).click());
+    expect(r.store.getState().view.scale).toBe('quantile');
   });
 });
 

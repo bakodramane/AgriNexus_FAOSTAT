@@ -52,6 +52,23 @@ export function classColours(n: number, scheme: ColourScheme): string[] {
   return Array.from({ length: n }, (_, i) => ramp[Math.round((i * (ramp.length - 1)) / (n - 1))] as string);
 }
 
+/**
+ * Zero-centred diverging classes (R-STAT-05, M2-07): red below zero, blue above, a neutral grey class
+ * around zero, lowest first. The grey is darker than "No data" on a light surface and lighter on a dark
+ * one. Checked with the dataviz palette validator: adjacent classes at least ΔE 15 apart in normal vision
+ * and 8 under colour-vision deficiency, and every class at least ΔE 15 and 8 from the "No data" grey.
+ */
+const DIVERGING_5: Readonly<Record<ColourScheme, readonly string[]>> = {
+  light: ['#8f1d1a', '#d94a48', '#abada8', '#2f7fd6', '#0e3d7e'],
+  dark: ['#f19a98', '#b83535', '#626764', '#2370cd', '#84b9f3'],
+};
+
+/** Colours of diverging classes: always five (two per arm and the neutral one). */
+export function divergingColours(n: number, scheme: ColourScheme): string[] {
+  const ramp = DIVERGING_5[scheme];
+  return n === ramp.length ? [...ramp] : classColours(n, scheme);
+}
+
 /** What the map shows for one geography. */
 export type MapFill =
   | { kind: 'class'; index: number }

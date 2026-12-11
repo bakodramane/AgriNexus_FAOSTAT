@@ -1,7 +1,7 @@
 // Public surface of src/geo: map renderers, the chooser, legend, and palette.
 export { GeoMap, type MapRenderer } from './GeoMap';
 export { Legend, type LegendClass, type LegendProps } from './Legend';
-export { classColours, type ColourScheme, MAX_CLASSES, type MapFill, type MapPalette, PALETTES } from './palette';
+export { classColours, type ColourScheme, divergingColours, MAX_CLASSES, type MapFill, type MapPalette, PALETTES } from './palette';
 export { useColourScheme } from './scheme';
 export { default as SvgMap } from './SvgMap';
 export { rewindForD3 } from './rewind';

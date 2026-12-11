@@ -1,4 +1,4 @@
-// Exports of the agriculture view (R-EXP-01, R-EXP-02, R-EXP-04): the shown year or the whole series
+// Exports of the indicator view (R-EXP-01, R-EXP-02, R-EXP-04): the shown period or the whole series
 // as observation CSV, and a metadata file that travels with them: release and manifest hash, series
 // definition and citation, every source release used with its licence, the boundary attribution and
 // disclaimer, and the independent-project disclaimer in both languages.

@@ -33,6 +33,8 @@ test('the map tells a reported zero apart from no data, with no axe violations',
   await expect(page.getByTestId('synthetic-module-warning')).toBeVisible();
   await expectNoAxeViolations(page);
 
+  // Area harvested is its own theme; production series are under Production.
+  await page.getByTestId('theme-select').selectOption('agriculture.production');
   await page.getByTestId('series-select').selectOption(MILLET);
   await expect(page).toHaveURL(new RegExp(`i=${MILLET.replace(/\./g, '\\.')}`));
   // Millet has no number anywhere, so there is no year to map.
@@ -174,3 +176,48 @@ test('a derived series is labelled derived, with its method, and no axe violatio
   await page.getByTestId('series-select').selectOption('faostat.qcl.56.5510');
   await expect(page.getByTestId('series-provenance')).toHaveText('Published by FAO in FAOSTAT.');
 });
+
+test('the picker groups indicators by theme and item, and switching theme picks one of its indicators (R-UX-02)', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
+  const theme = page.getByTestId('theme-select');
+  await expect(theme.locator('option')).toHaveText(['Production', 'Area harvested', 'Yield', 'Population and food security context']);
+  await expect(theme).toHaveValue('agriculture.production');
+  const series = page.getByTestId('series-select');
+  await expect(series.locator('optgroup')).toHaveCount(2);
+  await expect(series.locator('optgroup').first()).toHaveAttribute('label', 'Maize (corn)');
+  // Within maize: the published series first, then the derived one.
+  await expect(series.locator('optgroup').first().locator('option')).toHaveText([
+    'Maize production',
+    'Maize production, share of the world total (derived)',
+  ]);
+  await theme.selectOption('agriculture.yield');
+  await expect(page).toHaveURL(/i=faostat\.qcl\.56\.5412/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Maize yield, 2024' })).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test('the period slider moves between years from the keyboard, and the link round-trips (P-SH-08, R-UX-04)', async ({ page }) => {
+  await page.goto('./#/agriculture/m49:854?v=1&i=faostat.qcl.56.5510&s=quantile');
+  const slider = page.getByTestId('period-slider');
+  await expect(slider).toBeEnabled();
+  await expect(slider).toHaveAttribute('aria-valuetext', '2024');
+  await expect(page.getByTestId('period-kind')).toHaveText('Period type: Calendar year');
+  await slider.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page).toHaveURL(/p=2023/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Maize production, 2023' })).toBeVisible();
+  await expect(page.getByTestId('period-value')).toHaveText('2023');
+  await expectNoAxeViolations(page);
+  // The link carries the series, period, scale, and area: a reload shows the same view.
+  const link = page.url();
+  await page.reload();
+  expect(page.url()).toBe(link);
+  await expect(page.getByRole('heading', { level: 2, name: 'Maize production, 2023' })).toBeVisible();
+  await expect(page.getByTestId('period-slider')).toHaveAttribute('aria-valuetext', '2023');
+  await expect(page.getByRole('radio', { name: 'This period only' })).toBeChecked();
+  await expect(page.getByRole('heading', { level: 2, name: 'Maize production in Burkina Faso' })).toBeVisible();
+  await page.getByTestId('period-latest').click();
+  await expect(page).not.toHaveURL(/p=/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Maize production, 2024' })).toBeVisible();
+});
+

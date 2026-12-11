@@ -1,6 +1,8 @@
 // Line chart of one series over time (R-UX-05), drawn with tree-shaken ECharts 6 and its SVG
 // renderer. Loaded lazily. Years without a number are gaps, never zero (R-DATA-10). The chart is
-// hidden from assistive technology because the table next to it carries every value.
+// hidden from assistive technology because the table next to it carries every value. Bounds, where a
+// point has both as numbers, are a light band behind the line (two stacked series: the lower bound,
+// transparent, then the width up to the upper bound); a point without them leaves a gap in the band.
 import { LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
@@ -15,7 +17,20 @@ export function escapeHtml(text: string): string {
 
 echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
-const INK = { light: { line: '#2370cd', text: '#4a524d', grid: '#e4e6e3' }, dark: { line: '#84b9f3', text: '#b8c0ba', grid: '#2c322f' } };
+const INK = {
+  light: { line: '#2370cd', band: 'rgba(35, 112, 205, 0.18)', text: '#4a524d', grid: '#e4e6e3' },
+  dark: { line: '#84b9f3', band: 'rgba(132, 185, 243, 0.22)', text: '#b8c0ba', grid: '#2c322f' },
+};
+
+/** The band as two stacked, symbol-less series; none when no point has both bounds. */
+export function bandSeries(points: readonly TrendChartProps['points'][number][], fill: string): object[] {
+  if (!points.some((p) => p.band)) return [];
+  const common = { type: 'line', stack: 'band', symbol: 'none', silent: true, connectNulls: false, lineStyle: { opacity: 0 }, tooltip: { show: false } };
+  return [
+    { ...common, name: 'lower', data: points.map((p) => (p.band ? p.band.lower : null)) },
+    { ...common, name: 'band', data: points.map((p) => (p.band ? p.band.upper - p.band.lower : null)), areaStyle: { color: fill } },
+  ];
+}
 
 export default function TrendChartView({ points, formatValue, formatAxis, scheme }: TrendChartProps) {
   const el = useRef<HTMLDivElement>(null);
@@ -47,6 +62,7 @@ export default function TrendChartView({ points, formatValue, formatAxis, scheme
         axisLabel: { color: ink.text, formatter: (v: number) => formatAxis(v) },
       },
       series: [
+        ...bandSeries(points, ink.band),
         {
           type: 'line',
           data: points.map((p) => p.value),
