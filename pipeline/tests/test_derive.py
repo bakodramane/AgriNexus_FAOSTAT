@@ -262,7 +262,8 @@ def test_series_and_method_records_validate_and_are_labelled_derived(reg: derive
 
 
 def test_register_ids_and_selection(reg: derive.Register) -> None:
-    assert len(reg.specs) == 49  # 20 shares, 20 per person, 8 yields, 1 annual mean
+    # 20 shares, 20 per person, 8 yields, 1 annual mean; M3-06: 22 trade balances, 22 unit values
+    assert len(reg.specs) == 93
     assert all(s.startswith("derived.") for s in reg.specs)
     with pytest.raises(derive.DerivedError):
         reg.select(["derived.nope"])
@@ -360,9 +361,13 @@ def test_fixture_release_publishes_derived_series_with_their_method(tmp_path) ->
     methods = json.loads((root / "catalogue/derived-indicators.json").read_text("utf-8"))
     for m in methods:
         contracts.validate("derived-indicator", m)
-    assert [m["output_series_id"] for m in methods] == ["derived.share_of_world.qcl.56.5510"]
+    assert [m["output_series_id"] for m in methods] == [
+        "derived.share_of_world.qcl.56.5510",
+        "derived.trade_balance.tcl.15.quantity",  # M3-06
+        "derived.unit_value.tcl.15.import",
+    ]
     report = json.loads((root / "validation.json").read_text("utf-8"))
-    assert report["derived_check"]["checked"] == 3 and report["derived_check"]["mismatches"] == 0
+    assert report["derived_check"]["checked"] == 7 and report["derived_check"]["mismatches"] == 0
     manifest = json.loads((root / "manifest.json").read_text("utf-8"))
     assert {
         "path": "catalogue/derived-indicators.json",

@@ -53,6 +53,12 @@ themes:
   - id: trade.totals
     label: {en: Trade totals, fr: Totaux du commerce}
     prefixes: [trade.imports, trade.exports]
+  - id: trade.balance
+    label: {en: Trade balance, fr: Solde commercial}
+    prefixes: [trade.balance]
+  - id: trade.unit_value
+    label: {en: Unit values, fr: Valeurs unitaires}
+    prefixes: [trade.unit_value]
   - id: trade.dependency
     label: {en: Import dependency, fr: Dépendance aux importations}
     prefixes: [trade.cereal_import_dependency]
