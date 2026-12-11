@@ -20,17 +20,29 @@ const FIES = 'faostat.fs.210091.6121';
 const STUNTING = 'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT';
 const WASTING = 'unicef_jme.nutrition.NT_ANT_WHZ_NE2.PCNT';
 
-async function serveReal(page: Page) {
+const hasEntry = (): boolean => RELEASE !== null && existsSync(resolve(RELEASE, 'entry.json'));
+
+// The pointer names the release's entry when it has one (contracts 1.9.0, ADR 0006), as the pipeline's
+// own pointer does; `entry: false` serves the complete manifest alone, as a pre-1.9.0 pointer would.
+async function serveReal(page: Page, { entry = true }: { entry?: boolean } = {}) {
   if (!RELEASE) return;
   const root = dirname(RELEASE);
   const manifestBytes = readFileSync(resolve(RELEASE, 'manifest.json'));
   const manifest = JSON.parse(manifestBytes.toString('utf8')) as { schema_family_version: string; release_id: string; synthetic: boolean };
+  const entryFields =
+    entry && hasEntry()
+      ? {
+          entry: `${manifest.release_id}/entry.json`,
+          entry_sha256: createHash('sha256').update(readFileSync(resolve(RELEASE, 'entry.json'))).digest('hex'),
+        }
+      : {};
   const pointer = JSON.stringify({
     schema_family_version: manifest.schema_family_version,
     release_id: manifest.release_id,
     synthetic: manifest.synthetic,
     manifest: `${manifest.release_id}/manifest.json`,
     manifest_sha256: createHash('sha256').update(manifestBytes).digest('hex'),
+    ...entryFields,
   });
   // Registered after the fixture route, so it takes precedence.
   await page.route('**/data/**', async (route) => {
@@ -182,6 +194,25 @@ test.describe('Food Security on a real release', () => {
     await expect(held).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByTestId('download-series')).toBeEnabled();
   });
+  test('Profile from the latest-value index: one area file, no shards, coverage at once (M3-02, ADR 0006)', async ({ page }) => {
+    test.skip(!hasEntry(), 'this release predates contracts 1.9.0 and has no latest-value index');
+    const shards: string[] = [];
+    page.on('request', (r) => {
+      if (/\/data\/[^/]+\/shards\//.test(r.url())) shards.push(r.url());
+    });
+    await page.goto('./#/profile/m49:854?v=1&lite=1');
+    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 30_000 });
+    await expect(page.getByTestId('profile-held')).toHaveCount(0);
+    await expect(page.getByTestId('profile-section-crops').getByRole('article')).toHaveCount(6);
+    expect(shards).toEqual([]);
+    await expectNoAxeViolations(page);
+  });
+});
+
+test.describe('A real release loaded from its complete manifest (pre-1.9.0 pointer)', () => {
+  test.skip(!RELEASE, 'AGRINEXUS_E2E_RELEASE is not set: real releases are built locally, never in CI');
+  test.beforeEach(async ({ page }) => serveReal(page, { entry: false }));
+
   test('Low-bandwidth mode: the profile holds series with no recent value, and loads them on request (P-SH-16)', async ({ page }) => {
     await page.goto('./#/profile/m49:854?v=1&lite=1');
     const held = page.getByTestId('profile-held');
