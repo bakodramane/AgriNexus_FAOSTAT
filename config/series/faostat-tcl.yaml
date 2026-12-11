@@ -38,7 +38,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.imports.quantity.wheat]
-  upstream: ['AW:commodity_trade/15/5610', 'FTN:totals/15/iq']
+  upstream: ['AW:TCL.15.5610', 'FTN:totals/15/iq']
   overlap: OV-16
   release:
     label: {en: 'Import quantity, wheat', fr: 'Quantité importée : blé'}
@@ -70,7 +70,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.exports.quantity.wheat]
-  upstream: ['AW:commodity_trade/15/5910', 'FTN:totals/15/eq']
+  upstream: ['AW:TCL.15.5910', 'FTN:totals/15/eq']
   overlap: OV-16
   release:
     label: {en: 'Export quantity, wheat', fr: 'Quantité exportée : blé'}
@@ -102,7 +102,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.imports.quantity.rice_paddy]
-  upstream: ['AW:commodity_trade/27/5610', 'FTN:totals/27/iq']
+  upstream: ['AW:TCL.27.5610', 'FTN:totals/27/iq']
   overlap: OV-16
   release:
     label: {en: 'Import quantity, rice (paddy)', fr: 'Quantité importée : riz (paddy)'}
@@ -134,7 +134,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.exports.quantity.rice_paddy]
-  upstream: ['AW:commodity_trade/27/5910', 'FTN:totals/27/eq']
+  upstream: ['AW:TCL.27.5910', 'FTN:totals/27/eq']
   overlap: OV-16
   release:
     label: {en: 'Export quantity, rice (paddy)', fr: 'Quantité exportée : riz (paddy)'}
@@ -230,7 +230,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.imports.quantity.maize]
-  upstream: ['AW:commodity_trade/56/5610', 'FTN:totals/56/iq']
+  upstream: ['AW:TCL.56.5610', 'FTN:totals/56/iq']
   overlap: OV-16
   release:
     label: {en: 'Import quantity, maize (corn)', fr: 'Quantité importée : maïs'}
@@ -262,7 +262,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.exports.quantity.maize]
-  upstream: ['AW:commodity_trade/56/5910', 'FTN:totals/56/eq']
+  upstream: ['AW:TCL.56.5910', 'FTN:totals/56/eq']
   overlap: OV-16
   release:
     label: {en: 'Export quantity, maize (corn)', fr: 'Quantité exportée : maïs'}
@@ -358,7 +358,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.imports.quantity.soya_beans]
-  upstream: ['AW:commodity_trade/236/5610', 'FTN:totals/236/iq']
+  upstream: ['AW:TCL.236.5610', 'FTN:totals/236/iq']
   overlap: OV-16
   release:
     label: {en: 'Import quantity, soya beans', fr: 'Quantité importée : soja'}
@@ -390,7 +390,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.exports.quantity.soya_beans]
-  upstream: ['AW:commodity_trade/236/5910', 'FTN:totals/236/eq']
+  upstream: ['AW:TCL.236.5910', 'FTN:totals/236/eq']
   overlap: OV-16
   release:
     label: {en: 'Export quantity, soya beans', fr: 'Quantité exportée : soja'}
@@ -422,7 +422,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.imports.quantity.palm_oil]
-  upstream: ['AW:commodity_trade/257/5610', 'FTN:totals/257/iq']
+  upstream: ['AW:TCL.257.5610', 'FTN:totals/257/iq']
   overlap: OV-16
   release:
     label: {en: 'Import quantity, palm oil', fr: 'Quantité importée : huile de palme'}
@@ -454,7 +454,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.exports.quantity.palm_oil]
-  upstream: ['AW:commodity_trade/257/5910', 'FTN:totals/257/eq']
+  upstream: ['AW:TCL.257.5910', 'FTN:totals/257/eq']
   overlap: OV-16
   release:
     label: {en: 'Export quantity, palm oil', fr: 'Quantité exportée : huile de palme'}
@@ -486,7 +486,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.imports.quantity.coffee_green]
-  upstream: ['AW:commodity_trade/656/5610', 'FTN:totals/656/iq']
+  upstream: ['AW:TCL.656.5610', 'FTN:totals/656/iq']
   overlap: OV-16
   release:
     label: {en: 'Import quantity, green coffee', fr: 'Quantité importée : café vert'}
@@ -518,7 +518,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.exports.quantity.coffee_green]
-  upstream: ['AW:commodity_trade/656/5910', 'FTN:totals/656/eq']
+  upstream: ['AW:TCL.656.5910', 'FTN:totals/656/eq']
   overlap: OV-16
   release:
     label: {en: 'Export quantity, green coffee', fr: 'Quantité exportée : café vert'}
@@ -550,7 +550,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.imports.quantity.cocoa_beans]
-  upstream: ['AW:commodity_trade/661/5610', 'FTN:totals/661/iq']
+  upstream: ['AW:TCL.661.5610', 'FTN:totals/661/iq']
   overlap: OV-16
   release:
     label: {en: 'Import quantity, cocoa beans', fr: 'Quantité importée : fèves de cacao'}
@@ -582,7 +582,7 @@ series:
   period_frequency: annual
   modules: [trade]
   aliases: [trade.exports.quantity.cocoa_beans]
-  upstream: ['AW:commodity_trade/661/5910', 'FTN:totals/661/eq']
+  upstream: ['AW:TCL.661.5910', 'FTN:totals/661/eq']
   overlap: OV-16
   release:
     label: {en: 'Export quantity, cocoa beans', fr: 'Quantité exportée : fèves de cacao'}

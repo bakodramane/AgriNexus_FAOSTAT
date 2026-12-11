@@ -84,6 +84,9 @@ def test_overlap_rows_in_m2_scope_are_all_registered() -> None:
     with (REPO / "docs" / "DATA_OVERLAP_MATRIX.csv").open(encoding="utf-8", newline="") as fh:
         status = {row["overlap_id"]: row["status"] for row in csv.DictReader(fh)}
     assert all(status[ov].startswith("verified") for ov in in_m2), {ov: status[ov] for ov in in_m2}
+    # M3-03: the TCL totals and item aggregates.
+    assert {"OV-16", "OV-17"} <= cited
+    assert status["OV-16"].startswith("verified") and status["OV-17"].startswith("verified")
 
 
 def test_upstream_identifiers_cover_every_agriworld_and_zero_hunger_source_series_in_m2() -> None:

@@ -1,16 +1,63 @@
 # Project status
 
-Updated: 11 December 2026, M3-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M3-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M3 — Trade.** M3-02 (a small release entry and a per-area latest-value index, ADR 0006) is done on branch `claude/m3-02-lighter-path`; the country profile's cold mid-tier p50 falls from 8.45 s to 2.65 s. M3-01 (fixed-scale classes from the pipeline) is merged (PR 29); the cold time-to-usable-map budget passes. M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
+**M3 — Trade.** M3-03 (trade sources, scope, and partner areas) is done on branch `claude/m3-03-trade-sources`: TCL, TM, and FBS are inspected, 50 TCL series are registered and verified, and every TM partner is typed by code. M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M3-02 Lighter first path and profile (done)
+## M3-03 Trade sources, scope, and partner areas (done)
+
+Requirements R-DATA-01 to R-DATA-04, R-DATA-07, R-STAT-02; P-TR-01, P-TR-04; OV-16, OV-17. Decisions D-87 to D-89. No release is built in this task.
+
+- **Archives inspected (R-DATA-02):** TCL, TM, and FBS were fetched from the FAO bulk host, quarantined as unreviewed, inspected, recorded in `config/sources.yaml` (members, columns, and findings), and accepted on a second fetch with the same SHA-256.
+
+| Domain | Version | Rows | Years | Findings |
+|---|---|---|---|---|
+| TCL | 2026-07-24_effb07f6ee6c | 17,143,873 | 1961–2024 | 283 areas (68 aggregates); flags A, E, I, X; 952,262 X rows noted "Estimated data using trading partners database"; no empty value, no repeated grain |
+| TM | 2025-12-23_75b7ff8de04e | 52,410,630 | 1986–2024 | 8.5 GB data file (read streamed); 195 reporters, 220 partners with rows; flags A, E, I, X; no Note column; no repeated grain |
+| FBS | 2026-11-23_0543004bacfc | 5,399,213 | 2010–2024 | 219 areas; quantities in 1000 t; the 3,259 empty values are exactly the L rows (missing) |
+
+- **L-02 evidence (owner action 1):** the TM catalogue page was read and quoted in the licence register. FAO licenses TM under CC BY 4.0 and states that data from UNSD and Eurostat "might be subject to additional restrictions". Their terms pages are on hosts this environment does not allow (owner action 12).
+- **TCL series register (OV-16, OV-17, D-88):** `config/series/faostat-tcl.yaml`, 50 series:
+  - FTN's eleven items × import and export quantity and value (44);
+  - item aggregate 1882, values only (FAOSTAT publishes no 1882 quantity);
+  - item aggregate 1944, all four elements.
+
+  New unit `1000 USD` and theme `trade.totals`.
+- **Partner crosswalk (R-DATA-07, D-87):** `config/trade.yaml` and `pipeline/src/agrinexus/partners.py`, with `agrinexus trade-scope`. Partners are typed by code; untyped codes are reported, never mapped.
+- **Measured scope (D-88, D-89):** report `docs/registry/2026-12-11-trade-scope.json`.
+
+| Measure (TM 2025-12-23, TCL 2026-07-24) | Result |
+|---|---|
+| TM partner codes by type | 206 country, 7 historical, 34 aggregate (no rows), 8 special; no problems |
+| TM rows by partner type | country 51,975,586; historical 434,726; special 318 |
+| TM rows in scope (11 items × 4 elements, from 2010) | 1,157,284 (country 1,156,976; historical 308, Sudan (former) in 2010–2011) |
+| Self-pairs (reporter = partner) | 63,949 rows from 106 reporters; 496 in scope from 27 reporters |
+| TCL rows in scope (13 items × 4 elements, 1961–2024) | 623,624 |
+| Unspecified partners in TM | none: the unallocated share must be computed against the TCL total (M3-08) |
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline agrinexus series --verify --domain TCL` | 50 series, no problems (`docs/registry/2026-12-11-verification-tcl.json`); a registered 1882 quantity is refused ("no rows in the data file") |
+| `uv run --project pipeline agrinexus trade-scope` | status ok, no problems, 5 min 16 s |
+| Independent counts (DuckDB on the extracted CSVs) | TM scope 1,157,284; TCL scope 623,624; self-pairs 63,949 rows, 106 reporters, 496 in scope: equal to `trade-scope` |
+| `uv run --project pipeline pytest pipeline` | 584 passed. 12 are new in `test_partners.py`: config, typing by code, an unknown code, M49 and stale special entries, counts, the report on synthetic archives, and the CLI |
+| ruff check, ruff format | pass |
+| `npm test` | 518 passed (no app change) |
+| `agrinexus release --fixtures` | builds (the new theme and unit change nothing in it) |
+| Mutation checks | 4, all caught: no M49 check (1 fails); no self-pair count (2); historical typed as country (3); untyped rows not reported (1) |
+
+Not run here:
+
+- `npm audit` and `pip-audit`: no dependency changed; CI runs them.
+- The Comtrade and Eurostat terms pages: their hosts are not allowed in this environment (owner action 12).
+
+## M3-02 Lighter first path and profile (done, merged)
 
 Requirements R-PERF, R-REL-01, R-REL-03, R-PROF-02; ADR 0005 remedies 2 and 3; ADR 0006. Decisions D-84 to D-86. Contracts 1.9.0 (additive). Release `2026-12-agri-fs-8`.
 
@@ -1003,7 +1050,7 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Owner actions (open)
 
-1. **Evidence follow-up (non-blocking):** rows L-02 to L-11 and L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset. L-12 (Natural Earth) evidence was recorded in M1-09.
+1. **Evidence follow-up (non-blocking):** rows L-03 to L-11 and L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset. L-12 (Natural Earth) evidence was recorded in M1-09, and L-02 (TM) in M3-03 (see action 12).
 2. **IPC/CH:** supply an IPC API token as a GitHub Actions secret if IPC data is wanted (P1).
 3. **Later hosts:** `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when climate rainfall work starts (M4/M7).
 4. **Still proposed:** flag F handling for emissions (D-09, M4 statistical review); manual-only data refreshes (D-14).
@@ -1015,14 +1062,15 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 10. **UNICEF terms of use (non-blocking, D-47, L-07):** data.unicef.org blocks automated reads (bot challenge), so the JME terms could not be read. JME is published under your OD-01 permission, named "UNICEF terms of use not yet verified". If you can send the terms page (or a saved copy), its licence and link replace that wording.
 
 11. **GPU measurement (non-blocking, ADR 0005):** the interactive map's filter response (331 ms p95 here) is measured with software WebGL. If you can, open the agriculture map on a device with a GPU, or approve a GPU-equipped measurement host, so the M3 remedy can be judged on real drawing cost.
+12. **TM third-party terms (before any public release carries bilateral flows; L-02, D-15):** FAO's TM page (read 2026-12-11) licenses TM under CC BY 4.0 but says data from UNSD and Eurostat "might be subject to additional restrictions" and points to https://comtrade.un.org/licenseagreement.html and https://ec.europa.eu/eurostat/help/copyright-notice. Those hosts are not allowed in this environment, so they were not read. Either confirm that OD-01 covers TM with this caveat, or allow those two hosts so the terms can be read and recorded. M3-04 to M3-08 build and check flows in local releases meanwhile; nothing is deployed in M3.
 
 ## Next
 
-**M3-03, Trade sources, scope, and partner areas** (`docs/IMPLEMENTATION_PLAN.md`):
+**M3-04, Trade grain and partitions in the release** (`docs/IMPLEMENTATION_PLAN.md`):
 
-1. Inspect the TCL, TM, and FBS archives before first use, as in M1-06; domains not yet inspected stay quarantined.
-2. Record the TM third-party caveat as evidence for L-02 (owner action 1) before any release carries TM.
-3. Series register entries for TCL totals, with OV-16 and OV-17 resolved; item aggregates never added to item rows.
-4. The partner crosswalk (R-DATA-07), each partner typed, and row counts for the proposed scope.
+1. Trade observations in their own shards, partitioned by commodity, reporter, and decade with an index (R-REL-04); direction, measure, unit, flags, notes, and the reporter's perspective on every row; TM read streamed.
+2. Partners from `config/trade.yaml` (D-87); self-pairs kept and counted, their place in partner sums decided (D-89); duplicate-grain rejection; World and aggregates kept apart.
+3. Reconciliation extended to TM rows; coverage of identified partner sums against TCL totals in `validation.json`.
+4. `check:dist` and the licence gate cover the new files; owner action 12 before any public release carries TM.
 
-M3-05 (the trade metrics port) can run in parallel with M3-03 and M3-04. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).
+M3-05 (the trade metrics port) can run in parallel with M3-04. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).

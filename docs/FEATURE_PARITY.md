@@ -71,10 +71,10 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-TR-01 | National trade totals (TCL) map and rankings, quantity/value toggle | FTN, AW | refactor | trade | P0 | T-TR-01 | M3 | planned | OV-16, OV-17 |
+| P-TR-01 | National trade totals (TCL) map and rankings, quantity/value toggle | FTN, AW | refactor | trade | P0 | T-TR-01 | M3 | in progress (M3-03: 50 TCL series registered and verified, item aggregates kept apart, D-88) | OV-16, OV-17 |
 | P-TR-02 | Bilateral flow map with direction preserved | FTN | refactor (logic), reimplement (UI) | trade | P0 | T-TR-02 | M3 | planned | TM cleared by owner decision (L-02, OD-01); third-party note in exports |
 | P-TR-03 | Partner rankings and full tables | FTN | reimplement | trade | P0 | T-TR-03 | M3 | planned | |
-| P-TR-04 | Coverage of partner sum vs official total; unknown and unallocated partners | FTN | refactor | trade | P0 | T-TR-04 | M3 | planned | Add the missing "unallocated = total − known" figure (R-STAT-02) |
+| P-TR-04 | Coverage of partner sum vs official total; unknown and unallocated partners | FTN | refactor | trade | P0 | T-TR-04 | M3 | in progress (M3-03: partners typed by code; TM has no unspecified partner, so the unallocated share is computed against TCL, D-87, D-89) | Add the missing "unallocated = total − known" figure (R-STAT-02) |
 | P-TR-05 | Mirror declarations (descriptive gap) | FTN | refactor | trade | P0 | T-TR-05 | M3 | planned | Port `mirrorDiscrepancy` with tests |
 | P-TR-06 | Concentration: HHI (scale stated) and top-three share, withheld below 90 % coverage | FTN | refactor | trade | P0 | T-TR-06 | M3 | planned | State 0–1 scale and both denominators; filter reporter = partner rows |
 | P-TR-07 | FBS import dependency and self-sufficiency | FTN | refactor | trade | P0 | T-TR-07 | M3 | planned | Port `foodRatios`; butter (886) has no FBS group, document |
