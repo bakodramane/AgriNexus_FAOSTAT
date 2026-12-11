@@ -28,8 +28,8 @@ export interface SdgItem {
 export const SDG_ITEMS: readonly SdgItem[] = [
   { key: 'i211', code: 'SDG 2.1.1', seriesId: 'faostat.fs.210041.6121', baseline: '2014-2016' },
   { key: 'i212', code: 'SDG 2.1.2', seriesId: 'faostat.fs.210091.6121', baseline: '2014-2016' },
-  { key: 'i221', code: 'SDG 2.2.1', seriesId: 'unicef_jme.nutrition.nt_ant_haz_ne2_mod.pcnt', baseline: '2012' },
-  { key: 'i222', code: 'SDG 2.2.2', seriesId: 'unicef_jme.nutrition.nt_ant_whz_po2_mod.pcnt', baseline: '2012' },
+  { key: 'i221', code: 'SDG 2.2.1', seriesId: 'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT', baseline: '2012' },
+  { key: 'i222', code: 'SDG 2.2.2', seriesId: 'unicef_jme.nutrition.NT_ANT_WHZ_PO2_MOD.PCNT', baseline: '2012' },
   { key: 'i223', code: 'SDG 2.2.3', seriesId: 'faostat.fs.21043.6121', baseline: '2012' },
 ];
 

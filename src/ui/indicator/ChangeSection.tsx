@@ -132,7 +132,8 @@ export function ChangeSection(props: ChangeSectionProps) {
   const gaps = changeGaps(areaRows);
   const gapCount = Object.values(gaps).reduce((a, b) => a + (b ?? 0), 0);
   const unit = changeUnitText(series, lang, t);
-  const digits = series.display_precision;
+  // A relative change is a percentage: one decimal, whatever the precision of the series itself.
+  const digits = rule === "percent" ? 1 : series.display_precision;
   const fmt = (v: number | null) =>
     formatNumber(v, lang, { digits, signed: true });
   const reasonText = (r: ChangeRow) =>

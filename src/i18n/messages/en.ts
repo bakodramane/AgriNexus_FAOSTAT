@@ -273,11 +273,11 @@ export const en = {
       error: 'The values could not be loaded.',
       open: 'Show the change on the map',
       items: {
-        i211: { code: 'SDG 2.1.1 Prevalence of undernourishment', target: 'SDG target 2.1: by 2030, end hunger and ensure access by all people, in particular the poor and people in vulnerable situations, including infants, to safe, nutritious and sufficient food all year round.' },
-        i212: { code: 'SDG 2.1.2 Moderate or severe food insecurity (FIES)', target: 'SDG target 2.1: by 2030, end hunger and ensure access by all people, in particular the poor and people in vulnerable situations, including infants, to safe, nutritious and sufficient food all year round.' },
-        i221: { code: 'SDG 2.2.1 Stunting in children under 5', target: 'World Health Assembly 2030 extended target: a 50% reduction in the number of children under 5 who are stunted, against the 2012 baseline.' },
-        i222: { code: 'SDG 2.2.2 Overweight in children under 5', target: 'World Health Assembly 2030 extended target: reduce and maintain childhood overweight below 3%.' },
-        i223: { code: 'SDG 2.2.3 Anaemia in women aged 15 to 49', target: 'World Health Assembly 2030 extended target: a 50% reduction of anaemia in women of reproductive age, against the 2012 baseline.' },
+        i211: { code: 'SDG 2.1.1', name: 'Prevalence of undernourishment', target: 'SDG target 2.1: by 2030, end hunger and ensure access by all people, in particular the poor and people in vulnerable situations, including infants, to safe, nutritious and sufficient food all year round.' },
+        i212: { code: 'SDG 2.1.2', name: 'Moderate or severe food insecurity (FIES)', target: 'SDG target 2.1: by 2030, end hunger and ensure access by all people, in particular the poor and people in vulnerable situations, including infants, to safe, nutritious and sufficient food all year round.' },
+        i221: { code: 'SDG 2.2.1', name: 'Stunting in children under 5', target: 'World Health Assembly 2030 extended target: a 50% reduction in the number of children under 5 who are stunted, against the 2012 baseline.' },
+        i222: { code: 'SDG 2.2.2', name: 'Overweight in children under 5', target: 'World Health Assembly 2030 extended target: reduce and maintain childhood overweight below 3%.' },
+        i223: { code: 'SDG 2.2.3', name: 'Anaemia in women aged 15 to 49', target: 'World Health Assembly 2030 extended target: a 50% reduction of anaemia in women of reproductive age, against the 2012 baseline.' },
       },
     },
     acute: {

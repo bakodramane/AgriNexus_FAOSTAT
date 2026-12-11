@@ -28,7 +28,9 @@ export function SdgTracker({ release, view, update }: SdgTrackerProps) {
           <SdgCard key={item.key} item={item} series={series} release={release} geoIds={geoIds} update={update} />
         ) : (
           <article key={item.key} className="indicator__sdg-item" data-testid={`sdg-${item.key}`}>
-            <h3>{t(`foodSecurity.sdg.items.${item.key}.code`)}</h3>
+            <h3>
+              {t(`foodSecurity.sdg.items.${item.key}.code`)}: {t(`foodSecurity.sdg.items.${item.key}.name`)}
+            </h3>
             <p data-testid="sdg-status">{t('foodSecurity.sdg.notInRelease')}</p>
           </article>
         );

@@ -253,8 +253,8 @@ export const fr: Messages = {
     noSeries: 'Cette version ne contient aucune série sur la sécurité alimentaire.',
     measures: 'Ces indicateurs mesurent des choses différentes et ne sont jamais combinés\u202f: la sous-alimentation (PoU) est une faim chronique modélisée, l’insécurité alimentaire (FIES) vient de l’expérience des personnes dans des enquêtes, et l’insécurité alimentaire aiguë (IPC et Cadre Harmonisé, ci-dessous) est une phase fixée par des analystes pour une crise.',
     sdg: {
-      heading: 'Suivi de l’ODD\u202f2 : évolution depuis la référence',
-      intro: 'Pour chaque indicateur de l’objectif de développement durable\u202f2 présent dans cette édition : la valeur de la période de référence, la dernière valeur et l’évolution entre les deux, pour le monde et la zone sélectionnée.',
+      heading: 'Suivi de l’ODD\u202f2\u00a0: évolution depuis la référence',
+      intro: 'Pour chaque indicateur de l’objectif de développement durable\u202f2 présent dans cette édition\u00a0: la valeur de la période de référence, la dernière valeur et l’évolution entre les deux, pour le monde et la zone sélectionnée.',
       noClaims: 'Le suivi indique seulement l’évolution. Il ne dit pas si une cible est atteinte ou en voie de l’être\u202f; les cibles ci-dessous sont données pour contexte.',
       targetLabel: 'Cible\u202f:',
       baseline: 'Période de référence\u202f: {{period}}. L’évolution est mesurée uniquement depuis cette période\u202f; aucune autre année ne la remplace.',
@@ -273,11 +273,11 @@ export const fr: Messages = {
       error: 'Les valeurs n’ont pas pu être chargées.',
       open: 'Afficher l’évolution sur la carte',
       items: {
-        i211: { code: 'ODD 2.1.1 Prévalence de la sous-alimentation', target: 'Cible 2.1 des ODD\u202f: d’ici à 2030, éliminer la faim et faire en sorte que chacun, en particulier les pauvres et les personnes en situation vulnérable, y compris les nourrissons, ait accès tout au long de l’année à une alimentation saine, nutritive et suffisante.' },
-        i212: { code: 'ODD 2.1.2 Insécurité alimentaire modérée ou grave (FIES)', target: 'Cible 2.1 des ODD\u202f: d’ici à 2030, éliminer la faim et faire en sorte que chacun, en particulier les pauvres et les personnes en situation vulnérable, y compris les nourrissons, ait accès tout au long de l’année à une alimentation saine, nutritive et suffisante.' },
-        i221: { code: 'ODD 2.2.1 Retard de croissance chez les enfants de moins de 5 ans', target: 'Cible étendue 2030 de l’Assemblée mondiale de la Santé\u202f: réduire de 50\u202f% le nombre d’enfants de moins de 5 ans présentant un retard de croissance par rapport à 2012.' },
-        i222: { code: 'ODD 2.2.2 Surpoids chez les enfants de moins de 5 ans', target: 'Cible étendue 2030 de l’Assemblée mondiale de la Santé\u202f: ramener et maintenir le surpoids de l’enfant sous 3\u202f%.' },
-        i223: { code: 'ODD 2.2.3 Anémie chez les femmes de 15 à 49 ans', target: 'Cible étendue 2030 de l’Assemblée mondiale de la Santé\u202f: réduire de 50\u202f% l’anémie chez les femmes en âge de procréer par rapport à 2012.' },
+        i211: { code: 'ODD 2.1.1', name: 'Prévalence de la sous-alimentation', target: 'Cible 2.1 des ODD\u202f: d’ici à 2030, éliminer la faim et faire en sorte que chacun, en particulier les pauvres et les personnes en situation vulnérable, y compris les nourrissons, ait accès tout au long de l’année à une alimentation saine, nutritive et suffisante.' },
+        i212: { code: 'ODD 2.1.2', name: 'Insécurité alimentaire modérée ou grave (FIES)', target: 'Cible 2.1 des ODD\u202f: d’ici à 2030, éliminer la faim et faire en sorte que chacun, en particulier les pauvres et les personnes en situation vulnérable, y compris les nourrissons, ait accès tout au long de l’année à une alimentation saine, nutritive et suffisante.' },
+        i221: { code: 'ODD 2.2.1', name: 'Retard de croissance chez les enfants de moins de 5 ans', target: 'Cible étendue 2030 de l’Assemblée mondiale de la Santé\u202f: réduire de 50\u202f% le nombre d’enfants de moins de 5 ans présentant un retard de croissance par rapport à 2012.' },
+        i222: { code: 'ODD 2.2.2', name: 'Surpoids chez les enfants de moins de 5 ans', target: 'Cible étendue 2030 de l’Assemblée mondiale de la Santé\u202f: ramener et maintenir le surpoids de l’enfant sous 3\u202f%.' },
+        i223: { code: 'ODD 2.2.3', name: 'Anémie chez les femmes de 15 à 49 ans', target: 'Cible étendue 2030 de l’Assemblée mondiale de la Santé\u202f: réduire de 50\u202f% l’anémie chez les femmes en âge de procréer par rapport à 2012.' },
       },
     },
     acute: {
