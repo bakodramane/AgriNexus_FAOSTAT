@@ -1,6 +1,45 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30 and D-74 to D-78; ADR 0004 and ADR 0005.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, and D-81; ADR 0004 and ADR 0005.
+
+## Budgets and results (M3-01, fixed-scale classes from the pipeline)
+
+Measured on 11 December 2026 (M3-01) with `2026-12-agri-fs-7`, the M2 release rebuilt with each mappable series' fixed-scale classes (contracts 1.8.0, D-81; same 167 series, 331 areas, 1,499,302 observations as `-6`), on the same page and host as M2-12. Ten cold and ten warm loads per profile; sixty filter changes per map. The raw report is [`docs/perf/2026-12-11-m3-01.json`](perf/2026-12-11-m3-01.json). **The cold time-to-usable-map budget now passes; the interactive map's filter response still fails by a small margin (ADR 0005).**
+
+| Budget | Target | Result (mid-tier profile) | Verdict | M2-12 (`-6`) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 117.8 KiB | pass | 116.2 KiB |
+| First representative map: data + geometry, compressed | ≤ 3 MiB | 477.4 KiB | pass | 472.6 KiB |
+| Time to usable map, mid-tier, cold | ≤ 5 s | p50 4.03 s, **p95 4.25 s** | **pass** | p50 4.86 s, p95 5.07 s (fail) |
+| Filter response on cached slices, p95 | < 300 ms | **351 ms interactive map**, 200 ms simple map | **fail by 51 ms** (ADR 0005) | 331 ms, 208 ms |
+
+| Measure | Mid-tier p50 | Mid-tier p95 | Desktop p50 | Desktop p95 |
+|---|---|---|---|---|
+| Cold: time to a usable map | 4,031 ms | 4,245 ms | 361 ms | 390 ms |
+| Warm: time to a usable map | 1,084 ms | 1,254 ms | 236 ms | 299 ms |
+| Cold: interactive map drawn | 6,997 ms | 7,243 ms | 724 ms | 776 ms |
+| Warm: interactive map drawn | 2,339 ms | 2,816 ms | 617 ms | 747 ms |
+| Filter response, interactive map (60 changes) | 152 ms | 351 ms | 40 ms | 66 ms |
+| Filter response, simple map (60 changes) | 123 ms | 200 ms | 27 ms | 37 ms |
+| Cold CPU, all main-thread tasks | 3,346 ms | 3,550 ms | 698 ms | 750 ms |
+| Cold CPU, script | 1,399 ms | 1,662 ms | 296 ms | 321 ms |
+| JS heap after the usable map | 39.5 MiB | | 42.1 MiB | |
+| JS heap after the filter changes | 44.5 MiB | | 55.5 MiB | |
+
+| Page, cold (no budget of their own) | Mid-tier p50 | Mid-tier p95 | Desktop p50 | Data |
+|---|---|---|---|---|
+| Overview | 3,239 ms | 3,323 ms | 480 ms | 189.7 KiB |
+| Country profile, Burkina Faso | 8,398 ms | 8,519 ms | 554 ms | 1,146.9 KiB |
+| Country profile, low-bandwidth mode | 5,957 ms | 6,028 ms | 393 ms | 747.6 KiB |
+| Agriculture map, low-bandwidth mode | 4,014 ms | 4,196 ms | 352 ms | 133.8 KiB |
+
+What changed:
+
+- **The default map no longer waits for every shard.** With the release's classes, the fixed-scale map is drawn from the newest shard; the older decades load after the boundaries, for the period slider, the trend, and the table. The bytes on a cold load are the same (all seven shards still arrive); what moved is when the map becomes usable, 0.8 s earlier at p50.
+- **The catalogue is larger.** `catalogue/series.json` grows from 16.2 to 21.1 KiB compressed with the classes, hence the 4.8 KiB more data.
+- **Low-bandwidth mode keeps the fixed scale** when the release carries classes (D-81), so its legend matches the full map's; its timings are within run-to-run variation of M2-12.
+- **Colours are unchanged.** On the default interactive map, the screenshots of `-6` and `-7` are identical byte for byte, with the same legend. On the simple map with the fixed scale, all 254 areas have the same fill on both releases; the screenshots differ in 223 edge pixels, by at most 6/255, because the "Load earlier years" notice moves the map 120 px down (the paths, their order, and their strokes are identical).
+- **The filter response is not what M3-01 changes.** Its interactive-map p95 moved from 331 to 351 ms, within the spread of single slow frames on this software-WebGL host (max 435 ms, as at M2-12). A GPU measurement (owner action 11) is the next evidence for it.
 
 ## Budgets and results (M2-12, the M2 exit)
 
@@ -108,7 +147,7 @@ Two loading orders were tried and changed:
 
 ## Next
 
-- **Early M3 (ADR 0005):** fixed-scale breaks computed by the pipeline so the default map needs only the newest shard; a smaller manifest on the first map's path; a per-area latest-value index for the profile. Re-measure after each, with ten runs.
+- **Early M3 (ADR 0005):** fixed-scale breaks from the pipeline are done (M3-01, above). Next, a smaller manifest on the first map's path and a per-area latest-value index for the profile (M3-02). Re-measure after each, with ten runs.
 - Measure the interactive map's filter response on a device with a GPU, and against the deployed GitHub Pages site (HTTP/2), once it exists.
 - Re-measure when trade flows arrive (M3) and when climate layers arrive (M4).
 - Earlier checks (M2-02: `2026-12-agri-fs-1` cold p95 5.27 s in 3 runs; M2-03: `-2` p95 4.79 s in 3 runs) are superseded by the M2-12 measurement above. Their filter figures (241 ms and 171 ms) were real; the step stopped measuring at M2-07 (D-78).
