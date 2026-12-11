@@ -2,7 +2,8 @@
 
 Subcommands are registered only once they work: ``sources`` and ``fetch`` (M1-06), ``release
 --fixtures`` (M1-07), and, from M1-09, ``fetch faostat --labels fr``, ``fetch boundaries``, and
-``release --config`` for real releases, and from M2-01 ``series`` (the series register).
+``release --config`` for real releases, from M2-01 ``series`` (the series register), and from M3-03
+``trade-scope`` (the partner crosswalk and the trade scope's row counts).
 """
 
 from __future__ import annotations
@@ -39,6 +40,13 @@ def build_parser() -> argparse.ArgumentParser:
     ser.add_argument("--domain", action="append", help="verify only this domain (repeatable)")
     ser.add_argument("--out", type=Path, help="write the verification report (JSON) to this file")
     ser.add_argument("--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)")
+
+    trade = sub.add_parser(
+        "trade-scope",
+        help="type TM's partners and count the TCL and TM rows in the trade scope (config/trade.yaml)",
+    )
+    trade.add_argument("--out", type=Path, help="write the report (JSON) to this file")
+    trade.add_argument("--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)")
 
     fetch = sub.add_parser(
         "fetch",
@@ -159,6 +167,35 @@ def _series(args: argparse.Namespace) -> int:
             out["status"] = "mismatch"
     print(json.dumps(out, ensure_ascii=False))
     return EXIT_OK if out["status"] == "ok" else EXIT_REJECTED
+
+
+def _trade_scope(args: argparse.Namespace) -> int:
+    """Type TM's partners and measure the trade scope's rows (M3-03, R-DATA-07)."""
+    from agrinexus import faostat, partners
+
+    try:
+        cfg = partners.load()
+    except partners.TradeConfigError as exc:
+        print(json.dumps({"status": "error", "reason": str(exc)}, ensure_ascii=False))
+        return EXIT_REJECTED
+    try:
+        report = partners.report(args.data_dir or faostat.default_data_dir(), cfg)
+    except FileNotFoundError as exc:
+        print(json.dumps({"status": "error", "reason": str(exc)}, ensure_ascii=False))
+        return EXIT_SOURCE_PROBLEM
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    summary = {
+        "status": "ok" if not report["problems"] else "mismatch",
+        "partner_codes_by_type": report["partners"]["codes_by_type"],
+        "matrix_scope_rows": report["matrix"]["scope_rows"],
+        "totals_scope_rows": report["totals"]["scope_rows"],
+        "self_pairs": {k: v for k, v in report["matrix"]["self_pairs"].items() if k != "scope_reporters"},
+        "problems": report["problems"],
+    }
+    print(json.dumps(summary, ensure_ascii=False))
+    return EXIT_OK if not report["problems"] else EXIT_REJECTED
 
 
 def _fetch_boundaries(data_dir: Path) -> int:
@@ -309,6 +346,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _series(args)
     if args.command == "fetch":
         return _fetch(args)
+    if args.command == "trade-scope":
+        return _trade_scope(args)
     if args.command == "release":
         return _release(args)
     parser.print_help()
