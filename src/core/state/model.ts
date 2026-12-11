@@ -103,9 +103,10 @@ export function lowBandwidthOn(state: Pick<ViewState, 'lite'>, saveData: boolean
 }
 
 /**
- * The legend scale in use. Without a choice it is the fixed scale, except in low-bandwidth mode,
- * where the scale of the shown period lets the map draw from the newest shard alone (R-PERF).
+ * The legend scale in use. Without a choice it is the fixed scale. In low-bandwidth mode it is the
+ * scale of the shown period, so that the map draws from the newest shard alone (R-PERF), unless the
+ * release carries the series' fixed-scale classes (M3-01): then the fixed scale needs no older shard.
  */
-export function effectiveScale(state: Pick<ViewState, 'scale'>, lite: boolean): Scale {
-  return state.scale ?? (lite ? 'quantile' : 'fixed');
+export function effectiveScale(state: Pick<ViewState, 'scale'>, lite: boolean, fixedInRelease = false): Scale {
+  return state.scale ?? (lite && !fixedInRelease ? 'quantile' : 'fixed');
 }

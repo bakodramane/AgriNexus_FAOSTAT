@@ -52,6 +52,7 @@ import {
   coverage,
   legendNotes,
   mapClasses,
+  releaseFixedClasses,
   mapFills,
   periodsWithValues,
   shownObservations,
@@ -165,16 +166,18 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
   const { t, lang, fixedT } = useLang();
   const scheme = useColourScheme();
   const geometryResult = useGeometry();
-  // The fixed scale takes its classes from every period, so its map waits for every shard; colouring
-  // from the newest shard alone would show colours that change once the rest arrives. The quantile
-  // scale needs only the shown period: there the newest shard comes first, and the older decades only
-  // once the boundaries are in (R-PERF, time to a usable map). Each area's latest survey needs them all.
+  // The fixed scale takes its classes from every period. When the release carries them (M3-01, ADR
+  // 0005), the map needs only the shown period, like the quantile scale: the newest shard comes first,
+  // and the older decades only once the boundaries are in (R-PERF, time to a usable map). Without them,
+  // the fixed map waits for every shard, since colours from the newest shard alone would change once
+  // the rest arrived. Each area's latest survey needs every shard.
   // Low-bandwidth mode (P-SH-16) starts on the simple map and, where the map needs only the shown
   // period, holds the older shards until the reader asks for them, or the link names an earlier period.
   const lite = lowBandwidthOn(view, saveDataRequested());
-  const scale = effectiveScale(view, lite);
+  const releasedClasses = useMemo(() => releaseFixedClasses(series, MAX_CLASSES), [series]);
+  const scale = effectiveScale(view, lite, releasedClasses !== null);
   const latestPerArea = showsLatestPerArea(series);
-  const needsAll = scale === 'fixed' || latestPerArea;
+  const needsAll = (scale === 'fixed' && releasedClasses === null) || latestPerArea;
   const boundariesPending = geometryResult.status === 'loading' || geometryResult.status === 'idle';
   const olderShards = useMemo(() => earlierShards(release, series.series_id), [release, series.series_id]);
   const [earlierAskedFor, setEarlierAskedFor] = useState<string | null>(null);
@@ -373,6 +376,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
               geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
               scheme={scheme}
               scale={scale}
+              releasedClasses={releasedClasses}
               lite={lite}
               view={view}
               update={update}
@@ -477,6 +481,8 @@ interface MapSectionProps {
   geometryError: string | null;
   scheme: 'light' | 'dark';
   scale: Scale;
+  /** The fixed-scale classes the release carries, used instead of working them out (M3-01). */
+  releasedClasses: Classes | null;
   /** Low-bandwidth mode: the simple map first. */
   lite: boolean;
   view: ViewState;
@@ -484,12 +490,16 @@ interface MapSectionProps {
 }
 
 function MapSection(props: MapSectionProps) {
-  const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, lite, view, update } = props;
+  const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, releasedClasses, lite, view, update } = props;
   const { t, lang } = useLang();
   const symbolsOn = view.mapMode === 'symbols' && offersSymbols(series);
   // The fixed scale's classes come from every period, so they do not change with the period shown
-  // (R-PERF, filter response): worked out once per series, not on every move of the slider.
-  const fixedClasses = useMemo(() => (scale === 'fixed' ? mapClasses(observations, [], 'fixed', release.geoById, MAX_CLASSES) : null), [observations, scale, release]);
+  // (R-PERF, filter response): taken from the release where it carries them, otherwise worked out once
+  // per series, not on every move of the slider.
+  const fixedClasses = useMemo(
+    () => (scale === 'fixed' ? (releasedClasses ?? mapClasses(observations, [], 'fixed', release.geoById, MAX_CLASSES)) : null),
+    [observations, scale, release, releasedClasses],
+  );
   const periodClasses = useMemo(() => (scale === 'fixed' ? null : mapClasses(observations, shown, scale, release.geoById, MAX_CLASSES)), [observations, shown, scale, release]);
   const classes = (fixedClasses ?? periodClasses) as Classes;
   // Under symbols the fill only says which areas have a value; the circles carry the amount.
