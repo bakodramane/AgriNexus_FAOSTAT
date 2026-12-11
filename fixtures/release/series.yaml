@@ -70,7 +70,7 @@ series:
     domain: FS
     item: {code: '210041', label: {en: Prevalence of undernourishment, fr: Prévalence de la sous-alimentation}, taxonomy: faostat_item}
     element: {code: '6121', label: {en: Value, fr: Valeur}}
-    label: {en: Prevalence of undernourishment (3-year average), fr: Prévalence de la sous-alimentation (moyenne sur 3 ans)}
+    label: {en: Prevalence of undernourishment, fr: Prévalence de la sous-alimentation}
     source_unit: '%'
     unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
     denominator: {en: total population, fr: population totale}
@@ -81,7 +81,7 @@ series:
     domain: FS
     item: {code: '21001', label: {en: Number of people undernourished, fr: Nombre de personnes sous-alimentées}, taxonomy: faostat_item}
     element: {code: '6132', label: {en: Value, fr: Valeur}}
-    label: {en: Number of people undernourished (3-year average), fr: Nombre de personnes sous-alimentées (moyenne sur 3 ans)}
+    label: {en: Number of people undernourished, fr: Nombre de personnes sous-alimentées}
     source_unit: million No
     unit: {code: million No, label: {en: million people, fr: millions de personnes}, multiplier: 1000000}
     period_frequency: multi_year
@@ -92,7 +92,7 @@ series:
     domain: FS
     item: {code: '210401', label: {en: Prevalence of severe food insecurity, fr: Prévalence de l'insécurité alimentaire grave}, taxonomy: faostat_item}
     element: {code: '6121', label: {en: Value, fr: Valeur}}
-    label: {en: Prevalence of severe food insecurity (3-year average), fr: Prévalence de l'insécurité alimentaire grave (moyenne sur 3 ans)}
+    label: {en: Prevalence of severe food insecurity, fr: Prévalence de l'insécurité alimentaire grave}
     source_unit: '%'
     unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
     denominator: {en: total population, fr: population totale}
@@ -106,7 +106,7 @@ series:
     domain: FS
     item: {code: '21010', label: {en: Average dietary energy supply adequacy, fr: Suffisance des apports énergétiques alimentaires moyens}, taxonomy: faostat_item}
     element: {code: '6121', label: {en: Value, fr: Valeur}}
-    label: {en: Average dietary energy supply adequacy (3-year average), fr: Suffisance des apports énergétiques alimentaires moyens (moyenne sur 3 ans)}
+    label: {en: Average dietary energy supply adequacy, fr: Suffisance des apports énergétiques alimentaires moyens}
     source_unit: '%'
     unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
     period_frequency: multi_year

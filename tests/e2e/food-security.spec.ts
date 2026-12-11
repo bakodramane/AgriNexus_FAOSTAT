@@ -1,6 +1,6 @@
-// Food security series in the shared indicator view (M2-07; R-STAT-01, R-STAT-05, R-DATA-10, P-SH-04):
-// three-year averages, a value below a reporting threshold, and confidence-interval bounds, from the
-// synthetic fixture release. Runs on desktop and at 360 px (playwright.config.ts projects).
+// The Food Security module (M2-07, M2-08; R-STAT-01, R-STAT-05, R-DATA-10, P-SH-04, P-FS-10, P-FS-12):
+// three-year averages, a value below a reporting threshold, confidence-interval bounds, coverage, and
+// acute food insecurity as status only, from the synthetic fixture release. Runs on desktop and at 360 px (playwright.config.ts projects).
 import type { Page } from '@playwright/test';
 import { expect, test } from './data';
 import { expectNoAxeViolations } from './axe';
@@ -18,9 +18,13 @@ async function simpleMap(page: Page) {
 
 test('a three-year series: periods, a censored value, and the legend notes, with no axe violations', async ({ page }) => {
   await page.goto(`./#/food-security?v=1&i=${POU}`);
-  await expect(page.getByRole('heading', { level: 2, name: 'Prevalence of undernourishment (3-year average), 2023–2025' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Prevalence of undernourishment, 2023–2025 (3-year average)' })).toBeVisible();
   await expect(page.getByTestId('theme-select')).toHaveValue('food_security.undernourishment');
   await expect(page.getByTestId('period-kind')).toHaveText('Period type: 3-year average');
+  await expect(page.getByTestId('measures-note')).toContainText('never combined');
+  await expect(page.getByTestId('coverage')).toContainText(/^Coverage: a number for \d+ of the \d+ countries and territories this indicator covers\./);
+  await expect(page.getByTestId('coverage')).toContainText('Below a reporting threshold: 1.');
+  await expect(page.getByTestId('bounds-note')).toHaveCount(0);
   const map = await simpleMap(page);
   // <2.5 has no number: hatched, never coloured as zero.
   expect(await map.locator('[data-feature="ne:BFA"]').getAttribute('fill')).toMatch(/^url\(#agrinexus-hatch-reported/);
@@ -51,6 +55,9 @@ test('bounds: the table names their type and keeps a censored bound; the trend s
   await expect(civ).toContainText('0.9');
   await expect(civ).toContainText('<0.5 to 1.4');
   await expect(table.getByRole('row', { name: /Burkina Faso/ })).toContainText('Suppressed');
+  await expect(page.getByTestId('bounds-note')).toHaveText(
+    'Bounds: a confidence interval, the sampling range of a survey-based estimate, as published. The publisher does not state the level in this release, so none is assumed.',
+  );
   await expectNoAxeViolations(page);
   await page.getByRole('button', { name: /Show the trend for Côte/ }).click();
   await expect(page.getByTestId('trend-band-note')).toHaveText(
@@ -66,5 +73,16 @@ test('French: period types, bounds, and notes', async ({ page }) => {
   await expect(page.getByTestId('values-table').getByRole('columnheader', { name: 'Bornes (intervalle de confiance)' })).toBeVisible();
   await expect(page.getByTestId('values-table').getByRole('row', { name: /Côte/ })).toContainText('< 0,5 à 1,4');
   await expect(page.getByTestId('period-kind')).toHaveText('Type de période : Moyenne sur 3 ans');
+  await expectNoAxeViolations(page);
+});
+
+test('acute food insecurity: status, phases, and official links only, never inferred', async ({ page }) => {
+  await page.goto(`./#/food-security?v=1&i=${POU}`);
+  const acute = page.getByTestId('acute');
+  await expect(acute.getByRole('heading', { level: 2, name: 'Acute food insecurity (IPC and Cadre Harmonisé)' })).toBeVisible();
+  await expect(page.getByTestId('acute-status')).toContainText('No phase is shown, and none is ever inferred');
+  await expect(page.getByTestId('acute-phases').getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByTestId('acute-links').getByRole('link')).toHaveCount(2);
+  await expect(acute).not.toContainText('Burkina');
   await expectNoAxeViolations(page);
 });

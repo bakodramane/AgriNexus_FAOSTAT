@@ -69,6 +69,7 @@ npm run dev                                   # dev server; serves releases/ at 
 npm run typecheck && npm run lint             # static checks
 npm test -- <pattern>                         # unit tests (Vitest)
 npm run e2e -- <spec>                         # Playwright + axe (builds the fixture release with uv first)
+AGRINEXUS_E2E_RELEASE=<release dir> npm run e2e -- real-release   # same checks on a locally built real release
 uv run --project pipeline pytest <path>       # pipeline tests
 uv run --project pipeline agrinexus sources             # list the source register (config/sources.yaml)
 uv run --project pipeline agrinexus fetch faostat --domain QCL [--input DIR]   # fetch or register a bulk archive

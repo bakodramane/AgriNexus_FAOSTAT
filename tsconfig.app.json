@@ -40,6 +40,7 @@
     "tests/unit/module-boundaries.test.ts",
     "tests/unit/contracts.test.ts",
     "tests/unit/check-dist.test.ts",
-    "tests/unit/dev-data.test.ts"
+    "tests/unit/dev-data.test.ts",
+    "tests/unit/acute-source.test.ts"
   ]
 }

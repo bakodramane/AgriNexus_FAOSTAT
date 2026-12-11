@@ -37,9 +37,12 @@ import {
   chooseTheme,
   choosePeriod,
   type Classes,
+  type Coverage,
   derivedMethod,
   hasBounds,
   type IndicatorModule,
+  boundsLevel,
+  coverage,
   legendNotes,
   mapClasses,
   mapFills,
@@ -188,6 +191,9 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
     [observations, period, series, release],
   );
   const periodLabel = period?.label[lang] ?? '';
+  // Headings and captions name the period with its type ("2023–2025 (3-year average)"), whatever the
+  // series label says; the slider shows the label alone, beside its type.
+  const periodTitle = period ? periodText(period, lang, t) : '';
   const seriesLabel = series.label[lang];
   const unit = series.unit.label[lang];
   const index = period ? periods.findIndex((p) => p.period_id === period.period_id) : -1;
@@ -275,8 +281,8 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
             observations={observations}
             shown={shown}
             period={period}
-            heading={latestPerArea ? t('indicator.mapHeadingLatest', { series: seriesLabel }) : t('indicator.mapHeading', { series: seriesLabel, period: periodLabel })}
-            label={latestPerArea ? t('indicator.mapLabelLatest', { series: seriesLabel }) : t('indicator.mapLabel', { series: seriesLabel, period: periodLabel })}
+            heading={latestPerArea ? t('indicator.mapHeadingLatest', { series: seriesLabel }) : t('indicator.mapHeading', { series: seriesLabel, period: periodTitle })}
+            label={latestPerArea ? t('indicator.mapLabelLatest', { series: seriesLabel }) : t('indicator.mapLabel', { series: seriesLabel, period: periodTitle })}
             geometry={geometry}
             geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
             scheme={scheme}
@@ -301,7 +307,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
             caption={
               latestPerArea
                 ? t('indicator.tableCaptionLatest', { series: seriesLabel, unit })
-                : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodLabel })
+                : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodTitle })
             }
             unit={unit}
             onSelect={(geoId) => update({ geography: geoId })}
@@ -373,6 +379,7 @@ function MapSection(props: MapSectionProps) {
   const colours = useMemo(() => (classes.diverging ? divergingColours(classes.count, scheme) : classColours(classes.count, scheme)), [classes, scheme]);
   const byGeo = useMemo(() => new Map(shown.map((o) => [o.geo_id, o])), [shown]);
   const notes = useMemo(() => legendNotes(shown, release.geoById, release.periodById), [shown, release]);
+  const cover = useMemo(() => coverage(observations, shown, release.geoById), [observations, shown, release]);
   const unit = series.unit.code;
 
   const describe = useCallback(
@@ -404,6 +411,7 @@ function MapSection(props: MapSectionProps) {
   return (
     <section aria-labelledby="ind-map" className="indicator__map">
       <h2 id="ind-map">{heading}</h2>
+      <CoverageNote cover={cover} />
       {geometryError && <p role="status">{t(`data.errors.${geometryError as 'invalid'}`)}</p>}
       {geometry && (
         <>
@@ -469,6 +477,41 @@ function StatusCells({ o }: { o: Observation }) {
 }
 
 /** Header of the bounds column, naming the bound type; null when the series has no bounds. */
+/** How many areas the indicator covers and how many have a value in the shown period (P-FS-10). */
+function CoverageNote({ cover }: { cover: Coverage }) {
+  const { t, lang } = useLang();
+  const n = (v: number) => formatNumber(v, lang);
+  const parts: string[] = [t('indicator.coverage.numeric', { n: n(cover.numeric), covered: n(cover.covered) })];
+  if (cover.censored > 0) parts.push(t('indicator.coverage.censored', { n: n(cover.censored) }));
+  if (cover.noValue > 0) parts.push(t('indicator.coverage.noValue', { n: n(cover.noValue) }));
+  if (cover.notReported > 0) parts.push(t('indicator.coverage.notReported', { n: n(cover.notReported) }));
+  return (
+    <p className="indicator__coverage" data-testid="coverage">
+      {parts.join(' ')}
+    </p>
+  );
+}
+
+/** What the bounds are: a survey confidence interval and a model's range are not the same (R-STAT-01). */
+function BoundsNote({ series, shown }: { series: Series; shown: readonly Observation[] }) {
+  const { t, lang } = useLang();
+  if (!series.uncertainty_type) return null;
+  const level = boundsLevel(shown);
+  const type = series.uncertainty_type;
+  const what = type === 'confidence_interval' || type === 'model_bounds' ? t(`indicator.boundsNote.${type}`) : t('indicator.boundsNote.other', { type: t(`indicator.boundsType.${type}`) });
+  const levelText =
+    level === null
+      ? t('indicator.boundsNote.levelUnknown')
+      : level === 'mixed'
+        ? t('indicator.boundsNote.levelMixed')
+        : t('indicator.boundsNote.level', { level: formatNumber(level * 100, lang) });
+  return (
+    <p className="indicator__note" data-testid="bounds-note">
+      {what} {levelText}
+    </p>
+  );
+}
+
 function boundsHeader(series: Series, t: T): string | null {
   return series.uncertainty_type ? t('indicator.columns.bounds', { type: t(`indicator.boundsType.${series.uncertainty_type}`) }) : null;
 }
@@ -498,6 +541,7 @@ function TableSection({ release, series, shown, caption, unit, onSelect }: Table
           </label>
         ))}
       </fieldset>
+      <BoundsNote series={series} shown={shown} />
       {rows.length === 0 ? (
         <p>{t('indicator.noRows')}</p>
       ) : (
