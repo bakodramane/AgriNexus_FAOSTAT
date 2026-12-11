@@ -28,7 +28,7 @@ test('imports by default, the flow and measure choices, and the reporter’s own
   await expect(page.getByTestId('values-table').getByRole('row', { name: /Burkina Faso/ })).toContainText('520');
   // The synthetic release has no value balance for wheat: the choice says so rather than showing nothing.
   await expect(page.getByTestId('trade-flow-balance')).toBeDisabled();
-  await expect(page.getByTestId('trade-choices')).toContainText('Not in this release for this commodity');
+  await expect(page.getByTestId('trade-choices')).toContainText('not in this release for this commodity');
 });
 
 test('the derived balance: both signs, a diverging legend, and its method', async ({ page }) => {
