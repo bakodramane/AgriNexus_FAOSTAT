@@ -44,6 +44,7 @@
     "tests/unit/acute-source.test.ts",
     "tests/unit/core/breaks-vectors.test.ts",
     "tests/unit/core/trade-metrics.test.ts",
+    "tests/unit/geo/labels.test.ts",
     "tests/unit/data/release-breaks.test.ts",
     "tests/unit/data/release-latest.test.ts"
   ]

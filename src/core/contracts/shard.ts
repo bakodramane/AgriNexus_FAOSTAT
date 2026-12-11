@@ -7,15 +7,15 @@
 import { NUMERIC_STATUSES, SHARD_COLUMNS } from './constants';
 import type { Comparator, Observation, ObservationStatus, Qualifier, UncertaintyType } from './types.generated';
 
-const STATUSES = new Set<string>([
+export const STATUSES = new Set<string>([
   ...NUMERIC_STATUSES,
   'censored',
   'suppressed',
   'missing',
   'not_applicable',
 ]);
-const NUMERIC = new Set<string>(NUMERIC_STATUSES);
-const COMPARATORS = new Set<string>(['<', '<=', '>', '>=']);
+export const NUMERIC = new Set<string>(NUMERIC_STATUSES);
+export const COMPARATORS = new Set<string>(['<', '<=', '>', '>=']);
 const UNCERTAINTY_TYPES = new Set<string>([
   'confidence_interval',
   'model_bounds',
@@ -30,12 +30,12 @@ export class ShardRowError extends Error {
   }
 }
 
-const numOrNull = (v: unknown, what: string): number | null => {
+export const numOrNull = (v: unknown, what: string): number | null => {
   if (v === null) return null;
   if (typeof v === 'number' && Number.isFinite(v)) return v;
   throw new ShardRowError(`${what} is not a finite number or null`);
 };
-const strOrNull = (v: unknown, what: string): string | null => {
+export const strOrNull = (v: unknown, what: string): string | null => {
   if (v === null || typeof v === 'string') return v;
   throw new ShardRowError(`${what} is not a string or null`);
 };

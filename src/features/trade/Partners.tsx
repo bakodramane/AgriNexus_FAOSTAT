@@ -1,0 +1,315 @@
+// Bilateral flow map and partner table (M3-07; R-STAT-02, R-STAT-05, R-ARCH-05; P-TR-02, P-TR-15). One
+// reporter's perspective per map: its import rows draw lines from each partner to it, its export rows from
+// it to each partner, as the reporter declares them (a partner's own report may differ; mirrors are M3-08).
+// The largest 5, 10, or 20 identified partners are drawn, with the share of identified trade left out; the
+// table gives the same partners with status and flags, and is the alternative to the map. The year is the
+// indicator view's (`view.period`), or the latest year with partner rows. Partners are picked with the
+// keyboard as areas are on the indicator map, and the pick is kept in the URL (`pt`).
+import { type ReactNode, useMemo, useState } from 'react';
+import { type BoundaryFeature, lowBandwidthOn, type Series, topPartners, type TradeObservation, type ViewState } from '@/core';
+import { type LoadedRelease, tradeItems, useGeometry, useTradeRows } from '@/data';
+import { areaAnchors, type FlowOverlay, flowLines, GeoMap, type LonLat, type MapFill, useColourScheme } from '@/geo';
+import { formatNumber, formatObservationValue, useLang } from '@/i18n';
+import { saveDataRequested } from '@/ui';
+import { type Direction, type FlowMeasure, flowRows, flowYears, partnerValues, shareText, TOP_CHOICES, type TopChoice, yearOf } from './partners';
+
+export interface PartnersProps {
+  release: LoadedRelease;
+  series: Series;
+  item: string;
+  direction: Direction;
+  measure: FlowMeasure;
+  view: ViewState;
+  update: (patch: Partial<ViewState>, mode?: 'push' | 'replace') => void;
+}
+
+const NO_FILLS: ReadonlyMap<string, MapFill> = new Map<string, MapFill>();
+
+export function Partners({ release, series, item, direction, measure, view, update }: PartnersProps) {
+  const { t, lang } = useLang();
+  const reporter = view.geography;
+  const hasTrade = tradeItems(release).has(item);
+  const viewYear = yearOf(view.period);
+  const result = useTradeRows(hasTrade ? item : null, reporter, viewYear);
+  const [top, setTop] = useState<TopChoice>(10);
+  const name = (geoId: string) => release.geoById.get(geoId)?.label[lang] ?? geoId;
+  const headingId = 'trade-partners-heading';
+
+  let body: ReactNode;
+  if (!hasTrade) body = <p data-testid="partners-none">{t('trade.partners.notInRelease')}</p>;
+  else if (!reporter) body = <p data-testid="partners-choose">{t('trade.partners.choose')}</p>;
+  else if (result.status === 'error') body = <p role="status">{t(`data.errors.${result.error}`)}</p>;
+  else if (result.status !== 'ready') body = <p role="status">{t('trade.partners.loading')}</p>;
+  else {
+    const rows = result.trade.rows;
+    const year = viewYear ?? flowYears(rows, direction, measure).at(-1) ?? null;
+    const shown = year === null ? [] : flowRows(rows, year, direction, measure);
+    if (year === null || shown.length === 0) {
+      body = (
+        <p data-testid="partners-empty">
+          {t(`trade.partners.empty.${direction}`, {
+            reporter: name(reporter),
+            year: year ?? '',
+          })}
+          {result.trade.files.length === 0 && ` ${t('trade.partners.noFiles')}`}
+        </p>
+      );
+    } else {
+      body = (
+        <PartnerFlows
+          release={release}
+          series={series}
+          reporter={reporter}
+          year={year}
+          years={flowYears(rows, direction, measure)}
+          rows={shown}
+          direction={direction}
+          top={top}
+          setTop={setTop}
+          view={view}
+          update={update}
+        />
+      );
+    }
+  }
+
+  return (
+    <section className="trade__partners" aria-labelledby={headingId} data-testid="trade-partners">
+      <h2 id={headingId}>{reporter ? t('trade.partners.headingOf', { reporter: name(reporter) }) : t('trade.partners.heading')}</h2>
+      {body}
+    </section>
+  );
+}
+
+interface FlowsProps {
+  release: LoadedRelease;
+  series: Series;
+  reporter: string;
+  year: number;
+  years: number[];
+  rows: TradeObservation[];
+  direction: Direction;
+  top: TopChoice;
+  setTop: (n: TopChoice) => void;
+  view: ViewState;
+  update: PartnersProps['update'];
+}
+
+function PartnerFlows({ release, series, reporter, year, years, rows, direction, top, setTop, view, update }: FlowsProps) {
+  const { t, lang } = useLang();
+  const scheme = useColourScheme();
+  const geometry = useGeometry();
+  const name = (geoId: string) => release.geoById.get(geoId)?.label[lang] ?? geoId;
+  const values = useMemo(() => partnerValues(rows, release.geoById), [rows, release]);
+  const ranked = useMemo(() => topPartners(reporter, values, top), [reporter, values, top]);
+  const byPartner = useMemo(() => new Map(rows.map((r) => [r.partner_geo_id ?? '', r])), [rows]);
+  const rankOf = useMemo(() => {
+    const all = topPartners(reporter, values, Number.MAX_SAFE_INTEGER).top;
+    return new Map(all.map((p) => [p.partner_geo_id, p.rank]));
+  }, [reporter, values]);
+  const unit = rows[0]?.unit.code ?? series.unit.code;
+  const valueText = (o: TradeObservation | undefined) => formatObservationValue(o, lang, unit, { digits: 0 });
+  const selected = view.partner;
+
+  const collection = geometry.status === 'ready' ? (geometry.geometry?.collection ?? null) : null;
+  const points = useMemo(() => {
+    const out = new Map<string, LonLat>();
+    if (collection) for (const a of areaAnchors(collection)) if (a.geoId && !out.has(a.geoId)) out.set(a.geoId, [a.lon, a.lat]);
+    return out;
+  }, [collection]);
+
+  const describePartner = (geoId: string): string => {
+    const rank = rankOf.get(geoId);
+    const value = valueText(byPartner.get(geoId));
+    return rank ? t('trade.partners.tipRank', { name: name(geoId), value, rank }) : t('trade.partners.tip', { name: name(geoId), value });
+  };
+
+  const overlay: FlowOverlay | null = useMemo(() => {
+    const origin = points.get(reporter);
+    if (!origin) return null;
+    const partners = ranked.top.flatMap((p) => {
+      const at = points.get(p.partner_geo_id);
+      return at ? [{ geoId: p.partner_geo_id, lonLat: at, value: p.value }] : [];
+    });
+    return {
+      reporter: { geoId: reporter, lonLat: origin, name: name(reporter) },
+      lines: flowLines(origin, partners, direction).map((l) => ({
+        ...l,
+        name: name(l.geoId),
+        valueText: valueText(byPartner.get(l.geoId)),
+      })),
+      selected,
+      onPartner: (geoId: string) => update({ partner: geoId }),
+      describe: describePartner,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the texts follow lang, which every input above already changes with
+  }, [points, reporter, ranked, direction, selected, byPartner, lang, update]);
+
+  const describeArea = (f: BoundaryFeature): string => {
+    const geoId = f.properties.geo_id;
+    const label = (geoId ? release.geoById.get(geoId)?.label[lang] : undefined) ?? f.properties.name?.[lang] ?? t('map.unnamed');
+    if (!geoId) return label;
+    if (geoId === reporter) return t('trade.partners.tipReporter', { name: label });
+    if (byPartner.has(geoId)) return describePartner(geoId);
+    return t('trade.partners.tipNone', { name: label });
+  };
+
+  const missing = values.filter((v) => v.value === null && v.geo_type !== 'aggregate' && v.geo_type !== 'custom').length;
+  const selfPair = byPartner.get(reporter);
+  const historical = values.filter((v) => v.geo_type === 'historical').length;
+  const excluded = values.filter((v) => v.geo_type === 'aggregate' || v.geo_type === 'custom').length;
+  const lite = lowBandwidthOn(view, saveDataRequested());
+  const flowName = series.label[lang];
+  const source = release.sourceById.get(rows[0]?.source_release_id ?? '');
+
+  return (
+    <>
+      <p data-testid="partners-direction">
+        {t(`trade.partners.direction.${direction}`, {
+          reporter: name(reporter),
+          year,
+        })}
+      </p>
+      <div className="trade__choices">
+        <fieldset>
+          <legend>{t('trade.partners.topLabel')}</legend>
+          {TOP_CHOICES.map((n) => (
+            <label key={n}>
+              <input type="radio" name="trade-top" value={n} checked={top === n} onChange={() => setTop(n)} data-testid={`trade-top-${n}`} /> {n}
+            </label>
+          ))}
+        </fieldset>
+        {years.length > 1 && (
+          <label className="trade__year">
+            {t('trade.partners.year')}{' '}
+            <select value={year} onChange={(e) => update({ period: e.target.value })} data-testid="partners-year">
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      {ranked.top.length === 0 ? (
+        <p data-testid="partners-unidentified">
+          {t('trade.partners.noneIdentified', {
+            reporter: name(reporter),
+            year,
+          })}
+        </p>
+      ) : collection && overlay ? (
+        <GeoMap
+          collection={collection}
+          fills={NO_FILLS}
+          colours={[]}
+          scheme={scheme}
+          selected={selected}
+          onSelect={(geoId) => update({ partner: geoId })}
+          describe={describeArea}
+          label={t('trade.partners.mapLabel', {
+            flow: flowName,
+            reporter: name(reporter),
+            year,
+          })}
+          flows={overlay}
+          startSimple={lite}
+        />
+      ) : (
+        geometry.status === 'ready' && <p data-testid="partners-no-map">{t('trade.partners.noMap')}</p>
+      )}
+      {ranked.top.length > 0 && (
+        <p data-testid="partners-omitted">
+          {ranked.omittedPartners === 0
+            ? t('trade.partners.allShown', { count: ranked.top.length })
+            : t('trade.partners.omitted', {
+                shown: ranked.top.length,
+                count: ranked.omittedPartners,
+                share: shareText(ranked.omittedShare, lang),
+              })}
+        </p>
+      )}
+      <ul className="trade__notes" data-testid="partners-notes">
+        {selfPair && (
+          <li>
+            {t('trade.partners.selfPair', {
+              reporter: name(reporter),
+              value: valueText(selfPair),
+            })}
+          </li>
+        )}
+        {historical > 0 && <li>{t('trade.partners.historical', { count: historical })}</li>}
+        {missing > 0 && <li>{t('trade.partners.missing', { count: missing })}</li>}
+        {excluded > 0 && <li>{t('trade.partners.excluded', { count: excluded })}</li>}
+      </ul>
+      {ranked.top.length > 0 && (
+        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="trade-partner-caption">
+          <table data-testid="partner-table">
+            <caption id="trade-partner-caption">
+              {t('trade.partners.caption', {
+                flow: flowName,
+                reporter: name(reporter),
+                year,
+              })}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('trade.partners.rank')}</th>
+                <th scope="col">{t('trade.partners.partner')}</th>
+                <th scope="col">{t('trade.partners.value', { unit })}</th>
+                <th scope="col">{t('trade.partners.share')}</th>
+                <th scope="col">{t('trade.partners.status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ranked.top.map((p) => {
+                const o = byPartner.get(p.partner_geo_id);
+                const isSelected = p.partner_geo_id === selected;
+                return (
+                  <tr key={p.partner_geo_id} aria-current={isSelected ? 'true' : undefined} data-partner={p.partner_geo_id}>
+                    <td>{p.rank}</td>
+                    <th scope="row">
+                      <button type="button" className="link-button" onClick={() => update({ partner: p.partner_geo_id })} aria-pressed={isSelected}>
+                        {name(p.partner_geo_id)}
+                      </button>
+                    </th>
+                    <td className="num">{formatObservationValue(o, lang, '', { digits: 0 })}</td>
+                    <td className="num">{shareText(ranked.identified ? (100 * p.value) / ranked.identified : null, lang)}</td>
+                    <td>
+                      {o ? t(`status.${o.status}`) : ''}
+                      {o && o.flags.length > 0 && ` (${o.flags.join(', ')})`}
+                    </td>
+                  </tr>
+                );
+              })}
+              {ranked.omittedPartners > 0 && (
+                <tr data-testid="partners-other">
+                  <td />
+                  <th scope="row">
+                    {t('trade.partners.other', {
+                      count: ranked.omittedPartners,
+                    })}
+                  </th>
+                  <td className="num">{formatNumber(ranked.omitted, lang, { digits: 0 })}</td>
+                  <td className="num">{shareText(ranked.omittedShare, lang)}</td>
+                  <td>{t('trade.partners.sum')}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {source && (
+        <p className="indicator__note" data-testid="partners-source">
+          {t('trade.partners.source', {
+            source: t('valueCard.sourceText', {
+              source: source.domain ? `${source.publisher} ${source.domain}` : source.publisher,
+              edition: source.edition,
+            }),
+          })}
+        </p>
+      )}
+    </>
+  );
+}

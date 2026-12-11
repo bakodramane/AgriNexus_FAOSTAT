@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.ported.tsbuildinfo",
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["tests/unit/geo/labels.test.ts"]
+}

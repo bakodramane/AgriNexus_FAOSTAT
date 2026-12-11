@@ -204,6 +204,34 @@ test.describe('Food Security on a real release', () => {
     await expect(page.getByTestId('values-table')).toBeVisible({ timeout: 30_000 });
     await expectNoAxeViolations(page);
   });
+
+  test('Trade & Markets: Egypt’s wheat import partners on a flow map and in a table, as Egypt reports them (M3-07)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as { trade?: { item_code: string }[] };
+    test.skip(!(manifest.trade ?? []).some((t) => t.item_code === '15'), 'this release has no bilateral trade files (M3-04)');
+    await page.goto('./#/trade/m49:818?v=1&i=faostat.tcl.15.5610&p=2024');
+    const partners = page.getByTestId('trade-partners');
+    await expect(partners.getByRole('heading', { level: 2, name: 'Trading partners of Egypt' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('partners-direction')).toContainText('each line runs from a partner to Egypt');
+    // FTN's golden case: Egypt ← Russia, wheat, 2024, quantity 9,012,082.58 t, flag I (imputed).
+    const russia = page.getByTestId('partner-table').getByRole('row', { name: /Russian Federation/ });
+    await expect(russia).toContainText('9,012,083', { timeout: 30_000 });
+    await expect(russia).toContainText('Imputed (I)');
+    await expect(russia.getByRole('cell').first()).toHaveText('1');
+    await expect(page.getByTestId('partners-omitted')).toContainText(/largest 10 identified partners|every identified partner/);
+    if ((await partners.getByTestId('map-interactive').count()) > 0) {
+      await expect(partners.getByTestId('gl-map')).toHaveAttribute('data-flows-drawn', /^\d+$/, { timeout: 30_000 });
+    }
+    await expectNoAxeViolations(page);
+    const ranked = page.getByTestId('partner-table').locator('tbody tr[data-partner]');
+    const atTen = await ranked.count();
+    expect(atTen).toBeLessThanOrEqual(10);
+    await page.getByTestId('trade-top-20').check();
+    await expect.poll(() => ranked.count()).toBeGreaterThanOrEqual(atTen);
+    expect(await ranked.count()).toBeLessThanOrEqual(20);
+    await partners.getByTestId('map-simple').click();
+    await expect(partners.getByTestId('flow-layer')).toHaveAttribute('data-lines', /^\d+$/);
+    await expectNoAxeViolations(page);
+  });
   test('Low-bandwidth mode: the map draws from the newest decade, and earlier years load on request (P-SH-16)', async ({ page }) => {
     await page.goto('./#/agriculture?v=1&lite=1');
     await expect(page.locator('.geo-frame')).toHaveAttribute('data-renderer', 'simple', { timeout: 30_000 });

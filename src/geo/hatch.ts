@@ -20,3 +20,23 @@ export function hatchImage(background: string, line: string, rising: boolean) {
   }
   return { width: SIZE, height: SIZE, data };
 }
+
+/**
+ * A 24 px arrowhead pointing north, for the flow lines of the interactive map (M3-07), built as raw RGBA
+ * like the hatch tiles; MapLibre turns it to each line's bearing. Edges are softened by coverage sampling.
+ */
+export function arrowImage(colour: string) {
+  const size = 24;
+  const data = new Uint8Array(size * size * 4);
+  const [r, g, b] = hexRgb(colour);
+  // Triangle (12, 2) → (22, 22) → (2, 22), sampled 4 × 4 per pixel.
+  const inside = (x: number, y: number) => y <= 22 && y >= 2 && Math.abs(x - 12) <= ((y - 2) / 20) * 10;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let hits = 0;
+      for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) if (inside(x + (sx + 0.5) / 4, y + (sy + 0.5) / 4)) hits++;
+      data.set([r, g, b, Math.round((hits / 16) * 255)], (y * size + x) * 4);
+    }
+  }
+  return { width: size, height: size, data };
+}

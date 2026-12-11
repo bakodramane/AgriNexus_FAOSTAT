@@ -267,6 +267,9 @@ async function profileRun(name, profile, index) {
 const geographies = JSON.parse(readFileSync(join(RELEASES, args.release, 'catalogue', 'geographies.json'), 'utf8'));
 const geoList = Array.isArray(geographies) ? geographies : (geographies.geographies ?? []);
 const profileGeo = geoList.some((g) => g.geo_id === 'm49:854') ? 'm49:854' : (geoList.find((g) => g.geo_type === 'country')?.geo_id ?? null);
+// The flow map needs bilateral wheat rows (a release from 1.10.0 with trade) and the wheat import series.
+const hasWheatTrade = (manifest.trade ?? []).some((t) => t.item_code === '15');
+const tradeGeo = hasWheatTrade ? (geoList.some((g) => g.geo_id === 'm49:818') ? 'm49:818' : 'm49:854') : null;
 const PAGES = [
   { key: 'overview', route: '/#/overview?v=1', ready: '[data-testid="headlines"][aria-busy="false"]' },
   ...(profileGeo
@@ -276,6 +279,16 @@ const PAGES = [
       ]
     : []),
   { key: 'lite', route: '/#/agriculture?v=1&lite=1', ready: null },
+  // M3-07: the Trade page of a reporter, ready when the interactive flow map has drawn its lines.
+  ...(tradeGeo
+    ? [
+        {
+          key: 'trade-flows',
+          route: `/#/trade/${tradeGeo}?v=1&i=faostat.tcl.15.5610`,
+          ready: '[data-testid="trade-partners"] [data-testid="gl-map"][data-flows-drawn]',
+        },
+      ]
+    : []),
 ];
 
 async function pageRun(profile, page) {
