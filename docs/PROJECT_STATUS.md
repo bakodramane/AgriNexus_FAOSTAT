@@ -1,12 +1,34 @@
 # Project status
 
-Updated: 11 December 2026, M2-07 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M2-08 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-06 are merged (PRs 16 to 21). **M2-07 (One indicator view for many series)** is on branch `claude/m2-07-indicator-view`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-07 are merged (PRs 16 to 22). **M2-08 (Food Security and Nutrition module)** is on branch `claude/m2-08-food-security`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M2-08 Food Security and Nutrition module (done)
+
+Requirements R-MOD-01, R-STAT-01, R-UX-06, R-UX-07; parity P-FS-01 to P-FS-06, P-FS-10, P-FS-12. Decisions D-59 to D-62. No contract or pipeline change; release `2026-12-agri-fs-6` (M2-07) is the real release checked.
+
+- **Module:** the Food Security route shows its 31 mappable series by theme (undernourishment, food insecurity with the sex breakdown, diet cost, supply, nutrition with JME and anaemia, prices, context) in the shared view, with a note that PoU, FIES, and IPC/CH measure different things and are never combined.
+- **Coverage (P-FS-10, D-59):** beside the map, of the countries and territories the series covers: a number, below a threshold, no value, not reported in the period.
+- **Bounds (D-60):** a note names a confidence interval or model bounds; the level is shown only when stated, and FIES and JME state none in `-6`, so none is assumed. Headings and captions carry the period type ("2023–2025 (3-year average)"), since real FAOSTAT labels do not; the fixture labels now match the real ones.
+- **Acute food insecurity (P-FS-12, D-61):** IPC and CH explained, the five phases (from Zero Hunger Explorer 57f67c3), release status, and links to the IPC portal and manual. The status reads the series list only; a unit test checks it, and that its files never reach observations.
+- **Real-release e2e (D-62):** `tests/e2e/real-release.spec.ts`, run with `AGRINEXUS_E2E_RELEASE` (in `CLAUDE.md` commands); skipped in CI, where no real release exists.
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 548 passed |
+| `npm run typecheck`, `lint` | pass |
+| `npm test` | 409 passed (new: coverage, bounds level, acute status and section in EN and FR, acute source check) |
+| `npm run e2e` | 48 passed, 10 skipped (the real-release spec without its folder); new: coverage, bounds note, measures note, acute section, axe in each |
+| `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-6 npm run e2e -- real-release` | 10/10 on desktop and 360 px: PoU periods, censored values, coverage; FIES bounds and band; JME stunting model bounds; JME wasting latest surveys and mixed periods; French; axe in each |
+| `npm run build`, `size`, `check:dist` | shell 105.8 KiB gzip (budget 500 KiB); 18 files, all on the allowlist |
+| Mutation checks | 4, all caught: censored count, not-reported count, mixed levels, acute source filter |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them); `npm run perf` (M2-12); a recorded manual accessibility review (R-UX-06 needs one; planned with M2-12).
 
 ## M2-07 One indicator view for many series (done)
 
@@ -786,8 +808,8 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M2-08, Food Security and Nutrition module** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
+**M2-09, Rankings, change, and symbols** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
 
-1. Build on the Food Security route from M2-07: PoU, FIES (with sex breakdown), CAHD, JME, women's anaemia, DES, DES adequacy, and protein and fat supply.
-2. Different labels for a confidence interval and a model bound (JME modelled versus survey, P-FS-05), and coverage for each indicator (P-FS-10).
-3. IPC/CH as status and official links only (P-FS-12), with a unit test that it is never inferred from PoU or FIES.
+1. Port AgriClimate Explorer's change-rule vectors first (acceptance): percentage points for rates, relative change only where valid, no division by zero, on the zero-centred palette (P-SH-21).
+2. A rankings table with competition ranks, aggregates and censored values excluded with the reason shown (P-SH-20).
+3. Proportional symbols scaled by area with no minimum radius (P-SH-05), and the SDG 2 tracker as change since the baseline, refusing a missing baseline (P-FS-07).
