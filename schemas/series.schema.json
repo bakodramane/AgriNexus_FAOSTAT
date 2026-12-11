@@ -232,6 +232,34 @@
         "experimental",
         "deprecated"
       ]
+    },
+    "themes": {
+      "type": "array",
+      "description": "Groups of the indicator picker (config/themes.yaml) with their labels and register position. Since 1.7.0; absent in older releases.",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "order"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"
+          },
+          "label": {
+            "$ref": "common.schema.json#/$defs/LocalisedText"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Position in the theme register; the picker lists themes in this order."
+          }
+        }
+      }
     }
   },
   "required": [

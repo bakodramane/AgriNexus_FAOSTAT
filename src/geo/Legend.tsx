@@ -1,6 +1,8 @@
 // Map legend (R-STAT-05, R-UX-06): one swatch per class with its range, then the three states that
 // carry no value: no data, reported without a number (hatched), and disputed area (hatched the
-// other way). Text uses the text colours; only the swatches carry colour.
+// other way). Text uses the text colours; only the swatches carry colour. Notes under the swatches
+// (M2-07, P-SH-04) say what a reader could otherwise misread: censored values, a zero-centred scale,
+// three-year averages, and areas whose values come from different periods.
 import { useId } from 'react';
 import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES, type ColourScheme } from './palette';
 
@@ -16,6 +18,8 @@ export interface LegendProps {
   noData: string;
   reported?: string | null;
   disputed?: string | null;
+  /** Short notes shown under the swatches, in order. */
+  notes?: readonly string[];
 }
 
 function Swatch({ fill, patternId, angle, scheme }: { fill?: string; patternId?: string; angle?: number; scheme: ColourScheme }) {
@@ -35,7 +39,7 @@ function Swatch({ fill, patternId, angle, scheme }: { fill?: string; patternId?:
   );
 }
 
-export function Legend({ title, classes, scheme, noData, reported, disputed }: LegendProps) {
+export function Legend({ title, classes, scheme, noData, reported, disputed, notes = [] }: LegendProps) {
   const uid = useId().replace(/:/g, '');
   const palette = PALETTES[scheme];
   return (
@@ -67,6 +71,13 @@ export function Legend({ title, classes, scheme, noData, reported, disputed }: L
           </li>
         )}
       </ul>
+      {notes.length > 0 && (
+        <ul className="geo-legend__notes" data-testid="legend-notes">
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
     </figure>
   );
 }

@@ -56,7 +56,8 @@
         "label_template": {"$ref": "#/$defs/template"},
         "definition_template": {"$ref": "#/$defs/template"},
         "display_precision": {"type": "integer", "minimum": 0, "maximum": 6},
-        "status": {"enum": ["stable", "experimental", "deprecated"]}
+        "status": {"enum": ["stable", "experimental", "deprecated"]},
+        "theme": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"}
       }
     }
   },

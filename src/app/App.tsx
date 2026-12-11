@@ -10,6 +10,10 @@ import { useView } from './context';
 import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 
 const Agriculture = lazy(() => import('@/features/agriculture'));
+const FoodSecurity = lazy(() => import('@/features/food-security'));
+
+/** Modules with a view; the others say they are not built yet. */
+const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security']);
 
 const FAOSTAT_URL = { en: 'https://www.fao.org/faostat/en/', fr: 'https://www.fao.org/faostat/fr/' } as const;
 
@@ -113,7 +117,12 @@ export function App() {
             <Agriculture view={view} update={update} />
           </Suspense>
         )}
-        {view.module !== 'overview' && view.module !== 'agriculture' && <p>{t('shell.notBuilt')}</p>}
+        {view.module === 'food-security' && (
+          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+            <FoodSecurity view={view} update={update} />
+          </Suspense>
+        )}
+        {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}
         <p>
           {t('shell.officialPrefix')}{' '}
           <a href={FAOSTAT_URL[lang]} rel="noopener noreferrer">

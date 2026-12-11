@@ -1,0 +1,133 @@
+/* Indicator view layout (shared by the modules that show series). */
+.indicator__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1.5rem;
+  margin: 1rem 0;
+}
+
+.indicator__controls select,
+.indicator button {
+  font: inherit;
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+
+.indicator__controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.indicator__provenance,
+.indicator__definition {
+  max-width: 70ch;
+  margin: 0.5rem 0;
+}
+
+.indicator__provenance {
+  font-weight: 600;
+}
+
+.indicator fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.indicator fieldset legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.indicator fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  margin-right: 1rem;
+  font-weight: 400;
+}
+
+.indicator .link-button {
+  min-height: 1.5rem;
+}
+
+.indicator__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.indicator__buttons button,
+.indicator__trend > button {
+  padding: 0.25rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.indicator details summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.geo-credits {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.geo-credits h3 {
+  font-size: 1rem;
+  color: var(--fg);
+}
+
+.indicator {
+  max-width: 100%;
+}
+
+/* Period slider (P-SH-08): label, slider, the period shown, and the way back to the latest. */
+.indicator__period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.indicator__period label {
+  font-weight: 600;
+}
+
+.indicator__period input[type='range'] {
+  flex: 1 1 12rem;
+  min-height: 2.75rem;
+  max-width: 28rem;
+}
+
+.indicator__period output {
+  min-width: 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.indicator__period button {
+  padding: 0.25rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.indicator__period-kind {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+}

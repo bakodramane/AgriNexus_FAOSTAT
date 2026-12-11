@@ -36,6 +36,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from agrinexus import faostat, harmonise, registry
+from agrinexus import themes as themes_register
 from agrinexus import units as units_register
 from agrinexus.archive import open_member
 from agrinexus.labels import display_label
@@ -255,6 +256,20 @@ def readiness_problems(entries: Sequence[Entry], unit_table: Mapping[str, Any]) 
     return problems
 
 
+def theme_problems(entries: Sequence[Entry], themes: themes_register.Themes) -> list[str]:
+    """Every alias falls in exactly one theme, and every release-ready series has a theme (M2-07)."""
+    problems = []
+    for e in entries:
+        try:
+            ids = themes.for_aliases(e.aliases)
+        except themes_register.ThemeError as err:
+            problems.append(f"{e.series_id}: {err}")
+            continue
+        if e.release is not None and not ids:
+            problems.append(f"{e.series_id}: release-ready but has no alias, so no theme")
+    return problems
+
+
 def load(directory: Path | None = None, *, overlap_matrix: Path | None = None) -> Register:
     """Read and check the whole register; any problem raises with every finding listed."""
     directory = directory or SERIES_DIR
@@ -283,6 +298,7 @@ def load(directory: Path | None = None, *, overlap_matrix: Path | None = None) -
         identity_problems(entries, known_overlaps=overlap_ids(overlap_matrix), known_domains=known_domains)
     )
     problems.extend(readiness_problems(entries, units()))
+    problems.extend(theme_problems(entries, themes_register.load()))
     if problems:
         raise SeriesRegisterError("config/series/ breaks the register rules:\n" + "\n".join(problems))
     return Register(tuple(entries))
@@ -319,6 +335,7 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
             )
         chosen.append(e)
     unit_table = units()
+    themes = themes_register.load()
     out = []
     for e in chosen:
         rel = copy.deepcopy(dict(e.release or {}))
@@ -348,6 +365,7 @@ def release_series(register: Register, names: Sequence[str]) -> dict[str, Any]:
         if conversions:
             entry["display_units"] = conversions
         entry["period_frequency"] = e.period_frequency
+        entry["themes"] = themes.for_aliases(e.aliases)  # ids; series_defs adds the labels
         if e.period_limit and e.period_limit.get(
             "last_year"
         ):  # read by series_defs; rows after it are skipped, never published

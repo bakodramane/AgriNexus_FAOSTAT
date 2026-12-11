@@ -1,3 +1,6 @@
-// Public surface of src/ui: shared presentational pieces.
+// Public surface of src/ui: shared presentational pieces and the indicator view (M2-07).
 export { downloadText } from './download';
 export { TrendChart, type TrendChartProps, type TrendPoint } from './TrendChart';
+export { IndicatorView, type IndicatorViewProps, periodKind, periodText } from './indicator/IndicatorView';
+export * from './indicator/model';
+export { csvFor, exportFileName, exportRows, metadata, type MetadataInput } from './indicator/exports';

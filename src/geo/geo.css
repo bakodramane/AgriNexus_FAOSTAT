@@ -95,6 +95,20 @@
   flex: none;
 }
 
+/* Legend notes (P-SH-04): text chips, one per line on narrow screens. */
+.geo-legend ul.geo-legend__notes {
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.geo-legend__notes li {
+  display: block;
+  max-width: 70ch;
+  padding: 0.125rem 0.5rem;
+  border-left: 3px solid var(--muted);
+}
+
 /* Keyboard access (R-UX-06): the map is one tab stop with a visible outline; the focused area is
    drawn by the renderer, and its name and value are written under the map. */
 .geo-map__focus-target {

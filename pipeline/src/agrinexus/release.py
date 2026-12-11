@@ -22,6 +22,7 @@ deterministic: the same inputs, build time, and commit give the same bytes.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -36,6 +37,7 @@ from typing import Any
 import polars as pl
 
 from agrinexus import __version__, contracts, derive, topology
+from agrinexus import themes as themes_register
 from agrinexus import units as units_register
 from agrinexus.harmonise import Harmonised, Issues, SeriesDef, SeriesKey, check_series_records, harmonise
 from agrinexus.licences import Licence, LicenceError, require_publishable
@@ -200,6 +202,14 @@ def expand_row(
 # -- build -------------------------------------------------------------------------------------------
 
 
+def derived_themes(method_theme: str | None, first_input_themes: Any) -> list[dict[str, Any]]:
+    """Themes of a derived series (M2-07): its method's, when the method names one (recomputed yield goes
+    with the published yields), otherwise its first input's."""
+    if method_theme is not None:
+        return themes_register.load().records([method_theme])
+    return copy.deepcopy(list(first_input_themes or []))
+
+
 def derived_licence(input_licences: Sequence[str], licences: Mapping[str, Licence]) -> tuple[str, str]:
     """Licence id and permission of a derived series (D-49). The id is the first input's (the value
     divided or averaged); the permission is cleared only when every input's is, else the weakest. The
@@ -310,6 +320,11 @@ def build_release(
             i["method_version"] for i in made.indicators if i["output_series_id"] == rec["series_id"]
         )
         citations = list(dict.fromkeys(src["citation"] for src in inputs))
+        first = h.series[made.inputs[rec["series_id"]][0]].record
+        method_theme = next(s.method.theme for s in derived if s.series_id == rec["series_id"])
+        themes = derived_themes(method_theme, first.get("themes"))
+        if themes:
+            rec["themes"] = themes
         series_records.append(
             {
                 **rec,

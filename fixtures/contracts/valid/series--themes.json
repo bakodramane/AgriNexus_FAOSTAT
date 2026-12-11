@@ -1,0 +1,73 @@
+{
+  "synthetic": true,
+  "schema": "series",
+  "description": "A published series with its picker themes (1.7.0).",
+  "instance": {
+    "series_id": "faostat.qcl.1717.5510",
+    "provenance_class": "faostat",
+    "source_id": "faostat",
+    "domain": "QCL",
+    "item": {
+      "code": "1717",
+      "label": {
+        "en": "Cereals, primary",
+        "fr": "Céréales, primaires"
+      },
+      "taxonomy": "faostat_item"
+    },
+    "element": {
+      "code": "5510",
+      "label": {
+        "en": "Production",
+        "fr": "Production"
+      }
+    },
+    "label": {
+      "en": "Cereal production",
+      "fr": "Production de céréales"
+    },
+    "definition": {
+      "en": "Synthetic fixture definition.",
+      "fr": "Définition synthétique de test."
+    },
+    "unit": {
+      "code": "t",
+      "label": {
+        "en": "tonnes",
+        "fr": "tonnes"
+      },
+      "multiplier": 1
+    },
+    "denominator": null,
+    "dimensions": [],
+    "allowed_geo_types": [
+      "country",
+      "territory",
+      "aggregate",
+      "historical"
+    ],
+    "period_frequency": "annual",
+    "aggregation_rule": "publisher_aggregates_only",
+    "map_eligible": true,
+    "rank_eligible": true,
+    "comparable_series_ids": [],
+    "uncertainty_type": null,
+    "baseline": null,
+    "display_precision": 0,
+    "citation": "FAO. 2025. FAOSTAT: Crops and livestock products.",
+    "licence_id": "L-01",
+    "permission_status": "cleared",
+    "derived_method_id": null,
+    "status": "stable",
+    "themes": [
+      {
+        "id": "agriculture.production",
+        "label": {
+          "en": "Production",
+          "fr": "Production"
+        },
+        "order": 0
+      }
+    ]
+  }
+}

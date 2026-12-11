@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
-import { classColours, hatchImage, Legend, MAX_CLASSES, PALETTES, rewindForD3, SvgMap, webglAvailable } from '@/geo';
+import { classColours, divergingColours, hatchImage, Legend, MAX_CLASSES, PALETTES, rewindForD3, SvgMap, webglAvailable } from '@/geo';
 import { createI18n, I18nProvider } from '@/i18n';
 import { fakeBoundaries } from '../data/fake-release';
 
@@ -21,7 +21,14 @@ describe('palette', () => {
   it('keeps no data apart from every class colour', () => {
     for (const scheme of ['light', 'dark'] as const) {
       expect(PALETTES[scheme].ramp).not.toContain(PALETTES[scheme].noData);
+      expect(divergingColours(5, scheme)).not.toContain(PALETTES[scheme].noData);
     }
+  });
+
+  it('diverging classes run red to blue through a neutral grey; other counts fall back to the ramp', () => {
+    expect(divergingColours(5, 'light')).toEqual(['#8f1d1a', '#d94a48', '#abada8', '#2f7fd6', '#0e3d7e']);
+    expect(divergingColours(5, 'dark')).toEqual(['#f19a98', '#b83535', '#626764', '#2370cd', '#84b9f3']);
+    expect(divergingColours(1, 'light')).toEqual(classColours(1, 'light'));
   });
 });
 
@@ -145,5 +152,12 @@ describe('Legend', () => {
     expect(screen.getByRole('figure', { name: 'tonnes' })).toHaveTextContent('Under 10No dataReported');
     rerender(<Legend title="tonnes" classes={[]} scheme="light" noData="No data" />);
     expect(screen.getByRole('figure')).toHaveTextContent(/^tonnesNo data$/);
+    expect(screen.queryByTestId('legend-notes')).toBeNull();
+  });
+
+  it('writes its notes under the swatches, in order (P-SH-04)', () => {
+    render(<Legend title="%" classes={[]} scheme="light" noData="No data" notes={['Censored: 1.', 'Three-year averages.']} />);
+    const notes = screen.getByTestId('legend-notes');
+    expect([...notes.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Censored: 1.', 'Three-year averages.']);
   });
 });

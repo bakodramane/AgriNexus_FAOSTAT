@@ -5,7 +5,7 @@
 // docs/UPSTREAM_AUDIT.md. Changes: one cached formatter table; dates fixed to UTC (AgriWorld used
 // the reader's time zone, so a date could shift by a day); censored values show their comparator
 // and bound in the reader's locale instead of a hard-coded "%" suffix.
-import type { Comparator, ValueFields } from '@/core';
+import type { Comparator, Observation, ValueFields } from '@/core';
 import { valueKind } from '@/core';
 import { type Lang, LOCALE_TAGS } from './locales';
 import { MESSAGES } from './messages';
@@ -104,6 +104,25 @@ export function formatObservationValue(v: ValueFields | null | undefined, lang: 
     case 'number':
       return formatWithUnit(v?.numeric_value, unit, lang, opts);
   }
+}
+
+/**
+ * One bound of an observation (M2-07): its number, or the comparator and bound of a censored bound
+ * ("<0.5", "<\u202f0,5"), or null when the observation has no bound on that side.
+ */
+export function formatBound(
+  o: Pick<Observation, 'lower_bound' | 'upper_bound' | 'bound_qualifiers'>,
+  side: 'lower' | 'upper',
+  lang: Lang,
+  opts: NumberOptions = {},
+): string | null {
+  const value = side === 'lower' ? o.lower_bound : o.upper_bound;
+  if (typeof value === 'number') return formatNumber(value, lang, opts);
+  const q = o.bound_qualifiers?.[side];
+  if (!q) return null;
+  const sign = COMPARATOR_SIGN[q.comparator];
+  const bound = formatNumber(q.bound, lang, opts);
+  return lang === 'fr' ? `${sign}${NNBSP}${bound}` : `${sign}${bound}`;
 }
 
 /** Long date in UTC, so a release date never shifts with the reader's time zone. */
