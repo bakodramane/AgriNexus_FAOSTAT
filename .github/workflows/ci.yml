@@ -102,9 +102,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests with axe (builds the fixture release first)
         run: npm run e2e
-      # The release builder's fixed-scale classes equal the app's own, series by series (M3-01).
-      - name: Release legend classes against the app, on the fixture release just built
-        run: npx vitest run tests/unit/data/release-breaks.test.ts
+      # The release builder's fixed-scale classes (M3-01) and per-area latest values (M3-02) equal the
+      # app's own, series by series and area by area.
+      - name: Release legend classes and latest values against the app, on the fixture release just built
+        run: npx vitest run tests/unit/data/release-breaks.test.ts tests/unit/data/release-latest.test.ts
       # Keeps the profiler working; budgets are measured on the real release (docs/PERFORMANCE.md).
       # The route names a fixture series with two years, so the filter step can move the slider.
       - name: Performance profile, one run on the synthetic fixture release

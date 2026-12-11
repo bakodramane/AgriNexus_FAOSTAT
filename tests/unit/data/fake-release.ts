@@ -116,6 +116,13 @@ export interface FakeOptions {
   validation?: unknown;
   /** The series' fixed-scale classes, as the release builder writes them (contracts 1.8.0). */
   fixedClasses?: Record<string, unknown>;
+  /**
+   * Publish the release entry, series indexes, and per-area latest values (contracts 1.9.0, ADR 0006),
+   * as the pipeline does (default). False gives a release built before 1.9.0: the manifest only.
+   */
+  indexed?: boolean;
+  /** Edit a series index or an area's latest values before they are hashed (with `indexed`). */
+  editIndex?: (path: string, doc: Record<string, unknown>) => void;
   /** Change files after hashing to simulate tampering or a stale cache. */
   mutate?: (files: Map<string, Uint8Array>) => void;
 }
@@ -198,10 +205,54 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
   }
 
   if (opts.validation !== undefined) await add('validation.json', 'report', 'validation-report', opts.validation);
+  const indexed = opts.indexed ?? true;
+  const familyVersion = opts.familyVersion ?? SCHEMA_FAMILY_VERSION;
+  if (indexed) {
+    const seriesId = opts.seriesId ?? SERIES_ID;
+    const ident = { schema_family_version: familyVersion, release_id: id, synthetic };
+    const seriesIndex = { ...ident, series_id: seriesId, files: listed.filter((f) => f.kind === 'shard') };
+    const seriesIndexPath = `index/series/${seriesId.toLowerCase()}.json`;
+    opts.editIndex?.(seriesIndexPath, seriesIndex);
+    await add(seriesIndexPath, 'index', 'series-index', seriesIndex);
+    // Latest per area by the app's rule over annual periods, oldest shard first (ADR 0006).
+    const best = new Map<string, { row: Row; quals: unknown[][] }>();
+    for (const start of Object.keys(shardRows).sort()) {
+      (shardRows[start] as Row[]).forEach((r, i) => {
+        if (Object.keys(r[12] as object).length > 0) return;
+        const geo = r[0] as string;
+        const cur = best.get(geo);
+        if (!cur || (r[1] as string) > (cur.row[1] as string)) {
+          const quals = (opts.boundQualifiers?.[start] ?? []).filter((q) => q[0] === i).map((q) => q.slice(1));
+          best.set(geo, { row: r, quals });
+        }
+      });
+    }
+    const areas = [];
+    for (const geo of [...best.keys()].sort()) {
+      const { row: latestRow, quals } = best.get(geo) as { row: Row; quals: unknown[][] };
+      const path = `index/latest/${geo.replace(':', '/').toLowerCase()}.json`;
+      const doc: Record<string, unknown> = {
+        ...ident, geo_id: geo, columns: [...SHARD_COLUMNS], series_ids: [seriesId], rows: [latestRow],
+        ...(quals.length ? { bound_qualifiers: quals.map((q) => [0, ...q]) } : {}),
+      };
+      opts.editIndex?.(path, doc);
+      const bytes = enc.encode(`${JSON.stringify(doc)}\n`);
+      files.set(`${BASE}${id}/${path}`, bytes);
+      areas.push({ geo_id: geo, path, sha256: await sha(bytes), bytes: bytes.length });
+    }
+    // Area files are pinned by the latest index, not by the entry; the manifest lists them all.
+    const latestIndex = { ...ident, areas };
+    const latestBytes = enc.encode(`${JSON.stringify(latestIndex)}\n`);
+    files.set(`${BASE}${id}/index/latest.json`, latestBytes);
+    listed.push({ path: 'index/latest.json', kind: 'index', schema: 'latest-index', sha256: await sha(latestBytes), bytes: latestBytes.length });
+    for (const a of areas) listed.push({ path: a.path, kind: 'index', schema: 'area-latest', sha256: a.sha256, bytes: a.bytes });
+  }
+  const pinnedByEntry = (f: { path: string; kind: string }) => f.kind !== 'shard' && !f.path.startsWith('index/latest/');
   const manifest = {
-    schema_family_version: opts.familyVersion ?? SCHEMA_FAMILY_VERSION,
+    schema_family_version: familyVersion,
     release_id: id,
     synthetic,
+    ...(indexed ? { scope: 'complete' } : {}),
     title: { en: 'Synthetic test release', fr: 'Version de test synthétique' },
     disclaimer: { en: 'Independent project.', fr: 'Projet indépendant.' },
     build: { built_at: '2026-12-10T00:00:00Z', source_date_epoch: null, repository_commit: null, pipeline_version: '0.0.0' },
@@ -214,12 +265,25 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
     files: listed,
     shards,
   };
+  let pointerEntry = {};
+  if (indexed) {
+    // The entry: the manifest's shape, every file but the shards and the area files (ADR 0006).
+    const entry = { ...manifest, scope: 'entry', files: listed.filter(pinnedByEntry) };
+    opts.editManifest?.(entry);
+    const entryBytes = enc.encode(`${JSON.stringify(entry, null, 2)}\n`);
+    files.set(`${BASE}${id}/entry.json`, entryBytes);
+    const entrySha = await sha(entryBytes);
+    manifest.files = [...listed, { path: 'entry.json', kind: 'index', schema: 'release-manifest', sha256: entrySha, bytes: entryBytes.length }];
+    pointerEntry = { entry: `${id}/entry.json`, entry_sha256: entrySha };
+  }
   opts.editManifest?.(manifest);
   const manifestBytes = enc.encode(`${JSON.stringify(manifest, null, 2)}\n`);
   files.set(`${BASE}${id}/manifest.json`, manifestBytes);
   files.set(
     `${BASE}current.json`,
-    enc.encode(JSON.stringify({ schema_family_version: manifest.schema_family_version, release_id: id, synthetic, manifest: `${id}/manifest.json`, manifest_sha256: await sha(manifestBytes) })),
+    enc.encode(
+      JSON.stringify({ schema_family_version: manifest.schema_family_version, release_id: id, synthetic, manifest: `${id}/manifest.json`, manifest_sha256: await sha(manifestBytes), ...pointerEntry }),
+    ),
   );
   opts.mutate?.(files);
   return files;

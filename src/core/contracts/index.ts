@@ -1,11 +1,13 @@
 // Data contracts (R-DATA-05). Types are generated from schemas/*.schema.json; see schemas/README.md.
 export type {
+  AreaLatest,
   Comparator,
   DerivedIndicator,
   Flag,
   GeoId,
   Geography,
   Geometry,
+  LatestIndex,
   LocalisedText,
   Observation,
   ObservationStatus,
@@ -17,6 +19,7 @@ export type {
   ReleasePointer,
   Series,
   SeriesId,
+  SeriesIndex,
   Shard,
   SourceRelease,
   SourceReleaseId,

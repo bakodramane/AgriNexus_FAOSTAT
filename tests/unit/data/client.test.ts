@@ -25,8 +25,24 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
 }
 
 describe('release loading', () => {
-  it('loads the pointer, manifest, and catalogue, and requests nothing else', async () => {
+  it('loads the pointer, the release entry, and catalogue, and requests nothing else (ADR 0006)', async () => {
     const { server, state } = await ready();
+    expect(state.status).toBe('ready');
+    expect(state.release?.manifest.scope).toBe('entry');
+    expect(server.requests.sort()).toEqual(
+      [
+        '/data/current.json',
+        '/data/fixture-0001/entry.json',
+        '/data/fixture-0001/catalogue/series.json',
+        '/data/fixture-0001/catalogue/geographies.json',
+        '/data/fixture-0001/catalogue/periods.json',
+        '/data/fixture-0001/catalogue/source-releases.json',
+      ].sort(),
+    );
+  });
+
+  it('loads the pointer, manifest, and catalogue of a release built before 1.9.0, and requests nothing else', async () => {
+    const { server, state } = await ready(buildFakeRelease({ indexed: false }));
     expect(state.status).toBe('ready');
     expect(state.release?.pointer.release_id).toBe('fixture-0001');
     expect(state.release?.seriesById.has(SERIES_ID)).toBe(true);
@@ -41,6 +57,35 @@ describe('release loading', () => {
         '/data/fixture-0001/catalogue/source-releases.json',
       ].sort(),
     );
+  });
+
+  it.each([
+    ['an entry that differs from the pointer hash (stale cache)', (f: Map<string, Uint8Array>) => {
+      const k = '/data/fixture-0001/entry.json';
+      f.set(k, new TextEncoder().encode(new TextDecoder().decode(f.get(k)).replace('Synthetic test release', 'Changed')));
+    }, 'integrity'],
+    ['a missing entry', (f: Map<string, Uint8Array>) => {
+      f.delete('/data/fixture-0001/entry.json');
+    }, 'http'],
+    ['a pointer whose entry path names another release', (f: Map<string, Uint8Array>) => {
+      const p = JSON.parse(new TextDecoder().decode(f.get('/data/current.json'))) as Record<string, unknown>;
+      f.set('/data/current.json', new TextEncoder().encode(JSON.stringify({ ...p, entry: 'fixture-0002/entry.json' })));
+    }, 'invalid'],
+    ['a pointer with an entry and no entry hash', (f: Map<string, Uint8Array>) => {
+      const p = JSON.parse(new TextDecoder().decode(f.get('/data/current.json'))) as Record<string, unknown>;
+      delete p.entry_sha256;
+      f.set('/data/current.json', new TextEncoder().encode(JSON.stringify(p)));
+    }, 'invalid'],
+    ['a complete manifest served as the entry, with a matching pointer hash', (f: Map<string, Uint8Array>) => {
+      const m = f.get('/data/fixture-0001/manifest.json') as Uint8Array;
+      f.set('/data/fixture-0001/entry.json', m);
+      const p = JSON.parse(new TextDecoder().decode(f.get('/data/current.json'))) as Record<string, unknown>;
+      f.set('/data/current.json', new TextEncoder().encode(JSON.stringify({ ...p, entry_sha256: p.manifest_sha256 })));
+    }, 'invalid'],
+  ])('fails closed on %s', async (_name, mutate, code) => {
+    const { state } = await ready(buildFakeRelease({ mutate }));
+    expect(state.status).toBe('error');
+    expect(state.error).toBe(code);
   });
 
   it.each([
@@ -64,8 +109,8 @@ describe('release loading', () => {
       const p = JSON.parse(new TextDecoder().decode(f.get('/data/current.json'))) as Record<string, unknown>;
       f.set('/data/current.json', new TextEncoder().encode(JSON.stringify({ ...p, manifest: '../x/manifest.json' })));
     }, 'invalid'],
-  ])('fails closed on %s', async (_name, mutate, code) => {
-    const { state } = await ready(buildFakeRelease({ mutate }));
+  ])('fails closed on %s (release built before 1.9.0)', async (_name, mutate, code) => {
+    const { state } = await ready(buildFakeRelease({ indexed: false, mutate }));
     expect(state.status).toBe('error');
     expect(state.error).toBe(code);
   });
@@ -85,9 +130,24 @@ describe('release loading', () => {
     expect(state.status).toBe('ready');
   });
 
-  it('detects a manifest from another release (mixed release)', async () => {
+  it('detects an entry from another release (mixed release)', async () => {
     const other = await buildFakeRelease({ releaseId: 'fixture-0002' });
     const files = await buildFakeRelease({
+      mutate: (f) => {
+        // A cache served the other release's entry at this release's path, with a matching pointer hash.
+        f.set('/data/fixture-0001/entry.json', other.get('/data/fixture-0002/entry.json') as Uint8Array);
+        const p = JSON.parse(new TextDecoder().decode(f.get('/data/current.json'))) as Record<string, unknown>;
+        const q = JSON.parse(new TextDecoder().decode(other.get('/data/current.json'))) as Record<string, unknown>;
+        f.set('/data/current.json', new TextEncoder().encode(JSON.stringify({ ...p, entry_sha256: q.entry_sha256 })));
+      },
+    });
+    await expect(loadRelease(BASE, fakeServer(files).fetcher)).rejects.toMatchObject({ code: 'mixed_release' });
+  });
+
+  it('detects a manifest from another release (mixed release, release built before 1.9.0)', async () => {
+    const other = await buildFakeRelease({ releaseId: 'fixture-0002', indexed: false });
+    const files = await buildFakeRelease({
+      indexed: false,
       mutate: (f) => {
         // A cache served the other release's manifest at this release's path, with a matching pointer hash.
         const m = other.get('/data/fixture-0002/manifest.json') as Uint8Array;
@@ -360,5 +420,119 @@ describe('series and shards', () => {
     const bad = { ...release.manifest.shards[0], path: '../../etc/passwd.json' } as Parameters<ShardCache['get']>[0];
     expect(await codeOf(cache.get(bad))).toBe('invalid');
     void client;
+  });
+});
+
+describe('series indexes and latest values (contracts 1.9.0, ADR 0006)', () => {
+  const INDEX = `/data/fixture-0001/index/series/${SERIES_ID}.json`;
+  const SHARD = `/data/fixture-0001/shards/${SERIES_ID}/2020-2029.json`;
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  it('checks each shard against its series index, which is requested with it, not before it', async () => {
+    const files = await buildFakeRelease();
+    const server = fakeServer(files);
+    // The index answers only once the shard has been asked for: a client that waited for the index
+    // before requesting the shard would never finish.
+    let shardAsked: () => void = () => undefined;
+    const shardRequested = new Promise<void>((ok) => (shardAsked = ok));
+    const fetcher: typeof server.fetcher = async (url, init) => {
+      if (url === SHARD) shardAsked();
+      if (url === INDEX) await shardRequested;
+      return server.fetcher(url, init);
+    };
+    const client = new DataClient(BASE, { fetcher });
+    await client.load();
+    const obs = await client.series(SERIES_ID, { from: '2020-01-01' });
+    expect(obs.map((o) => o.period_id)).toEqual(['2023', '2024', '2024']);
+    expect(server.requests.filter((u) => u.endsWith('/manifest.json'))).toEqual([]);
+    // One index request for the series, whatever the number of shards.
+    await client.series(SERIES_ID);
+    expect(server.requests.filter((u) => u === INDEX)).toHaveLength(1);
+  });
+
+  it.each([
+    ['a shard changed after its index was written', (f: Map<string, Uint8Array>) => {
+      f.set(SHARD, enc.encode(dec.decode(f.get(SHARD)).replace('1100.5', '1100.6')));
+    }, 'integrity'],
+    ['a series index changed after the entry was written', (f: Map<string, Uint8Array>) => {
+      f.set(INDEX, enc.encode(`${dec.decode(f.get(INDEX))} `));
+    }, 'integrity'],
+    ['a missing series index', (f: Map<string, Uint8Array>) => {
+      f.delete(INDEX);
+    }, 'http'],
+  ])('fails closed on %s', async (_name, mutate, code) => {
+    const { client } = await ready(buildFakeRelease({ mutate }));
+    expect(await codeOf(client.series(SERIES_ID))).toBe(code);
+  });
+
+  it.each([
+    ['from another release', (_p: string, d: Record<string, unknown>) => void (d.release_id = 'fixture-0002'), 'mixed_release'],
+    ['of another series', (_p: string, d: Record<string, unknown>) => void (d.series_id = 'faostat.qcl.15.5510'), 'invalid'],
+    ['without one of the shards', (p: string, d: Record<string, unknown>) => {
+      if (p.startsWith('index/series/')) d.files = (d.files as { path: string }[]).filter((f) => !f.path.includes('2010'));
+    }, 'not_in_release'],
+  ])('refuses a series index %s, though its hash matches the entry', async (_name, edit, code) => {
+    const { client } = await ready(buildFakeRelease({ editIndex: (p, d) => p.startsWith('index/series/') && edit(p, d) }));
+    expect(await codeOf(client.series(SERIES_ID))).toBe(code);
+  });
+
+  it('a failed index load is not kept, so a retry fetches it again', async () => {
+    const files = await buildFakeRelease();
+    const server = fakeServer(files);
+    const body = files.get(INDEX) as Uint8Array;
+    files.delete(INDEX);
+    const client = new DataClient(BASE, { fetcher: server.fetcher });
+    await client.load();
+    expect(await codeOf(client.series(SERIES_ID))).toBe('http');
+    files.set(INDEX, body);
+    expect((await client.series(SERIES_ID)).length).toBe(4);
+  });
+
+  it('reads the latest value of each series for an area from one file, keeping its status and flags', async () => {
+    // A censored value as published: raw string, comparator, and bound kept, no number.
+    const censored = row('m49:854', '2019', '<0.5', null, 'censored');
+    censored[5] = '<';
+    censored[6] = 0.5;
+    const files = await buildFakeRelease({
+      shards: { '2010': [censored], '2020': [row('fao:5000', '2024', '1100.5', 1100.5, 'estimated', 'E')] },
+    });
+    const { server, client } = await ready(files);
+    const latest = await client.latest('m49:854');
+    const o = latest?.get(SERIES_ID);
+    expect(o).toMatchObject({ period_id: '2019', status: 'censored', raw_value: '<0.5', numeric_value: null, qualifier: { comparator: '<', bound: 0.5 }, flags: ['A'] });
+    expect((await client.latest('fao:5000'))?.get(SERIES_ID)).toMatchObject({ numeric_value: 1100.5, status: 'estimated', flags: ['E'] });
+    // An area the release has no observation of: no value, not zero.
+    expect((await client.latest('m49:999'))?.size).toBe(0);
+    expect(server.requests.filter((u) => u.includes('/shards/'))).toEqual([]);
+    expect(server.requests.filter((u) => u.endsWith('/index/latest.json'))).toHaveLength(1);
+  });
+
+  it('has no latest values for a release built before 1.9.0: the caller reads shards', async () => {
+    const { client } = await ready(buildFakeRelease({ indexed: false }));
+    expect(await client.latest('m49:854')).toBeNull();
+  });
+
+  it.each([
+    ['an area file changed after the latest index was written', { mutate: (f: Map<string, Uint8Array>) => {
+      const k = '/data/fixture-0001/index/latest/m49/854.json';
+      f.set(k, enc.encode(dec.decode(f.get(k)).replace('"0"', '"1"')));
+    } }, 'integrity'],
+    ['a latest index changed after the entry was written', { mutate: (f: Map<string, Uint8Array>) => {
+      const k = '/data/fixture-0001/index/latest.json';
+      f.set(k, enc.encode(`${dec.decode(f.get(k))} `));
+    } }, 'integrity'],
+    ['an area file with another area’s rows', { editIndex: (p: string, d: Record<string, unknown>) => {
+      if (p.endsWith('/m49/854.json')) ((d.rows as unknown[][])[0] as unknown[])[0] = 'fao:5000';
+    } }, 'invalid'],
+    ['an area file from another release', { editIndex: (p: string, d: Record<string, unknown>) => {
+      if (p.endsWith('/m49/854.json')) d.release_id = 'fixture-0002';
+    } }, 'mixed_release'],
+    ['an area file naming a series the release lacks', { editIndex: (p: string, d: Record<string, unknown>) => {
+      if (p.endsWith('/m49/854.json')) d.series_ids = ['faostat.qcl.15.5510'];
+    } }, 'invalid'],
+  ])('fails closed on %s', async (_name, opts, code) => {
+    const { client } = await ready(buildFakeRelease(opts));
+    expect(await codeOf(client.latest('m49:854'))).toBe(code);
   });
 });

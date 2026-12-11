@@ -8,8 +8,9 @@
 // - a failed request is never cached, so a retry fetches again.
 import { boundQualifiersByRow, expandShardRow, type Observation, ShardRowError } from '@/core';
 import { checkShard } from './guards';
-import { expectedFor, type LoadedRelease } from './release';
-import { DataError, type Fetcher, fetchJson, isAbort, joinPath } from './verified';
+import { isIndexed, loadSeriesIndex } from './indexes';
+import type { LoadedRelease } from './release';
+import { DataError, type Expected, type Fetcher, fetchJson, isAbort, joinPath } from './verified';
 
 export interface ShardEntry {
   shard_id: string;
@@ -36,6 +37,8 @@ export const DEFAULT_LIMITS: ShardCacheLimits = { maxShards: 64, maxRows: 250_00
 export class ShardCache {
   private readonly cache = new Map<string, Observation[]>();
   private readonly inflight = new Map<string, Inflight>();
+  /** Series indexes (ADR 0006), one load per series; a failed load is not kept, so a retry refetches. */
+  private readonly indexes = new Map<string, Promise<ReadonlyMap<string, Expected>>>();
   private rows = 0;
   /** Network requests started; for tests and diagnostics. */
   requests = 0;
@@ -113,15 +116,37 @@ export class ShardCache {
     });
   }
 
+  /**
+   * The size and hash a shard must have: from the file list of a complete manifest, or from its series
+   * index when the release was loaded from its entry (ADR 0006). The index is requested at once and the
+   * shard alongside it, so it adds no round trip; the shard is not parsed until both agree.
+   */
+  private expected(entry: ShardEntry): Expected | Promise<Expected> {
+    const listed = this.release.fileByPath.get(entry.path);
+    if (listed) return listed;
+    if (!isIndexed(this.release)) throw new DataError('not_in_release', `${entry.path} is not listed in the manifest`);
+    let index = this.indexes.get(entry.series_id);
+    if (!index) {
+      const loading = loadSeriesIndex(this.release, this.fetcher, entry.series_id).catch((err: unknown) => {
+        if (this.indexes.get(entry.series_id) === loading) this.indexes.delete(entry.series_id);
+        throw err;
+      });
+      index = loading;
+      this.indexes.set(entry.series_id, index);
+    }
+    const pin = index.then((files) => {
+      const found = files.get(entry.path);
+      if (!found) throw new DataError('not_in_release', `${entry.path} is not listed in its series index`);
+      return found;
+    });
+    pin.catch(() => undefined); // fetchJson awaits it once the shard's bytes are in
+    return pin;
+  }
+
   private async fetchShard(entry: ShardEntry, signal: AbortSignal): Promise<Observation[]> {
     const { release } = this;
     this.requests += 1;
-    const { json } = await fetchJson(
-      this.fetcher,
-      joinPath(release.root, entry.path),
-      expectedFor(release.fileByPath, entry.path),
-      signal,
-    );
+    const { json } = await fetchJson(this.fetcher, joinPath(release.root, entry.path), this.expected(entry), signal);
     const shard = checkShard(json, release.pointer.release_id, entry.series_id, entry.shard_id);
     if (shard.rows.length !== entry.rows) throw new DataError('invalid', `${entry.shard_id}: row count differs`);
     let obs: Observation[];

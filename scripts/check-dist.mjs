@@ -140,6 +140,14 @@ export function checkDist(dist, allowlist, register) {
     else if (sha256(readFileSync(join(dist, target))) !== pointer.manifest_sha256) {
       problems.push(`data/current.json: manifest hash differs from ${target}`);
     }
+    // The release entry (contracts 1.9.0, ADR 0006): the manifest lists it, and the pointer pins it.
+    if (pointer.entry !== undefined || pointer.entry_sha256 !== undefined) {
+      const entry = `data/${pointer.entry}`;
+      if (!files.includes(entry)) problems.push(`data/current.json points at a missing entry: ${entry}`);
+      else if (sha256(readFileSync(join(dist, entry))) !== pointer.entry_sha256) {
+        problems.push(`data/current.json: entry hash differs from ${entry}`);
+      }
+    }
   } else if (manifests.length) {
     problems.push('data/current.json is missing');
   }

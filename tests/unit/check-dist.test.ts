@@ -2,7 +2,7 @@
 // files outside the allowlist, uncleared licences, and tampered release files.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -23,20 +23,29 @@ function run() {
 }
 
 /** A minimal real-looking release in dist/data: shard listed with its hash, pointer with the manifest hash. */
-function release(id: string, opts: { synthetic?: boolean; licence?: string; shard?: string } = {}) {
+function release(id: string, opts: { synthetic?: boolean; licence?: string; shard?: string; entry?: boolean } = {}) {
   const shard = opts.shard ?? JSON.stringify({ release_id: id, synthetic: opts.synthetic ?? false, rows: [] });
   const shardPath = 'shards/faostat.qcl.56.5510/2020-2029.json';
   put(`data/${id}/${shardPath}`, shard);
-  const manifest = JSON.stringify({
-    release_id: id,
-    synthetic: opts.synthetic ?? false,
-    licences: [{ licence_id: opts.licence ?? 'L-01', licence: 'CC BY 4.0', permission_status: 'cleared' }],
-    files: [{ path: shardPath, kind: 'shard', schema: 'shard', sha256: sha(shard), bytes: Buffer.byteLength(shard) }],
-  });
+  const files = [{ path: shardPath, kind: 'shard', schema: 'shard', sha256: sha(shard), bytes: Buffer.byteLength(shard) }];
+  const licences = [{ licence_id: opts.licence ?? 'L-01', licence: 'CC BY 4.0', permission_status: 'cleared' }];
+  // The release entry (contracts 1.9.0): every file but the shards; the manifest lists it.
+  const entry = JSON.stringify({ release_id: id, synthetic: opts.synthetic ?? false, scope: 'entry', licences, files: [] });
+  if (opts.entry) {
+    put(`data/${id}/entry.json`, entry);
+    files.push({ path: 'entry.json', kind: 'index', schema: 'release-manifest', sha256: sha(entry), bytes: Buffer.byteLength(entry) });
+  }
+  const manifest = JSON.stringify({ release_id: id, synthetic: opts.synthetic ?? false, licences, files });
   put(`data/${id}/manifest.json`, manifest);
   put(
     'data/current.json',
-    JSON.stringify({ release_id: id, synthetic: false, manifest: `${id}/manifest.json`, manifest_sha256: sha(manifest) }),
+    JSON.stringify({
+      release_id: id,
+      synthetic: false,
+      manifest: `${id}/manifest.json`,
+      manifest_sha256: sha(manifest),
+      ...(opts.entry ? { entry: `${id}/entry.json`, entry_sha256: sha(entry) } : {}),
+    }),
   );
 }
 
@@ -129,6 +138,20 @@ describe('check:dist', () => {
     const r = run();
     expect(r.status).toBe(1);
     expect(r.err).toContain('data/current.json: manifest hash differs');
+  });
+
+  it('accepts a release with its entry, and fails when the pointer does not match the entry', () => {
+    release('2026-12', { entry: true });
+    expect(run().err).toBe('');
+    const pointer = JSON.parse(readFileSync(join(dist, 'data/current.json'), 'utf8')) as Record<string, unknown>;
+    put('data/current.json', JSON.stringify({ ...pointer, entry_sha256: '0'.repeat(64) }));
+    let r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('data/current.json: entry hash differs');
+    rmSync(join(dist, 'data/2026-12/entry.json'));
+    put('data/current.json', JSON.stringify(pointer));
+    r = run();
+    expect(r.err).toContain('points at a missing entry');
   });
 
   it('exits 2 without a build', () => {

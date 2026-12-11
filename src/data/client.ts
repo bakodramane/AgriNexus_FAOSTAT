@@ -4,6 +4,7 @@
 import { loadChecks, type ReleaseChecks } from './checks';
 import type { Observation } from '@/core';
 import { type LoadedGeometry, loadGeometry } from './geometry';
+import { type AreaFile, hasLatestIndex, loadAreaLatest, loadLatestIndex } from './indexes';
 import { type LoadedRelease, loadRelease } from './release';
 import { DEFAULT_LIMITS, type ShardCacheLimits, ShardCache, shardsFor } from './shards';
 import { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
@@ -29,6 +30,10 @@ export class DataClient {
   private loadSeq = 0;
   private geometryFor: { key: string; promise: Promise<LoadedGeometry | null> } | null = null;
   private checksFor: { key: string; promise: Promise<ReleaseChecks> } | null = null;
+  private latestIndexFor: { key: string; promise: Promise<ReadonlyMap<string, AreaFile>> } | null = null;
+  /** Per-area latest values of the current release, most recent last; bounded (they are small). */
+  private areaLatest = new Map<string, Promise<ReadonlyMap<string, Observation>>>();
+  private static readonly MAX_AREAS = 24;
 
   constructor(
     readonly base: string,
@@ -71,6 +76,7 @@ export class DataClient {
       if (seq !== this.loadSeq) return this.state; // a newer load superseded this one
       if (!previous || previous.pointer.manifest_sha256 !== release.pointer.manifest_sha256) {
         this.cache = new ShardCache(release, this.fetcher, this.limits);
+        this.areaLatest = new Map();
       }
       this.set({ status: 'ready', release, error: null });
     } catch (err) {
@@ -162,8 +168,55 @@ export class DataClient {
     });
   }
 
+  /**
+   * The latest observation of each series for one area (contracts 1.9.0, ADR 0006), by series id; a
+   * series without an observation of the area is absent. Resolves to null when the release has no
+   * latest index (built before 1.9.0): the caller then reads shards. One small file per area, pinned by
+   * the latest index, which is read once per release.
+   */
+  async latest(geoId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, Observation> | null> {
+    const { release } = this.state;
+    if (!release) throw new DataError('not_in_release', 'no release is loaded');
+    if (!hasLatestIndex(release)) return null;
+    const key = release.pointer.manifest_sha256;
+    if (this.latestIndexFor?.key !== key) {
+      const promise = loadLatestIndex(release, this.fetcher).catch((err: unknown) => {
+        if (this.latestIndexFor?.promise === promise) this.latestIndexFor = null;
+        throw err;
+      });
+      this.latestIndexFor = { key, promise };
+    }
+    const index = await withSignal(this.latestIndexFor.promise, signal, 'latest index');
+    const file = index.get(geoId);
+    if (!file) return new Map(); // no observation of the area in the release
+    let area = this.areaLatest.get(geoId);
+    if (area) {
+      this.areaLatest.delete(geoId); // refresh recency
+    } else {
+      const loading = loadAreaLatest(release, this.fetcher, geoId, file).catch((err: unknown) => {
+        if (this.areaLatest.get(geoId) === loading) this.areaLatest.delete(geoId);
+        throw err;
+      });
+      area = loading;
+    }
+    this.areaLatest.set(geoId, area);
+    while (this.areaLatest.size > DataClient.MAX_AREAS) this.areaLatest.delete(this.areaLatest.keys().next().value as string);
+    return withSignal(area, signal, `latest values of ${geoId}`);
+  }
+
   /** Shard requests sent so far (diagnostics and tests). */
   get shardRequests(): number {
     return this.cache?.requests ?? 0;
   }
+}
+
+/** A shared load that one caller's abort must not cancel: the caller stops waiting, the load goes on. */
+function withSignal<T>(promise: Promise<T>, signal: AbortSignal | undefined, what: string): Promise<T> {
+  if (!signal) return promise;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new DataError('aborted', `${what} request aborted`));
+    if (signal.aborted) return onAbort();
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
 }
