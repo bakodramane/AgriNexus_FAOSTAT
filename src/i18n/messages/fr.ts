@@ -10,6 +10,7 @@ export const fr: Messages = {
   shell: {
     skipToMain: 'Aller au contenu principal',
     navLabel: 'Modules',
+    switchReset: '{{module}} n’affiche pas «\u202f{{indicator}}\u202f»\u202f; un de ses propres indicateurs est affiché. La zone, la comparaison, la période et la langue sont conservées.',
     notBuilt: 'Ce module n’est pas encore construit. Aucune donnée n’est affichée d’ici là.',
     officialPrefix: 'Pour les statistiques officielles, consultez',
     officialSuffix: '.',
@@ -122,6 +123,7 @@ export const fr: Messages = {
   indicator: {
     controlsLabel: 'Réglages de l’indicateur et de la carte',
     themeLabel: 'Thème',
+    replaced: 'Ce module n’affiche pas «\u202f{{requested}}\u202f», indiqué dans le lien\u202f: il affiche «\u202f{{shown}}\u202f» à la place.',
     seriesLabel: 'Indicateur',
     periodLabel: 'Période',
     latestButton: 'Afficher la dernière période',

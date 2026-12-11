@@ -10,6 +10,7 @@ export const en = {
   shell: {
     skipToMain: 'Skip to main content',
     navLabel: 'Modules',
+    switchReset: '{{module}} does not show “{{indicator}}”, so it shows one of its own indicators. The area, comparison set, period, and language are kept.',
     notBuilt: 'This module is not built yet. No data is shown until it is.',
     officialPrefix: 'For official statistics, visit',
     officialSuffix: '.',
@@ -122,6 +123,7 @@ export const en = {
   indicator: {
     controlsLabel: 'Indicator and map settings',
     themeLabel: 'Theme',
+    replaced: 'This module does not show “{{requested}}”, named in the link: it shows “{{shown}}” instead.',
     seriesLabel: 'Indicator',
     periodLabel: 'Period',
     latestButton: 'Show the latest period',
