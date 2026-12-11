@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.8.0"
+SCHEMA_FAMILY_VERSION = "1.9.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -35,6 +35,9 @@ ENTITY_SCHEMAS = (
 DEF_SCHEMAS = {
     "validation-report": "release-manifest.schema.json#/$defs/ValidationReport",
     "release-pointer": "release-manifest.schema.json#/$defs/ReleasePointer",
+    "series-index": "release-manifest.schema.json#/$defs/SeriesIndex",  # 1.9.0 (M3-02, ADR 0006)
+    "latest-index": "release-manifest.schema.json#/$defs/LatestIndex",  # 1.9.0
+    "area-latest": "shard.schema.json#/$defs/AreaLatest",  # 1.9.0
 }
 
 
@@ -433,7 +436,7 @@ class Coverage(TypedDict):
 
 class ReleaseFile(TypedDict):
     path: str
-    kind: Literal["catalogue", "shard", "report", "geometry"]
+    kind: Literal["catalogue", "shard", "report", "geometry", "index"]
     schema: Literal[
         "series",
         "geography",
@@ -445,6 +448,10 @@ class ReleaseFile(TypedDict):
         "geometry",
         "geojson",
         "topojson",
+        "release-manifest",
+        "series-index",
+        "latest-index",
+        "area-latest",
     ]
     sha256: str
     bytes: int
@@ -459,7 +466,7 @@ class ShardEntry(TypedDict):
     rows: int
 
 
-class ReleaseManifest(TypedDict):
+class _ReleaseManifestRequired(TypedDict):
     schema_family_version: str
     release_id: str
     synthetic: bool
@@ -474,6 +481,10 @@ class ReleaseManifest(TypedDict):
     coverage: list[Coverage]
     files: list[ReleaseFile]
     shards: list[ShardEntry]
+
+
+class ReleaseManifest(_ReleaseManifestRequired, total=False):
+    scope: Literal["complete", "entry"]  # 1.9.0 (M3-02, ADR 0006)
 
 
 class Issue(TypedDict):
@@ -521,12 +532,43 @@ class ValidationReport(_ValidationReportRequired, total=False):
     derived_check: DerivedCheck  # 1.6.0 (M2-06)
 
 
-class ReleasePointer(TypedDict):
+class _ReleasePointerRequired(TypedDict):
     schema_family_version: str
     release_id: str
     synthetic: bool
     manifest: str
     manifest_sha256: str
+
+
+class ReleasePointer(_ReleasePointerRequired, total=False):
+    entry: str  # 1.9.0 (M3-02, ADR 0006): with entry_sha256
+    entry_sha256: str
+
+
+class SeriesIndex(TypedDict):
+    """index/series/<series_id, lower case>.json (1.9.0): one series' shard files with hashes."""
+
+    schema_family_version: str
+    release_id: str
+    synthetic: bool
+    series_id: str
+    files: list[ReleaseFile]
+
+
+class LatestArea(TypedDict):
+    geo_id: str
+    path: str
+    sha256: str
+    bytes: int
+
+
+class LatestIndex(TypedDict):
+    """index/latest.json (1.9.0): the per-area latest-value files with hashes."""
+
+    schema_family_version: str
+    release_id: str
+    synthetic: bool
+    areas: list[LatestArea]
 
 
 SHARD_COLUMNS = (
@@ -564,6 +606,22 @@ class Shard(_ShardRequired, total=False):
     bound_qualifiers: list[list[Any]]  # 1.5.0: [row index, side, comparator, bound] (M2-04)
 
 
+class _AreaLatestRequired(TypedDict):
+    schema_family_version: str
+    release_id: str
+    synthetic: bool
+    geo_id: str
+    columns: list[str]
+    series_ids: list[str]
+    rows: list[list[Any]]
+
+
+class AreaLatest(_AreaLatestRequired, total=False):
+    """index/latest/<area>.json (1.9.0): the latest observation of each series for one area."""
+
+    bound_qualifiers: list[list[Any]]
+
+
 RECORD_TYPES: dict[str, type] = {
     "source-release": SourceRelease,
     "geography": Geography,
@@ -577,6 +635,9 @@ RECORD_TYPES: dict[str, type] = {
     "shard": Shard,
     "validation-report": ValidationReport,
     "release-pointer": ReleasePointer,
+    "series-index": SeriesIndex,
+    "latest-index": LatestIndex,
+    "area-latest": AreaLatest,
 }
 
 __all__ = [

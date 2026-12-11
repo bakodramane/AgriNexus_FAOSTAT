@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/common.schema.json",
   "title": "AgriNexus common definitions",
-  "description": "Shared definitions for AgriNexus data contracts (R-DATA-05). Schema family version 1.8.0.",
+  "description": "Shared definitions for AgriNexus data contracts (R-DATA-05). Schema family version 1.9.0.",
   "$defs": {
     "LocalisedText": {
       "title": "LocalisedText",

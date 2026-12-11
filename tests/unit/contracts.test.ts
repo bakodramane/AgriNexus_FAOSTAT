@@ -29,6 +29,9 @@ const entitySchemas = schemaFiles.filter((f) => f !== 'common.schema.json').map(
 const DEF_SCHEMAS: Record<string, string> = {
   'validation-report': 'release-manifest.schema.json#/$defs/ValidationReport',
   'release-pointer': 'release-manifest.schema.json#/$defs/ReleasePointer',
+  'series-index': 'release-manifest.schema.json#/$defs/SeriesIndex',
+  'latest-index': 'release-manifest.schema.json#/$defs/LatestIndex',
+  'area-latest': 'shard.schema.json#/$defs/AreaLatest',
 };
 const allSchemas = [...entitySchemas, ...Object.keys(DEF_SCHEMAS)];
 

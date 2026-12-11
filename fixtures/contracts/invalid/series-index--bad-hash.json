@@ -1,0 +1,20 @@
+{
+  "synthetic": true,
+  "schema": "series-index",
+  "description": "A shard listed with a malformed hash.",
+  "instance": {
+    "schema_family_version": "1.9.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "series_id": "fixture.qcl.15.5510",
+    "files": [
+      {
+        "path": "shards/fixture.qcl.15.5510/2010-2019.json",
+        "kind": "shard",
+        "schema": "shard",
+        "sha256": "not-a-hash",
+        "bytes": 1234
+      }
+    ]
+  }
+}

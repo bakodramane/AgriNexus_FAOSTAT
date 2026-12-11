@@ -1,5 +1,19 @@
 # Schema changelog
 
+## 1.9.0 — 11 December 2026 (M3-02)
+
+Additive (ADR 0006):
+
+- `ReleasePointer` gains the optional `entry` and `entry_sha256`, each requiring the other: the release entry the app loads in place of the manifest.
+- `ReleaseManifest` gains the optional `scope`, either `complete` (`manifest.json`, every file) or `entry` (`entry.json`, every file but the shards).
+- File entries gain the kind `index` and the schema names `release-manifest`, `series-index`, `latest-index`, and `area-latest`.
+- New definitions:
+  - `SeriesIndex` (`index/series/<series_id, lower case>.json`): one series' shard files with their hashes.
+  - `LatestIndex` (`index/latest.json`): the per-area files with their hashes.
+  - `AreaLatest` (in `shard.schema.json`): the latest observation of each series for one area, in shard row form.
+
+1.8.0 instances stay valid.
+
 ## 1.8.0 — 11 December 2026 (M3-01)
 
 Additive: `Series` gains optional `fixed_classes` (`method`, `max_classes`, `diverging_arm_classes`, `breaks`, `min`, `max`, `diverging`, `values`): the legend classes of the fixed scale over every period, computed by the release builder from the numbers of mapped areas, so the default map can be drawn from the newest shard (ADR 0005). The app uses them only for a method and class counts it implements, and otherwise computes the classes itself. 1.7.0 instances stay valid.

@@ -1,0 +1,18 @@
+{
+  "synthetic": true,
+  "schema": "latest-index",
+  "description": "An area file path that climbs out of the release directory.",
+  "instance": {
+    "schema_family_version": "1.9.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "areas": [
+      {
+        "geo_id": "m49:854",
+        "path": "../index/latest/m49/854.json",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 2048
+      }
+    ]
+  }
+}

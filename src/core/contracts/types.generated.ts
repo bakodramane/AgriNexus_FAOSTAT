@@ -289,6 +289,28 @@ export type TradeObservation = ValueFields & {
     element_code: string;
   };
 };
+export type Rows = [
+  GeoId,
+  PeriodId,
+  string | null,
+  number | null,
+  ObservationStatus,
+  Comparator | null,
+  number | null,
+  Flag[],
+  number | null,
+  number | null,
+  UncertaintyType | null,
+  number | null,
+  { [k: string]: string },
+  SourceReleaseId,
+  string | null,
+  string | null,
+][];
+/**
+ * Censored bounds of the rows (1.5.0, M2-04), one entry per censored side: [row index, side, comparator, bound]. The row's lower_bound or upper_bound cell is null for that side. Optional; absent when no bound is censored.
+ */
+export type BoundQualifiers = [number, 'lower' | 'upper', Comparator, number][];
 
 export interface AgriNexusContracts {
   SourceRelease?: SourceRelease;
@@ -302,7 +324,10 @@ export interface AgriNexusContracts {
   ReleaseManifest?: ReleaseManifest;
   ValidationReport?: ValidationReport;
   ReleasePointer?: ReleasePointer;
+  SeriesIndex?: SeriesIndex;
+  LatestIndex?: LatestIndex;
   Shard?: Shard;
+  AreaLatest?: AreaLatest;
 }
 /**
  * One version of one source dataset as retrieved (R-DATA-02, R-DATA-05). Built from the fetch receipt.
@@ -433,7 +458,7 @@ export interface Geometry {
   }[];
 }
 /**
- * Manifest of one immutable data release, releases/<release_id>/manifest.json (R-REL-01). Every file the app may read is listed with its hash and size; nothing outside this list belongs to the release.
+ * Manifest of one immutable data release, releases/<release_id>/manifest.json (R-REL-01). Every file the app may read is listed with its hash and size; nothing outside this list belongs to the release. The same shape also describes the release entry, <release_id>/entry.json (1.9.0, ADR 0006): scope "entry", with every file except the shards, whose hashes are in the per-series indexes.
  */
 export interface ReleaseManifest {
   schema_family_version: string;
@@ -442,6 +467,10 @@ export interface ReleaseManifest {
    * True for fixture releases. Synthetic releases never enter a production build (R-REL-05).
    */
   synthetic: boolean;
+  /**
+   * 1.9.0 (ADR 0006). "complete": manifest.json, listing every file of the release. "entry": entry.json, listing every file except the shards; each series' shard files and hashes are in index/series/<series_id, lower case>.json, which the entry lists. Absent in releases built before 1.9.0, which are complete.
+   */
+  scope?: "complete" | "entry";
   title: LocalisedText;
   disclaimer: LocalisedText1;
   build: {
@@ -521,48 +550,7 @@ export interface ReleaseManifest {
   /**
    * @minItems 1
    */
-  files: [
-    {
-      /**
-       * Path relative to the release directory; no parent segments.
-       */
-      path: string;
-      kind: "catalogue" | "shard" | "report" | "geometry";
-      schema:
-        | "series"
-        | "geography"
-        | "period"
-        | "source-release"
-        | "shard"
-        | "derived-indicator"
-        | "validation-report"
-        | "geometry"
-        | "geojson"
-        | "topojson";
-      sha256: Sha256;
-      bytes: number;
-    },
-    ...{
-      /**
-       * Path relative to the release directory; no parent segments.
-       */
-      path: string;
-      kind: "catalogue" | "shard" | "report" | "geometry";
-      schema:
-        | "series"
-        | "geography"
-        | "period"
-        | "source-release"
-        | "shard"
-        | "derived-indicator"
-        | "validation-report"
-        | "geometry"
-        | "geojson"
-        | "topojson";
-      sha256: Sha256;
-      bytes: number;
-    }[]
-  ];
+  files: [Items, ...Items[]];
   shards: {
     shard_id: string;
     /**
@@ -581,6 +569,30 @@ export interface ReleaseManifest {
 export interface LocalisedText1 {
   en: string;
   fr: string;
+}
+export interface Items {
+  /**
+   * Path relative to the release directory; no parent segments.
+   */
+  path: string;
+  kind: "catalogue" | "shard" | "report" | "geometry" | "index";
+  schema:
+    | "series"
+    | "geography"
+    | "period"
+    | "source-release"
+    | "shard"
+    | "derived-indicator"
+    | "validation-report"
+    | "geometry"
+    | "geojson"
+    | "topojson"
+    | "release-manifest"
+    | "series-index"
+    | "latest-index"
+    | "area-latest";
+  sha256: Sha256;
+  bytes: number;
 }
 /**
  * releases/<release_id>/validation.json. A release with any error is not written.
@@ -717,7 +729,7 @@ export interface ValidationReport {
   };
 }
 /**
- * releases/current.json: names the release the app loads. The app reads the manifest at <release_id>/manifest.json and checks its hash before trusting it (R-REL-01, R-REL-03).
+ * releases/current.json: names the release the app loads. The app reads the release entry at <release_id>/entry.json when the pointer names one (1.9.0, ADR 0006), and otherwise the manifest at <release_id>/manifest.json, and checks its hash before trusting it (R-REL-01, R-REL-03).
  */
 export interface ReleasePointer {
   schema_family_version: string;
@@ -728,6 +740,41 @@ export interface ReleasePointer {
    */
   manifest: string;
   manifest_sha256: Sha256;
+  /**
+   * Path of the release entry relative to the releases directory (1.9.0). Optional; with it, entry_sha256 is required.
+   */
+  entry?: string;
+  entry_sha256?: Sha256;
+}
+/**
+ * index/series/<series_id, lower case>.json (1.9.0, ADR 0006): the shard files of one series with their hashes and sizes. The release entry pins it; the app checks each shard against it before parsing.
+ */
+export interface SeriesIndex {
+  schema_family_version: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  series_id: SeriesId;
+  /**
+   * @minItems 1
+   */
+  files: [Items, ...Items[]];
+}
+/**
+ * index/latest.json (1.9.0, ADR 0006): the per-area latest-value files, each with its hash and size. The release entry pins it. An area that is not listed has no observation in the release.
+ */
+export interface LatestIndex {
+  schema_family_version: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  areas: {
+    geo_id: GeoId;
+    /**
+     * Path relative to the release directory; no parent segments.
+     */
+    path: string;
+    sha256: Sha256;
+    bytes: number;
+  }[];
 }
 /**
  * Observations of one series in one period range (R-REL-04), in compact row form. Each row expands to one Observation (observation.schema.json) using the series_id and the column names.
@@ -757,26 +804,36 @@ export interface Shard {
     "source_row_ref",
     "transformation_id"
   ];
-  rows: [
-    GeoId,
-    PeriodId,
-    string | null,
-    number | null,
-    ObservationStatus,
-    Comparator | null,
-    number | null,
-    Flag[],
-    number | null,
-    number | null,
-    UncertaintyType | null,
-    number | null,
-    { [k: string]: string },
-    SourceReleaseId,
-    string | null,
-    string | null,
-  ][];
-  /**
-   * Censored bounds of the rows (1.5.0, M2-04), one entry per censored side: [row index, side, comparator, bound]. The row's lower_bound or upper_bound cell is null for that side. Optional; absent when no bound is censored.
-   */
-  bound_qualifiers?: [number, 'lower' | 'upper', Comparator, number][];
+  rows: Rows;
+  bound_qualifiers?: BoundQualifiers;
+}
+/**
+ * index/latest/<area>.json (1.9.0, ADR 0006): for one area, the latest observation of each series, in shard row form with every column. series_ids[i] names the series of rows[i]. Each row is the one the app's rule picks from all of the series' shards: no dimensions; latest period start, then latest end; the first in shard order on a tie. Series without an observation of the area are absent.
+ */
+export interface AreaLatest {
+  schema_family_version: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  geo_id: GeoId;
+  columns: [
+    "geo_id",
+    "period_id",
+    "raw_value",
+    "numeric_value",
+    "status",
+    "comparator",
+    "bound",
+    "flags",
+    "lower_bound",
+    "upper_bound",
+    "uncertainty_type",
+    "uncertainty_level",
+    "dimensions",
+    "source_release_id",
+    "source_row_ref",
+    "transformation_id"
+  ];
+  series_ids: SeriesId[];
+  rows: Rows;
+  bound_qualifiers?: BoundQualifiers;
 }

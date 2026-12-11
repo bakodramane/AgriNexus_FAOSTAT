@@ -17,14 +17,14 @@ JSON Schema (draft 2020-12) definitions for every record AgriNexus produces or r
 | `trade-observation` | Trade total or bilateral flow | Reporter perspective; totals have no partner, bilateral flows must have one |
 | `derived-indicator` | Method record | Formula, inputs with source releases, validity checks |
 | `geometry` | Boundary file | Vintage, checksum, licence, bilingual attribution and disclaimer, feature mapping |
-| `release-manifest` | One data release (`manifest.json`), plus `ValidationReport` and `ReleasePointer` (`current.json`) | Every file listed with SHA-256 and size; `synthetic` marks fixture releases, which never enter a production build; sources, licences, counts, coverage, shard index |
-| `shard` | Observations of one series in one period range | Fixed column order; each row expands to one `Observation` |
+| `release-manifest` | One data release (`manifest.json`, and the smaller `entry.json` with `scope: "entry"`), plus `ValidationReport`, `ReleasePointer` (`current.json`), `SeriesIndex`, and `LatestIndex` | Every file listed with SHA-256 and size (the entry lists all but the shards, which each series index pins); `synthetic` marks fixture releases, which never enter a production build; sources, licences, counts, coverage, shard list |
+| `shard` | Observations of one series in one period range, plus `AreaLatest` (the latest observation of each series for one area) | Fixed column order; each row expands to one `Observation` |
 
 Rules that need more than one record (uniqueness of identities, period start before end, membership of a geography in a release) are pipeline QA checks, not schema rules.
 
 ## Versioning and migration
 
-The schemas form one family with one version, `SCHEMA_FAMILY_VERSION` (currently **1.7.0**), recorded in `common.schema.json`, `src/core/contracts/constants.ts`, and `pipeline/src/agrinexus/contracts.py`. The release manifest (M1-07) records the version it was built with.
+The schemas form one family with one version, `SCHEMA_FAMILY_VERSION` (currently **1.9.0**), recorded in `common.schema.json`, `src/core/contracts/constants.ts`, and `pipeline/src/agrinexus/contracts.py`. The release manifest (M1-07) records the version it was built with.
 
 - **Patch** (1.0.x): descriptions, comments, or fixes that accept and reject exactly the same instances.
 - **Minor** (1.x.0): additive and backward compatible, for example a new optional property or a new enum value that old readers can ignore. Old releases stay valid.

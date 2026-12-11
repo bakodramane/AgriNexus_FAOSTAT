@@ -21,7 +21,10 @@ const ENTITIES = {
   ReleaseManifest: 'release-manifest.schema.json',
   ValidationReport: 'release-manifest.schema.json#/$defs/ValidationReport',
   ReleasePointer: 'release-manifest.schema.json#/$defs/ReleasePointer',
+  SeriesIndex: 'release-manifest.schema.json#/$defs/SeriesIndex',
+  LatestIndex: 'release-manifest.schema.json#/$defs/LatestIndex',
   Shard: 'shard.schema.json',
+  AreaLatest: 'shard.schema.json#/$defs/AreaLatest',
 };
 
 const files = readdirSync(SCHEMA_DIR).filter((f) => f.endsWith('.schema.json'));
@@ -53,36 +56,40 @@ const compiled = await compile(root, 'AgriNexusContracts', {
 });
 
 // json-schema-to-typescript cannot read draft 2020-12 `prefixItems` tuples, so shard rows come out as
-// `never[][]`. Substitute the tuple that shard.schema.json defines, column for column.
-const SHARD_ROW_UNTYPED = '  rows: never[][];';
-const SHARD_ROW_TUPLE = `  rows: [
-    GeoId,
-    PeriodId,
-    string | null,
-    number | null,
-    ObservationStatus,
-    Comparator | null,
-    number | null,
-    Flag[],
-    number | null,
-    number | null,
-    UncertaintyType | null,
-    number | null,
-    { [k: string]: string },
-    SourceReleaseId,
-    string | null,
-    string | null,
-  ][];`;
-if (compiled.split(SHARD_ROW_UNTYPED).length !== 2) {
-  throw new Error('Shard rows: expected exactly one untyped `rows` line to replace; update gen-contract-types.mjs');
+// `never[][]`. Since `AreaLatest` (1.9.0) reuses the shard's row form, the generator names the row and
+// bound-qualifier types once (`Rows`, `BoundQualifiers`); substitute the tuples that shard.schema.json
+// defines, column for column.
+const ROWS_UNTYPED = 'export type Rows = never[][];';
+const ROWS_TUPLE = `export type Rows = [
+  GeoId,
+  PeriodId,
+  string | null,
+  number | null,
+  ObservationStatus,
+  Comparator | null,
+  number | null,
+  Flag[],
+  number | null,
+  number | null,
+  UncertaintyType | null,
+  number | null,
+  { [k: string]: string },
+  SourceReleaseId,
+  string | null,
+  string | null,
+][];`;
+// The censored-bound entries added in 1.5.0: [row index, side, comparator, bound].
+const BOUNDS_UNTYPED = 'export type BoundQualifiers = never[][];';
+const BOUNDS_TUPLE = "export type BoundQualifiers = [number, 'lower' | 'upper', Comparator, number][];";
+for (const [untyped, what] of [
+  [ROWS_UNTYPED, 'Rows'],
+  [BOUNDS_UNTYPED, 'BoundQualifiers'],
+]) {
+  if (compiled.split(untyped).length !== 2) {
+    throw new Error(`${what}: expected exactly one untyped alias to replace; update gen-contract-types.mjs`);
+  }
 }
-// The same for the censored-bound entries added in 1.5.0: [row index, side, comparator, bound].
-const SHARD_BOUND_UNTYPED = '  bound_qualifiers?: never[][];';
-const SHARD_BOUND_TUPLE = "  bound_qualifiers?: [number, 'lower' | 'upper', Comparator, number][];";
-if (compiled.split(SHARD_BOUND_UNTYPED).length !== 2) {
-  throw new Error('Shard bound_qualifiers: expected exactly one untyped line to replace; update gen-contract-types.mjs');
-}
-const ts = compiled.replace(SHARD_ROW_UNTYPED, SHARD_ROW_TUPLE).replace(SHARD_BOUND_UNTYPED, SHARD_BOUND_TUPLE);
+const ts = compiled.replace(ROWS_UNTYPED, ROWS_TUPLE).replace(BOUNDS_UNTYPED, BOUNDS_TUPLE);
 
 if (process.argv.includes('--check')) {
   let current = '';
