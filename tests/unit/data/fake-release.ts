@@ -112,6 +112,8 @@ export interface FakeOptions {
   /** Edit the TopoJSON body before it is hashed (with `topojson`). */
   editTopology?: (topology: Record<string, unknown>) => void;
   boundary?: (collection: { features: Record<string, unknown>[] }) => void;
+  /** Publish validation.json with this body (listed and hashed like any file). */
+  validation?: unknown;
   /** Change files after hashing to simulate tampering or a stale cache. */
   mutate?: (files: Map<string, Uint8Array>) => void;
 }
@@ -192,6 +194,7 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
     shards.push({ shard_id: shardId, path, series_id: seriesId, period_start: `${start}-01-01`, period_end: `${end}-12-31`, rows: rows.length });
   }
 
+  if (opts.validation !== undefined) await add('validation.json', 'report', 'validation-report', opts.validation);
   const manifest = {
     schema_family_version: opts.familyVersion ?? SCHEMA_FAMILY_VERSION,
     release_id: id,

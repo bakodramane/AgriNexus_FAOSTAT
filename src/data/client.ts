@@ -1,6 +1,7 @@
 // Data client (R-REL-03): holds one loaded release, keeps the last good release when a reload fails,
 // and loads series observations through one bounded shard cache. Framework-free; React bindings are
 // in ./react.tsx.
+import { loadChecks, type ReleaseChecks } from './checks';
 import type { Observation } from '@/core';
 import { type LoadedGeometry, loadGeometry } from './geometry';
 import { type LoadedRelease, loadRelease } from './release';
@@ -27,6 +28,7 @@ export class DataClient {
   private readonly limits: ShardCacheLimits;
   private loadSeq = 0;
   private geometryFor: { key: string; promise: Promise<LoadedGeometry | null> } | null = null;
+  private checksFor: { key: string; promise: Promise<ReleaseChecks> } | null = null;
 
   constructor(
     readonly base: string,
@@ -132,6 +134,28 @@ export class DataClient {
     if (!signal) return promise;
     return new Promise((resolve, reject) => {
       const onAbort = () => reject(new DataError('aborted', 'geometry request aborted'));
+      if (signal.aborted) return onAbort();
+      signal.addEventListener('abort', onAbort, { once: true });
+      promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+    });
+  }
+
+  /** The release's quality checks (validation.json), read once per release on first use. */
+  checks(signal?: AbortSignal): Promise<ReleaseChecks> {
+    const { release } = this.state;
+    if (!release) return Promise.reject(new DataError('not_in_release', 'no release is loaded'));
+    const key = release.pointer.manifest_sha256;
+    if (this.checksFor?.key !== key) {
+      const promise = loadChecks(release, this.fetcher).catch((err: unknown) => {
+        if (this.checksFor?.promise === promise) this.checksFor = null;
+        throw err;
+      });
+      this.checksFor = { key, promise };
+    }
+    const promise = this.checksFor.promise;
+    if (!signal) return promise;
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(new DataError('aborted', 'checks request aborted'));
       if (signal.aborted) return onAbort();
       signal.addEventListener('abort', onAbort, { once: true });
       promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));

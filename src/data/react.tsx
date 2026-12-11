@@ -4,6 +4,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { latestObservation, type Observation } from '@/core';
 import type { DataClient, ReleaseState } from './client';
+import type { ReleaseChecks } from './checks';
 import type { LoadedGeometry } from './geometry';
 import { earlierShards } from './shards';
 import { DataError, type DataErrorCode, isAbort } from './verified';
@@ -197,4 +198,37 @@ export function useLatestValues(seriesIds: readonly string[], geoId: string | nu
 
   if (!key) return new Map();
   return result.key === key ? result.values : new Map(ids.map((id) => [id, LATEST_LOADING]));
+}
+
+export type ChecksResult =
+  | { status: 'idle' | 'loading'; checks: null; error: null }
+  | { status: 'ready'; checks: ReleaseChecks; error: null }
+  | { status: 'error'; checks: null; error: DataErrorCode };
+
+const CHECKS_IDLE: ChecksResult = { status: 'idle', checks: null, error: null };
+const CHECKS_LOADING: ChecksResult = { status: 'loading', checks: null, error: null };
+
+/** The loaded release's quality checks, read only while `enabled` (for example once a panel is open). */
+export function useReleaseChecks(enabled: boolean): ChecksResult {
+  const client = useDataClient();
+  const { release } = useReleaseState();
+  const key = enabled && release ? release.pointer.manifest_sha256 : null;
+  const [result, setResult] = useState<{ key: string | null; value: ChecksResult }>({ key: null, value: CHECKS_IDLE });
+
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    client.checks(controller.signal).then(
+      (checks) => setResult({ key, value: { status: 'ready', checks, error: null } }),
+      (err: unknown) => {
+        if (isAbort(err)) return;
+        const code: DataErrorCode = err instanceof DataError ? err.code : 'invalid';
+        setResult({ key, value: { status: 'error', checks: null, error: code } });
+      },
+    );
+    return () => controller.abort();
+  }, [client, key]);
+
+  if (!key) return CHECKS_IDLE;
+  return result.key === key ? result.value : CHECKS_LOADING;
 }

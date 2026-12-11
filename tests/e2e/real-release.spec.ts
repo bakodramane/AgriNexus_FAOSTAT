@@ -154,4 +154,33 @@ test.describe('Food Security on a real release', () => {
     await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 30_000 });
     await expectNoAxeViolations(page);
   });
+  test('Release quality checks: the reconciliation sample and the derived recomputation, with counts (R-GATE)', async ({ page }) => {
+    await page.goto('./');
+    const checks = page.getByTestId('release-checks');
+    await checks.getByText('Quality checks of this release').click();
+    await expect(checks.getByTestId('check-reconciliation')).toHaveText(/^[\d,]+ of [\d,]+ published source observations, drawn in \d+ strata, were re-read from the source files by a separate reader: 0 mismatches\.$/, { timeout: 30_000 });
+    await expect(checks.getByTestId('check-derived')).toContainText(/All [\d,]+ values of the \d+ derived series were recomputed by a separate implementation: 0 mismatches/);
+    await expect(checks.getByTestId('check-warnings')).toContainText('yield_identity');
+  });
+  test('Low-bandwidth mode: the map draws from the newest decade, and earlier years load on request (P-SH-16)', async ({ page }) => {
+    await page.goto('./#/agriculture?v=1&lite=1');
+    await expect(page.locator('.geo-frame')).toHaveAttribute('data-renderer', 'simple', { timeout: 30_000 });
+    const held = page.getByTestId('earlier-held');
+    await expect(held).toContainText(/the years \d{4} to \d{4} are not loaded yet/, { timeout: 30_000 });
+    await expect(page.getByTestId('download-series')).toBeDisabled();
+    await expectNoAxeViolations(page);
+    await held.getByTestId('load-earlier').click();
+    await expect(held).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByTestId('download-series')).toBeEnabled();
+  });
+  test('Low-bandwidth mode: the profile holds series with no recent value, and loads them on request (P-SH-16)', async ({ page }) => {
+    await page.goto('./#/profile/m49:854?v=1&lite=1');
+    const held = page.getByTestId('profile-held');
+    await expect(held).toContainText(/\d+ series have no value for Burkina Faso in their latest decade/, { timeout: 30_000 });
+    await expect(page.getByTestId('profile-coverage')).toHaveText('Coverage is counted once the earlier years are loaded.');
+    await expect(page.getByTestId('profile-section-crops').getByRole('article')).toHaveCount(6);
+    await held.getByTestId('load-earlier').click();
+    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 60_000 });
+    await expectNoAxeViolations(page);
+  });
 });

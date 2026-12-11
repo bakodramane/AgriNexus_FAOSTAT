@@ -63,6 +63,18 @@ export const en = {
     sourceEdition: 'edition {{edition}}',
     sourceRetrieved: 'retrieved {{date}}',
     sourceLicence: 'licence {{licence}}',
+    checks: {
+      heading: 'Quality checks of this release',
+      reconciliation: '{{sampled}} of {{population}} published source observations, drawn in {{strata}} strata, were re-read from the source files by a separate reader: {{mismatches}} mismatches.',
+      noReconciliation: 'No values were re-read from source files: this release was not built from them.',
+      derived: 'All {{checked}} values of the {{series}} derived series were recomputed by a separate implementation: {{mismatches}} mismatches.',
+      noDerived: 'This release has no derived series.',
+      errors: 'Errors: {{errors}}. A release with errors is not published.',
+      warnings: 'Warnings, with the values kept as published: {{list}}.',
+      noWarnings: 'No warnings.',
+      sampleNote: 'A sample shows that the values it drew match their source; it does not prove that every value does.',
+      report: 'Full validation report (JSON)',
+    },
     sources: {
       faostat: 'FAOSTAT {{domain}}',
       naturalEarthCountries: 'Natural Earth boundaries (countries)',

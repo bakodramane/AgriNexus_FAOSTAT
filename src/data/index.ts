@@ -4,7 +4,9 @@ export { asOfDates, type AsOf, CATALOGUE_FILES, type LoadedRelease, loadRelease 
 export { DEFAULT_LIMITS, earlierShards, type EarlierShards, ShardCache, type ShardCacheLimits, type ShardEntry, shardsFor } from './shards';
 export { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
 export { checkBoundary, checkGeometries, GEOMETRY_CATALOGUE, type LoadedGeometry, loadGeometry } from './geometry';
+export { checksFrom, type ReleaseChecks } from './checks';
 export {
+  type ChecksResult,
   DataProvider,
   type GeometryResult,
   type LatestValue,
@@ -12,6 +14,7 @@ export {
   useDataClient,
   useGeometry,
   useLatestValues,
+  useReleaseChecks,
   useReleaseState,
   useSeries,
 } from './react';

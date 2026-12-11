@@ -63,6 +63,18 @@ export const fr: Messages = {
     sourceEdition: 'édition {{edition}}',
     sourceRetrieved: 'récupérée le {{date}}',
     sourceLicence: 'licence {{licence}}',
+    checks: {
+      heading: 'Contrôles de qualité de cette publication',
+      reconciliation: '{{sampled}} des {{population}} observations publiées issues des sources, tirées dans {{strata}} strates, ont été relues dans les fichiers sources par un lecteur distinct\u202f: {{mismatches}} écarts.',
+      noReconciliation: 'Aucune valeur n’a été relue dans des fichiers sources\u202f: cette publication n’a pas été construite à partir d’eux.',
+      derived: 'Les {{checked}} valeurs des {{series}} séries dérivées ont toutes été recalculées par une implémentation distincte\u202f: {{mismatches}} écarts.',
+      noDerived: 'Cette publication ne contient aucune série dérivée.',
+      errors: 'Erreurs\u00a0: {{errors}}. Une publication comportant des erreurs n’est pas publiée.',
+      warnings: 'Avertissements, les valeurs étant conservées telles que publiées\u00a0: {{list}}.',
+      noWarnings: 'Aucun avertissement.',
+      sampleNote: 'Un échantillon montre que les valeurs tirées correspondent à leur source\u202f; il ne prouve pas que toutes les valeurs y correspondent.',
+      report: 'Rapport de validation complet (JSON)',
+    },
     sources: {
       faostat: 'FAOSTAT {{domain}}',
       naturalEarthCountries: 'Frontières Natural Earth (pays)',
