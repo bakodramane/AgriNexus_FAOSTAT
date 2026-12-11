@@ -71,17 +71,17 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-TR-01 | National trade totals (TCL) map and rankings, quantity/value toggle | FTN, AW | refactor | trade | P0 | T-TR-01 | M3 | in progress (M3-03: 50 TCL series registered and verified, item aggregates kept apart, D-88) | OV-16, OV-17 |
+| P-TR-01 | National trade totals (TCL) map and rankings, quantity/value toggle | FTN, AW | refactor | trade | P0 | T-TR-01 | M3 | done (M3-06: Trade module, TCL totals in the shared indicator view with flow and measure choices; e2e with axe on desktop and at 360 px, and on real release 2026-12-agri-fs-10) | OV-16, OV-17; M3-03: 50 TCL series registered and verified, item aggregates kept apart (D-88) |
 | P-TR-02 | Bilateral flow map with direction preserved | FTN | refactor (logic), reimplement (UI) | trade | P0 | T-TR-02 | M3 | data done (M3-04); UI planned (M3-07) | TM cleared by owner decision (L-02, OD-01); third-party note in exports. M3-04: bilateral rows in the release with direction, measure, unit, flags, and reporter kept; 0 mismatches on the trade reconciliation sample; not published before owner action 12 |
 | P-TR-03 | Partner rankings and full tables | FTN | reimplement | trade | P0 | T-TR-03 | M3 | planned | |
 | P-TR-04 | Coverage of partner sum vs official total; unknown and unallocated partners | FTN | refactor | trade | P0 | T-TR-04 | M3 | logic done (M3-05: `partnerBreakdown` gives identified, self-pair, historical, missing, and unallocated = total − identified, not clipped; D-97); UI planned (M3-08) | M3-03: partners typed by code; TM has no unspecified partner, so the unallocated share is computed against TCL (D-87, D-89) |
 | P-TR-05 | Mirror declarations (descriptive gap) | FTN | refactor | trade | P0 | T-TR-05 | M3 | logic done (M3-05: `mirrorDiscrepancy` ported with FTN's tests); UI planned (M3-08) | Descriptive only: never replaces a value |
 | P-TR-06 | Concentration: HHI (scale stated) and top-three share, withheld below 90 % coverage | FTN | refactor | trade | P0 | T-TR-06 | M3 | logic done (M3-05: `tradeConcentration`, self-pairs left out, 0–1 scale and both denominators in EN/FR labels, a reason when withheld; D-97); UI planned (M3-08) | |
 | P-TR-07 | FBS import dependency and self-sufficiency | FTN | refactor | trade | P0 | T-TR-07 | M3 | logic done (M3-05: `foodRatios` ported with FTN's tests); data and UI planned (M3-09) | Butter (886) has no FBS group, to document in M3-09 |
-| P-TR-08 | Trends, CAGR with gap count, unit value | FTN | refactor | trade | P0 | T-TR-08 | M3 | logic done (M3-05: `seriesGrowth`, `cagr` with the missing-year count, `unitValue`, `growth`, `balance`, ported with FTN's tests); UI planned (M3-06) | |
+| P-TR-08 | Trends, CAGR with gap count, unit value | FTN | refactor | trade | P0 | T-TR-08 | M3 | done (M3-06: the trend states compound annual growth with the count of years without a value; unit value of imports and exports as derived series, USD/t, D-98) | Logic ported in M3-05 with FTN's tests |
 | P-TR-09 | Regional within/outside shares (M49) | FTN | refactor | trade | P0 | T-TR-09 | M3 | planned | |
-| P-TR-10 | Trade balance (derived) | AW, FTN | refactor | trade | P0 | T-TR-10 | M3 | planned | Labelled derived |
-| P-TR-11 | Change map (year-on-year) | FTN | refactor | trade | P0 | T-CORE-03 | M3 | planned | Uses P-SH-21 |
+| P-TR-10 | Trade balance (derived) | AW, FTN | refactor | trade | P0 | T-TR-10 | M3 | done (M3-06: value and quantity balance per item, derived, labelled with its method, recomputed by the independent check, D-98) | Labelled derived |
+| P-TR-11 | Change map (year-on-year) | FTN | refactor | trade | P0 | T-CORE-03 | M3 | done (M3-06: the shared change view P-SH-21 on every trade series) | Uses P-SH-21 |
 | P-TR-12 | Supplier-loss scenario (static) | FTN | defer | trade | P1 | T-TR-11 | M5 | planned | Story preset 5; no substitution or price forecast |
 | P-TR-13 | Year animation, top-five grouped columns, bar race | FTN | defer | trade | P1 | T-TR-12 | M7 | planned | Brief P1 |
 | P-TR-14 | Video export (MediaRecorder) | FTN | defer | trade | P1 | T-TR-13 | M7 | planned | Ship only where tested, with fallback (R-EXP-04) |

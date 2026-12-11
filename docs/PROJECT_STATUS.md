@@ -1,16 +1,60 @@
 # Project status
 
-Updated: 11 December 2026, M3-05 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M3-06 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M3 — Trade.** M3-05 (trade metrics in `src/core`) is done on branch `claude/m3-05-trade-metrics`: Food Trade Navigator's metrics are ported with their tests, and the audit's gaps (self-pairs, unallocated, HHI scale and denominators) are closed around them. M3-04 (trade grain and partitions in the release) is merged (PR 32): a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
+**M3 — Trade.** M3-06 (Trade & Markets module, national totals) is done on branch `claude/m3-06-trade-totals`: TCL totals open in the shared indicator view with a flow and measure choice, trade balance and unit value are derived series (0 mismatches on recomputation in release -10), and growth states its missing years. M3-05 (trade metrics in `src/core`) is merged (PR 33). M3-04 (trade grain and partitions in the release) is merged (PR 32): a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M3-05 Trade metrics in `src/core` (done)
+## M3-06 Trade & Markets module: national totals (done)
+
+Requirements R-MOD-01, R-STAT-02, R-STAT-04; P-TR-01, P-TR-08, P-TR-10, P-TR-11; P-SH-21. Decision D-98.
+
+- **Module (P-TR-01, P-SH-21):** `#/trade` opens TCL totals in the shared indicator view (map, rankings, table, trend, and change). A flow choice (imports, exports, balance) and a measure choice (quantity, value, unit value) sit above the theme and indicator pickers. A combination the release lacks for the commodity is disabled and says so; balance has no unit value.
+- **Derived series (P-TR-08, P-TR-10, R-STAT-02):** two methods in `config/derived.yaml`, ported from FTN `src/metrics.ts` (`balance`, `unitValue`) at bc39137:
+  - `trade_balance`: exports minus imports, in value and in quantity, on the union of years; a year with either side missing or unusable has no balance (missing is not zero); zero and negative balances are kept; differing input units stop the build.
+  - `unit_value`: 1000 × value (1000 USD) ÷ quantity (t), in USD per tonne, for imports and for exports; no value where the quantity is zero or missing.
+  - 44 series: the eleven FTN commodities × four variants. The two FAOSTAT multi-product totals (1882, 1944) are left out, because a balance or unit value across products mixes them. Each series carries its method, inputs, and the weakest input status; published TCL values are never replaced.
+- **Nominal dollars (P-TR-11):** every value series shows "current US dollars (nominal), not adjusted for inflation", and both methods record the assumption.
+- **Growth (R-STAT-04):** on annual series the trend states the compound annual growth between the first and last values with the count of missing years in between (FTN `seriesGrowth`); none is given for fewer than two values or non-annual periods.
+- **Reported totals:** a note says TCL totals are each country's own declarations; partner sums stay in the coverage report (M3-04) and never replace them.
+- **Independent check:** `reconcile_derived` recomputes both methods apart from `agrinexus.derive`.
+
+Real release `2026-12-agri-fs-10` (local only, `config/releases/2026-12-agri-fs-10.yaml`, -9 plus the 44 derived series):
+
+| Measure | Result |
+|---|---|
+| Series / observations | 261 / 2,572,050 (+44 / +449,124 on -9) |
+| Trade observations | 1,157,284 (unchanged) |
+| Derived recomputation | 93 series, 900,801 observations checked, **0 mismatches** |
+| Series reconciliation | population 1,671,249, sample 1,462, **0 mismatches** |
+| Trade reconciliation | population 1,157,284, sample 703, **0 mismatches** |
+| `verify_release` | no problems |
+| Build | 5,695 s (95 min); 544 MB on disk; peak memory not measured |
+| Warnings | label_from_data_file 6, area_label_differs 27, yield_identity 1,426, yield_outlier 18; no errors |
+
+| Check (Linux sandbox, Node 22.23) | Result |
+|---|---|
+| `uv run --project pipeline pytest` | 641 passed; FTN balance and unit-value vectors, register, unusable inputs, unit mismatch, independent check and tamper |
+| `ruff check`, `ruff format --check` | pass |
+| `npm test` | 571 passed (47 files) |
+| `npm run typecheck`, `npm run lint` | pass |
+| `npm run build`, `npm run size`, `npm run check:dist` | pass; initial shell 119.8 KiB gzip; 29 files on the allowlist |
+| `npm run e2e` (fixture) | full suite run; the two failures it found (expected number formats) fixed; `release.spec` 12 passed and `trade.spec` 6 passed afterwards (desktop and 360 px, axe) |
+| `npm run e2e -- real-release` on `-10` | 30 passed, including the Trade test (desktop and 360 px, axe) |
+| Fixture release | 15 series, 32 observations, 7 derived values recomputed, no warnings |
+
+Not run here:
+
+- The full fixture e2e after the fixes: only the affected specs were rerun; CI runs the full suite.
+- `npm run perf`: the Trade page uses the shared indicator path already measured; a Trade route measurement is left to M3-11 (M3 exit).
+- `npm audit` and `pip-audit`: no dependency changed.
+
+## M3-05 Trade metrics in `src/core` (done, merged)
 
 Requirements R-STAT-02; P-TR-04 to P-TR-08 (logic). Decision D-97. No release is built in this task, and no screen shows these metrics yet (M3-06 and M3-08).
 
@@ -1155,6 +1199,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M3-06, Trade & Markets module: national totals** (`docs/IMPLEMENTATION_PLAN.md`): TCL totals in the shared indicator view (map, rankings, table, trend, and change) with an import/export and quantity/value choice; trade balance and unit value as derived series; CAGR with the count of missing years (`seriesGrowth`, M3-05); values stated as nominal current US dollars.
+**M3-07, Bilateral flow map** (`docs/IMPLEMENTATION_PLAN.md`): great-circle arcs in `src/geo` ported from FTN `src/map.ts`, one reporter's perspective per map; MapLibre line and arrow layers and an SVG drawing for the simple map; the top 5, 10, or 20 partners with the omitted share of identified trade stated; FTN label placement with its tests (P-TR-15); a partner table as the alternative, with keyboard access.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows are built and checked in local releases only, and none is published before it is resolved. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).

@@ -12,7 +12,9 @@
 # capita from AgriWorld (pipelines/agriworld_pipeline/transformation/derive.py), recomputed yield from
 # AgriClimate Explorer (pipeline/pipeline/build.py, crop_yield_recomputed), and the annual mean of a
 # monthly index from Zero Hunger Explorer (pipelines/transformation/prepare.py, prepare_food_cpi), which
-# required 6 months; here every month must be present. No figure is written here.
+# required 6 months; here every month must be present. Trade balance and unit value (M3-05, M3-06) are Food
+# Trade Navigator's (src/metrics.ts, balance and unitValue), one series per item and variant, with ids
+# `derived.<method>.tcl.<item>.<variant>`. No figure is written here.
 version: 1
 
 methods:
@@ -98,6 +100,66 @@ methods:
     display_precision: 1
     status: experimental
 
+  trade_balance:
+    version: 1.0.0
+    upstream: FTN:src/metrics.ts#balance
+    roles: [exports, imports]
+    theme: trade.balance
+    input_domain: tcl
+    label: {en: "Trade balance: exports minus imports", fr: "Solde commercial : exportations moins importations"}
+    formula: balance = exports[area, period] − imports[area, period], both from the reporter's TCL totals, in the unit of both
+    unit_conversions: []
+    denominator: null
+    validity_checks:
+      - every input value is numeric with status observed, provisional, estimated, or imputed
+      - exports and imports exist for the same item, area, and period, in the same unit
+    assumptions:
+      - {en: "Both totals are as the area reports them to FAOSTAT (TCL), from its own perspective; a partner's mirror figures are not used.", fr: "Les deux totaux sont tels que la zone les déclare à FAOSTAT (TCL), de son propre point de vue ; les données miroirs des partenaires ne sont pas utilisées."}
+      - {en: "Values are in nominal current US dollars, not adjusted for inflation or exchange rates.", fr: "Les valeurs sont en dollars des États-Unis courants, non corrigés de l’inflation ni des taux de change."}
+    variants:
+      value:
+        elements: {exports: '5922', imports: '5622'}
+        label: {en: 'Trade balance (value), {name}', fr: 'Solde commercial (valeur) : {name}'}
+        definition: {en: 'AgriNexus calculation: export value minus import value of {name}, as each area reports them to FAOSTAT (TCL), in thousand US dollars (nominal, current). A negative value means imports exceed exports. The published import and export series are not replaced.', fr: 'Calcul d’AgriNexus : valeur des exportations moins valeur des importations de {name}, telles que chaque zone les déclare à FAOSTAT (TCL), en milliers de dollars des États-Unis (courants, nominaux). Une valeur négative signifie que les importations dépassent les exportations. Les séries publiées des importations et des exportations ne sont pas remplacées.'}
+      quantity:
+        elements: {exports: '5910', imports: '5610'}
+        label: {en: 'Trade balance (quantity), {name}', fr: 'Solde commercial (quantité) : {name}'}
+        definition: {en: 'AgriNexus calculation: export quantity minus import quantity of {name}, as each area reports them to FAOSTAT (TCL), in tonnes. A negative value means imports exceed exports. The published import and export series are not replaced.', fr: 'Calcul d’AgriNexus : quantité exportée moins quantité importée de {name}, telles que chaque zone les déclare à FAOSTAT (TCL), en tonnes. Une valeur négative signifie que les importations dépassent les exportations. Les séries publiées des importations et des exportations ne sont pas remplacées.'}
+    display_precision: 0
+    status: experimental
+
+  unit_value:
+    version: 1.0.0
+    upstream: FTN:src/metrics.ts#unitValue
+    roles: [value, quantity]
+    theme: trade.unit_value
+    input_domain: tcl
+    label: {en: "Unit value: trade value divided by quantity", fr: "Valeur unitaire : valeur des échanges divisée par la quantité"}
+    formula: unit_value = value[area, period] (1000 USD) × 1000 / quantity[area, period] (t), in USD per tonne, same item and flow
+    unit: USD/t
+    unit_conversions:
+      - {from_unit: 1000 USD, to_unit: USD, factor: 1000}
+    input_units: {value: 1000 USD, quantity: t}
+    denominator: {en: "Quantity (tonnes) of the same item, flow, area, and year (FAOSTAT TCL)", fr: "Quantité (tonnes) du même produit, du même flux, de la même zone et de la même année (FAOSTAT TCL)"}
+    validity_checks:
+      - every input value is numeric with status observed, provisional, estimated, or imputed
+      - the quantity of the same item, flow, area, and period exists and is greater than 0
+      - the value is in thousand US dollars and the quantity in tonnes
+    assumptions:
+      - {en: "A unit value averages every quality and origin traded in the year; it is not a market price.", fr: "Une valeur unitaire fait la moyenne de toutes les qualités et origines échangées dans l’année ; ce n’est pas un prix de marché."}
+      - {en: "Values are in nominal current US dollars, not adjusted for inflation or exchange rates.", fr: "Les valeurs sont en dollars des États-Unis courants, non corrigés de l’inflation ni des taux de change."}
+    variants:
+      import:
+        elements: {value: '5622', quantity: '5610'}
+        label: {en: 'Unit value of imports, {name}', fr: 'Valeur unitaire des importations : {name}'}
+        definition: {en: 'AgriNexus calculation: import value of {name} (thousand US dollars) × 1000 divided by import quantity (tonnes), for the same area and year, in US dollars per tonne (nominal, current). FAOSTAT’s published value and quantity are not replaced.', fr: 'Calcul d’AgriNexus : valeur des importations de {name} (milliers de dollars des États-Unis) × 1000 divisée par la quantité importée (tonnes), pour la même zone et la même année, en dollars des États-Unis par tonne (courants, nominaux). La valeur et la quantité publiées par FAOSTAT ne sont pas remplacées.'}
+      export:
+        elements: {value: '5922', quantity: '5910'}
+        label: {en: 'Unit value of exports, {name}', fr: 'Valeur unitaire des exportations : {name}'}
+        definition: {en: 'AgriNexus calculation: export value of {name} (thousand US dollars) × 1000 divided by export quantity (tonnes), for the same area and year, in US dollars per tonne (nominal, current). FAOSTAT’s published value and quantity are not replaced.', fr: 'Calcul d’AgriNexus : valeur des exportations de {name} (milliers de dollars des États-Unis) × 1000 divisée par la quantité exportée (tonnes), pour la même zone et la même année, en dollars des États-Unis par tonne (courants, nominaux). La valeur et la quantité publiées par FAOSTAT ne sont pas remplacées.'}
+    display_precision: 0
+    status: experimental
+
 # Quality checks on published values (R-STAT-04, P-CL-10). They raise warnings in validation.json and never
 # change, hide, or drop a published value.
 qa:
@@ -172,3 +234,29 @@ series:
     - series: faostat.cp.23013.6125
       label: {en: 'Food consumer price index (2015 = 100), annual mean', fr: 'Indice des prix à la consommation des produits alimentaires (2015 = 100), moyenne annuelle'}
       definition: {en: 'AgriNexus calculation: the unweighted mean of FAOSTAT’s 12 published monthly values of the food consumer price index (2015 = 100) for the year. A year with any month missing has no value. The monthly series stays published.', fr: 'Calcul d’AgriNexus : moyenne non pondérée des 12 valeurs mensuelles de l’indice des prix à la consommation des produits alimentaires (2015 = 100) publiées par FAOSTAT pour l’année. Une année où un mois manque n’a pas de valeur. La série mensuelle reste publiée.'}
+  trade_balance:
+  # Food Trade Navigator's eleven items (TCL). The item aggregates 1882 and 1944 are left out: a unit value
+  # or balance over many products mixes them. Names are the item part of the TCL register labels.
+    - {item: '15', name: {en: 'wheat', fr: 'blé'}}
+    - {item: '27', name: {en: 'rice (paddy)', fr: 'riz (paddy)'}}
+    - {item: '31', name: {en: 'rice, milled', fr: 'riz usiné'}}
+    - {item: '56', name: {en: 'maize (corn)', fr: 'maïs'}}
+    - {item: '162', name: {en: 'raw cane or beet sugar', fr: 'sucre brut de canne ou de betterave'}}
+    - {item: '236', name: {en: 'soya beans', fr: 'soja'}}
+    - {item: '257', name: {en: 'palm oil', fr: 'huile de palme'}}
+    - {item: '656', name: {en: 'green coffee', fr: 'café vert'}}
+    - {item: '661', name: {en: 'cocoa beans', fr: 'fèves de cacao'}}
+    - {item: '870', name: {en: 'boneless cattle meat, fresh or chilled', fr: 'viande de bovins désossée, fraîche ou réfrigérée'}}
+    - {item: '886', name: {en: 'butter of cow milk', fr: 'beurre de lait de vache'}}
+  unit_value:
+    - {item: '15', name: {en: 'wheat', fr: 'blé'}}
+    - {item: '27', name: {en: 'rice (paddy)', fr: 'riz (paddy)'}}
+    - {item: '31', name: {en: 'rice, milled', fr: 'riz usiné'}}
+    - {item: '56', name: {en: 'maize (corn)', fr: 'maïs'}}
+    - {item: '162', name: {en: 'raw cane or beet sugar', fr: 'sucre brut de canne ou de betterave'}}
+    - {item: '236', name: {en: 'soya beans', fr: 'soja'}}
+    - {item: '257', name: {en: 'palm oil', fr: 'huile de palme'}}
+    - {item: '656', name: {en: 'green coffee', fr: 'café vert'}}
+    - {item: '661', name: {en: 'cocoa beans', fr: 'fèves de cacao'}}
+    - {item: '870', name: {en: 'boneless cattle meat, fresh or chilled', fr: 'viande de bovins désossée, fraîche ou réfrigérée'}}
+    - {item: '886', name: {en: 'butter of cow milk', fr: 'beurre de lait de vache'}}

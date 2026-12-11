@@ -26,6 +26,7 @@ import {
   formatCompact,
   formatNumber,
   formatObservationValue,
+  formatPercent,
   LANGS,
   type Lang,
   useLang,
@@ -46,6 +47,7 @@ import {
   type Classes,
   type Coverage,
   derivedMethod,
+  growthOf,
   hasBounds,
   type IndicatorModule,
   boundsLevel,
@@ -74,6 +76,8 @@ export interface IndicatorViewProps {
   options: readonly Series[];
   view: ViewState;
   update: (patch: Partial<ViewState>, mode?: 'push' | 'replace') => void;
+  /** Show compound annual growth with its missing years under the trend (M3-06, P-TR-08). */
+  growth?: boolean;
 }
 
 function methodName(series: Series, t: T): string {
@@ -99,7 +103,7 @@ function boundsText(o: Observation, series: Series, lang: Lang, t: T): string {
   return lower === null && upper === null ? t('indicator.noBounds') : t('indicator.boundsRange', { lower: lower ?? '–', upper: upper ?? '–' });
 }
 
-export function IndicatorView({ module, release, series, options, view, update }: IndicatorViewProps) {
+export function IndicatorView({ module, release, series, options, view, update, growth = false }: IndicatorViewProps) {
   const { t, lang } = useLang();
   const [requestedTheme, setRequestedTheme] = useState<string | null>(null);
   const groups = useMemo(() => themeGroups(options, module, lang, compareNames(lang)), [options, module, lang]);
@@ -151,7 +155,7 @@ export function IndicatorView({ module, release, series, options, view, update }
     </>
   );
 
-  return <SeriesView key={series.series_id} release={release} series={series} picker={picker} view={view} update={update} />;
+  return <SeriesView key={series.series_id} release={release} series={series} picker={picker} view={view} update={update} growth={growth} />;
 }
 
 interface SeriesViewProps {
@@ -160,9 +164,10 @@ interface SeriesViewProps {
   picker: ReactNode;
   view: ViewState;
   update: IndicatorViewProps['update'];
+  growth: boolean;
 }
 
-function SeriesView({ release, series, picker, view, update }: SeriesViewProps) {
+function SeriesView({ release, series, picker, view, update, growth }: SeriesViewProps) {
   const { t, lang, fixedT } = useLang();
   const scheme = useColourScheme();
   const geometryResult = useGeometry();
@@ -393,6 +398,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
               geography={release.geoById.get(view.geography) as Geography}
               scheme={scheme}
               onClear={() => update({ geography: null })}
+              growth={growth}
             />
           )}
           {!changeValid && (
@@ -774,9 +780,10 @@ interface TrendSectionProps {
   geography: Geography;
   scheme: 'light' | 'dark';
   onClear: () => void;
+  growth: boolean;
 }
 
-function TrendSection({ release, series, observations, complete, held, geography, scheme, onClear }: TrendSectionProps) {
+function TrendSection({ release, series, observations, complete, held, geography, scheme, onClear, growth }: TrendSectionProps) {
   const { t, lang } = useLang();
   const rows = useMemo(() => trend(observations, geography.geo_id, release.periodById), [observations, geography, release]);
   const points: TrendPoint[] = useMemo(
@@ -812,6 +819,7 @@ function TrendSection({ release, series, observations, complete, held, geography
       ) : (
         <>
           {points.some((p) => p.value !== null) && <TrendChart points={points} formatValue={formatValue} formatAxis={formatAxis} scheme={scheme} loading={t('indicator.trendLoading')} />}
+          {growth && <GrowthNote rows={rows} />}
           {showsBand && series.uncertainty_type && (
             <p data-testid="trend-band-note">{t('indicator.trendBand', { type: t(`indicator.boundsType.${series.uncertainty_type}`) })}</p>
           )}
@@ -851,5 +859,21 @@ function TrendSection({ release, series, observations, complete, held, geography
         </>
       )}
     </section>
+  );
+}
+
+/** Compound annual growth of the trend with its missing years (M3-06, P-TR-08); nothing for non-annual series. */
+function GrowthNote({ rows }: { rows: readonly { observation: Observation; period: Period }[] }) {
+  const { t, lang } = useLang();
+  const g = useMemo(() => growthOf(rows), [rows]);
+  if (!g || g.start === null || g.end === null) return null;
+  return (
+    <p data-testid="trend-growth">
+      {g.rate === null
+        ? t('indicator.growth.none')
+        : `${t('indicator.growth.rate', { start: g.start, end: g.end, rate: formatPercent(g.rate, lang, { digits: 1 }) })} ${
+            g.missing ? t('indicator.growth.missing', { count: g.missing }) : t('indicator.growth.complete')
+          }`}
+    </p>
   );
 }

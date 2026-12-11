@@ -15,6 +15,7 @@ domains: [QCL, FS, TCL]
 # M3-04: bilateral trade rows from the synthetic detailed trade matrix, in the scope of config/trade.yaml,
 # with the coverage of identified partners against the TCL totals above.
 trade: {matrix: TM}
-# Derived series (M2-06), computed from the synthetic rows above; warnings on published yields.
-derived: [derived.share_of_world.qcl.56.5510]
+# Derived series (M2-06), computed from the synthetic rows above; warnings on published yields. M3-06: the
+# wheat trade balance (quantity) and unit value of imports, from the synthetic TCL rows.
+derived: [derived.share_of_world.qcl.56.5510, derived.trade_balance.tcl.15.quantity, derived.unit_value.tcl.15.import]
 yield_checks: true

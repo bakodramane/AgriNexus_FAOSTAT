@@ -183,6 +183,27 @@ test.describe('Food Security on a real release', () => {
     await expect(checks.getByTestId('check-derived')).toContainText(/All [\d,]+ values of the \d+ derived series were recomputed by a separate implementation: 0 mismatches/);
     await expect(checks.getByTestId('check-warnings')).toContainText('yield_identity');
   });
+  test('Trade & Markets: TCL totals, the derived balance and unit value, and growth with its missing years (M3-06)', async ({ page }) => {
+    const hasTrade = JSON.parse(readFileSync(resolve(RELEASE as string, 'catalogue/series.json'), 'utf8')).some(
+      (s: { series_id: string }) => s.series_id === 'derived.unit_value.tcl.15.import',
+    );
+    test.skip(!hasTrade, 'this release predates the derived trade series (M3-06)');
+    await page.goto('./#/trade/m49:818?v=1&i=faostat.tcl.15.5610');
+    await expect(page.getByRole('heading', { level: 2, name: /^Import quantity, wheat, \d{4}$/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('trade-flow-import')).toBeChecked();
+    await expect(page.getByTestId('trend-growth')).toContainText(/^Compound annual growth from \d{4} to \d{4}: -?[\d.]+% a year\./, { timeout: 30_000 });
+    await expectNoAxeViolations(page);
+    await page.getByTestId('trade-flow-balance').check();
+    await expect(page).toHaveURL(/i=derived\.trade_balance\.tcl\.15\.quantity/);
+    await expect(page.getByTestId('series-provenance')).toContainText('exports minus imports', { timeout: 30_000 });
+    await page.getByTestId('trade-measure-value').check();
+    await expect(page.getByTestId('trade-nominal')).toContainText('current US dollars (nominal)');
+    await page.getByTestId('trade-flow-import').check();
+    await page.getByTestId('trade-measure-unit_value').check();
+    await expect(page).toHaveURL(/i=derived\.unit_value\.tcl\.15\.import/);
+    await expect(page.getByTestId('values-table')).toBeVisible({ timeout: 30_000 });
+    await expectNoAxeViolations(page);
+  });
   test('Low-bandwidth mode: the map draws from the newest decade, and earlier years load on request (P-SH-16)', async ({ page }) => {
     await page.goto('./#/agriculture?v=1&lite=1');
     await expect(page.locator('.geo-frame')).toHaveAttribute('data-renderer', 'simple', { timeout: 30_000 });

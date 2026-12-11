@@ -13,6 +13,8 @@
 // map shows each area's latest survey, and the legend says that the periods differ (mixed periods).
 import {
   classify,
+  type SeriesGrowth,
+  seriesGrowth,
   divergingBreaks,
   type Geography,
   hasNumber,
@@ -32,10 +34,11 @@ export type IndicatorModule = 'agriculture' | 'food_security' | 'trade' | 'clima
 export const DEFAULT_SERIES: Partial<Record<IndicatorModule, string>> = {
   agriculture: 'faostat.qcl.1717.5510',
   food_security: 'faostat.fs.210041.6121',
+  trade: 'faostat.tcl.15.5610',
 };
 
 /** Methods of config/derived.yaml with a name in the interface (R-BRAND-06). */
-export const DERIVED_METHODS = ['share_of_world', 'per_capita', 'yield_recomputed', 'annual_mean_of_months'] as const;
+export const DERIVED_METHODS = ['share_of_world', 'per_capita', 'yield_recomputed', 'annual_mean_of_months', 'trade_balance', 'unit_value'] as const;
 export type DerivedMethod = (typeof DERIVED_METHODS)[number];
 
 /** The method of a derived series, when the interface names it; null for published series. */
@@ -393,4 +396,17 @@ export function boundsLevel(shown: readonly Observation[]): number | null | 'mix
   if (levels.size === 0) return null;
   if (levels.size > 1) return 'mixed';
   return [...levels][0] ?? null;
+}
+
+/**
+ * Compound annual growth over one area's trend (M3-06, P-TR-08; FTN `seriesGrowth`): from the first to the
+ * last year with a number, with the count of years in between that have none, so a rate spanning gaps is
+ * never shown as a complete series. Annual periods only; null for any other frequency. A censored value has
+ * no number and counts as missing; the rate is null unless both ends are positive.
+ */
+export function growthOf(rows: readonly { observation: Observation; period: Period }[]): SeriesGrowth | null {
+  if (!rows.length || rows.some((r) => r.period.frequency !== 'annual')) return null;
+  return seriesGrowth(
+    rows.map((r) => ({ period: Number(r.period.start.slice(0, 4)), value: hasNumber(r.observation) ? r.observation.numeric_value : null })),
+  );
 }

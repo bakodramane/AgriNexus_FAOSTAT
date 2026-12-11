@@ -10,6 +10,14 @@ docs/UPSTREAM_AUDIT.md:
   kg/ha, next to FAOSTAT's published yield, never replacing it.
 - ``annual_mean_of_months`` (Zero Hunger Explorer ``prepare_food_cpi``): the mean of the 12 monthly values
   of a year; Zero Hunger accepted 6 months, here every month must be present.
+- ``trade_balance`` (Food Trade Navigator ``src/metrics.ts`` ``balance``, M3-06): exports - imports of the
+  reporter's TCL totals, same item, area, period, and unit; negative when imports exceed exports.
+- ``unit_value`` (Food Trade Navigator ``unitValue``): value (1000 USD) * 1000 / quantity (t) of the same
+  item and flow, USD per tonne.
+
+The two trade methods have one series per item and variant (``value``/``quantity`` balance, ``import``/
+``export`` unit value), with ids ``derived.<method>.<domain>.<item>.<variant>`` and labels from the
+variant's templates with the item's name.
 
 Rules for every method: a value is computed only where every input observation exists for the same area
 and period, has no dimensions, carries a number, and has a usable status (observed, provisional,
@@ -77,6 +85,8 @@ class Method:
     status: str
     population_series: str | None = None
     theme: str | None = None  # M2-07: picker group; else the first input's themes
+    input_domain: str | None = None  # M3-06: item methods read faostat.<domain>.<item>.<element>
+    variants: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def transformation_id(self) -> str:
@@ -144,6 +154,8 @@ def load(path: Path | None = None) -> Register:
             display_precision=int(m["display_precision"]),
             status=m["status"],
             population_series=m.get("population_series"),
+            input_domain=m.get("input_domain"),
+            variants=dict(m.get("variants") or {}),
         )
         for mid, m in raw["methods"].items()
     }
@@ -180,7 +192,27 @@ def load(path: Path | None = None) -> Register:
                 definition=dict(entry["definition"]),
             )
         )
+    for method_id in ("trade_balance", "unit_value"):
+        m = methods[method_id]
+        for entry in sel.get(method_id) or []:
+            item, name = entry["item"], entry["name"]
+            for variant, v in m.variants.items():
+                if sorted(v["elements"]) != sorted(m.roles):
+                    raise DerivedError(f"{method_id}.{variant}: elements must name the roles {list(m.roles)}")
+                add(
+                    Spec(
+                        f"{PREFIX}{method_id}.{m.input_domain}.{item}.{variant}",
+                        m,
+                        {r: f"faostat.{m.input_domain}.{item}.{v['elements'][r]}" for r in m.roles},
+                        label=_named(v["label"], name),
+                        definition=_named(v["definition"], name),
+                    )
+                )
     return Register(methods, specs, dict(raw["qa"]))
+
+
+def _named(template: Mapping[str, str], name: Mapping[str, str]) -> dict[str, str]:
+    return {lang: template[lang].replace("{name}", name[lang]) for lang in ("en", "fr")}
 
 
 def input_series(specs: Iterable[Spec]) -> list[str]:
@@ -280,12 +312,26 @@ def derive(
             )  # fmt: skip
             continue
         method = spec.method.method_id
+        if (
+            method == "trade_balance"
+            and records["exports"]["unit"]["code"] != records["imports"]["unit"]["code"]
+        ):
+            issues.error(
+                "derived_unit_mismatch", "A trade balance needs exports and imports in the same unit.",
+                f"{spec.series_id}: {records['exports']['unit']['code']!r} and "
+                f"{records['imports']['unit']['code']!r}",
+            )  # fmt: skip
+            continue
         if method == "share_of_world":
             obs = _share_of_world(spec, index, world_geo_id, issues)
         elif method == "per_capita":
             obs = _ratio(spec, index, "value", "population", 1.0, issues)
         elif method == "yield_recomputed":
             obs = _ratio(spec, index, "production", "area", 1000.0, issues)
+        elif method == "unit_value":
+            obs = _ratio(spec, index, "value", "quantity", 1000.0, issues, negative_numerator=False)
+        elif method == "trade_balance":
+            obs = _difference(spec, index, "exports", "imports", issues)
         elif method == "annual_mean_of_months":
             if records["monthly"]["period_frequency"] != "monthly":
                 issues.error(
@@ -372,14 +418,20 @@ def _ratio(
     den_role: str,
     factor: float,
     issues: Issues,
+    negative_numerator: bool = True,
 ) -> list[dict[str, Any]]:
     """``num * factor / den`` for the same area and period. Per capita: t * 1000 / (1000 No * 1000) is
-    t / (1000 No), so the factor is 1; yield: t * 1000 / ha."""
+    t / (1000 No), so the factor is 1; yield: t * 1000 / ha; unit value: 1000 USD * 1000 / t, where a
+    negative value is unusable (FTN ``unitValue``)."""
     num, den = index[spec.inputs[num_role]], index[spec.inputs[den_role]]
     out = []
     for key, o in sorted(num.items()):
         d = den.get(key)
-        if not _usable(o) or (d is not None and d["status"] not in USABLE):
+        if (
+            not _usable(o)
+            or (not negative_numerator and o["numeric_value"] < 0)
+            or (d is not None and d["status"] not in USABLE)
+        ):
             _skip(issues, "derived_input_unusable", spec, key)
             continue
         if d is None or not _usable(d):
@@ -389,6 +441,29 @@ def _ratio(
             _skip(issues, "derived_zero_denominator", spec, key)
             continue
         out.append(_observation(spec, key[0], key[1], o["numeric_value"] * factor / d["numeric_value"], o, d))
+    return out
+
+
+def _difference(
+    spec: Spec,
+    index: Mapping[str, Mapping[tuple[str, str], dict[str, Any]]],
+    plus: str,
+    minus: str,
+    issues: Issues,
+) -> list[dict[str, Any]]:
+    """``plus - minus`` for the same area and period (FTN ``balance``). Each side alone is counted as a
+    skip; zero is a value, and a negative result is kept."""
+    a, b = index[spec.inputs[plus]], index[spec.inputs[minus]]
+    out = []
+    for key in sorted(set(a) | set(b)):
+        x, y = a.get(key), b.get(key)
+        if (x is not None and not _usable(x)) or (y is not None and not _usable(y)):
+            _skip(issues, "derived_input_unusable", spec, key)
+            continue
+        if x is None or y is None:
+            _skip(issues, "derived_input_missing", spec, key)
+            continue
+        out.append(_observation(spec, key[0], key[1], x["numeric_value"] - y["numeric_value"], x, y))
     return out
 
 

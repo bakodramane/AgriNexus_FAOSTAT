@@ -12,6 +12,7 @@ import {
   coverage,
   DEFAULT_SERIES,
   derivedMethod,
+  growthOf,
   hasBounds,
   legendNotes,
   mapClasses,
@@ -299,5 +300,37 @@ describe('boundsLevel', () => {
     expect(boundsLevel([obs('a', '2023', 1, 'observed', ci(0.95)), obs('b', '2023', 2, 'observed', ci(0.9))])).toBe('mixed');
     expect(boundsLevel([obs('a', '2023', 1, 'observed', ci(0.95)), obs('b', '2023', 2, 'observed', ci(null))])).toBe('mixed');
     expect(boundsLevel([obs('a', '2023', 1)])).toBeNull();
+  });
+});
+
+describe('compound annual growth of a trend (M3-06, P-TR-08; FTN seriesGrowth)', () => {
+  const row = (p: string, value: number | null, status: ObservationStatus = 'observed', frequency: Period['frequency'] = 'annual') => ({
+    observation: obs('a', p, value, status),
+    period: period(p, frequency),
+  });
+
+  it('runs from the first to the last year with a number and counts the years without one', () => {
+    // FTN vector: 2021 100, 2022 missing, 2023 110, 2024 133.1 -> 10 % a year, one missing year.
+    const g = growthOf([row('2020', null, 'missing'), row('2021', 100), row('2022', null, 'missing'), row('2023', 110), row('2024', 133.1)]);
+    expect(g?.start).toBe(2021);
+    expect(g?.end).toBe(2024);
+    expect(g?.missing).toBe(1);
+    expect(g?.rate).toBeCloseTo(10, 9);
+  });
+
+  it('counts a year absent from the trend, and a censored value, as missing', () => {
+    expect(growthOf([row('2020', 100), row('2023', 121)])?.missing).toBe(2);
+    expect(growthOf([row('2020', 100), row('2021', null, 'censored'), row('2022', 121)])).toMatchObject({ missing: 1 });
+  });
+
+  it('gives no rate for a zero or negative end, as a trade balance can have', () => {
+    expect(growthOf([row('2020', 0), row('2024', 10)])?.rate).toBeNull();
+    expect(growthOf([row('2020', -50), row('2024', 10)])?.rate).toBeNull();
+  });
+
+  it('is not given for one year, an empty trend, or a non-annual series', () => {
+    expect(growthOf([row('2024', 5)])).toMatchObject({ start: null, rate: null });
+    expect(growthOf([])).toBeNull();
+    expect(growthOf([row('2019-2021', 5, 'observed', 'multi_year'), row('2022-2024', 6, 'observed', 'multi_year')])).toBeNull();
   });
 });

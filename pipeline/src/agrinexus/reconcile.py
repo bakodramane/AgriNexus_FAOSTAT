@@ -496,6 +496,17 @@ def reconcile_derived(
                 d = values[role[den]].get(key)
                 if d is not None and d > 0:
                     expected[(out, *key)] = scale * x / d
+        elif method == "trade_balance":
+            # Food Trade Navigator balance: X - M, both present; zero and negative results are values.
+            exp, imp = values[role["exports"]], values[role["imports"]]
+            for key in exp.keys() & imp.keys():
+                expected[(out, *key)] = exp[key] - imp[key]
+        elif method == "unit_value":
+            # Food Trade Navigator unitValue: 1000 * V / Q in USD per tonne, Q > 0, V >= 0.
+            val, qty = values[role["value"]], values[role["quantity"]]
+            for key in val.keys() & qty.keys():
+                if qty[key] > 0 and val[key] >= 0:
+                    expected[(out, *key)] = 1000.0 * val[key] / qty[key]
         elif method == "annual_mean_of_months":
             months: dict[tuple[str, str], list[float]] = {}
             for (geo, period), x in values[role["monthly"]].items():
