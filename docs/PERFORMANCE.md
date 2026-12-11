@@ -10,6 +10,7 @@ The pipeline has no budget in BUILD_BRIEF 9.1; these numbers are recorded so a l
 |---|---|---|---|
 | `2026-12-agri-fs-6` (no trade) | 2,191 s (37 min) | not measured | — |
 | `2026-12-agri-fs-9` (1,157,284 trade rows) | 5,344 s (89 min) | 4.9 GB | 477.6 MB; trade shards 121.9 MB in 3,720 files (median 17.4 KB, largest 358 KB) |
+| `2026-12-agri-fs-10` (M3-06: -9 plus 44 derived trade series) | 5,695 s (95 min) | not measured | 544 MB |
 
 - **Memory:** reading TCL's 2.4 GB data file whole passed 14 GB and was killed. Since M3-04 a data file is read row by row and only the release's items are kept (D-96).
 - **Time:** about 4,000 trade rows a second are validated against the JSON schema, and each trade row is validated twice, as a row and again inside its shard. That is the largest part of the increase. Validating once, or validating shards with a compiled validator, is a candidate for a later task; readers are not affected.
