@@ -140,11 +140,11 @@ def test_manifest_content(built: Path) -> None:
     ]
     assert m["licences"] == [{"licence_id": "L-14", "licence": "Apache-2.0", "permission_status": "cleared"}]
     # 20 synthetic rows: one has no series definition and four are bounds attached to their value
-    # (M2-04), so 15 observations.
-    assert m["counts"]["observations"] == 15
-    assert sum(m["counts"]["by_status"].values()) == 15
-    assert sum(s["rows"] for s in m["shards"]) == 15
-    assert sum(c["observations"] for c in m["coverage"]) == 15
+    # (M2-04), so 15 published observations; plus 3 derived shares of world maize production (M2-06).
+    assert m["counts"]["observations"] == 18
+    assert sum(m["counts"]["by_status"].values()) == 18
+    assert sum(s["rows"] for s in m["shards"]) == 18
+    assert sum(c["observations"] for c in m["coverage"]) == 18
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
     skipped = {s["code"]: s["examples"] for s in report["skipped"]}
     assert report["errors"] == [] and skipped["no_series_definition"] == ["FS:21047:6125"]
@@ -164,7 +164,7 @@ def test_shard_rows_expand_to_valid_observations(built: Path) -> None:
             assert contracts.errors("observation", obs) == []
             assert shard_rows([obs]) == [row]
             seen += 1
-    assert seen == 15
+    assert seen == 18
 
 
 def test_censored_and_zero_values_in_the_release(built: Path) -> None:

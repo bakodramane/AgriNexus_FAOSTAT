@@ -22,7 +22,18 @@ from typing import Any
 
 import yaml
 
-from agrinexus import boundaries, faostat, geography, jme, labels, licences, reconcile, registry, unicef
+from agrinexus import (
+    boundaries,
+    derive,
+    faostat,
+    geography,
+    jme,
+    labels,
+    licences,
+    reconcile,
+    registry,
+    unicef,
+)
 from agrinexus import series as series_register
 from agrinexus.harmonise import Issues, geography_table, series_defs
 from agrinexus.labels import CodeList
@@ -131,6 +142,8 @@ class FixtureConfig:
     publisher: str
     title: dict[str, str]
     domains: list[str]
+    derived: list[str]
+    yield_checks: bool
 
 
 def fixture_config(path: Path = FIXTURE_RELEASE_DIR / "release.yaml") -> FixtureConfig:
@@ -145,6 +158,8 @@ def fixture_config(path: Path = FIXTURE_RELEASE_DIR / "release.yaml") -> Fixture
         publisher=str(raw["publisher"]),
         title=dict(raw["title"]),
         domains=[str(d) for d in raw["domains"]],
+        derived=[str(d) for d in raw.get("derived") or []],
+        yield_checks=bool(raw.get("yield_checks")),
     )
 
 
@@ -180,6 +195,7 @@ def geometry_for(
 def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None) -> BuildResult:
     """Build the synthetic fixture release from ``fixtures/`` into ``out_dir`` (R-REL-05: never published)."""
     cfg = fixture_config()
+    derived_reg = derive.load()
     source = registry.faostat()
     lic_table = licences.load()
     lic = licences.require_publishable(lic_table, cfg.licence, synthetic=True)
@@ -228,6 +244,8 @@ def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None
             out_dir=out_dir,
             geometry=geometry_input,
             issues=issues,
+            derived=derived_reg.select(cfg.derived),
+            yield_checks=derived_reg.qa if cfg.yield_checks else None,
         )
 
 
@@ -392,6 +410,15 @@ def build_real_release(
     flows = {src.dataflow: sid for sid, src in sdmx_srcs.items()}
     if sdmx_ids and not cfg.get("boundaries"):
         raise InputError(f"{config_path}: SDMX sources map countries by ISO code through the boundaries")
+    derived_reg = derive.load()
+    try:
+        derived_specs = derived_reg.select([str(x) for x in cfg.get("derived") or []])
+    except derive.DerivedError as exc:
+        raise InputError(f"{config_path}: {exc}") from exc
+    selected = {str(s["series_id"]) for s in raw_series["series"]}
+    unselected = [sid for sid in derive.input_series(derived_specs) if sid not in selected]
+    if unselected:
+        raise InputError(f"{config_path}: derived series need these series selected too: {unselected}")
     outside = sorted(
         {str(s["domain"]) for s in raw_series["series"]} - {str(d) for d in cfg["domains"]} - set(flows)
     )
@@ -584,4 +611,6 @@ def build_real_release(
         all_geographies=bool(cfg.get("all_geographies")),
         reconciler=reconciler,
         issues=issues,
+        derived=derived_specs,
+        yield_checks=derived_reg.qa if cfg.get("yield_checks") else None,
     )

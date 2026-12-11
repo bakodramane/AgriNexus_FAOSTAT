@@ -30,6 +30,7 @@ units:
   'million No': {label: {en: million, fr: millions}, base: 'No', multiplier: 1000000, kind: count, display_precision: 1}
   '%': {label: {en: per cent, fr: pour cent}, base: '%', multiplier: 1, kind: rate, display_precision: 1}
   'ha/cap': {label: {en: hectares per person, fr: hectares par habitant}, base: ha/cap, multiplier: 1, kind: rate, display_precision: 2}
+  'kg/cap': {label: {en: kilograms per person, fr: kilogrammes par habitant}, base: kg/cap, multiplier: 1, kind: rate, display_precision: 1}
   'kcal/cap/d': {label: {en: kilocalories per person per day, fr: kilocalories par personne et par jour}, base: kcal/cap/d, multiplier: 1, kind: rate, display_precision: 0}
   'g/cap/d': {label: {en: grams per person per day, fr: grammes par personne et par jour}, base: g/cap/d, multiplier: 1, kind: rate, display_precision: 1}
   'Int$ (PPP) per person per day': {label: {en: international dollars (PPP) per person per day, fr: dollars internationaux (PPA) par personne et par jour}, base: Int$ (PPP) per person per day, multiplier: 1, kind: rate, display_precision: 2}

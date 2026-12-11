@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.5.0"
+SCHEMA_FAMILY_VERSION = "1.6.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -421,6 +421,7 @@ class ReleaseFile(TypedDict):
         "period",
         "source-release",
         "shard",
+        "derived-indicator",
         "validation-report",
         "geometry",
         "geojson",
@@ -480,6 +481,14 @@ class Reconciliation(TypedDict):
     examples: list[str]
 
 
+class DerivedCheck(TypedDict):
+    method: str
+    series: int
+    checked: int
+    mismatches: int
+    examples: list[str]
+
+
 class _ValidationReportRequired(TypedDict):
     release_id: str
     synthetic: bool
@@ -490,6 +499,7 @@ class _ValidationReportRequired(TypedDict):
 
 class ValidationReport(_ValidationReportRequired, total=False):
     reconciliation: Reconciliation
+    derived_check: DerivedCheck  # 1.6.0 (M2-06)
 
 
 class ReleasePointer(TypedDict):

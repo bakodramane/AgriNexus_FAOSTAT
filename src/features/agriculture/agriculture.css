@@ -21,6 +21,16 @@
   font-weight: 600;
 }
 
+.agriculture__provenance,
+.agriculture__definition {
+  max-width: 70ch;
+  margin: 0.5rem 0;
+}
+
+.agriculture__provenance {
+  font-weight: 600;
+}
+
 .agriculture fieldset {
   margin: 0;
   padding: 0;
