@@ -132,6 +132,18 @@ export const fr: Messages = {
     loadingEarlier: 'Les années antérieures se chargent\u202f; la liste des années, l’évolution et le téléchargement complet suivront.',
     noSeries: 'Cette version ne contient aucune série sur les cultures ou l’élevage.',
     noValues: 'Cet indicateur n’a de valeur pour aucun pays dans cette version.',
+    derivedOption: '{{label}} (dérivé)',
+    provenance: {
+      faostat: 'Publié par la FAO dans FAOSTAT.',
+      supplementary: 'D’une source complémentaire, pas de FAOSTAT.',
+      derived: 'Calculé par AgriNexus à partir de valeurs FAOSTAT\u202f; pas une statistique publiée par FAOSTAT. Méthode\u202f: {{method}}.',
+    },
+    methods: {
+      share_of_world: 'part du total mondial',
+      per_capita: 'par habitant, avec la population totale de FAOSTAT',
+      yield_recomputed: 'production divisée par la superficie récoltée',
+      annual_mean_of_months: 'moyenne des 12 valeurs mensuelles',
+    },
     mapHeading: '{{series}}, {{period}}',
     mapLabel: 'Carte de {{series}} par pays, {{period}}. Le tableau ci-dessous donne les mêmes valeurs.',
     unmapped: 'Absents de la carte, faute de frontière dans cette version : {{names}}.',

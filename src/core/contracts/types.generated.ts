@@ -492,6 +492,7 @@ export interface ReleaseManifest {
         | "period"
         | "source-release"
         | "shard"
+        | "derived-indicator"
         | "validation-report"
         | "geometry"
         | "geojson"
@@ -511,6 +512,7 @@ export interface ReleaseManifest {
         | "period"
         | "source-release"
         | "shard"
+        | "derived-indicator"
         | "validation-report"
         | "geometry"
         | "geojson"
@@ -627,6 +629,33 @@ export interface ValidationReport {
      * @minItems 1
      */
     checked_fields: [string, ...string[]];
+    mismatches: number;
+    /**
+     * @maxItems 10
+     */
+    examples:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string, string];
+  };
+  /**
+   * Every derived observation recomputed from the published input observations by an independent implementation (1.6.0, M2-06). Present when the release has derived series.
+   */
+  derived_check?: {
+    method: string;
+    series: number;
+    /**
+     * Derived observations recomputed (all of them).
+     */
+    checked: number;
     mismatches: number;
     /**
      * @maxItems 10

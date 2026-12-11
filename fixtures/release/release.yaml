@@ -12,3 +12,6 @@ title:
   en: Synthetic fixture release (not real statistics)
   fr: Version de test synthétique (pas de statistiques réelles)
 domains: [QCL, FS]
+# Derived series (M2-06), computed from the synthetic rows above; warnings on published yields.
+derived: [derived.share_of_world.qcl.56.5510]
+yield_checks: true

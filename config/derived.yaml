@@ -1,0 +1,173 @@
+# Derived series register (M2-06; R-DATA-05 derived indicator, R-STAT-04, R-BRAND-06). Schema:
+# config/derived.schema.json.
+#
+# A derived series is computed by AgriNexus from published series of the same release. It never replaces a
+# published value, is always labelled derived with its method, and is published only where every input
+# observation exists for the same area and period, carries a number, and has a usable status (observed,
+# provisional, estimated, or imputed). A zero or missing denominator gives no value, never zero or
+# infinity. Nothing is imputed, interpolated, or carried forward. Each output series id is
+# `derived.<method>.<input series id without its source prefix>`.
+#
+# Methods are ported from the upstream apps at the SHAs in docs/UPSTREAM_AUDIT.md: share of world and per
+# capita from AgriWorld (pipelines/agriworld_pipeline/transformation/derive.py), recomputed yield from
+# AgriClimate Explorer (pipeline/pipeline/build.py, crop_yield_recomputed), and the annual mean of a
+# monthly index from Zero Hunger Explorer (pipelines/transformation/prepare.py, prepare_food_cpi), which
+# required 6 months; here every month must be present. No figure is written here.
+version: 1
+
+methods:
+  share_of_world:
+    version: 1.0.0
+    upstream: AW:pipelines/agriworld_pipeline/transformation/derive.py#share_of_world
+    roles: [value]
+    label: {en: "Share of the world total", fr: "Part du total mondial"}
+    formula: share = value[area, period] / value[World, period] × 100, both from the same series
+    unit: '%'
+    unit_conversions: []
+    denominator: {en: "World total (FAOSTAT area 5000) of the same series and period", fr: "Total mondial (zone FAOSTAT 5000) de la même série et de la même période"}
+    validity_checks:
+      - every input value is numeric with status observed, provisional, estimated, or imputed
+      - the World value of the same period exists and is greater than 0
+    assumptions:
+      - {en: "FAO’s World total is the denominator as published; it is not recomputed from country values, so country shares need not add up to 100 %.", fr: "Le total mondial de la FAO est le dénominateur tel que publié ; il n’est pas recalculé à partir des valeurs des pays, de sorte que la somme des parts des pays peut différer de 100 %."}
+    label_template: {en: '{base_label}, share of the world total', fr: '{base_label}, part du total mondial'}
+    definition_template: {en: 'AgriNexus calculation: {base_label} of the area divided by the World total of the same series and year, in per cent. Inputs are FAOSTAT’s published values; regional totals are FAO’s own.', fr: 'Calcul d’AgriNexus : {base_label} de la zone divisée par le total mondial de la même série et de la même année, en pourcentage. Les données d’entrée sont les valeurs publiées par FAOSTAT ; les totaux régionaux sont ceux de la FAO.'}
+    display_precision: 2
+    status: experimental
+
+  per_capita:
+    version: 1.0.0
+    upstream: AW:pipelines/agriworld_pipeline/transformation/derive.py#per_capita
+    roles: [value, population]
+    population_series: faostat.oa.3010.511
+    label: {en: "Per person", fr: "Par habitant"}
+    formula: per_capita = value[area, period] (t) × 1000 / (population[area, period] (1000 No) × 1000), in kg per person
+    unit: kg/cap
+    unit_conversions:
+      - {from_unit: t, to_unit: kg, factor: 1000}
+      - {from_unit: 1000 No, to_unit: 'No', factor: 1000}
+    input_units: {value: t, population: 1000 No}
+    denominator: {en: "Total population (FAOSTAT OA, item 3010, element 511) of the same area and year", fr: "Population totale (FAOSTAT OA, produit 3010, élément 511) de la même zone et de la même année"}
+    validity_checks:
+      - every input value is numeric with status observed, provisional, estimated, or imputed
+      - the population of the same area and period exists and is greater than 0
+      - the value is in tonnes and the population in thousands of persons
+    assumptions:
+      - {en: "Population is FAOSTAT’s annual total population from UN World Population Prospects estimates; projection years are not in the release.", fr: "La population est la population totale annuelle de FAOSTAT, issue des estimations des Perspectives de la population mondiale des Nations Unies ; les années de projection ne figurent pas dans la version."}
+      - {en: "Production per person is not consumption per person; trade and stocks are not taken into account.", fr: "La production par habitant n’est pas la consommation par habitant ; le commerce et les stocks ne sont pas pris en compte."}
+    label_template: {en: '{base_label} per person', fr: '{base_label} par habitant'}
+    definition_template: {en: 'AgriNexus calculation: {base_label} of the area divided by its total population in the same year, in kilograms per person. Inputs are FAOSTAT’s published values.', fr: 'Calcul d’AgriNexus : {base_label} de la zone divisée par sa population totale de la même année, en kilogrammes par habitant. Les données d’entrée sont les valeurs publiées par FAOSTAT.'}
+    display_precision: 1
+    status: experimental
+
+  yield_recomputed:
+    version: 1.0.0
+    upstream: ACE:pipeline/pipeline/build.py#derived (crop_yield_recomputed)
+    roles: [production, area]
+    label: {en: "Yield recomputed from production and area harvested", fr: "Rendement recalculé à partir de la production et de la superficie récoltée"}
+    formula: yield = production[area, period] (t) × 1000 / area_harvested[area, period] (ha), in kg/ha
+    unit: kg/ha
+    unit_conversions:
+      - {from_unit: t, to_unit: kg, factor: 1000}
+    input_units: {production: t, area: ha}
+    denominator: {en: "Area harvested (FAOSTAT QCL element 5312) of the same item, area, and year", fr: "Superficie récoltée (FAOSTAT QCL, élément 5312) du même produit, de la même zone et de la même année"}
+    validity_checks:
+      - every input value is numeric with status observed, provisional, estimated, or imputed
+      - the area harvested of the same item, area, and period exists and is greater than 0
+      - production is in tonnes and area harvested in hectares
+    assumptions:
+      - {en: "FAOSTAT publishes its own yield (element 5412) from unrounded data; the recomputed value can differ from it and never replaces it.", fr: "FAOSTAT publie son propre rendement (élément 5412) à partir de données non arrondies ; la valeur recalculée peut en différer et ne le remplace jamais."}
+    definition_template: {en: 'AgriNexus calculation: {base_label} divided by the area harvested of the same crop, area, and year, in kilograms per hectare. FAOSTAT’s published yield (QCL element 5412) is a separate series and is not replaced.', fr: 'Calcul d’AgriNexus : {base_label} divisée par la superficie récoltée de la même culture, de la même zone et de la même année, en kilogrammes par hectare. Le rendement publié par FAOSTAT (QCL, élément 5412) est une série distincte et n’est pas remplacé.'}
+    display_precision: 0
+    status: experimental
+
+  annual_mean_of_months:
+    version: 1.0.0
+    upstream: ZHE:pipelines/transformation/prepare.py#prepare_food_cpi
+    roles: [monthly]
+    label: {en: "Annual mean of the 12 monthly values", fr: "Moyenne annuelle des 12 valeurs mensuelles"}
+    formula: annual_mean = (sum of monthly[area, month] for the 12 months of the year) / 12
+    unit_conversions: []
+    denominator: null
+    validity_checks:
+      - all 12 months of the year are present, numeric, and have status observed, provisional, estimated, or imputed
+      - the input series is monthly
+    assumptions:
+      - {en: "An unweighted mean of monthly index values; a year with any month missing has no value (Zero Hunger Explorer accepted 6 months).", fr: "Moyenne non pondérée des valeurs mensuelles de l’indice ; une année où un mois manque n’a pas de valeur (Zero Hunger Explorer acceptait 6 mois)."}
+    display_precision: 1
+    status: experimental
+
+# Quality checks on published values (R-STAT-04, P-CL-10). They raise warnings in validation.json and never
+# change, hide, or drop a published value.
+qa:
+  yield_identity:
+    # Published yield (5412) against production (5510) × 1000 / area harvested (5312), same item, area,
+    # and year. AgriClimate Explorer's tolerance (pipeline/pipeline/validation/checks.py: 0.0001 t/ha plus
+    # 0.5 %), here in kg/ha.
+    absolute_kg_per_ha: 0.1
+    relative: 0.005
+  yield_outlier:
+    # Robust z-score of log yield against all countries, territories, and historical areas with a positive
+    # published yield of the same item and year: z = 0.6745 × (ln y − median) / MAD. Read on QCL 2025-12-31
+    # (docs/DECISIONS.md D-51): |z| > 7 gives 16 of 113,457 country yields, all implausible on inspection
+    # (Azerbaijan millet 2019-2024 at 40-69 t/ha, maize at 0.1 kg/ha); the textbook 3.5 gives 956.
+    min_areas: 10
+    max_abs_z: 7
+
+series:
+  share_of_world:
+    - faostat.qcl.1717.5510
+    - faostat.qcl.15.5510
+    - faostat.qcl.27.5510
+    - faostat.qcl.56.5510
+    - faostat.qcl.83.5510
+    - faostat.qcl.79.5510
+    - faostat.qcl.125.5510
+    - faostat.qcl.116.5510
+    - faostat.qcl.236.5510
+    - faostat.qcl.156.5510
+    - faostat.qcl.328.5510
+    - faostat.qcl.656.5510
+    - faostat.qcl.661.5510
+    - faostat.qcl.254.5510
+    - faostat.qcl.486.5510
+    - faostat.qcl.242.5510
+    - faostat.qcl.388.5510
+    - faostat.qcl.1765.5510
+    - faostat.qcl.1780.5510
+    - faostat.qcl.1783.5510
+  per_capita:
+    - faostat.qcl.1717.5510
+    - faostat.qcl.15.5510
+    - faostat.qcl.27.5510
+    - faostat.qcl.56.5510
+    - faostat.qcl.83.5510
+    - faostat.qcl.79.5510
+    - faostat.qcl.125.5510
+    - faostat.qcl.116.5510
+    - faostat.qcl.236.5510
+    - faostat.qcl.156.5510
+    - faostat.qcl.328.5510
+    - faostat.qcl.656.5510
+    - faostat.qcl.661.5510
+    - faostat.qcl.254.5510
+    - faostat.qcl.486.5510
+    - faostat.qcl.242.5510
+    - faostat.qcl.388.5510
+    - faostat.qcl.1765.5510
+    - faostat.qcl.1780.5510
+    - faostat.qcl.1783.5510
+  yield_recomputed:
+    # AgriClimate Explorer's eight crops (OV-04). Labels are written here: the method has no base label.
+    - {item: '15', label: {en: Wheat yield recomputed from production and area, fr: Rendement du blé recalculé à partir de la production et de la superficie}}
+    - {item: '27', label: {en: Rice yield recomputed from production and area, fr: Rendement du riz recalculé à partir de la production et de la superficie}}
+    - {item: '56', label: {en: Maize yield recomputed from production and area, fr: Rendement du maïs recalculé à partir de la production et de la superficie}}
+    - {item: '79', label: {en: Millet yield recomputed from production and area, fr: Rendement du mil recalculé à partir de la production et de la superficie}}
+    - {item: '83', label: {en: Sorghum yield recomputed from production and area, fr: Rendement du sorgho recalculé à partir de la production et de la superficie}}
+    - {item: '116', label: {en: Potato yield recomputed from production and area, fr: Rendement de la pomme de terre recalculé à partir de la production et de la superficie}}
+    - {item: '125', label: {en: Cassava yield recomputed from production and area, fr: Rendement du manioc recalculé à partir de la production et de la superficie}}
+    - {item: '236', label: {en: Soya bean yield recomputed from production and area, fr: Rendement du soja recalculé à partir de la production et de la superficie}}
+  annual_mean_of_months:
+    - series: faostat.cp.23013.6125
+      label: {en: 'Food consumer price index (2015 = 100), annual mean', fr: 'Indice des prix à la consommation des produits alimentaires (2015 = 100), moyenne annuelle'}
+      definition: {en: 'AgriNexus calculation: the unweighted mean of FAOSTAT’s 12 published monthly values of the food consumer price index (2015 = 100) for the year. A year with any month missing has no value. The monthly series stays published.', fr: 'Calcul d’AgriNexus : moyenne non pondérée des 12 valeurs mensuelles de l’indice des prix à la consommation des produits alimentaires (2015 = 100) publiées par FAOSTAT pour l’année. Une année où un mois manque n’a pas de valeur. La série mensuelle reste publiée.'}

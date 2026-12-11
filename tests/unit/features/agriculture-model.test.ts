@@ -7,6 +7,7 @@ import {
   chooseSeries,
   choosePeriod,
   DEFAULT_SERIES,
+  derivedMethod,
   mapClasses,
   mapFills,
   periodsWithValues,
@@ -43,6 +44,16 @@ describe('series choice', () => {
     expect(chooseSeries('fs', shown)?.series_id).toBe(DEFAULT_SERIES);
     expect(chooseSeries(null, [list[0] as Series])?.series_id).toBe('faostat.qcl.56.5510');
     expect(chooseSeries(null, [])).toBeNull();
+  });
+});
+
+describe('derived series (R-BRAND-06)', () => {
+  const derived = (method: string | null): Series => ({ ...series('derived.x.qcl.56.5510', 'QCL'), provenance_class: 'derived', derived_method_id: method }) as Series;
+  it('names the methods the interface knows, and nothing for published series', () => {
+    expect(derivedMethod(derived('share_of_world'))).toBe('share_of_world');
+    expect(derivedMethod(derived('annual_mean_of_months'))).toBe('annual_mean_of_months');
+    expect(derivedMethod(derived('something_new'))).toBeNull();
+    expect(derivedMethod({ ...series(DEFAULT_SERIES, 'QCL'), derived_method_id: null } as Series)).toBeNull();
   });
 });
 

@@ -18,6 +18,16 @@ import type { MapFill } from '@/geo';
 /** Cereals, primary: production. The release's headline series when it has it. */
 export const DEFAULT_SERIES = 'faostat.qcl.1717.5510';
 
+/** Methods of config/derived.yaml with a name in the interface (R-BRAND-06). */
+export const DERIVED_METHODS = ['share_of_world', 'per_capita', 'yield_recomputed', 'annual_mean_of_months'] as const;
+export type DerivedMethod = (typeof DERIVED_METHODS)[number];
+
+/** The method of a derived series, when the interface names it; null for published series. */
+export function derivedMethod(series: Series): DerivedMethod | null {
+  const id = series.derived_method_id;
+  return (DERIVED_METHODS as readonly (string | null)[]).includes(id) ? (id as DerivedMethod) : null;
+}
+
 export const AGRICULTURE_DOMAINS: ReadonlySet<string> = new Set(['QCL']);
 
 /** Geography types drawn on the map and used for breaks. */

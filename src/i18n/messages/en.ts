@@ -132,6 +132,18 @@ export const en = {
     loadingEarlier: 'Earlier years are loading; the year list, the trend, and the full download follow.',
     noSeries: 'This release has no crop or livestock series.',
     noValues: 'This indicator has no values for any country in this release.',
+    derivedOption: '{{label}} (derived)',
+    provenance: {
+      faostat: 'Published by FAO in FAOSTAT.',
+      supplementary: 'From a supplementary source, not FAOSTAT.',
+      derived: 'Derived by AgriNexus from FAOSTAT values; not a published FAOSTAT statistic. Method: {{method}}.',
+    },
+    methods: {
+      share_of_world: 'share of the world total',
+      per_capita: 'per person, with FAOSTAT total population',
+      yield_recomputed: 'production divided by area harvested',
+      annual_mean_of_months: 'mean of the 12 monthly values',
+    },
     mapHeading: '{{series}}, {{period}}',
     mapLabel: 'Map of {{series}} by country, {{period}}. The table below lists the same values.',
     unmapped: 'Not on the map, because this release has no boundary for them: {{names}}.',

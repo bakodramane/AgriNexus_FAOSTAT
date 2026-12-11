@@ -445,3 +445,78 @@ def reconcile(
         "mismatches": len(problems),
         "examples": problems[:10],
     }
+
+
+# -- derived series (M2-06) -------------------------------------------------------------------------------
+
+DERIVED_METHOD = (
+    "Every derived observation recomputed from the published input observations by an implementation "
+    "written apart from agrinexus.derive, from each method record's formula; values agree to 1e-9 "
+    "(relative) and both sides have the same observations."
+)
+_USABLE = ("observed", "provisional", "estimated", "imputed")
+_MONTH = re.compile(r"^(\d{4})-(\d{2})$")
+
+
+def reconcile_derived(
+    published: Iterable[Mapping[str, Any]],
+    derived: Sequence[Mapping[str, Any]],
+    indicators: Sequence[Mapping[str, Any]],
+    geographies: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """The ``derived_check`` block of the validation report. ``mismatches`` > 0 means failure."""
+    world = (geographies.get("5000") or {}).get("geo_id")
+    inputs = {i["series_id"] for ind in indicators for i in ind["inputs"]}
+    values: dict[str, dict[tuple[str, str], float]] = {sid: {} for sid in inputs}
+    for o in published:
+        if o["series_id"] in inputs and o["status"] in _USABLE and o["numeric_value"] is not None:
+            values[o["series_id"]][(o["geo_id"], o["period_id"])] = float(o["numeric_value"])
+    expected: dict[tuple[str, str, str], float] = {}
+    for ind in indicators:
+        out = ind["output_series_id"]
+        role = {i["role"]: i["series_id"] for i in ind["inputs"]}
+        method = ind["method_id"]
+        if method == "share_of_world":
+            v = values[role["value"]]
+            for (geo, period), x in v.items():
+                w = v.get((world, period)) if world else None
+                if w is not None and w > 0:
+                    expected[(out, geo, period)] = 100.0 * x / w
+        elif method in ("per_capita", "yield_recomputed"):
+            num, den = ("value", "population") if method == "per_capita" else ("production", "area")
+            scale = (
+                1.0 if method == "per_capita" else 1000.0
+            )  # t/(1000 No) is kg/person; t/ha * 1000 is kg/ha
+            for key, x in values[role[num]].items():
+                d = values[role[den]].get(key)
+                if d is not None and d > 0:
+                    expected[(out, *key)] = scale * x / d
+        elif method == "annual_mean_of_months":
+            months: dict[tuple[str, str], list[float]] = {}
+            for (geo, period), x in values[role["monthly"]].items():
+                m = _MONTH.match(period)
+                if m:
+                    months.setdefault((geo, m.group(1)), []).append(x)
+            for (geo, year), xs in months.items():
+                if len(xs) == 12:
+                    expected[(out, geo, year)] = math.fsum(xs) / 12.0
+        else:
+            expected[(out, "?", method)] = math.nan  # an unknown method never passes
+    got = {(o["series_id"], o["geo_id"], o["period_id"]): o["numeric_value"] for o in derived}
+    problems = []
+    for key in sorted(set(expected) | set(got)):
+        e, g = expected.get(key), got.get(key)
+        where = ":".join(key)
+        if e is None:
+            problems.append(f"{where}: published {g!r}, no value expected from the inputs")
+        elif g is None:
+            problems.append(f"{where}: expected {e!r} from the inputs, not published")
+        elif not abs(g - e) <= 1e-9 * max(1.0, abs(e)):
+            problems.append(f"{where}: published {g!r}, recomputed {e!r}")
+    return {
+        "method": DERIVED_METHOD,
+        "series": len(indicators),
+        "checked": len(got),
+        "mismatches": len(problems),
+        "examples": problems[:10],
+    }

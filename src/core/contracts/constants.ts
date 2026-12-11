@@ -1,7 +1,7 @@
 // Contract constants shared by TypeScript readers; Python mirrors them in pipeline/src/agrinexus/contracts.py.
 
 /** Version of the schema family in schemas/ (semantic versioning; see schemas/README.md). */
-export const SCHEMA_FAMILY_VERSION = '1.5.0';
+export const SCHEMA_FAMILY_VERSION = '1.6.0';
 
 /** Statuses that carry a numeric value. All others have numeric_value null: missing is not zero. */
 export const NUMERIC_STATUSES = ['observed', 'estimated', 'imputed', 'modelled', 'provisional'] as const;

@@ -41,6 +41,8 @@ describe('agriculture module', () => {
     expect(screen.getByTestId('boundary-disclaimer')).toHaveTextContent('Synthetic shapes, not real borders.');
     expect(screen.getByTestId('boundary-notes')).toHaveTextContent('Burkina Faso: Synthetic note.');
     expect(screen.getByTestId('synthetic-module-warning')).toBeInTheDocument();
+    expect(screen.getByTestId('series-provenance')).toHaveTextContent('Published by FAO in FAOSTAT.');
+    expect(screen.queryByTestId('series-definition')).toBeNull();
   });
 
   it('lists the same values in a table, and aggregates on request', async () => {

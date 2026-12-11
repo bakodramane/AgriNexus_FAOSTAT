@@ -1,5 +1,9 @@
 # Schema changelog
 
+## 1.6.0 — 11 December 2026 (M2-06)
+
+Additive: `release-manifest` files may have `schema: derived-indicator` (kind `catalogue`): `catalogue/derived-indicators.json`, the list of `DerivedIndicator` method records of the release's derived series. `ValidationReport` gains an optional `derived_check` block (`method`, `series`, `checked`, `mismatches`, `examples`): every derived observation recomputed from the published input observations by an independent implementation. 1.5.0 instances stay valid.
+
 ## 1.5.0 — 10 December 2026 (M2-04)
 
 Additive: `Observation` gains optional `bound_qualifiers`, `{lower, upper}`, each a `Qualifier` or null. A bound published as a censored string (`<0.5`) has no number, so its side of `lower_bound` or `upper_bound` is null and its comparator and bound are kept there; a null side under an uncertainty type must have its qualifier, a numeric side must not, and there are no qualifiers without an uncertainty type. `Shard` gains optional `bound_qualifiers`, a list of `[row index, "lower" | "upper", comparator, bound]`, so the fixed row columns are unchanged. 1.4.0 instances stay valid.

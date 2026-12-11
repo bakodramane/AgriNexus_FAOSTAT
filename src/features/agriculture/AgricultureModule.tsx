@@ -31,6 +31,7 @@ import {
   chooseSeries,
   choosePeriod,
   type Classes,
+  derivedMethod,
   mapClasses,
   mapFills,
   periodsWithValues,
@@ -69,6 +70,11 @@ function Agriculture({ release, view, update }: AgricultureProps & { release: Lo
 }
 
 const unitOf = (s: Series, lang: Lang) => s.unit.label[lang];
+
+function methodName(series: Series, t: ReturnType<typeof useLang>['t']): string {
+  const method = derivedMethod(series);
+  return method ? t(`agriculture.methods.${method}`) : (series.derived_method_id ?? '');
+}
 
 function rangeLabels(classes: Classes, lang: Lang, t: ReturnType<typeof useLang>['t']): string[] {
   const f = (n: number | null) => formatNumber(n, lang);
@@ -126,7 +132,7 @@ function SeriesView({ release, series, options, view, update }: SeriesViewProps)
           <select value={series.series_id} onChange={onSeries} data-testid="series-select">
             {options.map((s) => (
               <option key={s.series_id} value={s.series_id}>
-                {s.label[lang]}
+                {s.provenance_class === 'derived' ? t('agriculture.derivedOption', { label: s.label[lang] }) : s.label[lang]}
               </option>
             ))}
           </select>
@@ -152,6 +158,17 @@ function SeriesView({ release, series, options, view, update }: SeriesViewProps)
           ))}
         </fieldset>
       </form>
+
+      <p className="agriculture__provenance" data-testid="series-provenance">
+        {series.provenance_class === 'derived'
+          ? t('agriculture.provenance.derived', { method: methodName(series, t) })
+          : t(`agriculture.provenance.${series.provenance_class}`)}
+      </p>
+      {series.provenance_class === 'derived' && (
+        <p className="agriculture__definition" data-testid="series-definition">
+          {series.definition[lang]}
+        </p>
+      )}
 
       {unavailable && period && (
         <p role="status" data-testid="period-unavailable">

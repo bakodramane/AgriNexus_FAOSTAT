@@ -295,6 +295,7 @@
               "period",
               "source-release",
               "shard",
+              "derived-indicator",
               "validation-report",
               "geometry",
               "geojson",
@@ -564,6 +565,44 @@
             "sample_size",
             "strata",
             "checked_fields",
+            "mismatches",
+            "examples"
+          ],
+          "additionalProperties": false
+        },
+        "derived_check": {
+          "type": "object",
+          "description": "Every derived observation recomputed from the published input observations by an independent implementation (1.6.0, M2-06). Present when the release has derived series.",
+          "properties": {
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "series": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "checked": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Derived observations recomputed (all of them)."
+            },
+            "mismatches": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "examples": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10
+            }
+          },
+          "required": [
+            "method",
+            "series",
+            "checked",
             "mismatches",
             "examples"
           ],

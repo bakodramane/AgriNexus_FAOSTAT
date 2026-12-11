@@ -1,12 +1,51 @@
 # Project status
 
-Updated: 10 December 2026, M2-05 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M2-06 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-04 are merged (PRs 16 to 19). **M2-05 (JME through UNICEF SDMX)** is on branch `claude/m2-05-jme`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-05 are merged (PRs 16 to 20). **M2-06 (Derived series)** is on branch `claude/m2-06-derived`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M2-06 Derived series (done)
+
+Requirements R-DATA-05, R-STAT-04, R-BRAND-06; parity P-AG-02, P-AG-07, P-FS-08, P-CL-10; overlaps OV-04, OV-21. Decisions D-48 to D-52. Contracts 1.6.0 (additive: `derived-indicator` file schema, `derived_check` in the validation report).
+
+- **Register** `config/derived.yaml` (schema `config/derived.schema.json`): four methods with id, version 1.0.0, upstream, input roles, formula, unit, conversions, validity checks, and assumptions; 49 derived series; the QA limits (D-48).
+- **Methods (D-50), ported with their upstream vectors:** share of world and per person (AgriWorld ee36c4a `derive.py` and tests) for 20 QCL production series; recomputed yield (AgriClimate Explorer 91c7983 `build.py`; goldens Azerbaijan 2024 millet 69,574.56 kg/ha and Burkina Faso 2024 maize 1,681.82 kg/ha) for its eight crops; the annual mean of the monthly food CPI 23013 (Zero Hunger Explorer 57f67c3 `prepare.py`), tightened from six months to all twelve. Inflation 23014 is not averaged.
+- **Rules (D-49):** usable inputs only, same area and period, no imputation; skipped cases counted; the weakest input status; no publisher flags or source row; `transformation_id` `<method>@<version>`; citation with method, credit line, and every input's citation; licence id of the first input and the weakest permission (per person combines L-01 and L-03, both cleared; the first build refused it and the rule was changed).
+- **QA warnings (D-51, D-52), never changing a value:** `yield_outlier` (robust z of log yield beyond 7) and `yield_identity` (published 5412 against 5510 × 1000 / 5312, 0.1 kg/ha + 0.5 %).
+- **Independent check:** `reconcile.reconcile_derived` recomputes every derived value apart from `derive.py`; derived series stay out of the source-row sample.
+- **App:** the agriculture view labels a derived series "(derived)" in the picker, states that it is an AgriNexus calculation with its method, and shows its definition (EN/FR). Published series state "Published by FAO in FAOSTAT."
+- **Release `2026-12-agri-fs-5`** (`config/releases/2026-12-agri-fs-5.yaml`) is `-4` plus the 49 derived series. Built in this sandbox only; nothing is published.
+
+  | Count | Value |
+  |---|---|
+  | Series | 167 (118 published, 49 derived) |
+  | Areas, periods | 331, 634 |
+  | Observations | 1,499,302: `-4`'s 1,047,625 plus 451,677 derived (share of world 189,477; per person 186,390; recomputed yield 70,571; CPI annual mean 5,239) |
+  | Derived by status | observed 298,332; estimated 135,380; imputed 17,965 |
+  | Derived skipped, counted | input unusable 7,552; input missing 3,095; zero denominator 2,040; incomplete year (CPI) 207 |
+  | `derived_check` | 451,677 of 451,677 recomputed, 0 mismatches |
+  | Source-row reconciliation | 1,411 of 1,047,625 sampled, 0 mismatches; row counts match |
+  | Warnings | `yield_outlier` 18 (Azerbaijan millet 2019, 2020, 2023, and 2024, z = 9.1 in 2024; Cabo Verde maize 2017 at 0.1 kg/ha; Senegal sugar cane 1972; Tajikistan soya beans 1992 onwards); `yield_identity` 1,426 (including FAO regional aggregates); 25 area labels, as in `-4` |
+  | Build | 2,191 s (`-4`: 1,327 s); 232 MB on disk; `verify_release` no problems |
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 538 passed (31 new: `test_derive.py` 28, contract fixtures 3) |
+| `ruff check`, `ruff format --check` | pass |
+| `agrinexus series` | ok, 121 series |
+| `agrinexus release --fixtures` | written, 18 observations (3 derived), 0 errors; `derived_check` 3, 0 mismatches |
+| `agrinexus release --config config/releases/2026-12-agri-fs-5.yaml` | written, 0 errors, see above |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 385 passed |
+| `npm run e2e` | 36/36 (new: derived label with axe) |
+| `npm run build`, `size`, `check:dist` | shell 102.4 KiB gzip (budget 500 KiB); 14 files, all on the allowlist |
+| Mutation checks | 4: share factor, yield factor, and check tolerance caught at once; outlier limit 3.5 survived, a test added, then caught |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them), and `npm run perf` on `-5` (M2-12 re-measures; the derived series add shards, not shell code). The build rejects a release only after writing shards, so a refused derived series cost a 44-minute run; an early stop on errors could be added later.
 
 ## M2-05 JME through UNICEF SDMX (done)
 
@@ -711,8 +750,8 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M2-06, Derived series** (`docs/IMPLEMENTATION_PLAN.md`; R-DATA-05, R-STAT-04, R-BRAND-06; P-AG-02, P-AG-07, P-FS-08, P-CL-10). First steps:
+**M2-07, One indicator view for many series** (`docs/IMPLEMENTATION_PLAN.md`; R-UX-02 to R-UX-05, R-STAT-05; P-SH-04, P-SH-08, P-SH-18, P-AG-01, P-AG-03 to P-AG-06). First steps:
 
-1. Port the AgriWorld and AgriClimate vectors for yield, share of world, and per capita before writing the methods.
-2. A derived-indicator record per series (method id and version, formula, inputs, status), labelled derived, never replacing a published value.
-3. Food CPI annual mean only where all twelve months are present (OV-21), the monthly series kept; the yield outlier warning (Azerbaijan 2024 millet) warns and changes nothing.
+1. An indicator picker grouped by theme and item over the 167 series of `-5`, derived series grouped with their inputs and labelled.
+2. Shared parts (period slider, legend chips, bounds band) moved to `src/ui`, so feature modules do not import each other.
+3. Bounds in the table and as an error band; units, flags, and period type on every value; series id and period in the URL.

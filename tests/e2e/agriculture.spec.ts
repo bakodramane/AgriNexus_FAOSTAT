@@ -157,3 +157,20 @@ test('the interactive map can be used from the keyboard alone', async ({ page })
   await expect(page.getByTestId('map-focus')).toContainText('Burkina Faso');
   await expectNoAxeViolations(page);
 });
+
+test('a derived series is labelled derived, with its method, and no axe violations (R-BRAND-06)', async ({ page }) => {
+  const SHARE = 'derived.share_of_world.qcl.56.5510'; // synthetic: computed from the fixture's maize rows
+  await page.goto(`./#/agriculture?v=1&i=${SHARE}&p=2024`);
+  await expect(page.getByTestId('series-select').locator(`option[value="${SHARE}"]`)).toHaveText(
+    'Maize production, share of the world total (derived)',
+  );
+  await expect(page.getByTestId('series-provenance')).toHaveText(
+    'Derived by AgriNexus from FAOSTAT values; not a published FAOSTAT statistic. Method: share of the world total.',
+  );
+  await expect(page.getByTestId('series-definition')).toContainText('AgriNexus calculation');
+  await simpleMap(page);
+  await expect(page.getByTestId('values-table').getByRole('row').nth(1)).toContainText('Burkina Faso');
+  await expectNoAxeViolations(page);
+  await page.getByTestId('series-select').selectOption('faostat.qcl.56.5510');
+  await expect(page.getByTestId('series-provenance')).toHaveText('Published by FAO in FAOSTAT.');
+});

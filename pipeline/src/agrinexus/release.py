@@ -8,6 +8,7 @@ Layout of ``<out>/<release_id>/``::
     catalogue/geographies.json            [Geography]
     catalogue/periods.json                [Period]
     catalogue/source-releases.json        [SourceRelease]
+    catalogue/derived-indicators.json     [DerivedIndicator] (only when the release has derived series)
     catalogue/geometries.json             [Geometry] (only when the release has boundaries)
     geometry/<geometry_id>.json           TopoJSON Topology named by a Geometry record (ADR 0004)
     shards/<series_id, lower case>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
@@ -26,7 +27,7 @@ import json
 import os
 import shutil
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -34,9 +35,11 @@ from typing import Any
 
 import polars as pl
 
-from agrinexus import __version__, contracts, topology
+from agrinexus import __version__, contracts, derive, topology
+from agrinexus import units as units_register
 from agrinexus.harmonise import Harmonised, Issues, SeriesDef, SeriesKey, check_series_records, harmonise
 from agrinexus.licences import Licence, LicenceError, require_publishable
+from agrinexus.reconcile import reconcile_derived
 
 FIXTURE_PREFIX = "fixture-"
 ID_KEYS = ("series_id", "geo_id", "period_id", "source_release_id", "shard_id", "release_id")
@@ -197,6 +200,16 @@ def expand_row(
 # -- build -------------------------------------------------------------------------------------------
 
 
+def derived_licence(input_licences: Sequence[str], licences: Mapping[str, Licence]) -> tuple[str, str]:
+    """Licence id and permission of a derived series (D-49). The id is the first input's (the value
+    divided or averaged); the permission is cleared only when every input's is, else the weakest. The
+    citation names every input, and the derived-indicator record links each input's source release and
+    so its licence."""
+    statuses = {licences[i].permission_status if i in licences else "pending" for i in input_licences}
+    permission = next((s for s in ("restricted", "pending") if s in statuses), "cleared")
+    return input_licences[0], permission
+
+
 def build_release(
     *,
     release_id: str,
@@ -216,6 +229,8 @@ def build_release(
     all_geographies: bool = False,
     reconciler: Reconciler | None = None,
     issues: Issues | None = None,
+    derived: Sequence[derive.Spec] = (),
+    yield_checks: Mapping[str, Any] | None = None,
 ) -> BuildResult:
     """Build and write one release.
 
@@ -223,7 +238,10 @@ def build_release(
     every geography of the table, not only those with observations, so that the map can name areas
     without data. ``reconciler`` receives the published observations and returns the reconciliation
     block of the validation report; any mismatch is an error. ``issues`` carries findings made while
-    preparing the inputs (geography table, boundaries) into the same report.
+    preparing the inputs (geography table, boundaries) into the same report. ``derived`` are the derived
+    series to compute from the harmonised observations (M2-06); each is recomputed by an independent
+    check before anything is written. ``yield_checks`` (the register's ``qa`` block) turns on the
+    warnings on published yields.
     """
     issues = issues if issues is not None else Issues()
     if synthetic != release_id.startswith(FIXTURE_PREFIX):
@@ -260,6 +278,16 @@ def build_release(
         [sd for sd in series.values() if sd.series_id not in h.series and _domain_built(sd, sources)], issues
     )
 
+    if yield_checks is not None:
+        derive.check_yields(h, yield_checks, issues)
+    made = derive.Derived()
+    if derived:
+        unit_table = units_register.load()
+        world = (geographies.get(derive.WORLD_AREA) or {}).get("geo_id")
+        made = derive.derive(
+            derived, h, world, unit_table, lambda code: units_register.display_units(unit_table, code), issues
+        )
+
     by_domain = {str(s.record["domain"]): s.record for s in sources}
     series_records = []
     for sid in sorted(h.series):
@@ -274,6 +302,37 @@ def build_release(
                 "permission_status": lic.permission_status if lic else "pending",
             }
         )
+    for rec in made.series:
+        inputs = [by_domain[str(h.series[sid].record["domain"])] for sid in made.inputs[rec["series_id"]]]
+        licence_id, permission = derived_licence([src["licence_id"] for src in inputs], used_licences)
+        method = rec["derived_method_id"]
+        version = next(
+            i["method_version"] for i in made.indicators if i["output_series_id"] == rec["series_id"]
+        )
+        citations = list(dict.fromkeys(src["citation"] for src in inputs))
+        series_records.append(
+            {
+                **rec,
+                "citation": f"AgriNexus calculation (method {method} {version}, {DEVELOPER}) from: "
+                + " ".join(citations),
+                "licence_id": licence_id,
+                "permission_status": permission,
+            }
+        )
+    series_records.sort(key=lambda r: r["series_id"])
+    derived_ids = {r["series_id"] for r in made.series}
+    derived_check = None
+    if derived:
+        derived_check = reconcile_derived(h.observations, made.observations, made.indicators, geographies)
+        if derived_check["mismatches"]:
+            issues.error(
+                "derived_check_mismatch",
+                "A derived value differs from its independent recomputation.",
+                "; ".join(derived_check["examples"][:3]),
+                derived_check["mismatches"],
+            )
+    h.observations.extend(made.observations)
+
     if all_geographies:
         for geo in geographies.values():
             h.geographies.setdefault(geo["geo_id"], geo)
@@ -289,6 +348,11 @@ def build_release(
         "catalogue/periods.json": ("period", period_records),
         "catalogue/source-releases.json": ("source-release", source_records),
     }
+    if made.indicators:
+        catalogue["catalogue/derived-indicators.json"] = (
+            "derived-indicator",
+            sorted(made.indicators, key=lambda r: r["output_series_id"]),
+        )
     for path, (schema, records) in catalogue.items():
         for rec in records:
             _check(schema, rec, issues, path)
@@ -297,7 +361,10 @@ def build_release(
     shards = _shards(h, release_id, synthetic, issues)
     reconciliation = None
     if reconciler is not None and issues.ok:
-        published = [o for _entry, shard in shards for o in expand_shard(shard)]
+        # Derived observations have no source row; the derived check above recomputed every one.
+        published = [
+            o for entry, shard in shards if entry["series_id"] not in derived_ids for o in expand_shard(shard)
+        ]
         reconciliation = reconciler(published)
         if reconciliation["mismatches"]:
             issues.error(
@@ -306,10 +373,12 @@ def build_release(
                 "; ".join(reconciliation["examples"][:3]),
                 reconciliation["mismatches"],
             )
-    report = _report(issues, release_id, synthetic, reconciliation)
+    report = _report(issues, release_id, synthetic, reconciliation, derived_check)
     _check("validation-report", report, issues, "validation.json")
     if not issues.ok:
-        return BuildResult(False, release_id, _report(issues, release_id, synthetic, reconciliation))
+        return BuildResult(
+            False, release_id, _report(issues, release_id, synthetic, reconciliation, derived_check)
+        )
 
     files: dict[str, tuple[str, str, bytes]] = dict(geometry_files)  # path -> (kind, schema, bytes)
     for path, (schema, records) in catalogue.items():
@@ -359,7 +428,7 @@ def build_release(
             "errors": 0,
             "warnings": sum(i["count"] for i in report["warnings"]),
         },
-        "coverage": _coverage(h),
+        "coverage": _coverage(h, derived_ids),
         "files": [
             {"path": p, "kind": kind, "schema": schema, "sha256": sha256_bytes(body), "bytes": len(body)}
             for p, (kind, schema, body) in sorted(files.items())
@@ -371,11 +440,17 @@ def build_release(
 
 
 def _report(
-    issues: Issues, release_id: str, synthetic: bool, reconciliation: dict[str, Any] | None
+    issues: Issues,
+    release_id: str,
+    synthetic: bool,
+    reconciliation: dict[str, Any] | None,
+    derived_check: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     report = issues.report(release_id, synthetic)
     if reconciliation is not None:
         report["reconciliation"] = reconciliation
+    if derived_check is not None:
+        report["derived_check"] = derived_check
     return report
 
 
@@ -474,8 +549,8 @@ def _shards(
     return out
 
 
-def _coverage(h: Harmonised) -> list[dict[str, Any]]:
-    by_series: dict[str, list[dict[str, Any]]] = {sid: [] for sid in h.series}
+def _coverage(h: Harmonised, extra_series: Iterable[str] = ()) -> list[dict[str, Any]]:
+    by_series: dict[str, list[dict[str, Any]]] = {sid: [] for sid in [*h.series, *extra_series]}
     for o in h.observations:
         by_series[o["series_id"]].append(o)
     out = []
