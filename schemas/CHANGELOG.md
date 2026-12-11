@@ -2,7 +2,7 @@
 
 ## 1.7.0 — 11 December 2026 (M2-07)
 
-Additive: `Series` gains optional `themes`, a list of `{id, label}`: the groups of the indicator picker from the theme register (`config/themes.yaml`), in display order, with EN/FR labels. A published series takes the themes of its register aliases; a derived series takes its first input's, unless its method names one. 1.6.0 instances stay valid.
+Additive: `Series` gains optional `themes`, a list of `{id, label, order}`: the groups of the indicator picker from the theme register (`config/themes.yaml`), with EN/FR labels and their position in the register, which is the picker's order. A published series takes the themes of its register aliases; a derived series takes its first input's, unless its method names one. 1.6.0 instances stay valid.
 
 ## 1.6.0 — 11 December 2026 (M2-06)
 

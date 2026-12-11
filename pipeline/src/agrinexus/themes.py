@@ -3,7 +3,7 @@
 A series belongs to the theme of each of its register aliases. A theme lists alias prefixes, matched on
 whole dot-separated segments (``agriculture.land`` covers ``agriculture.land.cropland`` but not
 ``agriculture.land_share.forest_land``); every alias must fall in exactly one theme. Releases carry each
-series' themes with their EN/FR labels, in register order, so the app needs no list of its own.
+series' themes with their EN/FR labels and register position, so the app needs no list of its own.
 """
 
 from __future__ import annotations
@@ -32,9 +32,10 @@ class Theme:
     theme_id: str
     label: dict[str, str]
     prefixes: tuple[str, ...]
+    order: int
 
     def record(self) -> dict[str, Any]:
-        return {"id": self.theme_id, "label": dict(self.label)}
+        return {"id": self.theme_id, "label": dict(self.label), "order": self.order}
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,8 @@ def load(path: Path | None = None) -> Themes:
     if problems:
         raise ThemeError("config/themes.yaml breaks its schema:\n" + "\n".join(problems))
     themes = tuple(
-        Theme(str(t["id"]), dict(t["label"]), tuple(str(p) for p in t["prefixes"])) for t in raw["themes"]
+        Theme(str(t["id"]), dict(t["label"]), tuple(str(p) for p in t["prefixes"]), i)
+        for i, t in enumerate(raw["themes"])
     )
     seen: set[str] = set()
     for t in themes:

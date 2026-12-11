@@ -160,11 +160,15 @@ export type Series = {
   derived_method_id: string | null;
   status: "stable" | "experimental" | "deprecated";
   /**
-   * Groups of the indicator picker (config/themes.yaml), in display order, with their labels. Since 1.7.0; absent in older releases.
+   * Groups of the indicator picker (config/themes.yaml) with their labels and register position. Since 1.7.0; absent in older releases.
    */
   themes?: {
     id: string;
     label: LocalisedText;
+    /**
+     * Position in the theme register; the picker lists themes in this order.
+     */
+    order: number;
   }[];
 };
 /**

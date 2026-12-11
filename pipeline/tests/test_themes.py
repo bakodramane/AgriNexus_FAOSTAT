@@ -88,10 +88,12 @@ def test_fixture_release_publishes_themes_with_labels(tmp_path) -> None:
                 "en": "Population and food security context",
                 "fr": "Population et contexte de la sécurité alimentaire",
             },
+            "order": 7,
         },
         {
             "id": "food_security.undernourishment",
             "label": {"en": "Undernourishment", "fr": "Sous-alimentation"},
+            "order": 8,
         },
     ]
     assert [t["id"] for t in by_id["derived.share_of_world.qcl.56.5510"]["themes"]] == [

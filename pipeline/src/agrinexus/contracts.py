@@ -255,6 +255,7 @@ class _SeriesRequired(TypedDict):
 class Theme(TypedDict):
     id: str
     label: LocalisedText
+    order: int
 
 
 class Series(_SeriesRequired, total=False):

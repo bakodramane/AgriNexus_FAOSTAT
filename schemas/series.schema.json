@@ -235,14 +235,15 @@
     },
     "themes": {
       "type": "array",
-      "description": "Groups of the indicator picker (config/themes.yaml), in display order, with their labels. Since 1.7.0; absent in older releases.",
+      "description": "Groups of the indicator picker (config/themes.yaml) with their labels and register position. Since 1.7.0; absent in older releases.",
       "uniqueItems": true,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "id",
-          "label"
+          "label",
+          "order"
         ],
         "properties": {
           "id": {
@@ -251,6 +252,11 @@
           },
           "label": {
             "$ref": "common.schema.json#/$defs/LocalisedText"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Position in the theme register; the picker lists themes in this order."
           }
         }
       }

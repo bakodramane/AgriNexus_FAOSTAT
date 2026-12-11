@@ -65,7 +65,8 @@
         "label": {
           "en": "Production",
           "fr": "Production"
-        }
+        },
+        "order": 0
       }
     ]
   }
