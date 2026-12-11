@@ -7,6 +7,12 @@ licences:
   L-01:
     licence: CC BY 4.0
     citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0."
+  L-02:
+    # TM: FAO licenses it under CC BY 4.0 and says data from UNSD and Eurostat "might be subject to additional
+    # restrictions" (register row L-02, read 2026-12-11). Their terms pages are not yet read (owner action 12);
+    # the name says so. Cleared by owner decision (OD-01); no release carrying TM is deployed before action 12.
+    licence: CC BY 4.0 (FAO); UNSD and Eurostat terms not yet verified
+    citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0. Includes data that FAO obtained from UNSD (UN Comtrade) and Eurostat."
   L-03:
     licence: CC BY 4.0
     citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0. Estimates from United Nations, Department of Economic and Social Affairs, Population Division: World Population Prospects 2024 and World Urbanization Prospects 2018."
