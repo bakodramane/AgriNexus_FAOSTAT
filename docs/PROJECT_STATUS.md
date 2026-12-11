@@ -1,14 +1,71 @@
 # Project status
 
-Updated: 11 December 2026, M2-11 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M2-12 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-10 are merged (PRs 16 to 25). **M2-11 (First country profile)** is on branch `claude/m2-11-country-profile`, see below.
+**M2 — Agriculture and food security: exit task done.** M2-01 to M2-11 are merged to `main` (PRs 16 to 26). **M2-12 (Budgets, low-bandwidth mode, and M2 exit)** is on branch `claude/m2-12-low-bandwidth-exit`, see below. Once it is merged, M2 is closed and **M3 (Trade)** starts with a plan task.
+
+M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M2-11 First country profile (done)
+## M2-12 Budgets, low-bandwidth mode, and M2 exit (done)
+
+Requirements R-PERF, R-GOAL-04, R-GATE, R-UX-06; parity P-SH-16, P-PL-05. Decisions D-74 to D-80; ADR 0005. No contract or pipeline change; release `2026-12-agri-fs-6` is the real release checked.
+
+- **Low-bandwidth mode (P-SH-16, D-74, D-75):**
+  - Comes from a `lite` link setting or a header switch, and otherwise follows the browser's Save-Data request.
+  - Maps start as the simple map.
+  - The indicator view holds older decade shards until the reader asks, or the link or scale needs them.
+  - The profile holds older shards and says how many.
+  - The default legend scale becomes "this period only", unless the reader chose one.
+- **Faster first map (D-76):**
+  - No antimeridian clipping or spherical rewinding when no boundary edge crosses ±180°.
+  - Anchors are computed only for circles or the keyboard.
+  - Fixed-scale classes are computed once per series.
+  - The release load starts before the first render.
+  - Cold mid-tier p50 went from 5.67 s to 4.81 to 4.86 s.
+- **Quality checks for readers (D-77):** the release panel reads `validation.json` (hash-checked) and shows the reconciliation sample, the derived recomputation, errors, and warnings by code.
+- **Perf (D-78, ADR 0005):**
+  - The filter step had measured nothing since M2-07; it now moves the slider.
+  - The overview, profile, and low-bandwidth pages are measured.
+  - Ten-run report: shell and bytes pass; cold usable-map p95 is 5.07 s and filter p95 331 ms on the interactive map, two small misses. The budgets are kept and the remedies scheduled for early M3.
+- **Accessibility (D-80):**
+  - A scripted keyboard, structure, reflow, text-spacing, forced-colours, and reduced-motion walkthrough on the real release, read by the reviewer.
+  - Four pages scrolled sideways at 320 px; this is fixed and tested.
+  - One undersized target is fixed.
+  - No screen reader or physical device was used; recorded as open.
+- **M2 exit:**
+  - The parity exit review in `docs/FEATURE_PARITY.md`.
+  - The M2 report in `docs/reports/M2.md`.
+
+| Measure (mid-tier, 10 runs, `2026-12-agri-fs-6`) | Result | Budget |
+|---|---|---|
+| Initial shell, compressed | 116.2 KiB | ≤ 500 KiB, pass |
+| First map data + geometry | 472.6 KiB | ≤ 3 MiB, pass |
+| Time to usable map, cold | p50 4.86 s, p95 5.07 s | ≤ 5 s, **fail by 70 ms** (ADR 0005) |
+| Filter response, cached, p95 | 331 ms interactive, 208 ms simple | < 300 ms, **fail by 31 ms** (ADR 0005) |
+| Low-bandwidth map, cold | p50 3.91 s, p95 4.20 s | (meets both time budgets) |
+| Overview / profile / profile in low-bandwidth mode, cold p50 | 3.2 s / 8.4 s / 5.9 s | no budget of their own |
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 548 passed |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 477 passed. New tests cover: `lite` and nullable scale in the link; earlier-shard ranges; held, loaded, and link-forced shards; the shell switch and Save-Data; profile held shards; release checks shown and refused when malformed |
+| `npm run e2e` | 86 passed, 26 skipped (the real-release spec without its folder). New tests cover: the low-bandwidth switch, simple map, and quantile scale in EN and FR with axe; release quality checks with axe; 320 px reflow on six pages |
+| `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-6 npm run e2e -- real-release` | 26/26. New tests cover: map and profile with held years, then loaded; release quality checks (the reconciliation sample and the derived recomputation, each with 0 mismatches); monthly food prices and their derived annual mean |
+| `npm run build`, `size`, `check:dist` | shell 116.3 KiB gzip; 26 files, all on the allowlist |
+| `npm run perf -- --release 2026-12-agri-fs-6 --profile all --runs 10` | report `docs/perf/2026-12-11-m2-12.json`; exit status 1 (two budgets fail, as above) |
+| Mutation check | 1, caught: the 320 px reflow test fails on three pages without the CSS fix |
+
+Not run here:
+
+- `npm audit`, `pip-audit`, and ruff: no dependency or pipeline file changed; CI runs them.
+- A screen reader, a physical phone, and a GPU device: not available in the sandbox.
+
+## M2-11 First country profile (done, merged)
 
 Requirements R-PROF-01, R-PROF-02, R-UX-06; parity P-PR-01 (first). Decisions D-72, D-73. No contract or pipeline change; release `2026-12-agri-fs-6` is the real release checked.
 
@@ -868,10 +925,12 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 9. **FIES confidence level (non-blocking, D-42):** FAO's FIES bounds are published with `level: null` because no FAO page read in this session states the level. If you know of FAO documentation that does (for example the FAOSTAT FS metadata or a SOFI annex), send the link; the register's `bounds.level` then carries it.
 10. **UNICEF terms of use (non-blocking, D-47, L-07):** data.unicef.org blocks automated reads (bot challenge), so the JME terms could not be read. JME is published under your OD-01 permission, named "UNICEF terms of use not yet verified". If you can send the terms page (or a saved copy), its licence and link replace that wording.
 
+11. **GPU measurement (non-blocking, ADR 0005):** the interactive map's filter response (331 ms p95 here) is measured with software WebGL. If you can, open the agriculture map on a device with a GPU, or approve a GPU-equipped measurement host, so the M3 remedy can be judged on real drawing cost.
+
 ## Next
 
-**M2-12, Budgets, low-bandwidth mode, and M2 exit** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
+**M2 is closed once the M2-12 pull request is merged.** Next is **M3 — Trade** (`docs/IMPLEMENTATION_PLAN.md`). The first task is to write the M3 task list (as `claude/m2-plan` did for M2). It should start with the ADR 0005 remedies, before trade flows add weight:
 
-1. A low-bandwidth mode (`saveData`, or chosen by the reader) that uses the simple map and holds older shards (P-SH-16).
-2. `npm run perf` re-measured on the M2 release, adding the profile and headline-card loads; an ADR if any budget fails.
-3. A recorded manual accessibility review, then the M2 exit checklist.
+1. Fixed-scale breaks computed by the pipeline, ported from `src/core/statistics/breaks.ts` with its vectors, so the default map needs only the newest shard. This needs a contracts bump and a new release id.
+2. A smaller manifest on the first map's path, and a per-area latest-value index for the profile. Each needs a contract change and an ADR.
+3. Then the M3 scope: trade grain and partitions; port FTN `metrics.ts` and its tests; the unallocated-partner figure, HHI scale label, and self-pair filter; the production–trade pathway; parity rows P-TR-*.
