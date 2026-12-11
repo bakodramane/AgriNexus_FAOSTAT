@@ -50,6 +50,8 @@ describe.skipIf(dir === null)('fixed-scale classes in the release', () => {
       checked += 1;
     }
     expect(differ).toEqual([]);
+    // Every series that carries classes was compared: none skipped for an unknown method or count.
+    expect(checked).toBe(series.filter((s) => s.fixed_classes !== undefined).length);
     expect(checked).toBeGreaterThan(0);
   });
 });

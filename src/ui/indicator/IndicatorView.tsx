@@ -377,6 +377,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
               scheme={scheme}
               scale={scale}
               releasedClasses={releasedClasses}
+              complete={complete}
               lite={lite}
               view={view}
               update={update}
@@ -483,6 +484,8 @@ interface MapSectionProps {
   scale: Scale;
   /** The fixed-scale classes the release carries, used instead of working them out (M3-01). */
   releasedClasses: Classes | null;
+  /** Every shard is loaded; until then coverage counts only the years loaded so far. */
+  complete: boolean;
   /** Low-bandwidth mode: the simple map first. */
   lite: boolean;
   view: ViewState;
@@ -490,7 +493,7 @@ interface MapSectionProps {
 }
 
 function MapSection(props: MapSectionProps) {
-  const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, releasedClasses, lite, view, update } = props;
+  const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, releasedClasses, complete, lite, view, update } = props;
   const { t, lang } = useLang();
   const symbolsOn = view.mapMode === 'symbols' && offersSymbols(series);
   // The fixed scale's classes come from every period, so they do not change with the period shown
@@ -552,7 +555,7 @@ function MapSection(props: MapSectionProps) {
   return (
     <section aria-labelledby="ind-map" className="indicator__map">
       <h2 id="ind-map">{heading}</h2>
-      <CoverageNote cover={cover} />
+      <CoverageNote cover={cover} complete={complete} />
       {geometryError && <p role="status">{t(`data.errors.${geometryError as 'invalid'}`)}</p>}
       {geometry && (
         <>
@@ -622,11 +625,15 @@ function StatusCells({ o }: { o: Observation }) {
 }
 
 /** Header of the bounds column, naming the bound type; null when the series has no bounds. */
-/** How many areas the indicator covers and how many have a value in the shown period (P-FS-10). */
-function CoverageNote({ cover }: { cover: Coverage }) {
+/**
+ * How many areas the indicator covers and how many have a value in the shown period (P-FS-10). The
+ * areas covered are counted over the loaded shards, so while older years are held or still loading the
+ * note says it counts those years only, never the indicator's whole coverage (M3-01).
+ */
+function CoverageNote({ cover, complete }: { cover: Coverage; complete: boolean }) {
   const { t, lang } = useLang();
   const n = (v: number) => formatNumber(v, lang);
-  const parts: string[] = [t('indicator.coverage.numeric', { n: n(cover.numeric), covered: n(cover.covered) })];
+  const parts: string[] = [t(complete ? 'indicator.coverage.numeric' : 'indicator.coverage.numericLoaded', { n: n(cover.numeric), covered: n(cover.covered) })];
   if (cover.censored > 0) parts.push(t('indicator.coverage.censored', { n: n(cover.censored) }));
   if (cover.noValue > 0) parts.push(t('indicator.coverage.noValue', { n: n(cover.noValue) }));
   if (cover.notReported > 0) parts.push(t('indicator.coverage.notReported', { n: n(cover.notReported) }));

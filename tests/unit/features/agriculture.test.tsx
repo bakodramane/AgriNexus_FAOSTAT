@@ -294,6 +294,9 @@ describe('fixed-scale classes from the release (M3-01, ADR 0005)', () => {
     expect(screen.getByRole('radio', { name: 'Same in every period' })).toBeChecked();
     // The classes span every period (to 900), which the newest shard alone (0) could not give.
     expect(screen.getByTestId('map-legend')).toHaveTextContent('720');
+    // Coverage is counted over the loaded years only, and says so until the older decade arrives.
+    expect(screen.getByTestId('coverage')).toHaveTextContent('with data in the years loaded so far.');
+    expect(screen.getByTestId('coverage')).not.toHaveTextContent('this indicator covers');
   });
 
   it('without release classes, the fixed-scale map still waits for every shard', async () => {
