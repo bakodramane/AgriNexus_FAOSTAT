@@ -33,6 +33,7 @@ from typing import Any
 
 import polars as pl
 
+from agrinexus import themes as themes_register
 from agrinexus.parse import (
     ParseError,
     clean_code,
@@ -223,6 +224,9 @@ def series_defs(raw: Mapping[str, Any]) -> dict[SeriesKey, SeriesDef]:
                 )
             if d.get("name") not in DIMENSION_COLUMNS:
                 raise ValueError(f"series {record.get('series_id')}: unknown dimension {d.get('name')!r}")
+        if "themes" in record:  # theme ids from the register (M2-07): published with their labels
+            theme_ids = [str(t["id"]) if isinstance(t, Mapping) else str(t) for t in record["themes"]]
+            record["themes"] = themes_register.load().records(theme_ids)
         last_year = record.pop("last_year", None)
         status_if_empty = record.pop("status_if_empty", None)
         raw_bounds = record.pop("bounds", None)

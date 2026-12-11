@@ -76,6 +76,7 @@ class Method:
     display_precision: int
     status: str
     population_series: str | None = None
+    theme: str | None = None  # M2-07: picker group; else the first input's themes
 
     @property
     def transformation_id(self) -> str:
@@ -138,6 +139,7 @@ def load(path: Path | None = None) -> Register:
             validity_checks=list(m["validity_checks"]),
             assumptions=list(m["assumptions"]),
             label_template=m.get("label_template"),
+            theme=m.get("theme"),
             definition_template=m.get("definition_template"),
             display_precision=int(m["display_precision"]),
             status=m["status"],

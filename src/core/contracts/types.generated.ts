@@ -159,6 +159,13 @@ export type Series = {
   permission_status: PermissionStatus;
   derived_method_id: string | null;
   status: "stable" | "experimental" | "deprecated";
+  /**
+   * Groups of the indicator picker (config/themes.yaml), in display order, with their labels. Since 1.7.0; absent in older releases.
+   */
+  themes?: {
+    id: string;
+    label: LocalisedText;
+  }[];
 };
 /**
  * Stable series identifier, for example faostat.qcl.1717.5510 or derived.yield_recomputed.56.

@@ -1,5 +1,9 @@
 # Schema changelog
 
+## 1.7.0 — 11 December 2026 (M2-07)
+
+Additive: `Series` gains optional `themes`, a list of `{id, label}`: the groups of the indicator picker from the theme register (`config/themes.yaml`), in display order, with EN/FR labels. A published series takes the themes of its register aliases; a derived series takes its first input's, unless its method names one. 1.6.0 instances stay valid.
+
 ## 1.6.0 — 11 December 2026 (M2-06)
 
 Additive: `release-manifest` files may have `schema: derived-indicator` (kind `catalogue`): `catalogue/derived-indicators.json`, the list of `DerivedIndicator` method records of the release's derived series. `ValidationReport` gains an optional `derived_check` block (`method`, `series`, `checked`, `mismatches`, `examples`): every derived observation recomputed from the published input observations by an independent implementation. 1.5.0 instances stay valid.

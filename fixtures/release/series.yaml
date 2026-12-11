@@ -23,6 +23,7 @@ defaults:
 
 series:
   - series_id: faostat.qcl.56.5510
+    themes: [agriculture.production]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL
     item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
     element: {code: '5510', label: {en: Production, fr: Production}}
@@ -33,6 +34,7 @@ series:
     aggregation_rule: sum
     display_precision: 0
   - series_id: faostat.qcl.56.5312
+    themes: [agriculture.area]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL
     item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
     element: {code: '5312', label: {en: Area harvested, fr: Superficie récoltée}}
@@ -43,6 +45,7 @@ series:
     aggregation_rule: sum
     display_precision: 0
   - series_id: faostat.qcl.56.5412
+    themes: [agriculture.yield]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL
     item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
     element: {code: '5412', label: {en: Yield, fr: Rendement}}
@@ -52,6 +55,7 @@ series:
     period_frequency: annual
     display_precision: 0
   - series_id: faostat.qcl.79.5510
+    themes: [agriculture.production]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL
     item: {code: '79', label: {en: Millet, fr: Mil}, taxonomy: faostat_item}
     element: {code: '5510', label: {en: Production, fr: Production}}
@@ -62,6 +66,7 @@ series:
     aggregation_rule: sum
     display_precision: 0
   - series_id: faostat.fs.210041.6121
+    themes: [agriculture.context, food_security.undernourishment]  # theme ids (config/themes.yaml), as the register would give them
     domain: FS
     item: {code: '210041', label: {en: Prevalence of undernourishment, fr: Prévalence de la sous-alimentation}, taxonomy: faostat_item}
     element: {code: '6121', label: {en: Value, fr: Valeur}}
@@ -72,6 +77,7 @@ series:
     period_frequency: multi_year
     display_precision: 1
   - series_id: faostat.fs.21001.6132
+    themes: [food_security.undernourishment]  # theme ids (config/themes.yaml), as the register would give them
     domain: FS
     item: {code: '21001', label: {en: Number of people undernourished, fr: Nombre de personnes sous-alimentées}, taxonomy: faostat_item}
     element: {code: '6132', label: {en: Value, fr: Valeur}}
@@ -82,6 +88,7 @@ series:
     aggregation_rule: sum
     display_precision: 1
   - series_id: faostat.fs.210401.6121
+    themes: [food_security.food_insecurity]  # theme ids (config/themes.yaml), as the register would give them
     domain: FS
     item: {code: '210401', label: {en: Prevalence of severe food insecurity, fr: Prévalence de l'insécurité alimentaire grave}, taxonomy: faostat_item}
     element: {code: '6121', label: {en: Value, fr: Valeur}}
@@ -95,6 +102,7 @@ series:
     bounds: {lower: '61211', upper: '61212', type: confidence_interval}
     uncertainty_type: confidence_interval
   - series_id: faostat.fs.21010.6121
+    themes: [food_security.supply]  # theme ids (config/themes.yaml), as the register would give them
     domain: FS
     item: {code: '21010', label: {en: Average dietary energy supply adequacy, fr: Suffisance des apports énergétiques alimentaires moyens}, taxonomy: faostat_item}
     element: {code: '6121', label: {en: Value, fr: Valeur}}

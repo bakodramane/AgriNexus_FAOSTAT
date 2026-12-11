@@ -1,0 +1,55 @@
+# Theme register (M2-07, R-UX-02): the groups the indicator picker shows, in display order. A series
+# belongs to the theme of each of its register aliases (config/series/); a theme lists the alias
+# prefixes it covers, matched on whole dot-separated segments, and every alias must fall in exactly one
+# theme (`agrinexus series` checks it). A derived series takes its first input's themes, unless its
+# method names one (config/derived.yaml). Theme ids start with their module.
+version: 1
+themes:
+  - id: agriculture.production
+    label: {en: Production, fr: Production}
+    prefixes: [agriculture.production]
+  - id: agriculture.area
+    label: {en: Area harvested, fr: Superficie récoltée}
+    prefixes: [agriculture.area]
+  - id: agriculture.yield
+    label: {en: Yield, fr: Rendement}
+    prefixes: [agriculture.yield]
+  - id: agriculture.livestock
+    label: {en: Livestock, fr: Élevage}
+    prefixes: [agriculture.livestock_stocks, agriculture.livestock_production]
+  - id: agriculture.land
+    label: {en: Land use, fr: Utilisation des terres}
+    prefixes: [agriculture.land, agriculture.land_share, agriculture.land_per_capita]
+  - id: agriculture.inputs
+    label: {en: 'Fertilisers, pesticides, and irrigation', fr: 'Engrais, pesticides et irrigation'}
+    prefixes: [agriculture.inputs]
+  - id: agriculture.farm_structure
+    label: {en: 'Farms, employment, and rural population', fr: 'Exploitations, emploi et population rurale'}
+    prefixes: [agriculture.farm_structure]
+  - id: agriculture.context
+    label: {en: Population and food security context, fr: Population et contexte de la sécurité alimentaire}
+    prefixes: [agriculture.context]
+  - id: food_security.undernourishment
+    label: {en: Undernourishment, fr: Sous-alimentation}
+    prefixes: [food_security.pou, food_security.pou_count]
+  - id: food_security.food_insecurity
+    label: {en: Food insecurity (FIES), fr: Insécurité alimentaire (FIES)}
+    prefixes: [food_security.fies, food_security.fies_count]
+  - id: food_security.diet_cost
+    label: {en: Cost and affordability of a healthy diet, fr: Coût et abordabilité d’une alimentation saine}
+    prefixes: [food_security.diet_cost, food_security.diet_unaffordability, food_security.diet_unaffordability_count]
+  - id: food_security.supply
+    label: {en: Dietary energy and nutrient supply, fr: Disponibilités énergétiques et nutritionnelles}
+    prefixes: [food_security.des, food_security.des_adequacy, food_security.protein_supply, food_security.fat_supply]
+  - id: food_security.nutrition
+    label: {en: Child nutrition and anaemia, fr: Nutrition des enfants et anémie}
+    prefixes: [food_security.stunting_rate, food_security.stunting_count, food_security.overweight_rate, food_security.wasting_rate, food_security.anaemia_women]
+  - id: food_security.prices
+    label: {en: Food prices, fr: Prix des denrées alimentaires}
+    prefixes: [food_security.cpi]
+  - id: food_security.context
+    label: {en: Trade context, fr: Contexte commercial}
+    prefixes: [food_security.context]
+  - id: trade.dependency
+    label: {en: Import dependency, fr: Dépendance aux importations}
+    prefixes: [trade.cereal_import_dependency]

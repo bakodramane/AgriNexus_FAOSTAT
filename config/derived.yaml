@@ -64,6 +64,7 @@ methods:
     version: 1.0.0
     upstream: ACE:pipeline/pipeline/build.py#derived (crop_yield_recomputed)
     roles: [production, area]
+    theme: agriculture.yield  # shown with the published yields; other methods take their input's themes
     label: {en: "Yield recomputed from production and area harvested", fr: "Rendement recalculé à partir de la production et de la superficie récoltée"}
     formula: yield = production[area, period] (t) × 1000 / area_harvested[area, period] (ha), in kg/ha
     unit: kg/ha
