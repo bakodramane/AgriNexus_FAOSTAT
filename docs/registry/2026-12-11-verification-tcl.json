@@ -1,0 +1,613 @@
+{
+ "archives": {
+  "TCL": {
+   "version": "2026-07-24_effb07f6ee6c",
+   "catalogue_date_update": "2026-07-24T00:00:00",
+   "sha256": "effb07f6ee6c1f086e2dd4c11742d2ba9495552fb11c11ea64aa7edbd7a32380",
+   "rows": 17143873
+  }
+ },
+ "series": [
+  {
+   "series_id": "faostat.tcl.15.5610",
+   "item_label": "Wheat",
+   "element_label": "Import quantity",
+   "rows": 14544,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.15.5622",
+   "item_label": "Wheat",
+   "element_label": "Import value",
+   "rows": 14543,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.15.5910",
+   "item_label": "Wheat",
+   "element_label": "Export quantity",
+   "rows": 10744,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.15.5922",
+   "item_label": "Wheat",
+   "element_label": "Export value",
+   "rows": 10734,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.27.5610",
+   "item_label": "Rice",
+   "element_label": "Import quantity",
+   "rows": 11809,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.27.5622",
+   "item_label": "Rice",
+   "element_label": "Import value",
+   "rows": 11817,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.27.5910",
+   "item_label": "Rice",
+   "element_label": "Export quantity",
+   "rows": 9607,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.27.5922",
+   "item_label": "Rice",
+   "element_label": "Export value",
+   "rows": 9660,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.31.5610",
+   "item_label": "Rice, milled",
+   "element_label": "Import quantity",
+   "rows": 15043,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.31.5622",
+   "item_label": "Rice, milled",
+   "element_label": "Import value",
+   "rows": 15055,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.31.5910",
+   "item_label": "Rice, milled",
+   "element_label": "Export quantity",
+   "rows": 12450,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.31.5922",
+   "item_label": "Rice, milled",
+   "element_label": "Export value",
+   "rows": 12519,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.56.5610",
+   "item_label": "Maize (corn)",
+   "element_label": "Import quantity",
+   "rows": 14742,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.56.5622",
+   "item_label": "Maize (corn)",
+   "element_label": "Import value",
+   "rows": 14747,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.56.5910",
+   "item_label": "Maize (corn)",
+   "element_label": "Export quantity",
+   "rows": 11975,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.56.5922",
+   "item_label": "Maize (corn)",
+   "element_label": "Export value",
+   "rows": 11974,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.162.5610",
+   "item_label": "Raw cane or beet sugar (centrifugal only)",
+   "element_label": "Import quantity",
+   "rows": 13461,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.162.5622",
+   "item_label": "Raw cane or beet sugar (centrifugal only)",
+   "element_label": "Import value",
+   "rows": 13504,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.162.5910",
+   "item_label": "Raw cane or beet sugar (centrifugal only)",
+   "element_label": "Export quantity",
+   "rows": 11177,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.162.5922",
+   "item_label": "Raw cane or beet sugar (centrifugal only)",
+   "element_label": "Export value",
+   "rows": 11220,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.236.5610",
+   "item_label": "Soya beans",
+   "element_label": "Import quantity",
+   "rows": 12380,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.236.5622",
+   "item_label": "Soya beans",
+   "element_label": "Import value",
+   "rows": 12376,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.236.5910",
+   "item_label": "Soya beans",
+   "element_label": "Export quantity",
+   "rows": 9528,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.236.5922",
+   "item_label": "Soya beans",
+   "element_label": "Export value",
+   "rows": 9554,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.257.5610",
+   "item_label": "Palm oil",
+   "element_label": "Import quantity",
+   "rows": 13672,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.257.5622",
+   "item_label": "Palm oil",
+   "element_label": "Import value",
+   "rows": 13671,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.257.5910",
+   "item_label": "Palm oil",
+   "element_label": "Export quantity",
+   "rows": 10406,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.257.5922",
+   "item_label": "Palm oil",
+   "element_label": "Export value",
+   "rows": 10407,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.656.5610",
+   "item_label": "Coffee, green",
+   "element_label": "Import quantity",
+   "rows": 14302,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.656.5622",
+   "item_label": "Coffee, green",
+   "element_label": "Import value",
+   "rows": 14371,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.656.5910",
+   "item_label": "Coffee, green",
+   "element_label": "Export quantity",
+   "rows": 12590,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.656.5922",
+   "item_label": "Coffee, green",
+   "element_label": "Export value",
+   "rows": 12629,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.661.5610",
+   "item_label": "Cocoa beans",
+   "element_label": "Import quantity",
+   "rows": 11679,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.661.5622",
+   "item_label": "Cocoa beans",
+   "element_label": "Import value",
+   "rows": 11698,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.661.5910",
+   "item_label": "Cocoa beans",
+   "element_label": "Export quantity",
+   "rows": 10235,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.661.5922",
+   "item_label": "Cocoa beans",
+   "element_label": "Export value",
+   "rows": 10211,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.870.5610",
+   "item_label": "Meat of cattle boneless, fresh or chilled",
+   "element_label": "Import quantity",
+   "rows": 11230,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.870.5622",
+   "item_label": "Meat of cattle boneless, fresh or chilled",
+   "element_label": "Import value",
+   "rows": 11230,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.870.5910",
+   "item_label": "Meat of cattle boneless, fresh or chilled",
+   "element_label": "Export quantity",
+   "rows": 9299,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.870.5922",
+   "item_label": "Meat of cattle boneless, fresh or chilled",
+   "element_label": "Export value",
+   "rows": 9333,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.886.5610",
+   "item_label": "Butter of cow milk",
+   "element_label": "Import quantity",
+   "rows": 15050,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.886.5622",
+   "item_label": "Butter of cow milk",
+   "element_label": "Import value",
+   "rows": 15048,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.886.5910",
+   "item_label": "Butter of cow milk",
+   "element_label": "Export quantity",
+   "rows": 11744,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.886.5922",
+   "item_label": "Butter of cow milk",
+   "element_label": "Export value",
+   "rows": 11765,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.1882.5622",
+   "item_label": "Crops and livestock products",
+   "element_label": "Import value",
+   "rows": 15338,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.1882.5922",
+   "item_label": "Crops and livestock products",
+   "element_label": "Export value",
+   "rows": 15298,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.1944.5610",
+   "item_label": "Cereals",
+   "element_label": "Import quantity",
+   "rows": 14805,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.1944.5622",
+   "item_label": "Cereals",
+   "element_label": "Import value",
+   "rows": 15305,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.1944.5910",
+   "item_label": "Cereals",
+   "element_label": "Export quantity",
+   "rows": 13326,
+   "units": [
+    "t"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  },
+  {
+   "series_id": "faostat.tcl.1944.5922",
+   "item_label": "Cereals",
+   "element_label": "Export value",
+   "rows": 13819,
+   "units": [
+    "1000 USD"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64
+  }
+ ],
+ "problems": []
+}

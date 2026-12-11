@@ -50,6 +50,9 @@ themes:
   - id: food_security.context
     label: {en: Trade context, fr: Contexte commercial}
     prefixes: [food_security.context]
+  - id: trade.totals
+    label: {en: Trade totals, fr: Totaux du commerce}
+    prefixes: [trade.imports, trade.exports]
   - id: trade.dependency
     label: {en: Import dependency, fr: Dépendance aux importations}
     prefixes: [trade.cereal_import_dependency]
