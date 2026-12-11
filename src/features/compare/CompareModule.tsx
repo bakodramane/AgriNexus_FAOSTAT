@@ -1,0 +1,223 @@
+// Compare module (M2-10; R-UX-02, P-AG-08). One indicator for 2 to 5 areas, held in the global view
+// state and the link (`cmp=`): aligned trends on one axis and a table of every value with its status.
+// The first area picked is the selected area; the second makes the comparison set (core `addToCompare`).
+// Ported in idea from Zero Hunger Explorer 57f67c3 `src/features/compare/CompareExplorer.tsx` (trend
+// lines, table, CSV) and AgriWorld ee36c4a `src/components/Compare.tsx`; the scatter plot is not ported.
+import { type ChangeEvent, useMemo, useState } from 'react';
+import { addToCompare, COMPARE_MAX, COMPARE_MIN, comparePicks, type Geography, removeFromCompare, type Series, type ViewState } from '@/core';
+import { type LoadedRelease, useReleaseState, useSeries } from '@/data';
+import { useColourScheme } from '@/geo';
+import { compareNames, formatNumber, formatObservationValue, useLang } from '@/i18n';
+import { assignSlots, chooseSeries, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, isAreaType, themeGroups } from '@/ui';
+import { compareGrid, compareSeries, plotted, withoutValues } from './model';
+
+export interface CompareProps {
+  view: ViewState;
+  update: (patch: Partial<ViewState>, mode?: 'push' | 'replace') => void;
+}
+
+export default function CompareModule({ view, update }: CompareProps) {
+  const { release } = useReleaseState();
+  if (!release) return null; // the shell reports loading and errors
+  return <Compare release={release} view={view} update={update} />;
+}
+
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+function Compare({ release, view, update }: CompareProps & { release: LoadedRelease }) {
+  const { t, lang } = useLang();
+  const scheme = useColourScheme();
+  const groups = useMemo(() => compareSeries(release.series), [release]);
+  const options = useMemo(() => groups.flatMap((g) => g.series), [groups]);
+  const series = chooseSeries(view.indicator, options, 'agriculture');
+  const picks = comparePicks(view);
+  const [adding, setAdding] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+
+  // A colour follows its area while it stays in the comparison (dataviz: colour follows the entity).
+  const [slotState, setSlotState] = useState<{ picks: string[]; slots: Map<string, number> }>({ picks: [], slots: new Map() });
+  const slots = sameList(slotState.picks, picks) ? slotState.slots : assignSlots(picks, slotState.slots);
+  if (!sameList(slotState.picks, picks)) setSlotState({ picks, slots });
+
+  const name = (id: string) => release.geoById.get(id)?.label[lang] ?? id;
+  const byName = compareNames(lang);
+  const candidates = useMemo(() => {
+    const all = [...release.geographies].sort((a, b) => byName(a.label[lang], b.label[lang]));
+    return { areas: all.filter((g) => isAreaType(g)), groups: all.filter((g) => !isAreaType(g)) };
+  }, [release, lang, byName]);
+
+  const add = () => {
+    if (!adding) return;
+    const change = addToCompare(view, adding);
+    if (!change.ok) {
+      setMessage(t(`compare.refused.${change.reason}`, { name: name(adding), max: COMPARE_MAX }));
+      return;
+    }
+    setMessage(null);
+    setAdding('');
+    update(change.patch);
+  };
+  const remove = (id: string) => {
+    setMessage(null);
+    update(removeFromCompare(view, id));
+  };
+  const colour = (id: string) => COMPARE_COLOURS[scheme][slots.get(id) ?? 0] ?? COMPARE_COLOURS[scheme][0];
+  const option = (g: Geography) => (
+    <option key={g.geo_id} value={g.geo_id} disabled={picks.includes(g.geo_id)}>
+      {g.label[lang]}
+    </option>
+  );
+
+  if (!series) return <p data-testid="compare-empty">{t('compare.noSeries')}</p>;
+  return (
+    <div className="indicator" data-testid="compare">
+      <p>{t('compare.intro', { min: COMPARE_MIN, max: COMPARE_MAX })}</p>
+      <div className="indicator__controls">
+        <label>
+          {t('indicator.seriesLabel')}{' '}
+          <select value={series.series_id} onChange={(e: ChangeEvent<HTMLSelectElement>) => update({ indicator: e.target.value })} data-testid="compare-series">
+            {groups.map((g) =>
+              themeGroups(g.series, g.module, lang, byName).map((theme) => (
+                <optgroup key={`${g.module}:${theme.theme.id}`} label={`${t(`modules.${g.module === 'food_security' ? 'food-security' : g.module}`)}: ${theme.theme.label[lang]}`}>
+                  {theme.items.flatMap((item) =>
+                    item.series.map((s) => (
+                      <option key={s.series_id} value={s.series_id}>
+                        {s.label[lang]}
+                      </option>
+                    )),
+                  )}
+                </optgroup>
+              )),
+            )}
+          </select>
+        </label>
+      </div>
+      <fieldset className="indicator__compare-picks">
+        <legend>{t('compare.areasLegend', { n: picks.length, max: COMPARE_MAX })}</legend>
+        {picks.length > 0 && (
+          <ul data-testid="compare-picks">
+            {picks.map((id) => (
+              <li key={id} data-geo={id}>
+                {picks.length >= COMPARE_MIN && <span className="indicator__swatch" style={{ background: colour(id) }} aria-hidden="true" />} {name(id)}{' '}
+                <button type="button" onClick={() => remove(id)} aria-label={t('compare.remove', { name: name(id) })}>
+                  {t('compare.removeShort')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label>
+          {t('compare.addLabel')}{' '}
+          <select value={adding} onChange={(e) => setAdding(e.target.value)} data-testid="compare-add-select" disabled={picks.length >= COMPARE_MAX}>
+            <option value="">{t('compare.choose')}</option>
+            <optgroup label={t('indicator.filter.areas')}>{candidates.areas.map(option)}</optgroup>
+            <optgroup label={t('indicator.filter.aggregates')}>{candidates.groups.map(option)}</optgroup>
+          </select>
+        </label>{' '}
+        <button type="button" onClick={add} disabled={!adding || picks.length >= COMPARE_MAX} data-testid="compare-add">
+          {t('compare.add')}
+        </button>
+        {picks.length >= COMPARE_MAX && <p data-testid="compare-full">{t('compare.full', { max: COMPARE_MAX })}</p>}
+        <p role="status" data-testid="compare-message">
+          {message ?? ''}
+        </p>
+      </fieldset>
+      {picks.length < COMPARE_MIN ? (
+        <p data-testid="compare-need">{t('compare.needMore', { min: COMPARE_MIN })}</p>
+      ) : (
+        <CompareView release={release} series={series} picks={picks} colour={colour} name={name} scheme={scheme} />
+      )}
+    </div>
+  );
+}
+
+interface CompareViewProps {
+  release: LoadedRelease;
+  series: Series;
+  picks: string[];
+  colour: (id: string) => string;
+  name: (id: string) => string;
+  scheme: 'light' | 'dark';
+}
+
+function CompareView({ release, series, picks, colour, name, scheme }: CompareViewProps) {
+  const { t, lang } = useLang();
+  const { status, observations } = useSeries(series.series_id);
+  const grid = useMemo(() => (observations ? compareGrid(observations, picks, release.periodById) : null), [observations, picks, release]);
+  const unitCode = series.unit.code === '%' ? '%' : '';
+  const digits = series.display_precision;
+  const labels = useMemo(() => grid?.periods.map((p) => p.label[lang]) ?? [], [grid, lang]);
+  const lines = useMemo(
+    () => (grid ? picks.map((g) => ({ name: name(g), colour: colour(g), values: grid.periods.map((p) => plotted(grid.cells.get(g)?.get(p.period_id))) })) : []),
+    [grid, picks, name, colour],
+  );
+  const formatValue = useMemo(() => (v: number | null) => (v === null ? t('compare.noNumber') : formatNumber(v, lang, { digits })), [t, lang, digits]);
+  const formatAxis = useMemo(() => (v: number) => formatNumber(v, lang), [lang]);
+
+  if (status === 'error') return <p role="alert">{t('compare.error')}</p>;
+  if (!grid) return <p role="status">{t('data.loading')}</p>;
+  const missing = withoutValues(grid);
+  const shown = observations?.filter((o) => picks.includes(o.geo_id)) ?? [];
+  return (
+    <>
+      <section aria-labelledby="compare-heading">
+        <h2 id="compare-heading">{t('compare.heading', { series: series.label[lang], unit: series.unit.label[lang] })}</h2>
+        {grid.periods.length > 0 && (
+          <CompareChart labels={labels} lines={lines} formatValue={formatValue} formatAxis={formatAxis} scheme={scheme} loading={t('data.loading')} />
+        )}
+        <p className="indicator__note">{t('compare.gapsNote')}</p>
+        {missing.length > 0 && (
+          <p className="indicator__note" data-testid="compare-missing">
+            {t('compare.withoutValues', { names: missing.map(name).join(', ') })}
+          </p>
+        )}
+      </section>
+      <section aria-labelledby="compare-table-heading">
+        <h2 id="compare-table-heading">{t('indicator.tableHeading')}</h2>
+        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="compare-caption">
+          <table data-testid="compare-table">
+            <caption id="compare-caption">{t('compare.tableCaption', { series: series.label[lang], unit: series.unit.label[lang] })}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('indicator.columns.period')}</th>
+                {picks.map((g) => (
+                  <th key={g} scope="col">
+                    {name(g)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {grid.periods.map((p) => (
+                <tr key={p.period_id}>
+                  <th scope="row">{p.label[lang]}</th>
+                  {picks.map((g) => {
+                    const o = grid.cells.get(g)?.get(p.period_id);
+                    return (
+                      <td key={g} className="indicator__num">
+                        {o ? formatObservationValue(o, lang, unitCode, { digits }) : t('compare.notReported')}
+                        {o && o.status !== 'observed' && (
+                          <>
+                            {' '}
+                            <span className="indicator__status">({t(`status.${o.status}`)})</span>
+                          </>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <button
+          type="button"
+          data-testid="download-compare"
+          onClick={() => downloadText(exportFileName(release, series, 'compare', 'csv'), csvFor(shown, series, release, lang), 'text/csv;charset=utf-8')}
+        >
+          {t('compare.download')}
+        </button>
+      </section>
+    </>
+  );
+}
