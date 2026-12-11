@@ -1,0 +1,229 @@
+{
+  "release_id": "2026-12-agri-fs-9",
+  "built": "2026-12-11",
+  "build_seconds": 5344,
+  "peak_rss_kb": 4905112,
+  "counts": {
+    "series": 217,
+    "geographies": 336,
+    "periods": 634,
+    "observations": 2122926,
+    "by_status": {
+      "censored": 4082,
+      "estimated": 649280,
+      "imputed": 127941,
+      "missing": 6909,
+      "modelled": 8175,
+      "not_applicable": 6501,
+      "observed": 1316434,
+      "provisional": 5,
+      "suppressed": 3599
+    },
+    "trade_observations": 1157284
+  },
+  "trade_files": {
+    "shards": 3720,
+    "indexes": 11,
+    "shard_bytes_total": 121895756,
+    "shard_bytes_median": 17372,
+    "shard_bytes_p95": 123294,
+    "shard_bytes_max": 358197
+  },
+  "release_bytes_on_disk": 477613693,
+  "trade_commodities": [
+    {
+      "commodity_id": "faostat_item:15",
+      "reporters": 180,
+      "partitions": 338,
+      "rows": 94386
+    },
+    {
+      "commodity_id": "faostat_item:27",
+      "reporters": 177,
+      "partitions": 333,
+      "rows": 43746
+    },
+    {
+      "commodity_id": "faostat_item:31",
+      "reporters": 180,
+      "partitions": 338,
+      "rows": 153524
+    },
+    {
+      "commodity_id": "faostat_item:56",
+      "reporters": 180,
+      "partitions": 341,
+      "rows": 130598
+    },
+    {
+      "commodity_id": "faostat_item:162",
+      "reporters": 180,
+      "partitions": 341,
+      "rows": 105278
+    },
+    {
+      "commodity_id": "faostat_item:236",
+      "reporters": 178,
+      "partitions": 338,
+      "rows": 74776
+    },
+    {
+      "commodity_id": "faostat_item:257",
+      "reporters": 180,
+      "partitions": 340,
+      "rows": 92340
+    },
+    {
+      "commodity_id": "faostat_item:656",
+      "reporters": 179,
+      "partitions": 341,
+      "rows": 176120
+    },
+    {
+      "commodity_id": "faostat_item:661",
+      "reporters": 176,
+      "partitions": 332,
+      "rows": 64296
+    },
+    {
+      "commodity_id": "faostat_item:870",
+      "reporters": 179,
+      "partitions": 338,
+      "rows": 107086
+    },
+    {
+      "commodity_id": "faostat_item:886",
+      "reporters": 179,
+      "partitions": 340,
+      "rows": 115134
+    }
+  ],
+  "reconciliation": {
+    "reconciliation": {
+      "seed": 20261210,
+      "population": 1671249,
+      "sample_size": 1462,
+      "mismatches": 0
+    },
+    "trade_reconciliation": {
+      "seed": 20261210,
+      "population": 1157284,
+      "sample_size": 703,
+      "mismatches": 0
+    }
+  },
+  "trade_coverage_rules": [
+    {
+      "rule": "self_pairs_excluded",
+      "counts": {
+        "tcl_country_rows": 104378,
+        "tcl_null_or_nonpositive": 7252,
+        "positive_tcl_without_identified_tm": 18691,
+        "matched_positive_tcl": 78435,
+        "below_90": 3030,
+        "from_90_to_100": 61420,
+        "above_100": 13985,
+        "tm_keys_without_tcl_country_row": 86
+      },
+      "median_coverage_pct": 100.0
+    },
+    {
+      "rule": "self_pairs_included",
+      "counts": {
+        "tcl_country_rows": 104378,
+        "tcl_null_or_nonpositive": 7252,
+        "positive_tcl_without_identified_tm": 18687,
+        "matched_positive_tcl": 78439,
+        "below_90": 2962,
+        "from_90_to_100": 61423,
+        "above_100": 14054,
+        "tm_keys_without_tcl_country_row": 86
+      },
+      "median_coverage_pct": 100.0
+    }
+  ],
+  "self_pair_rows": 496,
+  "other_partner_rows": 308,
+  "ftn_golden_comparison": {
+    "rule": "self_pairs_included (FTN's rule)",
+    "counts": {
+      "tcl_country_rows": {
+        "ftn": 104378,
+        "agrinexus": 104378
+      },
+      "matched_positive_tcl": {
+        "ftn": 78439,
+        "agrinexus": 78439
+      },
+      "from_90_to_100": {
+        "ftn": 61423,
+        "agrinexus": 61423
+      },
+      "above_100": {
+        "ftn": 14054,
+        "agrinexus": 14054
+      },
+      "below_90": {
+        "ftn": 2962,
+        "agrinexus": 2962
+      },
+      "positive_tcl_without_identified_tm": {
+        "ftn": 18687,
+        "agrinexus": 18687
+      },
+      "median_coverage_pct": {
+        "ftn": 100.0,
+        "agrinexus": 100.0
+      }
+    },
+    "all_equal": true
+  },
+  "ftn_samples": {
+    "2010/15/231/eq": {
+      "key": "2010/15/231/eq",
+      "identified": 26946455.0,
+      "total": 27629318.0,
+      "total_flags": [
+        "X"
+      ],
+      "coverage_pct": 97.5284840545105
+    },
+    "2010/15/29/iv": {
+      "key": "2010/15/29/iv",
+      "identified": 1973.0,
+      "total": 1972.0,
+      "total_flags": [
+        "A"
+      ],
+      "coverage_pct": 100.05070993914808
+    },
+    "2017/15/181/eq": {
+      "key": "2017/15/181/eq",
+      "identified": 0.05,
+      "total": 16500.05,
+      "total_flags": [
+        "A"
+      ],
+      "coverage_pct": 0.00030302938475944014
+    },
+    "egypt_from_russia_wheat_2024": {
+      "shard": "trade/15/m49-818/2020-2029.json",
+      "import_value_1000_usd": {
+        "raw": "3057344.000000",
+        "flags": [
+          "A"
+        ],
+        "status": "observed",
+        "ftn": 3057344
+      },
+      "import_quantity_t": {
+        "raw": "9012082.580000",
+        "flags": [
+          "I"
+        ],
+        "status": "imputed",
+        "ftn": 9012082.58
+      }
+    }
+  }
+}

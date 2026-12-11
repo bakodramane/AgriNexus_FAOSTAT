@@ -2,6 +2,19 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, and D-81; ADR 0004 and ADR 0005.
 
+## Release build (M3-04, trade files)
+
+The pipeline has no budget in BUILD_BRIEF 9.1; these numbers are recorded so a later change can be compared.
+
+| Release | Build time | Peak resident memory | On disk |
+|---|---|---|---|
+| `2026-12-agri-fs-6` (no trade) | 2,191 s (37 min) | not measured | — |
+| `2026-12-agri-fs-9` (1,157,284 trade rows) | 5,344 s (89 min) | 4.9 GB | 477.6 MB; trade shards 121.9 MB in 3,720 files (median 17.4 KB, largest 358 KB) |
+
+- **Memory:** reading TCL's 2.4 GB data file whole passed 14 GB and was killed. Since M3-04 a data file is read row by row and only the release's items are kept (D-96).
+- **Time:** about 4,000 trade rows a second are validated against the JSON schema, and each trade row is validated twice, as a row and again inside its shard. That is the largest part of the increase. Validating once, or validating shards with a compiled validator, is a candidate for a later task; readers are not affected.
+- **Readers:** no page loads a trade file before M3-06, so `npm run perf` was not rerun in M3-04. Trade files are sized for one commodity, one reporter, and one decade: the largest is 358 KB before compression.
+
 ## Budgets and results (M3-02, a small release entry and a latest-value index)
 
 Measured on 11 December 2026 (M3-02) with `2026-12-agri-fs-8`, the M3-01 release rebuilt with its entry, series indexes, and per-area latest-value index (contracts 1.9.0, ADR 0006; same 167 series, 331 areas, 1,499,302 observations as `-7`), on the same page and host as M3-01. Two runs of the same app on the same release, ten cold and ten warm loads per profile each:

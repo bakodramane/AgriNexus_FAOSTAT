@@ -72,7 +72,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
 | P-TR-01 | National trade totals (TCL) map and rankings, quantity/value toggle | FTN, AW | refactor | trade | P0 | T-TR-01 | M3 | in progress (M3-03: 50 TCL series registered and verified, item aggregates kept apart, D-88) | OV-16, OV-17 |
-| P-TR-02 | Bilateral flow map with direction preserved | FTN | refactor (logic), reimplement (UI) | trade | P0 | T-TR-02 | M3 | planned | TM cleared by owner decision (L-02, OD-01); third-party note in exports |
+| P-TR-02 | Bilateral flow map with direction preserved | FTN | refactor (logic), reimplement (UI) | trade | P0 | T-TR-02 | M3 | data done (M3-04); UI planned (M3-07) | TM cleared by owner decision (L-02, OD-01); third-party note in exports. M3-04: bilateral rows in the release with direction, measure, unit, flags, and reporter kept; 0 mismatches on the trade reconciliation sample; not published before owner action 12 |
 | P-TR-03 | Partner rankings and full tables | FTN | reimplement | trade | P0 | T-TR-03 | M3 | planned | |
 | P-TR-04 | Coverage of partner sum vs official total; unknown and unallocated partners | FTN | refactor | trade | P0 | T-TR-04 | M3 | in progress (M3-03: partners typed by code; TM has no unspecified partner, so the unallocated share is computed against TCL, D-87, D-89) | Add the missing "unallocated = total − known" figure (R-STAT-02) |
 | P-TR-05 | Mirror declarations (descriptive gap) | FTN | refactor | trade | P0 | T-TR-05 | M3 | planned | Port `mirrorDiscrepancy` with tests |

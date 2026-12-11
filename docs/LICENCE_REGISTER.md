@@ -43,3 +43,4 @@ Third-party npm and PyPI dependencies are audited in CI from M1 (R-SEC-03).
 - 2026-12-10: register created from upstream claims (M0). No dataset cleared.
 - 2026-12-10: owner decision OD-01 (rights granted): all datasets `cleared`. FAO terms read; FAOSTAT licence confirmed as CC BY 4.0 (L-01).
 - 2026-12-11: L-02 (TM) evidence page read and recorded (M3-03). FAO licenses TM under CC BY 4.0 and states that data from UNSD and Eurostat "might be subject to additional restrictions"; their terms pages were not readable here (owner action 12). Status unchanged: `cleared` by owner decision.
+- 2026-12-11: L-02 (TM) given a name and citation in `config/licences.yaml` (M3-04, D-95): "CC BY 4.0 (FAO); UNSD and Eurostat terms not yet verified", with the third-party sentence in its citation. Trade rows are in local releases only; owner action 12 is still open before any public release carries them.
