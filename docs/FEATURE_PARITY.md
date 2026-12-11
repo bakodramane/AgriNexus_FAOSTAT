@@ -108,7 +108,7 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-PR-01 | Country profile across themes | AW, ZHE, FTN, ACE | reimplement | profile | P0 | T-PROF-01 | M2 (first), M5 (full) | planned | R-PROF-01; one geography across themes |
+| P-PR-01 | Country profile across themes | AW, ZHE, FTN, ACE | reimplement | profile | P0 | T-PROF-01 | M2 (first), M5 (full) | first done (M2-11) | R-PROF-01; one geography across themes; trade and climate cards wait for M3/M4 (D-73) |
 | P-PR-02 | Profile CSV export and print | ZHE, AW | refactor | profile | P0 | T-PROF-02 | M5 | planned | |
 | P-CA-01 | Indicator catalogue with source codes and links | AW, ZHE (almanac) | reimplement | catalogue | P0 | T-CAT-02 | M5 | planned | R-FAO-01, R-EXP-01 |
 | P-BU-01 | Bulk-download and pipeline recipes | AW, FTN (docs) | reimplement | build | P0 | T-BUILD-01 | M5 | planned | R-FAO-03 |

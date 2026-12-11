@@ -7,9 +7,11 @@ export { checkBoundary, checkGeometries, GEOMETRY_CATALOGUE, type LoadedGeometry
 export {
   DataProvider,
   type GeometryResult,
+  type LatestValue,
   type SeriesResult,
   useDataClient,
   useGeometry,
+  useLatestValues,
   useReleaseState,
   useSeries,
 } from './react';

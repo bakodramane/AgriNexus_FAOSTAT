@@ -122,15 +122,15 @@ test.describe('Food Security on a real release', () => {
     const card = (key: string) => page.getByTestId(`headline-${key}`);
     // Release -6: PoU 8.1 (2023-2025, E), FIES 26.8 (2023-2025, E), unaffordable 32.7 (2025, E), stunting
     // 23.2250 (2024, modelled), cereals 3,133,222,740.92 t (2024, A). A rebuilt release may differ.
-    await expect(card('pou').getByTestId('headline-value')).toHaveText('8.1%', { timeout: 30_000 });
-    await expect(card('pou').getByTestId('headline-period')).toHaveText('2023–2025');
-    await expect(card('pou').getByTestId('headline-flag')).toHaveText('Estimated (flags: E)');
-    await expect(card('pou').getByTestId('headline-source')).toHaveText('FAO FS, edition 2026-11-23');
-    await expect(card('fies').getByTestId('headline-value')).toHaveText('26.8%');
-    await expect(card('diet').getByTestId('headline-period')).toHaveText('2025');
-    await expect(card('stunting').getByTestId('headline-flag')).toHaveText('Modelled');
-    await expect(card('cereals').getByTestId('headline-period')).toHaveText('2024');
-    await expect(card('cereals').getByTestId('headline-value')).toContainText('3,133,222,74');
+    await expect(card('pou').getByTestId('card-value')).toHaveText('8.1%', { timeout: 30_000 });
+    await expect(card('pou').getByTestId('card-period')).toHaveText('2023–2025');
+    await expect(card('pou').getByTestId('card-flag')).toHaveText('Estimated (flags: E)');
+    await expect(card('pou').getByTestId('card-source')).toHaveText('FAO FS, edition 2026-11-23');
+    await expect(card('fies').getByTestId('card-value')).toHaveText('26.8%');
+    await expect(card('diet').getByTestId('card-period')).toHaveText('2025');
+    await expect(card('stunting').getByTestId('card-flag')).toHaveText('Modelled');
+    await expect(card('cereals').getByTestId('card-period')).toHaveText('2024');
+    await expect(card('cereals').getByTestId('card-value')).toContainText('3,133,222,74');
     await expectNoAxeViolations(page);
   });
 
@@ -140,6 +140,18 @@ test.describe('Food Security on a real release', () => {
     await expect(table.getByRole('columnheader')).toHaveText(['Period', 'Burkina Faso', 'Mali', 'Niger'], { timeout: 30_000 });
     await expect(table.getByRole('row').nth(1)).toContainText('2000–2002');
     await expect(page.getByTestId('compare-chart')).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+  test('Country profile: Burkina Faso across themes, each card with its own period and source (R-PROF-01, R-PROF-02)', async ({ page }) => {
+    await page.goto('./#/profile/m49:854?v=1');
+    await expect(page.getByTestId('profile-heading')).toHaveText('Burkina Faso', { timeout: 30_000 });
+    const crops = page.getByTestId('profile-section-crops');
+    await expect(crops.getByRole('article')).toHaveCount(6, { timeout: 30_000 });
+    const pou = page.getByTestId('profile-section-foodSecurity').getByTestId('card-faostat.fs.210041.6121');
+    await expect(pou.getByTestId('card-period')).toHaveText(/^\d{4}–\d{4}$/);
+    await expect(pou.getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
+    await expect(page.getByTestId('profile-section-nutrition').getByTestId('card-unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT').getByTestId('card-flag')).toHaveText('Modelled');
+    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 30_000 });
     await expectNoAxeViolations(page);
   });
 });

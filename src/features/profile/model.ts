@@ -1,0 +1,117 @@
+// Country profile model (M2-11; R-PROF-01, R-PROF-02, P-PR-01 first). Pure functions over the release
+// and the latest observations of one area. Each card is one series' latest observation for the area with
+// its own period: cards are never merged into one snapshot, summed, or scored.
+//
+// Sections follow AgriWorld ee36c4a `src/components/CountryProfile.tsx` (key crops by production, main
+// livestock, land) and Zero Hunger Explorer 57f67c3 `src/features/profile/CountryProfileDrawer.tsx`
+// (PoU, FIES, diet cost, JME), on the series this release carries.
+import { hasNumber, numericOrNull, type Observation, type Series } from '@/core';
+
+export type SectionKey = 'production' | 'crops' | 'livestock' | 'land' | 'farms' | 'foodSecurity' | 'diet' | 'nutrition';
+
+export interface ProfileSection {
+  key: SectionKey;
+  /** Series ids in display order; those the release lacks are dropped. */
+  seriesIds: string[];
+}
+
+/** Fixed sections; key crops and livestock come from the release's themes (see `profileSections`). */
+const FIXED: Record<Exclude<SectionKey, 'crops' | 'livestock'>, string[]> = {
+  production: ['faostat.qcl.1717.5510', 'faostat.qcl.1717.5312', 'faostat.qcl.1717.5412', 'derived.per_capita.qcl.1717.5510'],
+  land: ['faostat.rl.6610.5110', 'faostat.rl.6620.5110', 'faostat.rl.6646.7209', 'faostat.rl.6690.7252', 'faostat.rfn.3102.5159', 'faostat.rp.1357.5159'],
+  farms: ['faostat.wcad.27002.60850', 'faostat.wcad.27002.5017', 'faostat.wcad.2700510.62020', 'faostat.oa.3010.551', 'faostat.oa.3010.511'],
+  foodSecurity: ['faostat.fs.210041.6121', 'faostat.fs.210011.6132', 'faostat.fs.210091.6121', 'faostat.fs.21010.6121', 'faostat.fs.22000.6128'],
+  diet: ['faostat.cahd.70040.6226', 'faostat.cahd.7005.6121'],
+  nutrition: [
+    'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT',
+    'unicef_jme.nutrition.NT_ANT_WHZ_NE2.PCNT',
+    'unicef_jme.nutrition.NT_ANT_WHZ_PO2_MOD.PCNT',
+    'faostat.fs.21043.6121',
+  ],
+};
+
+export const KEY_CROPS = 6;
+
+const hasTheme = (s: Series, theme: string) => (s.themes ?? []).some((t) => t.id === theme);
+
+/**
+ * Crop production series that can be ranked against each other: published (not derived), in tonnes,
+ * for a single item. FAOSTAT item groups (codes from 1700, such as 1717 cereals) are left out, so a group
+ * never competes with its own members.
+ */
+export function cropCandidates(series: readonly Series[]): Series[] {
+  return series.filter(
+    (s) => hasTheme(s, 'agriculture.production') && s.provenance_class !== 'derived' && s.unit.code === 't' && s.item !== null && Number(s.item.code) < 1700,
+  );
+}
+
+/** Published livestock series (stocks and products), by label: their units differ, so they are not ranked. */
+export function livestockSeries(series: readonly Series[], lang: 'en' | 'fr', compare: (a: string, b: string) => number): Series[] {
+  return series.filter((s) => hasTheme(s, 'agriculture.livestock') && s.provenance_class !== 'derived').sort((a, b) => compare(a.label[lang], b.label[lang]));
+}
+
+export function profileSections(series: readonly Series[], has: (id: string) => boolean, lang: 'en' | 'fr', compare: (a: string, b: string) => number): ProfileSection[] {
+  const fixed = (key: keyof typeof FIXED): ProfileSection => ({ key, seriesIds: FIXED[key].filter(has) });
+  return [
+    fixed('production'),
+    { key: 'crops', seriesIds: cropCandidates(series).map((s) => s.series_id) },
+    { key: 'livestock', seriesIds: livestockSeries(series, lang, compare).map((s) => s.series_id) },
+    fixed('land'),
+    fixed('farms'),
+    fixed('foodSecurity'),
+    fixed('diet'),
+    fixed('nutrition'),
+  ];
+}
+
+/**
+ * The area's key crops: the crops with a number in their latest period, largest production first, at
+ * most `KEY_CROPS`. Each keeps its own period; a crop whose latest value has no number is not ranked.
+ */
+export function keyCrops(candidates: readonly string[], latest: ReadonlyMap<string, Observation | null>, labelOf: (id: string) => string): string[] {
+  return candidates
+    .flatMap((id) => {
+      const o = latest.get(id);
+      const v = o && hasNumber(o) ? numericOrNull(o) : null;
+      return v !== null && v > 0 ? [{ id, v }] : [];
+    })
+    .sort((a, b) => b.v - a.v || labelOf(a.id).localeCompare(labelOf(b.id)))
+    .slice(0, KEY_CROPS)
+    .map((c) => c.id);
+}
+
+export interface Coverage {
+  /** Series on the profile with a number for the area. */
+  withNumber: number;
+  /** With an observation but no number (censored, missing, suppressed, not applicable). */
+  withoutNumber: number;
+  /** With no observation of the area in this release. */
+  none: number;
+  total: number;
+}
+
+/** Coverage of the profile's series for the area; only counted once every series has loaded. */
+export function coverage(seriesIds: readonly string[], latest: ReadonlyMap<string, Observation | null>): Coverage {
+  const c: Coverage = { withNumber: 0, withoutNumber: 0, none: 0, total: seriesIds.length };
+  for (const id of seriesIds) {
+    const o = latest.get(id) ?? null;
+    if (!o) c.none += 1;
+    else if (hasNumber(o)) c.withNumber += 1;
+    else c.withoutNumber += 1;
+  }
+  return c;
+}
+
+export interface ProfileCard {
+  seriesId: string;
+  /** The area's latest observation in the series, with its own period; null when there is none. */
+  observation: Observation | null;
+}
+
+/**
+ * The cards of a section: one per series, each holding a single observation. Two series with different
+ * latest periods are two cards with two periods; nothing is aligned to a shared year or combined.
+ */
+export function profileCards(seriesIds: readonly string[], latest: ReadonlyMap<string, Observation | null>): ProfileCard[] {
+  return seriesIds.map((seriesId) => ({ seriesId, observation: latest.get(seriesId) ?? null }));
+}

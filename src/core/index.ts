@@ -12,3 +12,4 @@ export * from './statistics/aggregate';
 export * from './statistics/symbols';
 export * from './export/csv';
 export * from './state';
+export * from './statistics/latest';
