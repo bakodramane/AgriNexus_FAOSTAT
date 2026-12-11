@@ -61,12 +61,14 @@ async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
 
 /**
  * Fetch a JSON document. With `expected`, its bytes must match the recorded size and SHA-256 before
- * it is parsed. Text must be valid UTF-8.
+ * it is parsed. Text must be valid UTF-8. `expected` may still be arriving (a shard's hash comes from
+ * its series index, fetched alongside, ADR 0006): it is awaited once the bytes are in, so the two
+ * requests overlap, and a failure to get it fails the request.
  */
 export async function fetchJson(
   fetcher: Fetcher,
   url: string,
-  expected: Expected | null,
+  expectedOrPending: Expected | null | Promise<Expected>,
   signal?: AbortSignal,
   cache: RequestCache = 'default',
 ): Promise<{ json: unknown; sha256: string }> {
@@ -85,6 +87,7 @@ export async function fetchJson(
     if (isAbort(err)) throw new DataError('aborted', `aborted: ${url}`);
     throw new DataError('network', `body could not be read for ${url}`);
   }
+  const expected = await expectedOrPending;
   if (expected && bytes.byteLength !== expected.bytes) {
     throw new DataError('integrity', `size of ${url} differs from the manifest`);
   }

@@ -6,6 +6,7 @@ import { latestObservation, type Observation } from '@/core';
 import type { DataClient, ReleaseState } from './client';
 import type { ReleaseChecks } from './checks';
 import type { LoadedGeometry } from './geometry';
+import { hasLatestIndex } from './indexes';
 import { earlierShards } from './shards';
 import { DataError, type DataErrorCode, isAbort } from './verified';
 
@@ -171,6 +172,22 @@ export function useLatestValues(seriesIds: readonly string[], geoId: string | nu
       values.set(id, v);
       setResult({ key, values: new Map(values) });
     };
+    if (hasLatestIndex(release)) {
+      // One small file for the area holds every series' latest value (ADR 0006): no shard is read and
+      // nothing is held back, in low-bandwidth mode too.
+      client.latest(geoId, controller.signal).then(
+        (found) => {
+          for (const id of ids) values.set(id, { status: 'ready', observation: found?.get(id) ?? null });
+          setResult({ key, values: new Map(values) });
+        },
+        (err: unknown) => {
+          if (isAbort(err)) return;
+          for (const id of ids) values.set(id, { status: 'error', observation: null });
+          setResult({ key, values: new Map(values) });
+        },
+      );
+      return () => controller.abort();
+    }
     for (const id of ids) {
       const newest = release.manifest.shards
         .filter((s) => s.series_id === id)

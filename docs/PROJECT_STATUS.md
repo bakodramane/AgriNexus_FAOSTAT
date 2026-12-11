@@ -1,16 +1,58 @@
 # Project status
 
-Updated: 11 December 2026, M3-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M3-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M3 — Trade.** M3-01 (fixed-scale classes from the pipeline) is done on branch `claude/m3-01-pipeline-breaks`; the cold time-to-usable-map budget passes again. M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
+**M3 — Trade.** M3-02 (a small release entry and a per-area latest-value index, ADR 0006) is done on branch `claude/m3-02-lighter-path`; the country profile's cold mid-tier p50 falls from 8.45 s to 2.65 s. M3-01 (fixed-scale classes from the pipeline) is merged (PR 29); the cold time-to-usable-map budget passes. M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M3-01 Fixed-scale classes from the pipeline (done)
+## M3-02 Lighter first path and profile (done)
+
+Requirements R-PERF, R-REL-01, R-REL-03, R-PROF-02; ADR 0005 remedies 2 and 3; ADR 0006. Decisions D-84 to D-86. Contracts 1.9.0 (additive). Release `2026-12-agri-fs-8`.
+
+- **Entry (D-84):** the release builder writes `entry.json` (`scope: "entry"`) beside the complete `manifest.json`. The entry keeps every field a page needs and the shard list, and pins catalogues, boundaries, validation, and indexes; the pointer names it with `entry` and `entry_sha256`. A release without an entry loads the old way, and an app from before 1.9.0 reads the complete manifest.
+- **Series indexes (D-85):** `index/series/<series_id>.json` pins each series' shards. The app fetches it in parallel with the first shard and checks the shard's bytes against it before parsing; a missing, altered, or mismatched index refuses the shard.
+- **Latest-value index (D-86):** `index/latest.json` and one file per area hold every series' latest observation with all its columns and qualifiers. The profile and the World headline cards read it in place of shards. The pipeline and the app each recompute it from the shards and require identical rows.
+- **Contracts 1.9.0:** optional pointer fields, an optional manifest `scope`, file kind `index`, and the definitions `SeriesIndex`, `LatestIndex`, and `AreaLatest`; fixtures valid and invalid for each.
+- **Production gate:** the allowlist admits the entry and index paths; `check:dist` checks the entry against the pointer's hash.
+- **Release `-8`:**
+  - 167 series, 331 areas, 634 periods, and 1,499,302 observations, as `-7`.
+  - 0 errors; reconciliation sample 1,411 rows, 0 mismatches; derived recomputation 451,677 observations, 0 mismatches.
+  - 167 series indexes, 294 area files (the areas with a value), 30,789 latest rows. The release is 240 MB against 232 MB.
+
+| Measure (`2026-12-agri-fs-8`, mid-tier, 10 runs) | Before (complete manifest) | After (entry) |
+|---|---|---|
+| First document, compressed | 92.1 KiB | **41.7 KiB** (`-7`'s manifest: 70.0 KiB) |
+| Country profile, cold p50 | 8,448 ms, 1,166.7 KiB | **2,647 ms**, 105.4 KiB |
+| Country profile, low-bandwidth mode, cold p50 | 6,001 ms | 2,592 ms |
+| Overview, cold p50 | 3,281 ms | 2,846 ms |
+| Time to usable map, cold p95 | 4,137 ms | 4,071 ms (≤ 5 s, pass) |
+| Filter response, cached, p95 | 278 ms | 376 ms (< 300 ms, **fail**; same code in both, ADR 0005) |
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 572 passed (new: contracts fixtures for the four schemas; `test_indexes.py`, 6 tests: the latest rule, re-indexed qualifiers, path safety and collisions, entry against manifest, every shard pinned once, latest values against a separate recomputation) |
+| ruff check, ruff format | pass |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 518 passed. New tests cover: loading through the entry and its tampers; parallel series-index requests; a missing, altered, or foreign series index; retry after a failed index; latest values with their qualifiers; area-file tampers; the profile reading one area file and no shard; `check:dist` refusing a missing or altered entry |
+| Unit tests on Node 24 (`npx node@24 node_modules/vitest/vitest.mjs run`) | 518 passed |
+| Release cross-checks, `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-8 npx vitest run tests/unit/data/release-latest.test.ts tests/unit/data/release-breaks.test.ts` | 2 passed: 294 areas, 30,789 latest rows identical to the app's rule; 166 of 166 series' classes identical |
+| `npm run e2e` | 86 passed, 26 skipped (the real-release spec without its folder) |
+| `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-8 npm run e2e -- real-release` | 28/28, with a new test (the profile from the latest index, no shard requested) and the held-series test kept on a pointer without the entry |
+| `npm run build`, `size`, `check:dist` | shell 117.7 KiB gzip; 26 files, all on the allowlist |
+| `npm run perf` on `-8`, with and without `--manifest-only` | reports `docs/perf/2026-12-11-m3-02.json` (exit status 1, the filter budget) and `docs/perf/2026-12-11-m3-02-manifest-only.json` (exit status 0) |
+| Mutation checks | 4, all caught: no series-index check (2 tests fail); fetching the index after the shard (the parallel test fails, with 2 others); no area check in an area file (1 fails); `>=` in place of `>` on the period end, and ignoring dimensions, in the pipeline's latest rule (1 each) |
+
+Not run here:
+
+- `npm audit` and `pip-audit`: no dependency changed; CI runs them.
+- A GPU measurement of the filter response: no GPU in the sandbox (owner action 11).
+
+## M3-01 Fixed-scale classes from the pipeline (done, merged)
 
 Requirements R-PERF, R-STAT-05; ADR 0005 remedy 1. Decisions D-81 to D-83. Contracts 1.8.0 (additive). Release `2026-12-agri-fs-7`.
 
@@ -976,10 +1018,11 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M3-02, Lighter first path and profile** (`docs/IMPLEMENTATION_PLAN.md`, ADR 0005 remedies 2 and 3):
+**M3-03, Trade sources, scope, and partner areas** (`docs/IMPLEMENTATION_PLAN.md`):
 
-1. An ADR (0006) on the manifest: the file list and hashes move to a per-series index loaded on demand; the manifest keeps what every page needs and pins each index by hash.
-2. A per-area latest-value index, so the profile reads one small file per area.
-3. Hash checks stay end to end; the tamper tests still refuse a changed file. Measure the compressed manifest and the profile's cold mid-tier p50 before and after.
+1. Inspect the TCL, TM, and FBS archives before first use, as in M1-06; domains not yet inspected stay quarantined.
+2. Record the TM third-party caveat as evidence for L-02 (owner action 1) before any release carries TM.
+3. Series register entries for TCL totals, with OV-16 and OV-17 resolved; item aggregates never added to item rows.
+4. The partner crosswalk (R-DATA-07), each partner typed, and row counts for the proposed scope.
 
-M3-03 (trade sources, scope, and partner areas) can run in parallel with M3-02, and M3-05 (the trade metrics port) with M3-01 to M3-04.
+M3-05 (the trade metrics port) can run in parallel with M3-03 and M3-04. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).

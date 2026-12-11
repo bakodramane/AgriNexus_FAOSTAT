@@ -1,0 +1,73 @@
+{
+  "synthetic": true,
+  "schema": "area-latest",
+  "description": "The latest observation of two series for one area, a censored value kept as published (1.9.0).",
+  "instance": {
+    "schema_family_version": "1.9.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "geo_id": "m49:854",
+    "columns": [
+      "geo_id",
+      "period_id",
+      "raw_value",
+      "numeric_value",
+      "status",
+      "comparator",
+      "bound",
+      "flags",
+      "lower_bound",
+      "upper_bound",
+      "uncertainty_type",
+      "uncertainty_level",
+      "dimensions",
+      "source_release_id",
+      "source_row_ref",
+      "transformation_id"
+    ],
+    "series_ids": [
+      "fixture.fs.210041.6121",
+      "fixture.qcl.15.5510"
+    ],
+    "rows": [
+      [
+        "m49:854",
+        "2020-2022",
+        "<2.5",
+        null,
+        "censored",
+        "<",
+        2.5,
+        [],
+        null,
+        null,
+        null,
+        null,
+        {},
+        "faostat:FS:2026-01",
+        "row-9",
+        null
+      ],
+      [
+        "m49:854",
+        "2022",
+        "1234.5",
+        1234.5,
+        "observed",
+        null,
+        null,
+        [
+          "A"
+        ],
+        null,
+        null,
+        null,
+        null,
+        {},
+        "faostat:QCL:2026-01",
+        "row-1",
+        null
+      ]
+    ]
+  }
+}

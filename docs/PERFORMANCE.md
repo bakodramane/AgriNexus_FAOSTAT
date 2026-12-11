@@ -2,6 +2,60 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, and D-81; ADR 0004 and ADR 0005.
 
+## Budgets and results (M3-02, a small release entry and a latest-value index)
+
+Measured on 11 December 2026 (M3-02) with `2026-12-agri-fs-8`, the M3-01 release rebuilt with its entry, series indexes, and per-area latest-value index (contracts 1.9.0, ADR 0006; same 167 series, 331 areas, 1,499,302 observations as `-7`), on the same page and host as M3-01. Two runs of the same app on the same release, ten cold and ten warm loads per profile each:
+
+- **After:** the pointer names the entry. Report [`docs/perf/2026-12-11-m3-02.json`](perf/2026-12-11-m3-02.json).
+- **Before:** `--manifest-only`, a pointer without the entry, so the app loads the complete manifest and reads shards for the profile, as for a release built before 1.9.0. Report [`docs/perf/2026-12-11-m3-02-manifest-only.json`](perf/2026-12-11-m3-02-manifest-only.json).
+
+**The country profile is three times faster cold on the mid-tier profile, and the first document every page loads is less than half the size. The interactive map's filter response still fails in the "after" run (ADR 0005).**
+
+| First document a page loads (`2026-12-agri-fs-8`) | Raw | Compressed (gzip -9) |
+|---|---|---|
+| Complete manifest, `manifest.json` (1,489 files listed) | 640.4 KiB | 92.1 KiB |
+| Entry, `entry.json` (470 files listed: no shards) | 409.9 KiB | **41.7 KiB** |
+| For reference: `-7`'s manifest, before the indexes existed (1,026 files) | 540.3 KiB | 70.0 KiB |
+
+The complete manifest grows from `-7` to `-8` because it now also lists the indexes; no page loads it when the pointer names the entry. The entry still carries the shard list (series, path, period range, rows; about 14 KiB compressed), so that the app knows which shard to fetch without a round trip (ADR 0006, alternatives).
+
+| Budget | Target | After (entry) | Before (manifest only) | Verdict (after) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 118.9 KiB | 118.9 KiB | pass |
+| First representative map: data + geometry, compressed | ≤ 3 MiB | 451.7 KiB | 497.2 KiB | pass |
+| Time to usable map, mid-tier, cold | ≤ 5 s | p50 3.95 s, p95 4.07 s | p50 4.01 s, p95 4.14 s | pass |
+| Filter response on cached slices, p95 | < 300 ms | **376 ms interactive map**, 215 ms simple map | 278 ms, 178 ms | **fail by 76 ms** (ADR 0005) |
+
+| Page, cold, mid-tier | After p50 | After p95 | Before p50 | Before p95 | Data after | Data before |
+|---|---|---|---|---|---|---|
+| Country profile, Burkina Faso | **2,647 ms** | 2,794 ms | 8,448 ms | 8,534 ms | 105.4 KiB | 1,166.7 KiB |
+| Country profile, low-bandwidth mode | **2,592 ms** | 2,673 ms | 6,001 ms | 6,106 ms | 105.4 KiB | 767.4 KiB |
+| Overview | 2,846 ms | 2,930 ms | 3,281 ms | 3,393 ms | 105.2 KiB | 209.4 KiB |
+| Agriculture map, low-bandwidth mode | 3,806 ms | 4,017 ms | 4,028 ms | 4,185 ms | 108.1 KiB | 153.5 KiB |
+
+| Measure (after) | Mid-tier p50 | Mid-tier p95 | Desktop p50 | Desktop p95 |
+|---|---|---|---|---|
+| Cold: time to a usable map | 3,949 ms | 4,071 ms | 303 ms | 390 ms |
+| Warm: time to a usable map | 1,184 ms | 1,286 ms | 203 ms | 294 ms |
+| Cold: interactive map drawn | 6,817 ms | 7,125 ms | 636 ms | 723 ms |
+| Warm: interactive map drawn | 2,485 ms | 2,898 ms | 532 ms | 643 ms |
+| Filter response, interactive map (60 changes) | 167 ms | 376 ms | 37 ms | 59 ms |
+| Filter response, simple map (60 changes) | 124 ms | 215 ms | 24 ms | 34 ms |
+| Cold CPU, all main-thread tasks | 3,208 ms | 3,510 ms | 607 ms | 695 ms |
+| Cold CPU, script | 1,444 ms | 1,528 ms | 246 ms | 288 ms |
+| JS heap after the usable map | 39.0 MiB | | 41.0 MiB | |
+| JS heap after the filter changes | 44.1 MiB | | 61.9 MiB | |
+
+On desktop, the profile's cold p50 is 158 ms after and 547 ms before; the overview's is 428 ms and 486 ms.
+
+What changed:
+
+- **The profile reads one area file.** It loads the latest-value index (15.1 KiB compressed) and Burkina Faso's area file (3.4 KiB), and no shard. Before, it read every series' newest shard and, where the area had no value there, the older ones. Low-bandwidth mode no longer has anything to hold on the profile (D-86).
+- **The overview's World cards read the World area file** in place of their series' shards, hence half the data.
+- **Every page starts from a smaller document.** 41.7 KiB against 92.1 KiB compressed on the same release; the first map's data is 45 KiB smaller, and its cold mid-tier p50 is 58 ms earlier, within run-to-run spread.
+- **Cold CPU is not lower.** The mid-tier cold CPU p50 is 3,208 ms after and 2,776 ms before. Each shard is now checked against its series index, which arrives in parallel, and the run-to-run spread on this host is about 400 ms (M3-01 measured 3,346 ms with the complete manifest on `-7`). It does not move the usable-map time.
+- **The filter response is the same code in both runs.** Filtering reads no manifest or index; the p95 was 278 ms in the "before" run and 376 ms in the "after" run, against 351 ms at M3-01 and 331 ms at M2-12. It is single slow frames on this software-WebGL host (maximum 424 ms and 340 ms). The verdict stays a fail, recorded in ADR 0005; a GPU measurement (owner action 11) is the next evidence.
+
 ## Budgets and results (M3-01, fixed-scale classes from the pipeline)
 
 Measured on 11 December 2026 (M3-01) with `2026-12-agri-fs-7`, the M2 release rebuilt with each mappable series' fixed-scale classes (contracts 1.8.0, D-81; same 167 series, 331 areas, 1,499,302 observations as `-6`), on the same page and host as M2-12. Ten cold and ten warm loads per profile; sixty filter changes per map. The raw report is [`docs/perf/2026-12-11-m3-01.json`](perf/2026-12-11-m3-01.json). **The cold time-to-usable-map budget now passes; the interactive map's filter response still fails by a small margin (ADR 0005).**
@@ -147,7 +201,7 @@ Two loading orders were tried and changed:
 
 ## Next
 
-- **Early M3 (ADR 0005):** fixed-scale breaks from the pipeline are done (M3-01, above). Next, a smaller manifest on the first map's path and a per-area latest-value index for the profile (M3-02). Re-measure after each, with ten runs.
+- **Early M3 (ADR 0005):** fixed-scale breaks from the pipeline (M3-01) and the release entry with the latest-value index (M3-02) are done, above. The interactive map's filter response is the remaining miss.
 - Measure the interactive map's filter response on a device with a GPU, and against the deployed GitHub Pages site (HTTP/2), once it exists.
 - Re-measure when trade flows arrive (M3) and when climate layers arrive (M4).
 - Earlier checks (M2-02: `2026-12-agri-fs-1` cold p95 5.27 s in 3 runs; M2-03: `-2` p95 4.79 s in 3 runs) are superseded by the M2-12 measurement above. Their filter figures (241 ms and 171 ms) were real; the step stopped measuring at M2-07 (D-78).

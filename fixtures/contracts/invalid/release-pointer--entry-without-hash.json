@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "schema": "release-pointer",
+  "description": "An entry path with no hash to check it against.",
+  "instance": {
+    "schema_family_version": "1.9.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "manifest": "fixture-0001/manifest.json",
+    "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "entry": "fixture-0001/entry.json"
+  }
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/release-manifest.schema.json",
   "title": "ReleaseManifest",
-  "description": "Manifest of one immutable data release, releases/<release_id>/manifest.json (R-REL-01). Every file the app may read is listed with its hash and size; nothing outside this list belongs to the release.",
+  "description": "Manifest of one immutable data release, releases/<release_id>/manifest.json (R-REL-01). Every file the app may read is listed with its hash and size; nothing outside this list belongs to the release. The same shape also describes the release entry, <release_id>/entry.json (1.9.0, ADR 0006): scope \"entry\", with every file except the shards, whose hashes are in the per-series indexes.",
   "type": "object",
   "properties": {
     "schema_family_version": {
@@ -15,6 +15,13 @@
     "synthetic": {
       "type": "boolean",
       "description": "True for fixture releases. Synthetic releases never enter a production build (R-REL-05)."
+    },
+    "scope": {
+      "enum": [
+        "complete",
+        "entry"
+      ],
+      "description": "1.9.0 (ADR 0006). \"complete\": manifest.json, listing every file of the release. \"entry\": entry.json, listing every file except the shards; each series' shard files and hashes are in index/series/<series_id, lower case>.json, which the entry lists. Absent in releases built before 1.9.0, which are complete."
     },
     "title": {
       "$ref": "common.schema.json#/$defs/LocalisedText"
@@ -285,7 +292,8 @@
               "catalogue",
               "shard",
               "report",
-              "geometry"
+              "geometry",
+              "index"
             ]
           },
           "schema": {
@@ -299,7 +307,11 @@
               "validation-report",
               "geometry",
               "geojson",
-              "topojson"
+              "topojson",
+              "release-manifest",
+              "series-index",
+              "latest-index",
+              "area-latest"
             ]
           },
           "sha256": {
@@ -622,7 +634,7 @@
     },
     "ReleasePointer": {
       "title": "ReleasePointer",
-      "description": "releases/current.json: names the release the app loads. The app reads the manifest at <release_id>/manifest.json and checks its hash before trusting it (R-REL-01, R-REL-03).",
+      "description": "releases/current.json: names the release the app loads. The app reads the release entry at <release_id>/entry.json when the pointer names one (1.9.0, ADR 0006), and otherwise the manifest at <release_id>/manifest.json, and checks its hash before trusting it (R-REL-01, R-REL-03).",
       "type": "object",
       "properties": {
         "schema_family_version": {
@@ -642,6 +654,14 @@
         },
         "manifest_sha256": {
           "$ref": "common.schema.json#/$defs/Sha256"
+        },
+        "entry": {
+          "type": "string",
+          "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._-]*/entry\\.json$",
+          "description": "Path of the release entry relative to the releases directory (1.9.0). Optional; with it, entry_sha256 is required."
+        },
+        "entry_sha256": {
+          "$ref": "common.schema.json#/$defs/Sha256"
         }
       },
       "required": [
@@ -650,6 +670,103 @@
         "synthetic",
         "manifest",
         "manifest_sha256"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "entry": [
+          "entry_sha256"
+        ],
+        "entry_sha256": [
+          "entry"
+        ]
+      }
+    },
+    "SeriesIndex": {
+      "title": "SeriesIndex",
+      "description": "index/series/<series_id, lower case>.json (1.9.0, ADR 0006): the shard files of one series with their hashes and sizes. The release entry pins it; the app checks each shard against it before parsing.",
+      "type": "object",
+      "properties": {
+        "schema_family_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "release_id": {
+          "$ref": "common.schema.json#/$defs/ReleaseId"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "series_id": {
+          "$ref": "common.schema.json#/$defs/SeriesId"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/properties/files/items"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "schema_family_version",
+        "release_id",
+        "synthetic",
+        "series_id",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "LatestIndex": {
+      "title": "LatestIndex",
+      "description": "index/latest.json (1.9.0, ADR 0006): the per-area latest-value files, each with its hash and size. The release entry pins it. An area that is not listed has no observation in the release.",
+      "type": "object",
+      "properties": {
+        "schema_family_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "release_id": {
+          "$ref": "common.schema.json#/$defs/ReleaseId"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "geo_id": {
+                "$ref": "common.schema.json#/$defs/GeoId"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._/-]*\\.json$",
+                "description": "Path relative to the release directory; no parent segments."
+              },
+              "sha256": {
+                "$ref": "common.schema.json#/$defs/Sha256"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "geo_id",
+              "path",
+              "sha256",
+              "bytes"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_family_version",
+        "release_id",
+        "synthetic",
+        "areas"
       ],
       "additionalProperties": false
     }

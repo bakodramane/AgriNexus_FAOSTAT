@@ -1,6 +1,7 @@
-// Release loading (R-REL-01, R-REL-03). One manifest pins every request: current.json names the
-// release and its manifest hash; the manifest names every file with its hash; nothing outside the
-// manifest is ever requested.
+// Release loading (R-REL-01, R-REL-03). One chain of hashes pins every request: current.json names the
+// release and the hash of its entry (contracts 1.9.0, ADR 0006) or, for older releases, its manifest;
+// that document names every file the page may read with its hash, the shards through per-series
+// indexes; nothing outside the chain is ever requested.
 import type { Geography, Period, ReleaseManifest, ReleasePointer, Series, SourceRelease } from '@/core';
 import { checkGeographies, checkManifest, checkPeriods, checkPointer, checkSeries, checkSources } from './guards';
 import { DataError, type Expected, type Fetcher, fetchJson, joinPath } from './verified';
@@ -11,6 +12,7 @@ export interface LoadedRelease {
   /** URL of this release's directory, ending in "/". */
   root: string;
   pointer: ReleasePointer;
+  /** The release entry (`scope: "entry"`) when the pointer names one, otherwise the complete manifest. */
   manifest: ReleaseManifest;
   series: Series[];
   geographies: Geography[];
@@ -20,7 +22,7 @@ export interface LoadedRelease {
   geoById: ReadonlyMap<string, Geography>;
   periodById: ReadonlyMap<string, Period>;
   sourceById: ReadonlyMap<string, SourceRelease>;
-  /** Manifest file entries by path, for hash checks on every later request. */
+  /** File entries by path, for hash checks on every later request; shards come from series indexes. */
   fileByPath: ReadonlyMap<string, Expected>;
 }
 
@@ -46,18 +48,17 @@ export async function loadRelease(base: string, fetcher: Fetcher, signal?: Abort
   const { json: pointerJson } = await fetchJson(fetcher, `${base}current.json`, null, signal, 'no-cache');
   const pointer = checkPointer(pointerJson);
   const root = `${base}${pointer.release_id}/`;
-  const { json: manifestJson } = await fetchJson(
-    fetcher,
-    joinPath(base, pointer.manifest),
-    null,
-    signal,
-  ).then((r) => {
-    if (r.sha256 !== pointer.manifest_sha256) {
-      throw new DataError('integrity', 'manifest hash differs from current.json (stale cache or partial deployment)');
+  // The entry when the pointer names one: the manifest's shape without the shard hashes (ADR 0006).
+  const scope = pointer.entry ? 'entry' : 'complete';
+  const docPath = pointer.entry ?? pointer.manifest;
+  const hash = pointer.entry ? pointer.entry_sha256 : pointer.manifest_sha256;
+  const { json: manifestJson } = await fetchJson(fetcher, joinPath(base, docPath), null, signal).then((r) => {
+    if (r.sha256 !== hash) {
+      throw new DataError('integrity', `${scope === 'entry' ? 'entry' : 'manifest'} hash differs from current.json (stale cache or partial deployment)`);
     }
     return r;
   });
-  const manifest = checkManifest(manifestJson, pointer);
+  const manifest = checkManifest(manifestJson, pointer, scope);
   const fileByPath = new Map(manifest.files.map((f) => [f.path, { sha256: f.sha256, bytes: f.bytes }]));
 
   const get = async (path: string) =>

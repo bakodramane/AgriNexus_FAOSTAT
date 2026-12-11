@@ -49,4 +49,4 @@ With ten runs, the nearest-rank p95 is the slowest run. Both misses are within t
 ## Follow-up
 
 - **Remedy 1, done (M3-01, 11 December 2026):** fixed-scale classes come from the release (D-81, D-82). On `2026-12-agri-fs-7`, cold time to a usable map is p50 4.03 s and p95 4.25 s on the mid-tier profile, within the 5 s budget. Colours are unchanged. The interactive map's filter p95 is 351 ms, still over 300 ms; M3-01 did not target it, and a GPU measurement (owner action 11) is the next evidence for it. See `docs/PERFORMANCE.md` (M3-01 section) and `docs/perf/2026-12-11-m3-01.json`.
-- **Remedies 2 and 3:** M3-02.
+- **Remedies 2 and 3:** M3-02, done: ADR 0006. On `2026-12-agri-fs-8` the first document a page loads is 41.7 KiB compressed against 92.1 KiB, and the profile's cold mid-tier p50 is 2.65 s against 8.45 s (`docs/PERFORMANCE.md`).

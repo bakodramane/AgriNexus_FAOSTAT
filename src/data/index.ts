@@ -5,6 +5,7 @@ export { DEFAULT_LIMITS, earlierShards, type EarlierShards, ShardCache, type Sha
 export { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
 export { checkBoundary, checkGeometries, GEOMETRY_CATALOGUE, type LoadedGeometry, loadGeometry } from './geometry';
 export { checksFrom, type ReleaseChecks } from './checks';
+export { hasLatestIndex, isIndexed, LATEST_INDEX, seriesIndexPath } from './indexes';
 export {
   type ChecksResult,
   DataProvider,

@@ -185,5 +185,53 @@
     "columns",
     "rows"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "AreaLatest": {
+      "title": "AreaLatest",
+      "description": "index/latest/<area>.json (1.9.0, ADR 0006): for one area, the latest observation of each series, in shard row form with every column. series_ids[i] names the series of rows[i]. Each row is the one the app's rule picks from all of the series' shards: no dimensions; latest period start, then latest end; the first in shard order on a tie. Series without an observation of the area are absent.",
+      "type": "object",
+      "properties": {
+        "schema_family_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "release_id": {
+          "$ref": "common.schema.json#/$defs/ReleaseId"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "geo_id": {
+          "$ref": "common.schema.json#/$defs/GeoId"
+        },
+        "columns": {
+          "$ref": "#/properties/columns"
+        },
+        "series_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/SeriesId"
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "$ref": "#/properties/rows"
+        },
+        "bound_qualifiers": {
+          "$ref": "#/properties/bound_qualifiers"
+        }
+      },
+      "required": [
+        "schema_family_version",
+        "release_id",
+        "synthetic",
+        "geo_id",
+        "columns",
+        "series_ids",
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

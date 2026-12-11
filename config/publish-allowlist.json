@@ -10,10 +10,14 @@
     "assets/*.svg",
     "data/current.json",
     "data/*/manifest.json",
+    "data/*/entry.json",
     "data/*/validation.json",
     "data/*/catalogue/*.json",
     "data/*/geometry/*.json",
-    "data/*/shards/**/*.json"
+    "data/*/shards/**/*.json",
+    "data/*/index/series/*.json",
+    "data/*/index/latest.json",
+    "data/*/index/latest/*/*.json"
   ],
   "forbidden_segments": [
     "fixture",

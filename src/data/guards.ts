@@ -4,13 +4,16 @@
 // paths, and the shard column order. Full schema validation in the browser would need Ajv's runtime
 // code generation, which the planned Content-Security-Policy forbids (decision D-19).
 import {
+  type AreaLatest,
   SCHEMA_FAMILY_VERSION,
   SHARD_COLUMNS,
   type Geography,
+  type LatestIndex,
   type Period,
   type ReleaseManifest,
   type ReleasePointer,
   type Series,
+  type SeriesIndex,
   type Shard,
   type SourceRelease,
 } from '@/core';
@@ -18,6 +21,7 @@ import { DataError } from './verified';
 
 const RELEASE_ID = /^[a-z0-9][a-z0-9._-]*$/;
 const SHA256 = /^[0-9a-f]{64}$/;
+const SAFE_PATH = /^(?!.*\.\.)[a-z0-9][a-z0-9._/-]*\.json$/;
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
 type Rec = Record<string, unknown>;
@@ -48,26 +52,107 @@ export function checkPointer(v: unknown): ReleasePointer {
   if (v.manifest !== `${id}/manifest.json`) fail('current.json', 'manifest path does not match release_id');
   if (typeof v.manifest_sha256 !== 'string' || !SHA256.test(v.manifest_sha256)) fail('current.json', 'bad hash');
   if (typeof v.synthetic !== 'boolean') fail('current.json', 'synthetic missing');
+  // The release entry (contracts 1.9.0, ADR 0006): both fields or neither.
+  if (v.entry !== undefined || v.entry_sha256 !== undefined) {
+    if (v.entry !== `${id}/entry.json`) fail('current.json', 'entry path does not match release_id');
+    if (typeof v.entry_sha256 !== 'string' || !SHA256.test(v.entry_sha256)) fail('current.json', 'bad entry hash');
+  }
   return v as unknown as ReleasePointer;
 }
 
-export function checkManifest(v: unknown, pointer: ReleasePointer): ReleaseManifest {
-  if (!isRecord(v)) fail('manifest', 'not an object');
-  checkFamilyVersion(v.schema_family_version, 'manifest');
+/**
+ * The manifest, or the release entry when the pointer names one (contracts 1.9.0, ADR 0006): the same
+ * shape, with `scope: "entry"` and every file but the shards.
+ */
+export function checkManifest(v: unknown, pointer: ReleasePointer, scope: 'complete' | 'entry' = 'complete'): ReleaseManifest {
+  const what = scope === 'entry' ? 'entry' : 'manifest';
+  if (!isRecord(v)) fail(what, 'not an object');
+  checkFamilyVersion(v.schema_family_version, what);
   if (v.release_id !== pointer.release_id) {
-    throw new DataError('mixed_release', `manifest is ${String(v.release_id)}, pointer names ${pointer.release_id}`);
+    throw new DataError('mixed_release', `${what} is ${String(v.release_id)}, pointer names ${pointer.release_id}`);
   }
-  if (v.synthetic !== pointer.synthetic) fail('manifest', 'synthetic flag differs from current.json');
+  if (v.synthetic !== pointer.synthetic) fail(what, 'synthetic flag differs from current.json');
+  // A manifest built before 1.9.0 has no scope and is complete.
+  if ((v.scope ?? 'complete') !== scope) fail(what, `scope is ${String(v.scope)}, expected ${scope}`);
   for (const key of ['files', 'shards', 'sources', 'licences', 'coverage'] as const) {
-    if (!Array.isArray(v[key])) fail('manifest', `${key} missing`);
+    if (!Array.isArray(v[key])) fail(what, `${key} missing`);
   }
-  for (const f of v.files as unknown[]) {
-    if (!isRecord(f) || typeof f.path !== 'string' || typeof f.sha256 !== 'string' || !SHA256.test(f.sha256)) {
-      fail('manifest', 'bad file entry');
-    }
-    if (typeof f.bytes !== 'number' || !Number.isInteger(f.bytes) || f.bytes < 0) fail('manifest', 'bad file size');
-  }
+  checkFileEntries(v.files as unknown[], what);
   return v as unknown as ReleaseManifest;
+}
+
+function checkFileEntries(files: unknown[], what: string): void {
+  for (const f of files) {
+    if (!isRecord(f) || typeof f.path !== 'string' || typeof f.sha256 !== 'string' || !SHA256.test(f.sha256)) {
+      fail(what, 'bad file entry');
+    }
+    if (typeof f.bytes !== 'number' || !Number.isInteger(f.bytes) || f.bytes < 0) fail(what, 'bad file size');
+  }
+}
+
+/** The identity every index file carries: contracts major, release, and synthetic flag. */
+function checkIndexIdentity(v: unknown, what: string, pointer: ReleasePointer): asserts v is Rec {
+  if (!isRecord(v)) fail(what, 'not an object');
+  checkFamilyVersion(v.schema_family_version, what);
+  if (v.release_id !== pointer.release_id) {
+    throw new DataError('mixed_release', `${what} belongs to ${String(v.release_id)}, not ${pointer.release_id}`);
+  }
+  if (v.synthetic !== pointer.synthetic) fail(what, 'synthetic flag differs from current.json');
+}
+
+/** index/series/<series>.json (1.9.0): one series' shard files with their hashes. */
+export function checkSeriesIndex(v: unknown, pointer: ReleasePointer, seriesId: string): SeriesIndex {
+  const what = `index of ${seriesId}`;
+  checkIndexIdentity(v, what, pointer);
+  if (v.series_id !== seriesId) fail(what, 'series differs from the one asked for');
+  if (!Array.isArray(v.files)) fail(what, 'files missing');
+  checkFileEntries(v.files, what);
+  return v as unknown as SeriesIndex;
+}
+
+/** index/latest.json (1.9.0): the per-area latest-value files with their hashes. */
+export function checkLatestIndex(v: unknown, pointer: ReleasePointer): LatestIndex {
+  const what = 'index/latest.json';
+  checkIndexIdentity(v, what, pointer);
+  if (!Array.isArray(v.areas)) fail(what, 'areas missing');
+  const seen = new Set<string>();
+  for (const a of v.areas as unknown[]) {
+    if (!isRecord(a) || typeof a.geo_id !== 'string' || typeof a.path !== 'string' || !SAFE_PATH.test(a.path)) fail(what, 'bad area entry');
+    if (typeof a.sha256 !== 'string' || !SHA256.test(a.sha256)) fail(what, 'bad area hash');
+    if (typeof a.bytes !== 'number' || !Number.isInteger(a.bytes) || a.bytes < 0) fail(what, 'bad area size');
+    if (seen.has(a.geo_id)) fail(what, `area ${a.geo_id} listed twice`);
+    seen.add(a.geo_id);
+  }
+  return v as unknown as LatestIndex;
+}
+
+/** index/latest/<area>.json (1.9.0): the latest observation of each series for one area, in shard rows. */
+export function checkAreaLatest(v: unknown, pointer: ReleasePointer, geoId: string): AreaLatest {
+  const what = `latest values of ${geoId}`;
+  checkIndexIdentity(v, what, pointer);
+  if (v.geo_id !== geoId) fail(what, 'area differs from the one asked for');
+  checkColumnsAndRows(v, what);
+  const ids = v.series_ids;
+  if (!Array.isArray(ids) || ids.length !== (v.rows as unknown[]).length || ids.some((s) => typeof s !== 'string')) {
+    fail(what, 'series_ids do not match the rows');
+  }
+  if (new Set(ids).size !== ids.length) fail(what, 'a series is named twice');
+  if ((v.rows as unknown[][]).some((r) => r[0] !== geoId)) fail(what, 'a row belongs to another area');
+  return v as unknown as AreaLatest;
+}
+
+function checkColumnsAndRows(v: Rec, what: string): void {
+  const columns = v.columns;
+  if (
+    !Array.isArray(columns) ||
+    columns.length !== SHARD_COLUMNS.length ||
+    columns.some((c, i) => c !== SHARD_COLUMNS[i])
+  ) {
+    fail(what, 'column order differs from the contract');
+  }
+  if (!Array.isArray(v.rows) || v.rows.some((r) => !Array.isArray(r) || r.length !== SHARD_COLUMNS.length)) {
+    fail(what, 'rows do not match the columns');
+  }
 }
 
 /** A catalogue file is an array of records, each with its identifier. */
@@ -95,16 +180,6 @@ export function checkShard(v: unknown, releaseId: string, seriesId: string, shar
     throw new DataError('mixed_release', `shard ${shardId} belongs to ${String(v.release_id)}, not ${releaseId}`);
   }
   if (v.shard_id !== shardId || v.series_id !== seriesId) fail(shardId, 'identity differs from the manifest');
-  const columns = v.columns;
-  if (
-    !Array.isArray(columns) ||
-    columns.length !== SHARD_COLUMNS.length ||
-    columns.some((c, i) => c !== SHARD_COLUMNS[i])
-  ) {
-    fail(shardId, 'column order differs from the contract');
-  }
-  if (!Array.isArray(v.rows) || v.rows.some((r) => !Array.isArray(r) || r.length !== SHARD_COLUMNS.length)) {
-    fail(shardId, 'rows do not match the columns');
-  }
+  checkColumnsAndRows(v, shardId);
   return v as unknown as Shard;
 }

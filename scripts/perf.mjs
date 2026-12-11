@@ -5,9 +5,14 @@
 //
 //   npm run build && npm run perf -- --release 2026-12-qcl-cereals-1 [--releases releases]
 //       [--profile mid-tier|desktop|all] [--runs 5] [--out perf.json] [--route '/#/agriculture?v=1']
+//       [--manifest-only]
 //
 // --route is the page measured (default: the agriculture map). Its series needs two periods or more,
 // so that the filter step can move the period slider.
+//
+// The pointer names the release entry when the release has one (contracts 1.9.0, ADR 0006), as the
+// release builder writes it. --manifest-only leaves the entry out, so the app loads the complete manifest
+// and reads shards for the profile, as for a release built before 1.9.0: the "before" of a comparison.
 //
 // The release is read from disk and never copied into dist/. Exit status 1 when a budget fails.
 /* global document, requestAnimationFrame, HTMLInputElement -- used only inside page.evaluate, which runs in the browser */
@@ -29,6 +34,7 @@ const { values: args } = parseArgs({
     runs: { type: 'string', default: '5' },
     out: { type: 'string' },
     route: { type: 'string', default: '/#/agriculture?v=1' },
+    'manifest-only': { type: 'boolean', default: false },
   },
 });
 
@@ -52,6 +58,8 @@ function fail(message) {
 
 const manifestBytes = readFileSync(manifestPath);
 const manifest = JSON.parse(manifestBytes.toString('utf8'));
+const entryPath = join(RELEASES, args.release, 'entry.json');
+const withEntry = existsSync(entryPath) && !args['manifest-only'];
 const pointer = Buffer.from(
   JSON.stringify({
     schema_family_version: manifest.schema_family_version,
@@ -59,6 +67,9 @@ const pointer = Buffer.from(
     synthetic: manifest.synthetic,
     manifest: `${manifest.release_id}/manifest.json`,
     manifest_sha256: createHash('sha256').update(manifestBytes).digest('hex'),
+    ...(withEntry
+      ? { entry: `${manifest.release_id}/entry.json`, entry_sha256: createHash('sha256').update(readFileSync(entryPath)).digest('hex') }
+      : {}),
   }),
 );
 
@@ -340,6 +351,7 @@ const report = {
   release_id: manifest.release_id,
   synthetic: manifest.synthetic,
   route: ROUTE,
+  entry: withEntry,
   host: { platform: platform(), os: osRelease(), cpu: cpus()[0]?.model ?? 'unknown', cores: cpus().length, memoryGiB: Math.round(totalmem() / 2 ** 30) },
   browser: browser.version?.() ?? null,
   budgets: BUDGETS,
@@ -348,7 +360,7 @@ const report = {
 };
 if (args.out) writeFileSync(args.out, `${JSON.stringify(report, null, 2)}\n`);
 
-console.log(`Release ${manifest.release_id}${manifest.synthetic ? ' (SYNTHETIC)' : ''}, ${runs} run(s) per profile, host ${report.host.cpu} x${report.host.cores}`);
+console.log(`Release ${manifest.release_id}${manifest.synthetic ? ' (SYNTHETIC)' : ''}, loaded from its ${withEntry ? 'entry' : 'complete manifest'}, ${runs} run(s) per profile, host ${report.host.cpu} x${report.host.cores}`);
 for (const [name, r] of Object.entries(results)) {
   console.log(`\n${name}: ${r.profile.label}; first map drawn: ${r.firstRenderer}`);
   console.table({
