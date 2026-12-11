@@ -73,11 +73,11 @@ test('World headline cards say what the release lacks, and never fill a value (P
   const cards = page.getByTestId('headlines');
   await expect(cards.getByRole('heading', { level: 2, name: 'World headlines' })).toBeVisible();
   // The synthetic PoU has no World row; the other four are not in the fixture release.
-  await expect(page.getByTestId('headline-pou').getByTestId('headline-status')).toHaveText('No World value is published for this indicator in this release.');
+  await expect(page.getByTestId('headline-pou').getByTestId('card-status')).toHaveText('No World value is published for this indicator in this release.');
   for (const key of ['fies', 'diet', 'stunting', 'cereals']) {
-    await expect(page.getByTestId(`headline-${key}`).getByTestId('headline-status')).toHaveText('This indicator is not in this release.');
+    await expect(page.getByTestId(`headline-${key}`).getByTestId('card-status')).toHaveText('This indicator is not in this release.');
   }
-  await expect(cards.getByTestId('headline-value')).toHaveCount(0);
+  await expect(cards.getByTestId('card-value')).toHaveCount(0);
   await expectNoAxeViolations(page);
 
   await page.getByTestId('headline-pou').getByTestId('headline-open').click();

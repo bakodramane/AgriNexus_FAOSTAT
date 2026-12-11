@@ -2,7 +2,7 @@
 // src/data, never src/app). A changed request aborts the previous one (R-UX-05), and results are
 // tied to the release they came from, so a reload never shows a mix of two releases (R-REL-03).
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { Observation } from '@/core';
+import { latestObservation, type Observation } from '@/core';
 import type { DataClient, ReleaseState } from './client';
 import type { LoadedGeometry } from './geometry';
 import { DataError, type DataErrorCode, isAbort } from './verified';
@@ -136,4 +136,62 @@ export function useGeometry(enabled = true): GeometryResult {
 
   if (!key) return GEOMETRY_IDLE;
   return result.key === key ? result.value : GEOMETRY_LOADING;
+}
+
+export type LatestValue =
+  | { status: 'loading'; observation: null }
+  | { status: 'error'; observation: null }
+  /** `observation` is null when the release has no observation of the area in the series. */
+  | { status: 'ready'; observation: Observation | null };
+
+const LATEST_LOADING: LatestValue = { status: 'loading', observation: null };
+
+/**
+ * The latest observation of one area in each of several series (M2-10 headline cards, M2-11 profile;
+ * R-PROF-02), from core `latestObservation`. Each series' newest shard is read on its own; the older
+ * shards only when the area has no observation there (R-PERF). Series the release lacks are left out of
+ * the result: callers say so. A changed area or list aborts the earlier requests.
+ */
+export function useLatestValues(seriesIds: readonly string[], geoId: string | null): ReadonlyMap<string, LatestValue> {
+  const client = useDataClient();
+  const { release } = useReleaseState();
+  const ids = release ? seriesIds.filter((id) => release.seriesById.has(id)) : [];
+  const key = release && geoId ? `${release.pointer.manifest_sha256}|${geoId}|${ids.join(',')}` : null;
+  const [result, setResult] = useState<{ key: string | null; values: Map<string, LatestValue> }>({ key: null, values: new Map() });
+
+  useEffect(() => {
+    if (!key || !release || !geoId) return;
+    const controller = new AbortController();
+    // Every series starts as loading; each result replaces its own entry.
+    const values = new Map<string, LatestValue>(ids.map((id) => [id, LATEST_LOADING]));
+    const set = (id: string, v: LatestValue) => {
+      values.set(id, v);
+      setResult({ key, values: new Map(values) });
+    };
+    for (const id of ids) {
+      const newest = release.manifest.shards
+        .filter((s) => s.series_id === id)
+        .reduce<string | null>((m, s) => (m === null || s.period_start > m ? s.period_start : m), null);
+      const latestIn = (obs: Observation[]) => latestObservation(obs, geoId, release.periodById);
+      client
+        .series(id, { signal: controller.signal, ...(newest ? { from: newest } : {}) })
+        .then(async (first) => {
+          const found = latestIn(first);
+          if (found || !newest) return found;
+          return latestIn(await client.series(id, { signal: controller.signal }));
+        })
+        .then(
+          (observation) => set(id, { status: 'ready', observation }),
+          (err: unknown) => {
+            if (!isAbort(err)) set(id, { status: 'error', observation: null });
+          },
+        );
+    }
+    return () => controller.abort();
+    // `ids` is part of `key`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, key]);
+
+  if (!key) return new Map();
+  return result.key === key ? result.values : new Map(ids.map((id) => [id, LATEST_LOADING]));
 }

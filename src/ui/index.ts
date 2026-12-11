@@ -8,3 +8,4 @@ export { csvFor, exportFileName, exportRows, metadata, type MetadataInput } from
 export { CompareChart, type CompareChartProps, type CompareLine } from './CompareChart';
 export { assignSlots, COMPARE_COLOURS } from './compare';
 export { latestObservation, WORLD_GEO_IDS, worldGeoId } from './world';
+export { sourceText, ValueCard, type ValueCardProps } from './ValueCard';

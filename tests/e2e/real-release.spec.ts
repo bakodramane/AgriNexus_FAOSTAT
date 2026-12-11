@@ -122,15 +122,15 @@ test.describe('Food Security on a real release', () => {
     const card = (key: string) => page.getByTestId(`headline-${key}`);
     // Release -6: PoU 8.1 (2023-2025, E), FIES 26.8 (2023-2025, E), unaffordable 32.7 (2025, E), stunting
     // 23.2250 (2024, modelled), cereals 3,133,222,740.92 t (2024, A). A rebuilt release may differ.
-    await expect(card('pou').getByTestId('headline-value')).toHaveText('8.1%', { timeout: 30_000 });
-    await expect(card('pou').getByTestId('headline-period')).toHaveText('2023–2025');
-    await expect(card('pou').getByTestId('headline-flag')).toHaveText('Estimated (flags: E)');
-    await expect(card('pou').getByTestId('headline-source')).toHaveText('FAO FS, edition 2026-11-23');
-    await expect(card('fies').getByTestId('headline-value')).toHaveText('26.8%');
-    await expect(card('diet').getByTestId('headline-period')).toHaveText('2025');
-    await expect(card('stunting').getByTestId('headline-flag')).toHaveText('Modelled');
-    await expect(card('cereals').getByTestId('headline-period')).toHaveText('2024');
-    await expect(card('cereals').getByTestId('headline-value')).toContainText('3,133,222,74');
+    await expect(card('pou').getByTestId('card-value')).toHaveText('8.1%', { timeout: 30_000 });
+    await expect(card('pou').getByTestId('card-period')).toHaveText('2023–2025');
+    await expect(card('pou').getByTestId('card-flag')).toHaveText('Estimated (flags: E)');
+    await expect(card('pou').getByTestId('card-source')).toHaveText('FAO FS, edition 2026-11-23');
+    await expect(card('fies').getByTestId('card-value')).toHaveText('26.8%');
+    await expect(card('diet').getByTestId('card-period')).toHaveText('2025');
+    await expect(card('stunting').getByTestId('card-flag')).toHaveText('Modelled');
+    await expect(card('cereals').getByTestId('card-period')).toHaveText('2024');
+    await expect(card('cereals').getByTestId('card-value')).toContainText('3,133,222,74');
     await expectNoAxeViolations(page);
   });
 

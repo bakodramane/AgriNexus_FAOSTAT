@@ -250,6 +250,16 @@ export const en = {
     intro: 'Crops, livestock, land use, inputs, and farm structure by country, from FAOSTAT. Choose a theme, then an indicator.',
     noSeries: 'This release has no agriculture series.',
   },
+  valueCard: {
+    area: 'Area',
+    period: 'Period',
+    unit: 'Unit',
+    status: 'Status',
+    source: 'Source',
+    flags: 'flags: {{flags}}',
+    sourceText: '{{source}}, edition {{edition}}',
+    error: 'The value could not be loaded.',
+  },
   overview: {
     heading: 'World headlines',
     intro: 'The latest published World value of five indicators. Each card has its own period, unit, status, and source: the periods differ, and the values are never combined.',
@@ -263,10 +273,6 @@ export const en = {
     notInRelease: 'This indicator is not in this release.',
     noWorld: 'This release has no World aggregate.',
     noWorldValue: 'No World value is published for this indicator in this release.',
-    error: 'The value could not be loaded.',
-    facts: { area: 'Area', period: 'Period', unit: 'Unit', status: 'Status', source: 'Source' },
-    flags: 'flags: {{flags}}',
-    source: '{{source}}, edition {{edition}}',
     open: 'Open in {{module}}',
   },
   compare: {
