@@ -88,6 +88,33 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+.shell__lite {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.shell__lite[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+.shell__lite:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.shell__lite-note {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
 .shell__brand {
   margin: 0;
   font-size: 1.5rem;
@@ -178,4 +205,15 @@ a:focus-visible {
 
 .release__facts dd {
   margin: 0;
+}
+
+/* Reflow at 320 CSS px (WCAG 1.4.10): a long option name, or a fieldset's min-content width,
+   must not widen the page. */
+select,
+label {
+  max-inline-size: 100%;
+}
+
+fieldset {
+  min-inline-size: 0;
 }

@@ -103,8 +103,9 @@ jobs:
       - name: End-to-end tests with axe (builds the fixture release first)
         run: npm run e2e
       # Keeps the profiler working; budgets are measured on the real release (docs/PERFORMANCE.md).
+      # The route names a fixture series with two years, so the filter step can move the slider.
       - name: Performance profile, one run on the synthetic fixture release
-        run: npm run perf -- --release fixture-0001 --releases node_modules/.cache/agrinexus-e2e/releases --profile desktop --runs 1
+        run: npm run perf -- --release fixture-0001 --releases node_modules/.cache/agrinexus-e2e/releases --profile desktop --runs 1 --route '/#/agriculture?v=1&i=faostat.qcl.56.5510'
       - name: Keep the report of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

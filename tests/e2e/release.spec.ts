@@ -2,6 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, releaseFile, serveNothing, serveRelease, test } from './data';
+import { expectNoAxeViolations } from './axe';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const manifest = () =>
@@ -58,4 +59,16 @@ test('a tampered data file is refused (R-REL-01)', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('status')).toContainText('did not match its published checksum');
   await expect(page.getByTestId('release-panel')).toHaveCount(0);
+});
+
+test('the release panel shows the release’s own quality checks when opened (R-GATE)', async ({ page }) => {
+  await page.goto('./');
+  const checks = page.getByTestId('release-checks');
+  await checks.getByText('Quality checks of this release').click();
+  // The synthetic fixture is not built from source files, so it has no source re-reading.
+  await expect(checks.getByTestId('check-reconciliation')).toHaveText('No values were re-read from source files: this release was not built from them.');
+  await expect(checks.getByTestId('check-derived')).toContainText('All 3 values of the');
+  await expect(checks.getByTestId('check-errors')).toHaveText('Errors: 0. A release with errors is not published.');
+  await expect(checks.getByTestId('check-report')).toHaveAttribute('href', /fixture-0001\/validation\.json$/);
+  await expectNoAxeViolations(page);
 });

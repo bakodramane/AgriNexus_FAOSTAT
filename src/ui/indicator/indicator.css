@@ -19,6 +19,8 @@
   flex-direction: column;
   gap: 0.25rem;
   font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .indicator__provenance,
@@ -166,4 +168,15 @@
 .indicator__status {
   color: var(--text-secondary, inherit);
   font-size: 0.875em;
+}
+.indicator__compare-picks label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+.indicator__compare-picks select {
+  min-width: 0;
+  min-height: 2.75rem;
+  font: inherit;
 }

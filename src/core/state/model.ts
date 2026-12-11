@@ -59,7 +59,10 @@ export interface ViewState {
   partner: string | null;
   measure: string | null;
   mapMode: MapMode;
-  scale: Scale;
+  /** Legend scale chosen by the reader; null means the default for the mode (`effectiveScale`). */
+  scale: Scale | null;
+  /** Low-bandwidth mode chosen by the reader (P-SH-16); null follows the browser's Save-Data request. */
+  lite: boolean | null;
   camera: Camera | null;
 }
 
@@ -77,7 +80,8 @@ export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
   partner: null,
   measure: null,
   mapMode: 'choropleth',
-  scale: 'fixed',
+  scale: null,
+  lite: null,
   camera: null,
 });
 
@@ -92,3 +96,16 @@ export const PATTERNS = {
   measure: /^[a-z][a-z0-9_]{0,31}$/,
 } as const;
 export const MAX_SERIES_ID_LENGTH = 128;
+
+/** Low-bandwidth mode (P-SH-16): the reader's choice, or else the browser's Save-Data request. */
+export function lowBandwidthOn(state: Pick<ViewState, 'lite'>, saveData: boolean): boolean {
+  return state.lite ?? saveData;
+}
+
+/**
+ * The legend scale in use. Without a choice it is the fixed scale, except in low-bandwidth mode,
+ * where the scale of the shown period lets the map draw from the newest shard alone (R-PERF).
+ */
+export function effectiveScale(state: Pick<ViewState, 'scale'>, lite: boolean): Scale {
+  return state.scale ?? (lite ? 'quantile' : 'fixed');
+}

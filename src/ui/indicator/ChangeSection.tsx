@@ -43,6 +43,8 @@ export interface ChangeSectionProps {
   geometry: LoadedGeometry | null;
   geometryError: string | null;
   scheme: "light" | "dark";
+  /** Low-bandwidth mode: the simple map first. */
+  lite: boolean;
   view: ViewState;
   update: (patch: Partial<ViewState>, mode?: "push" | "replace") => void;
 }
@@ -66,6 +68,7 @@ export function ChangeSection(props: ChangeSectionProps) {
     geometry,
     geometryError,
     scheme,
+    lite,
     view,
     update,
   } = props;
@@ -238,6 +241,7 @@ export function ChangeSection(props: ChangeSectionProps) {
               fills={fills}
               colours={colours}
               scheme={scheme}
+              startSimple={lite}
               selected={view.geography}
               onSelect={(geoId) => update({ geography: geoId })}
               describe={describe}

@@ -165,4 +165,30 @@ export function shardsFor(release: LoadedRelease, seriesId: string, from?: strin
     .sort((a, b) => a.period_start.localeCompare(b.period_start));
 }
 
+/** What a newest-shard-first load holds back for one series (low-bandwidth mode, P-SH-16). */
+export interface EarlierShards {
+  /** Start of the newest shard: periods that start before it are in the earlier shards. */
+  newestStart: string;
+  /** First and last date the earlier shards cover. */
+  from: string;
+  to: string;
+  files: number;
+}
+
+/** The earlier shards of a series, or null when it has one shard or none. */
+export function earlierShards(release: LoadedRelease, seriesId: string): EarlierShards | null {
+  const entries = release.manifest.shards
+    .filter((s) => s.series_id === seriesId)
+    .sort((a, b) => a.period_start.localeCompare(b.period_start));
+  const newest = entries.at(-1);
+  if (!newest || entries.length < 2) return null;
+  const earlier = entries.slice(0, -1);
+  return {
+    newestStart: newest.period_start,
+    from: (earlier[0] as ShardEntry).period_start,
+    to: earlier.reduce((m, s) => (s.period_end > m ? s.period_end : m), ''),
+    files: earlier.length,
+  };
+}
+
 export { isAbort };

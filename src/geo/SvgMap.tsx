@@ -22,13 +22,32 @@ interface Shape {
   d: string;
 }
 
+/** True when some boundary edge jumps more than 180° of longitude, so it crosses the antimeridian. */
+export function crossesAntimeridian(collection: BoundaryCollection): boolean {
+  for (const f of collection.features) {
+    const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const rings of polygons) {
+      for (const ring of rings) {
+        for (let i = 1; i < ring.length; i++) {
+          if (Math.abs((ring[i] as number[])[0] as number - ((ring[i - 1] as number[])[0] as number)) > 180) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Projection cost matters on a phone (R-PERF): the frame is fitted to the outline of the globe, which
  * costs nothing, instead of projecting every feature twice; adaptive resampling is off, because the
  * boundary lines are already dense; and path coordinates keep one decimal of a 960-unit frame.
+ * Boundaries already cut at ±180° (Natural Earth) need no antimeridian clipping, and with it none of
+ * the spherical rewinding d3 needs to clip: their paths are drawn as they are, filled even-odd so the
+ * rings' direction does not matter. Boundaries with an edge across the antimeridian keep both steps.
  */
-function project(collection: BoundaryCollection): { shapes: Shape[]; point: (lon: number, lat: number) => [number, number] | null } {
-  const features = collection.features.map((f) => ({ ...f, geometry: rewindForD3(f.geometry) }));
+function project(collection: BoundaryCollection): { shapes: Shape[]; evenOdd: boolean; point: (lon: number, lat: number) => [number, number] | null } {
+  const planar = !crossesAntimeridian(collection);
+  const features = planar ? collection.features : collection.features.map((f) => ({ ...f, geometry: rewindForD3(f.geometry) }));
   const projection = geoEqualEarth()
     .precision(0)
     .fitExtent(
@@ -38,9 +57,11 @@ function project(collection: BoundaryCollection): { shapes: Shape[]; point: (lon
       ],
       { type: 'Sphere' },
     );
+  // After fitting: the globe outline needs the clip to be drawn, the boundaries do not.
+  if (planar) projection.preclip((stream) => stream);
   const path = geoPath(projection).digits(1);
   const shapes = features.map((feature) => ({ feature, d: path(feature as unknown as GeoPermissibleObjects) ?? '' }));
-  return { shapes, point: (lon, lat) => projection([lon, lat]) ?? null };
+  return { shapes, evenOdd: planar, point: (lon, lat) => projection([lon, lat]) ?? null };
 }
 
 function Hatch({ id, angle, background, line }: { id: string; angle: number; background: string; line: string }) {
@@ -58,9 +79,8 @@ export default function SvgMap(props: RendererProps) {
   const uid = useId().replace(/:/g, '');
   const reportedId = `${HATCH_REPORTED}-${uid}`;
   const disputedId = `${HATCH_DISPUTED}-${uid}`;
-  const { shapes, point } = useMemo(() => project(collection), [collection]);
-  const anchors = useMemo(() => areaAnchors(collection), [collection]);
-  const circles = useMemo(() => (props.symbols ? symbolPoints(anchors, props.symbols) : []), [anchors, props.symbols]);
+  const { shapes, evenOdd, point } = useMemo(() => project(collection), [collection]);
+  const circles = useMemo(() => (props.symbols ? symbolPoints(areaAnchors(collection), props.symbols) : []), [collection, props.symbols]);
   const box = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<TooltipState | null>(null);
   const keys = useAreaKeyboard(collection, selected, onSelect);
@@ -119,6 +139,7 @@ export default function SvgMap(props: RendererProps) {
                 key={f.id}
                 d={d}
                 fill={fillOf(f)}
+                fillRule={evenOdd ? 'evenodd' : undefined}
                 stroke={palette.outline}
                 strokeWidth={0.5}
                 data-feature={f.id}

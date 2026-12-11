@@ -194,3 +194,76 @@ describe('agriculture module while older years load (R-PERF, newest shard first)
     expect(screen.queryByTestId('period-unavailable')).toBeNull();
   });
 });
+
+describe('low-bandwidth mode (P-SH-16)', () => {
+  async function liteAt(hash: string) {
+    const files = await buildFakeRelease({ years: ['2019', '2023', '2024'], geometry: true });
+    const server = fakeServer(files);
+    const requested: string[] = [];
+    const fetcher: typeof server.fetcher = async (url, init) => {
+      requested.push(url);
+      return server.fetcher(url, init);
+    };
+    const r = renderAtHash(<App />, hash, 'en', fetcher);
+    stops.push(r.stop);
+    const olderRequested = () => requested.some((u) => u.includes('/shards/') && u.includes('2010-2019'));
+    return { r, olderRequested };
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'connection');
+  });
+
+  it('draws the latest year with its own classes, and loads earlier years only when asked', async () => {
+    const { olderRequested } = await liteAt('#/agriculture/m49:854?v=1&lite=1');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cereal production, 2024' })).toBeInTheDocument();
+    expect(screen.getByTestId('svg-map')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'This period only' })).toBeChecked();
+    expect(screen.getByTestId('earlier-held')).toHaveTextContent('the years 2010 to 2019 are not loaded yet');
+    expect(screen.getByTestId('earlier-held-trend')).toBeInTheDocument();
+    expect(screen.getByTestId('download-series')).toBeDisabled();
+    expect(olderRequested()).toBe(false);
+    act(() => within(screen.getByTestId('earlier-held')).getByTestId('load-earlier').click());
+    await waitFor(() => expect(screen.queryByTestId('earlier-held')).toBeNull());
+    expect(olderRequested()).toBe(true);
+    expect(await within(screen.getByTestId('trend')).findByTestId('trend-table')).toBeInTheDocument();
+    expect(screen.getByTestId('download-series')).toBeEnabled();
+  });
+
+  it('loads the earlier years at once for a link to an earlier year, or for the fixed scale', async () => {
+    const linked = await liteAt('#/agriculture?v=1&lite=1&p=2019');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cereal production, 2019' })).toBeInTheDocument();
+    expect(linked.olderRequested()).toBe(true);
+    expect(screen.queryByTestId('earlier-held')).toBeNull();
+    linked.r.stop();
+    document.body.innerHTML = '';
+    const fixed = await liteAt('#/agriculture?v=1&lite=1&s=fixed');
+    expect(await screen.findByTestId('svg-map')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Same in every period' })).toBeChecked();
+    expect(fixed.olderRequested()).toBe(true);
+    expect(screen.queryByTestId('earlier-held')).toBeNull();
+  });
+
+  it('the shell switch turns it on and off, and the link keeps the choice', async () => {
+    const { r } = await liteAt('#/agriculture?v=1');
+    const toggle = await screen.findByTestId('lite-toggle');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByTestId('lite-note')).toBeNull();
+    act(() => toggle.click());
+    expect(r.store.getState().view.lite).toBe(true);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('lite-note')).toHaveTextContent('Low-bandwidth mode is on: maps start as the simple map');
+    await waitFor(() => expect(window.location.hash).toBe('#/agriculture?v=1&lite=1'));
+    act(() => toggle.click());
+    expect(r.store.getState().view.lite).toBe(false);
+    await waitFor(() => expect(window.location.hash).toBe('#/agriculture?v=1&lite=0'));
+  });
+
+  it("follows the browser's Save-Data request unless the reader chose", async () => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+    await liteAt('#/agriculture?v=1');
+    expect(await screen.findByTestId('lite-toggle')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('lite-note')).toHaveTextContent('because your browser asks to save data');
+    expect(await screen.findByTestId('earlier-held')).toBeInTheDocument();
+  });
+});

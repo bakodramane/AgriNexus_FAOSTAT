@@ -3,11 +3,11 @@
 // and inputs, farm structure, food security, diet cost, nutrition, and how much of the profile the release
 // covers for the area. Each card is one series' latest value with its own period, unit, status, flags, and
 // source; nothing is combined into a score. Trade and climate say when they arrive.
-import { useMemo } from 'react';
-import type { Observation, Series, ViewState } from '@/core';
+import { useMemo, useState } from 'react';
+import { lowBandwidthOn, type Observation, type Series, type ViewState } from '@/core';
 import { type LatestValue, type LoadedRelease, useLatestValues, useReleaseState } from '@/data';
 import { compareNames, useLang } from '@/i18n';
-import { isAreaType, ValueCard } from '@/ui';
+import { isAreaType, saveDataRequested, ValueCard } from '@/ui';
 import { coverage, keyCrops, profileCards, profileSections, type SectionKey } from './model';
 
 export interface ProfileProps {
@@ -34,13 +34,17 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
     [release, lang],
   );
   const allIds = useMemo(() => sections.flatMap((s) => s.seriesIds), [sections]);
-  const latest = useLatestValues(allIds, geoId);
+  // Low-bandwidth mode (P-SH-16): a series without a value in its newest shard is not looked for in
+  // the older ones until the reader asks.
+  const [earlierFor, setEarlierFor] = useState<string | null>(null);
+  const holdOlder = lowBandwidthOn(view, saveDataRequested()) && earlierFor !== geoId;
+  const latest = useLatestValues(allIds, geoId, holdOlder);
   const options = useMemo(() => {
     const all = [...release.geographies].sort((a, b) => byName(a.label[lang], b.label[lang]));
     return { areas: all.filter((g) => isAreaType(g)), groups: all.filter((g) => !isAreaType(g)) };
   }, [release, lang, byName]);
 
-  const ready = (ids: readonly string[]) => ids.every((id) => latest.get(id)?.status === 'ready' || latest.get(id)?.status === 'error');
+  const ready = (ids: readonly string[]) => ids.every((id) => latest.get(id)?.status !== 'loading');
   const observed = (ids: readonly string[]) => new Map<string, Observation | null>(ids.map((id) => [id, latest.get(id)?.observation ?? null]));
   const label = (id: string) => release.seriesById.get(id)?.label[lang] ?? id;
 
@@ -77,14 +81,25 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
     );
   }
 
-  const cover = ready(allIds) ? coverage(allIds, observed(allIds)) : null;
+  const loaded = ready(allIds);
+  const held = allIds.filter((id) => latest.get(id)?.status === 'held');
+  // Coverage needs every series' answer: a held series might still have a value in earlier years.
+  const cover = loaded && held.length === 0 ? coverage(allIds, observed(allIds)) : null;
   return (
-    <div className="indicator" data-testid="profile">
+    <div className="indicator" data-testid="profile" aria-busy={!loaded}>
       <p>{t('profile.intro')}</p>
       {picker}
       <h2 data-testid="profile-heading">{geography.label[lang]}</h2>
       {!isAreaType(geography) && <p className="indicator__note">{t('profile.aggregate')}</p>}
       <p className="indicator__note">{t('profile.periodsNote')}</p>
+      {loaded && held.length > 0 && (
+        <div className="indicator__note" data-testid="profile-held">
+          <p>{t('profile.held', { count: held.length, area: geography.label[lang] })}</p>
+          <button type="button" onClick={() => setEarlierFor(geoId)} data-testid="load-earlier">
+            {t('indicator.loadEarlier')}
+          </button>
+        </div>
+      )}
       {sections.map((section) => (
         <ProfileSectionView
           key={section.key}
@@ -113,7 +128,7 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
       <section aria-labelledby="profile-coverage">
         <h2 id="profile-coverage">{t('profile.coverageHeading')}</h2>
         <p role="status" data-testid="profile-coverage">
-          {cover ? t('profile.coverage', { ...cover, area: geography.label[lang] }) : t('data.loading')}
+          {cover ? t('profile.coverage', { ...cover, area: geography.label[lang] }) : loaded ? t('profile.coverageHeld') : t('data.loading')}
         </p>
       </section>
     </div>
@@ -134,11 +149,12 @@ interface SectionProps {
 function ProfileSectionView({ sectionKey, ids, candidates, latest, release, geoId, update }: SectionProps) {
   const { t, lang } = useLang();
   const headingId = `profile-${sectionKey}`;
-  const loaded = (id: string) => latest.get(id)?.status !== 'loading';
+  const status = (id: string) => latest.get(id)?.status;
   const cards = ids ? profileCards(ids, new Map(ids.map((id) => [id, latest.get(id)?.observation ?? null]))) : [];
   // Cards with a value; series the release has but with nothing for the area are listed in one line.
-  const shown = cards.filter((c) => c.observation !== null || !loaded(c.seriesId));
-  const empty = cards.filter((c) => c.observation === null && loaded(c.seriesId)).map((c) => release.seriesById.get(c.seriesId)?.label[lang] ?? c.seriesId);
+  // Held series (low-bandwidth mode) are in neither: the profile says how many are held.
+  const shown = cards.filter((c) => c.observation !== null || status(c.seriesId) === 'loading' || status(c.seriesId) === 'error');
+  const empty = cards.filter((c) => c.observation === null && status(c.seriesId) === 'ready').map((c) => release.seriesById.get(c.seriesId)?.label[lang] ?? c.seriesId);
   return (
     <section aria-labelledby={headingId} data-testid={`profile-section-${sectionKey}`}>
       <h2 id={headingId}>{t(`profile.sections.${sectionKey}.heading`)}</h2>

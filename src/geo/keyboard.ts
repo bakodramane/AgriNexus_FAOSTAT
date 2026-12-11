@@ -38,6 +38,19 @@ function readingOrder(a: AreaAnchor, b: AreaAnchor): number {
  * to east.
  */
 export function areaAnchors(collection: BoundaryCollection): AreaAnchor[] {
+  // Spherical areas and centroids of every polygon cost about a second on a slowed phone CPU (R-PERF),
+  // so they are worked out once per boundary set, and only when symbols or the keyboard need them.
+  let anchors = anchorCache.get(collection);
+  if (!anchors) {
+    anchors = computeAnchors(collection);
+    anchorCache.set(collection, anchors);
+  }
+  return anchors;
+}
+
+const anchorCache = new WeakMap<BoundaryCollection, AreaAnchor[]>();
+
+function computeAnchors(collection: BoundaryCollection): AreaAnchor[] {
   const anchors: AreaAnchor[] = [];
   for (const f of collection.features) {
     const polygons: PolygonCoords[] = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;

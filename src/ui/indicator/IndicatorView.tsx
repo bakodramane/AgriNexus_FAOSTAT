@@ -7,14 +7,17 @@
 import { type ChangeEvent, type ReactNode, useCallback, useMemo, useState } from 'react';
 import {
   type BoundaryFeature,
+  effectiveScale,
   type Geography,
   hasNumber,
+  lowBandwidthOn,
   type Observation,
   type Period,
+  type Scale,
   type Series,
   type ViewState,
 } from '@/core';
-import { type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
+import { earlierShards, type EarlierShards, type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
 import { classColours, divergingColours, GeoMap, Legend, type LegendClass, MAX_CLASSES, MAX_SYMBOL_RADIUS, PALETTES, useColourScheme } from '@/geo';
 import {
   compareNames,
@@ -27,6 +30,7 @@ import {
   type Lang,
   useLang,
 } from '@/i18n';
+import { saveDataRequested } from '../bandwidth';
 import { downloadText } from '../download';
 import { TrendChart, type TrendPoint } from '../TrendChart';
 import { offersChange, offersSymbols, rankInfo, symbolRadii, symbolSizes } from './change';
@@ -39,6 +43,7 @@ import {
   band,
   chooseTheme,
   choosePeriod,
+  type Classes,
   type Coverage,
   derivedMethod,
   hasBounds,
@@ -164,10 +169,22 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
   // from the newest shard alone would show colours that change once the rest arrives. The quantile
   // scale needs only the shown period: there the newest shard comes first, and the older decades only
   // once the boundaries are in (R-PERF, time to a usable map). Each area's latest survey needs them all.
+  // Low-bandwidth mode (P-SH-16) starts on the simple map and, where the map needs only the shown
+  // period, holds the older shards until the reader asks for them, or the link names an earlier period.
+  const lite = lowBandwidthOn(view, saveDataRequested());
+  const scale = effectiveScale(view, lite);
   const latestPerArea = showsLatestPerArea(series);
-  const needsAll = view.scale === 'fixed' || latestPerArea;
+  const needsAll = scale === 'fixed' || latestPerArea;
   const boundariesPending = geometryResult.status === 'loading' || geometryResult.status === 'idle';
-  const data = useSeries(series.series_id, undefined, undefined, { newestFirst: !needsAll, holdOlder: !needsAll && boundariesPending });
+  const olderShards = useMemo(() => earlierShards(release, series.series_id), [release, series.series_id]);
+  const [earlierAskedFor, setEarlierAskedFor] = useState<string | null>(null);
+  const linkNeedsEarlier = olderShards !== null && [view.period, view.changeFrom].some((id) => {
+    const p = id ? release.periodById.get(id) : undefined;
+    return p !== undefined && p.start < olderShards.newestStart;
+  });
+  const held = lite && !needsAll && olderShards !== null && earlierAskedFor !== series.series_id && !linkNeedsEarlier;
+  const loadEarlier = () => setEarlierAskedFor(series.series_id);
+  const data = useSeries(series.series_id, undefined, undefined, { newestFirst: !needsAll, holdOlder: !needsAll && (boundariesPending || held) });
   const complete = data.status === 'ready';
   const geometry = geometryResult.status === 'ready' ? geometryResult.geometry : null;
   const observations = data.observations;
@@ -240,7 +257,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
             <legend>{t('indicator.scaleLabel')}</legend>
             {(['fixed', 'quantile'] as const).map((s) => (
               <label key={s}>
-                <input type="radio" name="scale" value={s} checked={view.scale === s} onChange={() => update({ scale: s }, 'replace')} />{' '}
+                <input type="radio" name="scale" value={s} checked={scale === s} onChange={() => update({ scale: s }, 'replace')} />{' '}
                 {t(`indicator.scale.${s}`)}
               </label>
             ))}
@@ -311,7 +328,8 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
 
       {data.status === 'error' && <p role="status">{t(`data.errors.${data.error}`)}</p>}
       {(data.status === 'loading' || data.status === 'idle' || (data.status === 'partial' && waiting)) && <p role="status">{t('indicator.loading')}</p>}
-      {data.status === 'partial' && !waiting && (
+      {data.status === 'partial' && !waiting && held && olderShards && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} />}
+      {data.status === 'partial' && !waiting && !held && (
         <p role="status" data-testid="loading-earlier">
           {t('indicator.loadingEarlier')}
         </p>
@@ -335,6 +353,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
           geometry={geometry}
           geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
           scheme={scheme}
+          lite={lite}
           view={view}
           update={update}
         />
@@ -353,6 +372,8 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
               geometry={geometry}
               geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
               scheme={scheme}
+              scale={scale}
+              lite={lite}
               view={view}
               update={update}
             />
@@ -363,6 +384,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
               series={series}
               observations={observations}
               complete={complete}
+              held={held && olderShards ? { earlier: olderShards, onLoad: loadEarlier } : null}
               geography={release.geoById.get(view.geography) as Geography}
               scheme={scheme}
               onClear={() => update({ geography: null })}
@@ -385,6 +407,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
           <section aria-labelledby="ind-downloads" className="indicator__downloads">
             <h2 id="ind-downloads">{t('indicator.downloads')}</h2>
             <p>{t('indicator.downloadNote')}</p>
+            {held && olderShards && !complete && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} place="downloads" />}
             <div className="indicator__buttons">
               <button
                 type="button"
@@ -426,6 +449,22 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
   );
 }
 
+/**
+ * Low-bandwidth mode (P-SH-16): names the years held back and loads them when asked. The years come
+ * from the manifest's shard ranges, so they are known before any of them is fetched.
+ */
+function EarlierHeld({ earlier, onLoad, place }: { earlier: EarlierShards; onLoad: () => void; place?: 'trend' | 'downloads' }) {
+  const { t } = useLang();
+  return (
+    <div className="indicator__note" data-testid={place ? `earlier-held-${place}` : 'earlier-held'}>
+      <p>{t('indicator.earlierHeld', { from: earlier.from.slice(0, 4), to: earlier.to.slice(0, 4) })}</p>
+      <button type="button" onClick={onLoad} data-testid="load-earlier">
+        {t('indicator.loadEarlier')}
+      </button>
+    </div>
+  );
+}
+
 interface MapSectionProps {
   release: LoadedRelease;
   series: Series;
@@ -437,15 +476,22 @@ interface MapSectionProps {
   geometry: LoadedGeometry | null;
   geometryError: string | null;
   scheme: 'light' | 'dark';
+  scale: Scale;
+  /** Low-bandwidth mode: the simple map first. */
+  lite: boolean;
   view: ViewState;
   update: IndicatorViewProps['update'];
 }
 
 function MapSection(props: MapSectionProps) {
-  const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, view, update } = props;
+  const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, lite, view, update } = props;
   const { t, lang } = useLang();
   const symbolsOn = view.mapMode === 'symbols' && offersSymbols(series);
-  const classes = useMemo(() => mapClasses(observations, shown, view.scale, release.geoById, MAX_CLASSES), [observations, shown, view.scale, release]);
+  // The fixed scale's classes come from every period, so they do not change with the period shown
+  // (R-PERF, filter response): worked out once per series, not on every move of the slider.
+  const fixedClasses = useMemo(() => (scale === 'fixed' ? mapClasses(observations, [], 'fixed', release.geoById, MAX_CLASSES) : null), [observations, scale, release]);
+  const periodClasses = useMemo(() => (scale === 'fixed' ? null : mapClasses(observations, shown, scale, release.geoById, MAX_CLASSES)), [observations, shown, scale, release]);
+  const classes = (fixedClasses ?? periodClasses) as Classes;
   // Under symbols the fill only says which areas have a value; the circles carry the amount.
   const valueFills = useMemo(() => mapFills(shown, classes, release.geoById), [shown, classes, release]);
   const fills = useMemo(
@@ -510,6 +556,7 @@ function MapSection(props: MapSectionProps) {
             describe={describe}
             label={label}
             symbols={symbols}
+            startSimple={lite}
           />
           <Legend
             title={series.unit.label[lang]}
@@ -705,12 +752,14 @@ interface TrendSectionProps {
   observations: Observation[];
   /** False while older shards are loading: the trend waits for every period. */
   complete: boolean;
+  /** Low-bandwidth mode holds the older shards: the trend offers to load them. */
+  held: { earlier: EarlierShards; onLoad: () => void } | null;
   geography: Geography;
   scheme: 'light' | 'dark';
   onClear: () => void;
 }
 
-function TrendSection({ release, series, observations, complete, geography, scheme, onClear }: TrendSectionProps) {
+function TrendSection({ release, series, observations, complete, held, geography, scheme, onClear }: TrendSectionProps) {
   const { t, lang } = useLang();
   const rows = useMemo(() => trend(observations, geography.geo_id, release.periodById), [observations, geography, release]);
   const points: TrendPoint[] = useMemo(
@@ -737,7 +786,9 @@ function TrendSection({ release, series, observations, complete, geography, sche
       <button type="button" onClick={onClear} data-testid="clear-selection">
         {t('indicator.clearSelection')}
       </button>
-      {!complete ? (
+      {!complete && held ? (
+        <EarlierHeld earlier={held.earlier} onLoad={held.onLoad} place="trend" />
+      ) : !complete ? (
         <p role="status">{t('indicator.trendLoading')}</p>
       ) : rows.length === 0 ? (
         <p>{t('indicator.trendEmpty', { area })}</p>

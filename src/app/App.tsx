@@ -3,7 +3,8 @@
 // Modules render plainly as "not built yet" until their milestone lands (R-GOAL-03); built modules
 // are loaded lazily and receive the view state and its updater as props (decision D-18).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, type UrlIssue, validateAgainstCatalogue } from '@/core';
+import { lowBandwidthOn, type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, type UrlIssue, validateAgainstCatalogue } from '@/core';
+import { saveDataRequested } from '@/ui/bandwidth';
 import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
 import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
@@ -42,6 +43,8 @@ export function App() {
   const heading = useRef<HTMLHeadingElement>(null);
   const previousModule = useRef(view.module);
   const [switchNotice, setSwitchNotice] = useState<SwitchNotice | null>(null);
+  const saveData = saveDataRequested();
+  const lite = lowBandwidthOn(view, saveData);
 
   // Whether a module shows a series; undefined while the release is unknown or the module has no themes.
   const shows = (seriesId: string, module: ModuleId): boolean | undefined => {
@@ -104,8 +107,23 @@ export function App() {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="shell__lite"
+            aria-pressed={lite}
+            aria-describedby={lite ? 'shell-lite-note' : undefined}
+            onClick={() => update({ lite: !lite }, 'replace')}
+            data-testid="lite-toggle"
+          >
+            {t('shell.lite')}
+          </button>
         </div>
         <p className="shell__subtitle">{t('app.subtitle')}</p>
+        {lite && (
+          <p className="shell__lite-note" id="shell-lite-note" data-testid="lite-note">
+            {t(view.lite === null && saveData ? 'shell.liteSaveData' : 'shell.liteOn')}
+          </p>
+        )}
         <nav aria-label={t('shell.navLabel')} className="shell__nav">
           <ul>
             {MODULES.map((m) => (

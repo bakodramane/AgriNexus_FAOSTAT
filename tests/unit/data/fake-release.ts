@@ -90,6 +90,8 @@ export const row = (geo: string, period: string, raw: string | null, num: number
 
 export interface FakeOptions {
   releaseId?: string;
+  /** Series id of the one series (default SERIES_ID). */
+  seriesId?: string;
   synthetic?: boolean;
   shards?: Record<string, Row[]>; // decade start -> rows
   /** Censored bounds per decade start (contracts 1.5.0): [row index, side, comparator, bound]. */
@@ -110,6 +112,8 @@ export interface FakeOptions {
   /** Edit the TopoJSON body before it is hashed (with `topojson`). */
   editTopology?: (topology: Record<string, unknown>) => void;
   boundary?: (collection: { features: Record<string, unknown>[] }) => void;
+  /** Publish validation.json with this body (listed and hashed like any file). */
+  validation?: unknown;
   /** Change files after hashing to simulate tampering or a stale cache. */
   mutate?: (files: Map<string, Uint8Array>) => void;
 }
@@ -127,7 +131,7 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
 
   const series = {
     ...fixture('series--faostat'),
-    series_id: SERIES_ID,
+    series_id: opts.seriesId ?? SERIES_ID,
     themes: [{ id: 'agriculture.production', label: { en: 'Production', fr: 'Production' }, order: 0 }],
   };
   const source = { ...fixture('source-release--faostat-bulk'), source_release_id: SRID, release_id: id };
@@ -179,16 +183,18 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
   const shards = [];
   for (const [start, rows] of Object.entries(shardRows)) {
     const end = String(Number(start) + 9);
-    const path = `shards/${SERIES_ID}/${start}-${end}.json`;
-    const shardId = `${SERIES_ID}@${start}-${end}`;
+    const seriesId = opts.seriesId ?? SERIES_ID;
+    const path = `shards/${seriesId}/${start}-${end}.json`;
+    const shardId = `${seriesId}@${start}-${end}`;
     await add(path, 'shard', 'shard', {
-      shard_id: shardId, release_id: opts.shardReleaseId ?? id, synthetic, series_id: SERIES_ID,
+      shard_id: shardId, release_id: opts.shardReleaseId ?? id, synthetic, series_id: seriesId,
       period_start: `${start}-01-01`, period_end: `${end}-12-31`, columns: [...SHARD_COLUMNS], rows,
       ...(opts.boundQualifiers?.[start] ? { bound_qualifiers: opts.boundQualifiers[start] } : {}),
     });
-    shards.push({ shard_id: shardId, path, series_id: SERIES_ID, period_start: `${start}-01-01`, period_end: `${end}-12-31`, rows: rows.length });
+    shards.push({ shard_id: shardId, path, series_id: seriesId, period_start: `${start}-01-01`, period_end: `${end}-12-31`, rows: rows.length });
   }
 
+  if (opts.validation !== undefined) await add('validation.json', 'report', 'validation-report', opts.validation);
   const manifest = {
     schema_family_version: opts.familyVersion ?? SCHEMA_FAMILY_VERSION,
     release_id: id,

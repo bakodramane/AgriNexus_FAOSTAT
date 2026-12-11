@@ -4,10 +4,13 @@
 // transferred bytes by class, CPU time, JS heap, and the filter response on cached slices.
 //
 //   npm run build && npm run perf -- --release 2026-12-qcl-cereals-1 [--releases releases]
-//       [--profile mid-tier|desktop|all] [--runs 5] [--out perf.json]
+//       [--profile mid-tier|desktop|all] [--runs 5] [--out perf.json] [--route '/#/agriculture?v=1']
+//
+// --route is the page measured (default: the agriculture map). Its series needs two periods or more,
+// so that the filter step can move the period slider.
 //
 // The release is read from disk and never copied into dist/. Exit status 1 when a budget fails.
-/* global document, requestAnimationFrame -- used only inside page.evaluate, which runs in the browser */
+/* global document, requestAnimationFrame, HTMLInputElement -- used only inside page.evaluate, which runs in the browser */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -25,6 +28,7 @@ const { values: args } = parseArgs({
     profile: { type: 'string', default: 'all' },
     runs: { type: 'string', default: '5' },
     out: { type: 'string' },
+    route: { type: 'string', default: '/#/agriculture?v=1' },
   },
 });
 
@@ -108,7 +112,8 @@ const fallback = process.env.PW_CHROMIUM_PATH ?? '/opt/pw-browsers/chromium';
 const executablePath = process.env.PW_USE_BUNDLED ? undefined : existsSync(fallback) ? fallback : undefined;
 const browser = await chromium.launch(executablePath ? { executablePath } : {});
 
-const ROUTE = '/#/agriculture?v=1';
+const ROUTE = args.route;
+if (!ROUTE.startsWith('/#/')) fail('--route must be an app route starting with /#/.');
 
 /** Resolves with performance.now() once the map and its table are drawn. */
 const USABLE = `(() => {
@@ -169,27 +174,42 @@ async function waitInteractive(page) {
   return Math.round(await handle.jsonValue());
 }
 
-/** Changes the year several times on cached slices; each response is input to the next painted frame after the table shows the new year. */
+/**
+ * Moves the period slider several times among the latest periods, all in the cached newest shard;
+ * each response is timed from the input event to the next painted frame after the map heading shows
+ * the new period. A missing slider is an error: a silent empty measurement would read as a pass.
+ */
 async function filterResponses(page) {
-  return page.evaluate(async () => {
-    const select = document.querySelector('[data-testid="period-select"]');
-    if (!select) return [];
-    const years = [...select.options].map((o) => o.value).filter((v) => v !== '');
-    const choices = years.slice(-6).reverse();
+  const found = await page.evaluate(async () => {
+    const slider = document.querySelector('[data-testid="period-slider"]');
+    if (!slider) return null;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const last = Number(slider.max);
+    if (!(last >= 1)) return 'one-period';
+    const choices = Array.from({ length: Math.min(6, last + 1) }, (_, i) => last - i);
     const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const heading = () => document.querySelector('#ind-map')?.textContent ?? '';
     const out = [];
-    for (const year of [...choices.slice(1), ...choices.slice(0, 1)]) {
-      const label = select.querySelector(`option[value="${year}"]`)?.textContent ?? year;
+    for (const index of [...choices.slice(1), ...choices.slice(0, 1)]) {
+      const before = slider.getAttribute('aria-valuetext');
       const start = performance.now();
-      select.value = year;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-      const heading = () => document.querySelector('#ag-map')?.textContent ?? '';
-      while (!heading().includes(label)) await frame();
+      setValue.call(slider, String(index));
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      for (;;) {
+        const label = slider.getAttribute('aria-valuetext') ?? '';
+        if (label !== before && heading().includes(label)) break;
+        if (performance.now() - start > 10_000) return 'no-response';
+        await frame();
+      }
       await frame();
       out.push(Math.round(performance.now() - start));
     }
     return out;
   });
+  if (found === null) throw new Error('perf: the period slider was not found; update the filter step to the current view.');
+  if (found === 'one-period') throw new Error(`perf: the series on ${ROUTE} has one period, so the filter step has nothing to move; pass --route with a series that has two or more.`);
+  if (found === 'no-response') throw new Error('perf: the map did not show the new period within 10 s of moving the slider.');
+  return found;
 }
 
 async function profileRun(name, profile, index) {
@@ -229,6 +249,39 @@ async function profileRun(name, profile, index) {
   return { coldMs: Math.round(cold.at), warmMs: Math.round(warm.at), coldInteractiveMs: coldInteractive, warmInteractiveMs: warmInteractive, firstRenderer: cold.renderer, coldBytes, warmBytes, coldRequests: coldList, filterMs: filter, filterSimpleMs: filterSimple, coldMetrics, warmMetrics, errors };
 }
 
+/**
+ * Other first loads, cold: the overview's headline cards, a country profile, and the agriculture map
+ * and the profile in low-bandwidth mode. Each is ready when its marker matches; the data bytes are recorded too.
+ */
+const geographies = JSON.parse(readFileSync(join(RELEASES, args.release, 'catalogue', 'geographies.json'), 'utf8'));
+const geoList = Array.isArray(geographies) ? geographies : (geographies.geographies ?? []);
+const profileGeo = geoList.some((g) => g.geo_id === 'm49:854') ? 'm49:854' : (geoList.find((g) => g.geo_type === 'country')?.geo_id ?? null);
+const PAGES = [
+  { key: 'overview', route: '/#/overview?v=1', ready: '[data-testid="headlines"][aria-busy="false"]' },
+  ...(profileGeo
+    ? [
+        { key: 'profile', route: `/#/profile/${profileGeo}?v=1`, ready: '[data-testid="profile"][aria-busy="false"]' },
+        { key: 'profile-lite', route: `/#/profile/${profileGeo}?v=1&lite=1`, ready: '[data-testid="profile"][aria-busy="false"]' },
+      ]
+    : []),
+  { key: 'lite', route: '/#/agriculture?v=1&lite=1', ready: null },
+];
+
+async function pageRun(profile, page) {
+  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB' });
+  const tab = await context.newPage();
+  const cdp = await context.newCDPSession(tab);
+  await throttle(cdp, profile);
+  const requests = recordRequests(cdp);
+  await tab.goto(`${origin}${page.route}`);
+  const at = page.ready
+    ? await (await tab.waitForFunction(`document.querySelector('${page.ready}') ? performance.now() : false`, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
+    : (await waitUsable(tab)).at;
+  const bytes = bytesByClass(requests, shellAssets);
+  await context.close();
+  return { ms: Math.round(at), bytes };
+}
+
 function summarise(raw) {
   const list = raw.filter((v) => v !== null);
   if (list.length === 0) return null;
@@ -260,6 +313,13 @@ try {
       pageErrors: each.flatMap((r) => r.errors),
       runs: each,
     };
+    const pages = {};
+    for (const page of PAGES) {
+      const list = [];
+      for (let i = 0; i < runs; i += 1) list.push(await pageRun(profile, page));
+      pages[page.key] = { route: page.route, coldMs: summarise(list.map((r) => r.ms)), coldBytes: list[0].bytes };
+    }
+    results[name].pages = pages;
   }
 } finally {
   await browser.close();
@@ -272,7 +332,7 @@ const checks = verdicts({
   shellBytes: mid.coldBytes.shell,
   firstMapBytes: mid.coldBytes.data + mid.coldBytes.geometry,
   usableP95Ms: results['mid-tier']?.coldMs?.p95 ?? null,
-  filterP95Ms: results['mid-tier'] ? Math.max(results['mid-tier'].filterMs?.p95 ?? 0, results['mid-tier'].filterSimpleMs?.p95 ?? 0) : null,
+  filterP95Ms: results['mid-tier']?.filterMs && results['mid-tier']?.filterSimpleMs ? Math.max(results['mid-tier'].filterMs.p95, results['mid-tier'].filterSimpleMs.p95) : null,
 });
 
 const report = {
@@ -304,6 +364,9 @@ for (const [name, r] of Object.entries(results)) {
   console.log(`  transferred cold: shell ${kib(r.coldBytes.shell)}, lazy code ${kib(r.coldBytes.code)}, data ${kib(r.coldBytes.data)}, geometry ${kib(r.coldBytes.geometry)}`);
   console.log(`  transferred warm: shell ${kib(r.warmBytes.shell)}, lazy code ${kib(r.warmBytes.code)}, data ${kib(r.warmBytes.data)}, geometry ${kib(r.warmBytes.geometry)}`);
   console.log(`  JS heap after usable map p50 ${kib(r.heapAfterUsableBytes.p50)}, after filter changes p50 ${kib(r.heapAfterFiltersBytes.p50)}`);
+  for (const [key, p] of Object.entries(r.pages)) {
+    console.log(`  ${key} (${p.route}): cold p50 ${p.coldMs.p50} ms, p95 ${p.coldMs.p95} ms; data ${kib(p.coldBytes.data)}, geometry ${kib(p.coldBytes.geometry)}, lazy code ${kib(p.coldBytes.code)}`);
+  }
 }
 console.log('\nBudgets (BUILD_BRIEF 9.1):');
 for (const v of checks) {

@@ -1,6 +1,8 @@
 // Overview of the loaded data release (R-REL-03): release id, build date, contents, and the as-of
-// date of every source. Synthetic releases carry a visible warning (R-REL-05).
-import { type AsOf, asOfDates, type ReleaseState } from '@/data';
+// date of every source, and its quality checks on request (R-GATE). Synthetic releases carry a
+// visible warning (R-REL-05).
+import { useState } from 'react';
+import { type AsOf, asOfDates, type LoadedRelease, type ReleaseState, useReleaseChecks } from '@/data';
 import { formatDate, formatNumber, useLang } from '@/i18n';
 
 /** A readable name for a source release: "FAOSTAT QCL", "Natural Earth boundaries (countries)". */
@@ -63,6 +65,55 @@ export function ReleasePanel({ state }: { state: ReleaseState }) {
           </li>
         ))}
       </ul>
+      <ReleaseChecksView release={state.release} />
     </section>
+  );
+}
+
+/** Counts from the release's validation report, read when the reader opens them (R-GATE). */
+function ReleaseChecksView({ release }: { release: LoadedRelease }) {
+  const { t, lang } = useLang();
+  const [open, setOpen] = useState(false);
+  const result = useReleaseChecks(open);
+  const n = (v: number) => formatNumber(v, lang);
+  return (
+    <details data-testid="release-checks" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{t('data.checks.heading')}</summary>
+      {result.status === 'loading' && <p role="status">{t('data.loading')}</p>}
+      {result.status === 'error' && <p role="status">{t(`data.errors.${result.error}`)}</p>}
+      {result.checks && (
+        <>
+          <ul>
+            <li data-testid="check-reconciliation">
+              {result.checks.reconciliation
+                ? t('data.checks.reconciliation', {
+                    sampled: n(result.checks.reconciliation.sampled),
+                    population: n(result.checks.reconciliation.population),
+                    strata: n(result.checks.reconciliation.strata),
+                    mismatches: n(result.checks.reconciliation.mismatches),
+                  })
+                : t('data.checks.noReconciliation')}
+            </li>
+            <li data-testid="check-derived">
+              {result.checks.derived
+                ? t('data.checks.derived', { checked: n(result.checks.derived.checked), series: n(result.checks.derived.series), mismatches: n(result.checks.derived.mismatches) })
+                : t('data.checks.noDerived')}
+            </li>
+            <li data-testid="check-errors">{t('data.checks.errors', { errors: n(result.checks.errors) })}</li>
+            <li data-testid="check-warnings">
+              {result.checks.warnings.length > 0
+                ? t('data.checks.warnings', { list: result.checks.warnings.map((w) => `${w.code} (${n(w.count)})`).join(', ') })
+                : t('data.checks.noWarnings')}
+            </li>
+          </ul>
+          <p>{t('data.checks.sampleNote')}</p>
+          <p>
+            <a href={`${release.root}${result.checks.path}`} download data-testid="check-report">
+              {t('data.checks.report')}
+            </a>
+          </p>
+        </>
+      )}
+    </details>
   );
 }
