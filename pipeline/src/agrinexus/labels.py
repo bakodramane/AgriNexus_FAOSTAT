@@ -9,7 +9,9 @@ The code lists write ``; `` where the data file and the FAOSTAT website write ``
 for ``China, mainland``), so that labels need no CSV quoting. This was checked on the QCL archive of
 2025-12-31: all 244 area and 301 item labels of the data file equal their code-list label with ``; ``
 read as ``, ``. :func:`display_label` applies that reading to both languages;
-:func:`check_against_data` re-checks the English side on every build.
+:func:`check_against_data` re-checks the English side on every build. Some code lists (TCL) also write a
+real ``,`` as ``;`` and ``'`` as ``"``; where the data file differs from the code list only in that way,
+:func:`adopt_data_labels` takes the data file's English label (D-91).
 
 Joins are made on codes, never on names.
 """
@@ -132,16 +134,47 @@ def english_code_lists(archive: Path, members: list[str], limits: ArchiveLimits)
     return out
 
 
+def _folded(text: str) -> str:
+    """The label with the code lists' lossy substitutions undone in both directions (see below)."""
+    return " ".join(text.replace(";", ",").replace('"', "'").split())
+
+
 def check_against_data(df: pl.DataFrame, en: Mapping[str, CodeList]) -> list[str]:
-    """English data-file labels that differ from their code-list label (should be none)."""
+    """English data-file labels that differ from their code-list label (should be none).
+
+    Some code lists (TCL of 2026-07-24) write every ``,`` as ``;`` and every ``'`` as ``"``, so a label that
+    really holds a semicolon (TCL item 1164: ``... dried or smoked; edible flours ...``) cannot be read
+    back from them. Labels are therefore compared with those two pairs folded together; a label that
+    differs in any other way is a problem. :func:`adopt_data_labels` then takes the data file's form.
+    """
     problems = []
     for code_col, label_col, kind in (("Area Code", "Area", "areas"), ("Item Code", "Item", "items")):
         pairs = df.select([code_col, label_col]).unique().iter_rows()
         for code, label in pairs:
             listed = en[kind].labels.get(clean_code(code) or "")
-            if listed != " ".join(str(label).split()):
+            if listed is None or _folded(listed) != _folded(str(label)):
                 problems.append(f"{kind}:{clean_code(code)}: data {label!r}, code list {listed!r}")
     return sorted(problems)
+
+
+def adopt_data_labels(df: pl.DataFrame, en: Mapping[str, CodeList]) -> tuple[dict[str, CodeList], list[str]]:
+    """English code lists with the data file's label wherever the two differ only by the folded pairs.
+
+    Call after :func:`check_against_data` has returned no problems. Returns the lists and the
+    ``kind:code`` keys whose label was taken from the data file.
+    """
+    out = dict(en)
+    adopted: list[str] = []
+    for code_col, label_col, kind in (("Area Code", "Area", "areas"), ("Item Code", "Item", "items")):
+        labels = dict(en[kind].labels)
+        for code, label in df.select([code_col, label_col]).unique().iter_rows():
+            key = clean_code(code) or ""
+            data_form = " ".join(str(label).split())
+            if key in labels and labels[key] != data_form and _folded(labels[key]) == _folded(data_form):
+                labels[key] = data_form
+                adopted.append(f"{kind}:{key}")
+        out[kind] = CodeList(labels, en[kind].m49)
+    return out, sorted(adopted)
 
 
 # -- French code lists by range request -----------------------------------------------------------------

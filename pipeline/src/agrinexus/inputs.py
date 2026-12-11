@@ -542,6 +542,13 @@ def build_real_release(
         problems = labels.check_against_data(df, en)
         if problems:
             raise InputError(f"{domain.code}: code-list labels differ from the data file: {problems[:3]}")
+        en, adopted = labels.adopt_data_labels(df, en)
+        for key in adopted:
+            issues.warning(
+                "label_from_data_file",
+                "English label taken from the data file: the code list writes ',' as ';', losing a real ';'.",
+                f"{domain.code} {key}",
+            )
         fr_receipt, fr = labels.load_french(data_dir, domain.code)
         if (fr_receipt.catalogue_date_update or "")[:10] != (receipt.catalogue_date_update or "")[:10]:
             issues.warning(
