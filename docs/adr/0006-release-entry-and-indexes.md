@@ -30,7 +30,7 @@ The country profile shows the latest value of about 50 series for one area. It r
 
 ## Consequences
 
-- Each release has about 500 more small files. The deployed size grows by the indexes, about 1 MB uncompressed on the M2 release.
+- Each release has more small files: on `2026-12-agri-fs-8`, 463 (the entry, 167 series indexes, the latest index, and 294 area files). The release grows by 8 MB uncompressed, 240 MB against 232 MB, almost all of it the area files (5.9 MB), which repeat every column of each latest row. A page reads one area file at a time (3.4 KiB compressed for Burkina Faso).
 - The entry and the manifest repeat their common fields. Both are written from the same records in one step, and a pipeline test checks that every entry field and every pinned hash equals the manifest's.
 - Low-bandwidth mode no longer has older shards to hold on the profile: the latest index carries every series' latest value. The held-series notice remains for releases without the index.
 - A series index is one more request per series. It is small (about 1 KiB compressed for seven shards) and runs in parallel with the first shard.

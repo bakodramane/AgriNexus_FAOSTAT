@@ -81,7 +81,7 @@ uv run --project pipeline agrinexus series --verify [--domain D] [--out FILE]   
 uv run --project pipeline agrinexus release --fixtures   # build the synthetic fixture release into releases/
 uv run --project pipeline agrinexus release --config config/releases/<id>.yaml   # real release from fetched inputs
 npm run build && npm run size                 # production build and size budget
-npm run perf -- --release <id> [--releases DIR] [--profile mid-tier|desktop|all] [--runs N] [--out FILE] [--route '/#/…']   # cold/warm load profiles, other pages, and budgets (docs/PERFORMANCE.md)
+npm run perf -- --release <id> [--releases DIR] [--profile mid-tier|desktop|all] [--runs N] [--out FILE] [--route '/#/…'] [--manifest-only]   # cold/warm load profiles, other pages, and budgets; --manifest-only loads a 1.9.0 release the pre-entry way (docs/PERFORMANCE.md)
 npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data
 npm run schemas:types                         # regenerate TS contract types after editing schemas/
 npm run schemas:check                         # fail if the generated TS contract types are stale
