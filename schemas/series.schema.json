@@ -260,6 +260,60 @@
           }
         }
       }
+    },
+    "fixed_classes": {
+      "type": "object",
+      "description": "Legend classes of the fixed scale over every period, computed by the release builder (pipeline/src/agrinexus/breaks.py, the same rule as src/core/statistics/breaks.ts) so the default map can be drawn from the newest shard (M3-01, ADR 0005). From the numbers of mapped areas only (countries, territories, historical areas); absent when the series has none. Since 1.8.0; absent in older releases.",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "max_classes",
+        "diverging_arm_classes",
+        "breaks",
+        "min",
+        "max",
+        "diverging",
+        "values"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "description": "The rule; the app uses the classes only for a method it implements.",
+          "pattern": "^[a-z0-9.-]+/[0-9]+$"
+        },
+        "max_classes": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "Classes of a sequential scale."
+        },
+        "diverging_arm_classes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Classes on each side of the neutral class of a diverging scale."
+        },
+        "breaks": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Ascending thresholds; class i holds values from breaks[i-1] (included) to breaks[i] (excluded)."
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "diverging": {
+          "type": "boolean",
+          "description": "The values lie on both sides of zero, so the classes are zero-centred."
+        },
+        "values": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many observations set the classes."
+        }
+      }
     }
   },
   "required": [

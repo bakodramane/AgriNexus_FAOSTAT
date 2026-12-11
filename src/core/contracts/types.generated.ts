@@ -170,6 +170,37 @@ export type Series = {
      */
     order: number;
   }[];
+  /**
+   * Legend classes of the fixed scale over every period, computed by the release builder (pipeline/src/agrinexus/breaks.py, the same rule as src/core/statistics/breaks.ts) so the default map can be drawn from the newest shard (M3-01, ADR 0005). From the numbers of mapped areas only (countries, territories, historical areas); absent when the series has none. Since 1.8.0; absent in older releases.
+   */
+  fixed_classes?: {
+    /**
+     * The rule; the app uses the classes only for a method it implements.
+     */
+    method: string;
+    /**
+     * Classes of a sequential scale.
+     */
+    max_classes: number;
+    /**
+     * Classes on each side of the neutral class of a diverging scale.
+     */
+    diverging_arm_classes: number;
+    /**
+     * Ascending thresholds; class i holds values from breaks[i-1] (included) to breaks[i] (excluded).
+     */
+    breaks: number[];
+    min: number;
+    max: number;
+    /**
+     * The values lie on both sides of zero, so the classes are zero-centred.
+     */
+    diverging: boolean;
+    /**
+     * How many observations set the classes.
+     */
+    values: number;
+  };
 };
 /**
  * Stable series identifier, for example faostat.qcl.1717.5510 or derived.yield_recomputed.56.

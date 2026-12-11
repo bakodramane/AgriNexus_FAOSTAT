@@ -14,12 +14,22 @@ export function quantile(sorted: readonly number[], q: number): number {
   return lo === hi ? a : a + (b - a) * (pos - lo);
 }
 
-/** Round to `sig` significant figures (default 2). */
+/**
+ * Round to `sig` significant figures (default 2). The scale is always a non-negative power of ten,
+ * multiplied or divided, never a negative power: `10 ** -4` is not exactly 0.0001 in JavaScript, which
+ * gave breaks such as 990000.0000000001, and the release builder (`pipeline/src/agrinexus/breaks.py`)
+ * must reach the same number bit for bit (M3-01).
+ */
 export function niceRound(x: number, sig = 2): number {
   if (x === 0 || !Number.isFinite(x)) return x;
   const mag = Math.floor(Math.log10(Math.abs(x)));
-  const f = 10 ** (sig - 1 - mag);
-  return Math.round(x * f) / f;
+  const e = sig - 1 - mag;
+  if (e >= 0) {
+    const f = 10 ** e;
+    return Math.round(x * f) / f;
+  }
+  const d = 10 ** -e;
+  return Math.round(x / d) * d;
 }
 
 /**
