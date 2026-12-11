@@ -49,7 +49,8 @@ Requirements R-PERF, R-STAT-05; ADR 0005 remedy 1. Decisions D-81 to D-83. Contr
 | `npm run build`, `size`, `check:dist` | shell 116.5 KiB gzip; 26 files, all on the allowlist |
 | Colours, `-6` against `-7` | interactive map screenshot identical byte for byte; simple map fills identical for 254 areas (on the agriculture and food-security pages), 223 edge pixels differ by ≤ 6/255 from a 120 px layout shift |
 | `npm run perf -- --release 2026-12-agri-fs-7 --profile all --runs 10` | report `docs/perf/2026-12-11-m3-01.json`; exit status 1 (the filter budget, as above) |
-| Mutation checks | 3, all caught: the old `niceRound` fails the vectors; ignoring release classes fails 2 app tests; the old coverage wording fails its test |
+| Unit tests on Node 24 (`npx node@24 node_modules/vitest/vitest.mjs run`) | 484 passed; CI's Node 24 had shown `10 ** 23` differs from Node 22, fixed by decimal-literal powers of ten (D-82) |
+| Mutation checks | 4, all caught: the old `niceRound` fails the vectors; the `10 **` power fails them on Node 24; ignoring release classes fails 2 app tests; the old coverage wording fails its test |
 
 Not run here:
 
