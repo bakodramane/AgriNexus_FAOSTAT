@@ -142,4 +142,16 @@ test.describe('Food Security on a real release', () => {
     await expect(page.getByTestId('compare-chart')).toBeVisible();
     await expectNoAxeViolations(page);
   });
+  test('Country profile: Burkina Faso across themes, each card with its own period and source (R-PROF-01, R-PROF-02)', async ({ page }) => {
+    await page.goto('./#/profile/m49:854?v=1');
+    await expect(page.getByTestId('profile-heading')).toHaveText('Burkina Faso', { timeout: 30_000 });
+    const crops = page.getByTestId('profile-section-crops');
+    await expect(crops.getByRole('article')).toHaveCount(6, { timeout: 30_000 });
+    const pou = page.getByTestId('profile-section-foodSecurity').getByTestId('card-faostat.fs.210041.6121');
+    await expect(pou.getByTestId('card-period')).toHaveText(/^\d{4}–\d{4}$/);
+    await expect(pou.getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
+    await expect(page.getByTestId('profile-section-nutrition').getByTestId('card-unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT').getByTestId('card-flag')).toHaveText('Modelled');
+    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 30_000 });
+    await expectNoAxeViolations(page);
+  });
 });

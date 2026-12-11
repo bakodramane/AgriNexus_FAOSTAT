@@ -14,9 +14,10 @@ const Agriculture = lazy(() => import('@/features/agriculture'));
 const FoodSecurity = lazy(() => import('@/features/food-security'));
 const Compare = lazy(() => import('@/features/compare'));
 const Overview = lazy(() => import('@/features/overview'));
+const Profile = lazy(() => import('@/features/profile'));
 
 /** Modules with a view; the others say they are not built yet. */
-const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'compare']);
+const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'compare', 'profile']);
 
 /** Modules that pick indicators by theme; the others keep any indicator (R-UX-03). */
 const INDICATOR_MODULES: Partial<Record<ModuleId, IndicatorModule>> = { agriculture: 'agriculture', 'food-security': 'food_security' };
@@ -173,6 +174,11 @@ export function App() {
         {view.module === 'compare' && (
           <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
             <Compare view={view} update={update} />
+          </Suspense>
+        )}
+        {view.module === 'profile' && (
+          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+            <Profile view={view} update={update} />
           </Suspense>
         )}
         {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}

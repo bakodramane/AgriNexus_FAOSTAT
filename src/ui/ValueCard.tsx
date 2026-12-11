@@ -17,6 +17,8 @@ export interface ValueCardProps {
   noValue: string;
   /** Heading level of the card title inside its section. */
   level?: 3 | 4;
+  /** Name the area on the card (headline cards); off where the page already names it (profile). */
+  showArea?: boolean;
   /** Shown under the facts, for example a button into the series' module. */
   children?: ReactNode;
 }
@@ -28,7 +30,7 @@ export function sourceText(release: LoadedRelease, o: Observation, t: ReturnType
   return t('valueCard.sourceText', { source: s.domain ? `${s.publisher} ${s.domain}` : s.publisher, edition: s.edition });
 }
 
-export function ValueCard({ series, release, geoId, latest, noValue, level = 3, children }: ValueCardProps) {
+export function ValueCard({ series, release, geoId, latest, noValue, level = 3, showArea = true, children }: ValueCardProps) {
   const { t, lang } = useLang();
   const Heading = level === 3 ? 'h3' : 'h4';
   const o = latest?.observation ?? null;
@@ -47,8 +49,12 @@ export function ValueCard({ series, release, geoId, latest, noValue, level = 3, 
             {formatObservationValue(o, lang, series.unit.code === '%' ? '%' : '', { digits: series.display_precision })}
           </p>
           <dl className="value-card__facts">
-            <dt>{t('valueCard.area')}</dt>
-            <dd>{release.geoById.get(geoId)?.label[lang] ?? geoId}</dd>
+            {showArea && (
+              <>
+                <dt>{t('valueCard.area')}</dt>
+                <dd>{release.geoById.get(geoId)?.label[lang] ?? geoId}</dd>
+              </>
+            )}
             <dt>{t('valueCard.period')}</dt>
             <dd data-testid="card-period">{release.periodById.get(o.period_id)?.label[lang] ?? o.period_id}</dd>
             <dt>{t('valueCard.unit')}</dt>
