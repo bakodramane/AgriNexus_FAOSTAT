@@ -1,14 +1,34 @@
 # Project status
 
-Updated: 11 December 2026, M2-10 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M2-11 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-09 are merged (PRs 16 to 24). **M2-10 (Comparison set and headline cards)** is on branch `claude/m2-10-compare-headlines`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-10 are merged (PRs 16 to 25). **M2-11 (First country profile)** is on branch `claude/m2-11-country-profile`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M2-10 Comparison set and headline cards (done)
+## M2-11 First country profile (done)
+
+Requirements R-PROF-01, R-PROF-02, R-UX-06; parity P-PR-01 (first). Decisions D-72, D-73. No contract or pipeline change; release `2026-12-agri-fs-6` is the real release checked.
+
+- **Profile (D-73):** `#/profile/<area>` shows one area across agriculture and food security without reselection: production and yield, key crops, livestock, land and inputs, farm structure and population, food security, diet cost, nutrition, and coverage. Trade and climate cards say they arrive in M3 and M4. Each card opens its series in its module, keeping the area.
+- **Cards (D-72):** one card is one series' latest observation, with its own period, unit, status, flags, and source; the shared `ValueCard` and `useLatestValues` also serve the Overview headlines now.
+- **Key crops:** up to six published single crops in tonnes, by latest production; item groups and derived series are never ranked. Livestock is listed by name.
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 548 passed |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 464 passed (new: one card per series with its own period, empty cards never filled, crop candidates, key-crop ranking, livestock unranked, sections, coverage) |
+| `npm run e2e` | 68 passed, 18 skipped (the real-release spec without its folder); new: profile cards with periods, statuses, and sources; area from the link kept into a module and back; French; aggregate note; axe at 360 px and desktop |
+| `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-6 npm run e2e -- real-release` | 18/18; new: Burkina Faso profile with six key crops (sorghum, maize, millet, seed cotton, groundnut, sugar cane), PoU 2023–2025 from FAO FS, modelled stunting, coverage, axe |
+| `npm run build`, `size`, `check:dist` | shell 114.1 KiB gzip (budget 500 KiB; was 112.7); 26 files, all on the allowlist |
+| Mutation checks | 3, all caught: item groups ranked as crops, crops without a number ranked as zero, cards aligned to one period |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them); `npm run perf` (M2-12, which should add the profile's load to the profiles measured); a recorded manual accessibility review (planned with M2-12).
+
+## M2-10 Comparison set and headline cards (done, merged)
 
 Requirements R-UX-02, R-UX-03, R-PROF-02; parity P-AG-08, P-FS-09. Decisions D-68 to D-71. No contract or pipeline change; release `2026-12-agri-fs-6` is the real release checked.
 
@@ -850,8 +870,8 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M2-11, First country profile** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
+**M2-12, Budgets, low-bandwidth mode, and M2 exit** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
 
-1. One geography across agriculture and food security with no reselection (the selected area from the link): production and yield, key crops and livestock, land and inputs, farm structure, PoU, FIES, diet cost, JME, and data coverage.
-2. Each card shows value, period, unit, flags, and source; different periods stay different periods; no composite score (reuse `latestObservation` from the headline cards).
-3. Trade and climate cards show a "coming in M3/M4" status.
+1. A low-bandwidth mode (`saveData`, or chosen by the reader) that uses the simple map and holds older shards (P-SH-16).
+2. `npm run perf` re-measured on the M2 release, adding the profile and headline-card loads; an ADR if any budget fails.
+3. A recorded manual accessibility review, then the M2 exit checklist.
