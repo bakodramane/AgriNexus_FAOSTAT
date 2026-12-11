@@ -97,4 +97,24 @@ test.describe('Food Security on a real release', () => {
     await expect(page.getByTestId('acute-status')).toContainText('aucune n’est jamais déduite');
     await expectNoAxeViolations(page);
   });
+  test('SDG 2 tracker: World change from the exact baselines, in percentage points, with no claims (P-FS-07)', async ({ page }) => {
+    await page.goto(`./#/food-security?v=1&i=${POU}`);
+    const row = (key: string) => page.getByTestId(`sdg-${key}`).locator('tr[data-geo="fao:5000"]');
+    // The World values in release -6: PoU 7.7 to 8.1, FIES 21.6 to 26.8, stunting 26.4475 to 23.2250,
+    // overweight 5.2997 to 5.4692, anaemia 27.6 to 30.7. A rebuilt release may differ: check against it.
+    await expect(row('i211').getByTestId('sdg-change')).toHaveText('+0.4\u00a0pp', { timeout: 30_000 });
+    await expect(row('i212').getByTestId('sdg-change')).toHaveText('+5.2\u00a0pp');
+    await expect(row('i221').getByTestId('sdg-change')).toHaveText('-3.2\u00a0pp');
+    await expect(row('i222').getByTestId('sdg-change')).toHaveText('+0.2\u00a0pp');
+    await expect(row('i223').getByTestId('sdg-change')).toHaveText('+3.1\u00a0pp');
+    for (const table of await page.getByTestId('sdg-table').all()) await expect(table).not.toContainText(/on track|off track|achieved|met\b/i);
+    await expectNoAxeViolations(page);
+
+    // Opening one on the map shows the change from its baseline.
+    await page.getByTestId('sdg-i211').getByTestId('sdg-open').click();
+    await expect(page).toHaveURL(/[?&]f=2014-2016/);
+    await expect(page.getByTestId('change-rule')).toContainText('percentage points', { timeout: 30_000 });
+    await expect(page.getByTestId('change-table').getByRole('row').nth(1)).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
 });

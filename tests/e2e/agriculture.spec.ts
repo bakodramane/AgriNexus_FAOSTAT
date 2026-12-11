@@ -221,3 +221,65 @@ test('the period slider moves between years from the keyboard, and the link roun
   await expect(page.getByRole('heading', { level: 2, name: 'Maize production, 2024' })).toBeVisible();
 });
 
+
+test('change between two years: relative change for amounts, reasons, the link, and no axe violations (P-SH-21)', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2024');
+  await page.getByTestId('show-control').getByLabel('Change').check();
+  await expect(page).toHaveURL(/[?&]f=2023/);
+  const section = page.getByTestId('change-section');
+  await expect(section).toBeVisible();
+  await expect(page.getByTestId('change-rule')).toContainText('Relative change in %');
+  const table = page.getByTestId('change-table');
+  // Burkina Faso 1,000 to 1,100 (+10%); Côte d'Ivoire 700 to 750.5 (+7.21%), largest first.
+  await expect(table.getByRole('row').nth(1)).toContainText('Burkina Faso');
+  await expect(table.getByRole('row').nth(1)).toContainText('+10');
+  await expect(table.getByRole('row').nth(2)).toContainText('+7.2');
+  // The scale and map-mode controls belong to the values view.
+  await expect(page.getByTestId('map-mode')).toHaveCount(0);
+  const map = await simpleMap(page);
+  expect(await map.locator('[data-feature="ne:BFA"]').getAttribute('fill')).toMatch(/^#[0-9a-f]{6}$/);
+  await expectNoAxeViolations(page);
+
+  // Regions: the World has no 2023 value, so no change, with the reason.
+  await page.getByRole('radio', { name: 'Regions and groups' }).check();
+  await expect(table).toContainText('not reported in 2023');
+
+  // The download keeps both ends, their statuses, the rule, and the release.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-change').click()]);
+  const csv = readFileSync((await download.path()) as string, 'utf8');
+  expect(csv).toContain('start_status');
+  expect(csv).toContain('percent');
+  expect(csv).toContain('fixture-0001');
+
+  // The link round-trips; an invalid start shows values and says why.
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2023&f=2024');
+  await expect(page.getByTestId('change-unavailable')).toBeVisible();
+  await expect(page.getByTestId('values-table')).toBeVisible();
+});
+
+test('ranks: competition ranks for countries, with the note (P-SH-20)', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2024');
+  const table = page.getByTestId('values-table');
+  await expect(table.getByRole('columnheader', { name: 'Rank' })).toBeVisible();
+  await expect(table.getByTestId('rank-cell')).toHaveText(['1', '2']);
+  await expect(page.getByTestId('rank-note')).toContainText('Regions and groups are never ranked');
+});
+
+test('proportional circles for amounts, sized by area, with reference circles and no axe violations (P-SH-05)', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2024');
+  await page.getByTestId('map-mode').getByLabel('Circles').check();
+  await expect(page).toHaveURL(/[?&]mm=symbols/);
+  const map = await simpleMap(page);
+  const circles = map.getByTestId('map-symbols').locator('circle');
+  await expect(circles).toHaveCount(2);
+  // Largest drawn first: Burkina Faso 1,100 at the full radius; Côte d'Ivoire sqrt(750.5 / 1100) of it.
+  const r = async (geo: string) => Number(await map.locator(`circle[data-geo="${geo}"]`).getAttribute('r'));
+  expect(await r('m49:854')).toBeCloseTo(26, 3);
+  expect(await r('m49:384')).toBeCloseTo(26 * Math.sqrt(750.5 / 1100), 3);
+  await expect(page.getByTestId('legend-sizes').locator('circle')).toHaveCount(3);
+  await expectNoAxeViolations(page);
+
+  // Rates are not offered circles.
+  await page.goto('./#/food-security?v=1&i=faostat.fs.210041.6121');
+  await expect(page.getByTestId('map-mode')).toHaveCount(0);
+});

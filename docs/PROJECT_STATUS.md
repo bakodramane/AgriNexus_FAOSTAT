@@ -1,12 +1,33 @@
 # Project status
 
-Updated: 11 December 2026, M2-08 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M2-09 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-07 are merged (PRs 16 to 22). **M2-08 (Food Security and Nutrition module)** is on branch `claude/m2-08-food-security`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-08 are merged (PRs 16 to 23). **M2-09 (Rankings, change, and symbols)** is on branch `claude/m2-09-rankings-change`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M2-09 Rankings, change, and symbols (done)
+
+Requirements R-CMP-04, R-STAT-01, R-STAT-05; parity P-SH-05, P-SH-20, P-SH-21, P-FS-07. Decisions D-63 to D-67. No contract or pipeline change; release `2026-12-agri-fs-6` is the real release checked.
+
+- **Change (P-SH-21, D-63, D-64):** "Show: values or change" with a start period, kept in the link as `f=`. The rule follows the unit: percentage points for %, relative change only from a start above zero, absolute for signed units (AgriClimate Explorer 91c7983 rules). The map is always zero-centred; every area without a change gives its reason; the CSV keeps both ends, their statuses, the rule, and the release.
+- **Ranks (P-SH-20, D-65):** a Rank column with competition ranks for `rank_eligible` series; regions, groups, and values without a number are never ranked, and a note says so.
+- **Circles (P-SH-05, D-66):** for amounts only, area proportional to value, no minimum radius; reference circles in the legend; the fill of areas with a value is told apart from no data in both themes (palette validated).
+- **SDG 2 tracker (P-FS-07, D-67):** in Food Security, five indicators for the World and the selected area, from the exact baseline only; a missing baseline is refused with the reason (the Zero Hunger Explorer fallback is removed). Change only, in percentage points; no attainment claim and no good/bad colouring. "Show the change on the map" opens the change view from the baseline. Target texts were transcribed (SDG 2.1 wording; WHA 2030 texts from Zero Hunger Explorer) and not checked against the UN metadata pages in this session.
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 548 passed |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 439 passed (new: change-rule vectors by unit, symbol radius, change rows and reasons, ranks with ties and exclusions, symbol sizes, SVG circles and legend, SDG rows and refusals, no-claim wording in EN and FR, `f=` URL state) |
+| `npm run e2e` | 56 passed, 12 skipped (the real-release spec without its folder); new: change mode and link, reasons, CSV; ranks; circles sized by area; SDG tracker refusal; axe in each |
+| `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-6 npm run e2e -- real-release` | 12/12 on desktop and 360 px; new: World change from the exact baselines (PoU +0.4 pp, FIES +5.2 pp, stunting -3.2 pp, overweight +0.2 pp, anaemia +3.1 pp) and the open-on-map change view, with axe |
+| `npm run build`, `size`, `check:dist` | shell 109.0 KiB gzip (budget 500 KiB); 18 files, all on the allowlist |
+| Mutation checks | 3, all caught: baseline fallback to another period, a 1.5 px symbol floor, relative change for % |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them); `npm run perf` (M2-12); a recorded manual accessibility review (planned with M2-12).
 
 ## M2-08 Food Security and Nutrition module (done)
 
@@ -808,8 +829,8 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M2-09, Rankings, change, and symbols** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
+**M2-10, Comparison set and headline cards** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
 
-1. Port AgriClimate Explorer's change-rule vectors first (acceptance): percentage points for rates, relative change only where valid, no division by zero, on the zero-centred palette (P-SH-21).
-2. A rankings table with competition ranks, aggregates and censored values excluded with the reason shown (P-SH-20).
-3. Proportional symbols scaled by area with no minimum radius (P-SH-05), and the SDG 2 tracker as change since the baseline, refusing a missing baseline (P-FS-07).
+1. A comparison set of 2 to 5 countries in global state and the URL (`cmp=`, already parsed), shown as aligned trends and a table (P-AG-08).
+2. World headline cards, each with period, unit, flag, and source (P-FS-09).
+3. Moving between Agriculture and Food Security keeps compatible filters and visibly resets incompatible ones.

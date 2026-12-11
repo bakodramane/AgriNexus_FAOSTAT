@@ -3,4 +3,5 @@ export { downloadText } from './download';
 export { TrendChart, type TrendChartProps, type TrendPoint } from './TrendChart';
 export { IndicatorView, type IndicatorViewProps, periodKind, periodText } from './indicator/IndicatorView';
 export * from './indicator/model';
+export * from './indicator/change';
 export { csvFor, exportFileName, exportRows, metadata, type MetadataInput } from './indicator/exports';

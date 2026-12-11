@@ -22,6 +22,10 @@ export interface MapPalette {
   hatch: string;
   outline: string;
   selected: string;
+  /** Areas with a value under proportional symbols (P-SH-05): ΔE ≥ 15 from "No data", also under CVD. */
+  symbolBase: string;
+  /** Circle fill; circles carry a 1 px ring of the surface colour where they overlap. */
+  symbol: string;
 }
 
 export const PALETTES: Readonly<Record<ColourScheme, MapPalette>> = {
@@ -32,6 +36,8 @@ export const PALETTES: Readonly<Record<ColourScheme, MapPalette>> = {
     hatch: '#767b77',
     outline: '#fbfbf8',
     selected: '#1b1f1d',
+    symbolBase: '#b3b6ae',
+    symbol: '#1b64be',
   },
   dark: {
     surface: '#141816',
@@ -40,6 +46,8 @@ export const PALETTES: Readonly<Record<ColourScheme, MapPalette>> = {
     hatch: '#a3aaa5',
     outline: '#141816',
     selected: '#ecefea',
+    symbolBase: '#525850',
+    symbol: '#84b9f3',
   },
 };
 

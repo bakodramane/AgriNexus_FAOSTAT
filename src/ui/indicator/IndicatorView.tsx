@@ -15,7 +15,7 @@ import {
   type ViewState,
 } from '@/core';
 import { type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
-import { classColours, divergingColours, GeoMap, Legend, type LegendClass, MAX_CLASSES, useColourScheme } from '@/geo';
+import { classColours, divergingColours, GeoMap, Legend, type LegendClass, MAX_CLASSES, MAX_SYMBOL_RADIUS, PALETTES, useColourScheme } from '@/geo';
 import {
   compareNames,
   DEVELOPER_NAME,
@@ -29,14 +29,16 @@ import {
 } from '@/i18n';
 import { downloadText } from '../download';
 import { TrendChart, type TrendPoint } from '../TrendChart';
+import { offersChange, offersSymbols, rankInfo, symbolRadii, symbolSizes } from './change';
+import { ChangeSection } from './ChangeSection';
 import { csvFor, exportFileName, metadata } from './exports';
+import { rangeLabels } from './text';
 import './indicator.css';
 import {
   type AreaFilter,
   band,
   chooseTheme,
   choosePeriod,
-  type Classes,
   type Coverage,
   derivedMethod,
   hasBounds,
@@ -81,18 +83,6 @@ export function periodKind(p: Period, t: T): string {
 /** The period of a value as the table shows it: its label, with its type unless it is a calendar year. */
 export function periodText(p: Period, lang: Lang, t: T): string {
   return p.frequency === 'annual' ? p.label[lang] : `${p.label[lang]} (${periodKind(p, t)})`;
-}
-
-function rangeLabels(classes: Classes, lang: Lang, t: T): string[] {
-  const f = (n: number | null) => formatNumber(n, lang);
-  const { breaks, count, min, max } = classes;
-  if (count === 0) return [];
-  if (count === 1) return [t('map.range.single', { from: f(min), to: f(max) })];
-  return Array.from({ length: count }, (_, i) => {
-    if (i === 0) return t('map.range.first', { to: f(breaks[0] ?? null) });
-    if (i === count - 1) return t('map.range.last', { from: f(breaks[i - 1] ?? null) });
-    return t('map.range.middle', { from: f(breaks[i - 1] ?? null), to: f(breaks[i] ?? null) });
-  });
 }
 
 /** The bounds of a value as text: "0.8 to 1.4", "<0.5 to 1.4", or the "none" word. */
@@ -197,20 +187,67 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
   const seriesLabel = series.label[lang];
   const unit = series.unit.label[lang];
   const index = period ? periods.findIndex((p) => p.period_id === period.period_id) : -1;
+  // Change between two periods (P-SH-21): the start comes from the link; it must have values and come
+  // before the shown period, else the values are shown with a note.
+  const canChange = offersChange(series) && periods.length >= 2;
+  const changeOn = canChange && view.changeFrom !== null;
+  const fromPeriod = changeOn ? periods.find((p) => p.period_id === view.changeFrom) : undefined;
+  const changeValid = fromPeriod !== undefined && period !== null && fromPeriod.start < period.start;
+  const earlier = period ? periods.filter((p) => p.start < period.start) : [];
+  const startChange = () => {
+    if (index > 0) update({ changeFrom: (periods[Math.max(0, index - 10)] as Period).period_id });
+    else update({ changeFrom: (periods[0] as Period).period_id, period: null });
+  };
 
   return (
     <>
       <form className="indicator__controls" aria-label={t('indicator.controlsLabel')} onSubmit={(e) => e.preventDefault()}>
         {picker}
-        <fieldset className="indicator__scale">
-          <legend>{t('indicator.scaleLabel')}</legend>
-          {(['fixed', 'quantile'] as const).map((s) => (
-            <label key={s}>
-              <input type="radio" name="scale" value={s} checked={view.scale === s} onChange={() => update({ scale: s }, 'replace')} />{' '}
-              {t(`indicator.scale.${s}`)}
+        {canChange && (
+          <fieldset className="indicator__scale" data-testid="show-control">
+            <legend>{t('indicator.showLabel')}</legend>
+            <label>
+              <input type="radio" name="show" value="values" checked={!changeOn} onChange={() => update({ changeFrom: null })} /> {t('indicator.show.values')}
             </label>
-          ))}
-        </fieldset>
+            <label>
+              <input type="radio" name="show" value="change" checked={changeOn} onChange={startChange} /> {t('indicator.show.change')}
+            </label>
+          </fieldset>
+        )}
+        {changeOn && earlier.length > 0 && (
+          <label>
+            {t('indicator.changeFromLabel')}{' '}
+            <select value={changeValid ? (fromPeriod as Period).period_id : ''} onChange={(e) => update({ changeFrom: e.target.value }, 'replace')} data-testid="change-from">
+              {!changeValid && <option value="" disabled />}
+              {earlier.map((p) => (
+                <option key={p.period_id} value={p.period_id}>
+                  {p.label[lang]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!changeValid && (
+          <fieldset className="indicator__scale">
+            <legend>{t('indicator.scaleLabel')}</legend>
+            {(['fixed', 'quantile'] as const).map((s) => (
+              <label key={s}>
+                <input type="radio" name="scale" value={s} checked={view.scale === s} onChange={() => update({ scale: s }, 'replace')} />{' '}
+                {t(`indicator.scale.${s}`)}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {!changeValid && offersSymbols(series) && (
+          <fieldset className="indicator__scale" data-testid="map-mode">
+            <legend>{t('indicator.mapModeLabel')}</legend>
+            {(['choropleth', 'symbols'] as const).map((m) => (
+              <label key={m}>
+                <input type="radio" name="map-mode" value={m} checked={view.mapMode === m} onChange={() => update({ mapMode: m }, 'replace')} /> {t(`indicator.mapMode.${m}`)}
+              </label>
+            ))}
+          </fieldset>
+        )}
       </form>
 
       <p className="indicator__provenance" data-testid="series-provenance">
@@ -272,23 +309,46 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
         </p>
       )}
       {complete && observations && !period && <p data-testid="no-values">{t('indicator.noValues')}</p>}
+      {changeOn && !changeValid && complete && period && (
+        <p role="status" data-testid="change-unavailable">
+          {t('indicator.change.fromUnavailable', { period: view.changeFrom ?? '', to: periodLabel })}
+        </p>
+      )}
 
+      {observations && period && changeValid && (
+        <ChangeSection
+          release={release}
+          series={series}
+          observations={observations}
+          from={fromPeriod as Period}
+          to={period}
+          fromText={periodText(fromPeriod as Period, lang, t)}
+          toText={periodTitle}
+          geometry={geometry}
+          geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
+          scheme={scheme}
+          view={view}
+          update={update}
+        />
+      )}
       {observations && period && (
         <>
-          <MapSection
-            release={release}
-            series={series}
-            observations={observations}
-            shown={shown}
-            period={period}
-            heading={latestPerArea ? t('indicator.mapHeadingLatest', { series: seriesLabel }) : t('indicator.mapHeading', { series: seriesLabel, period: periodTitle })}
-            label={latestPerArea ? t('indicator.mapLabelLatest', { series: seriesLabel }) : t('indicator.mapLabel', { series: seriesLabel, period: periodTitle })}
-            geometry={geometry}
-            geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
-            scheme={scheme}
-            view={view}
-            update={update}
-          />
+          {!changeValid && (
+            <MapSection
+              release={release}
+              series={series}
+              observations={observations}
+              shown={shown}
+              period={period}
+              heading={latestPerArea ? t('indicator.mapHeadingLatest', { series: seriesLabel }) : t('indicator.mapHeading', { series: seriesLabel, period: periodTitle })}
+              label={latestPerArea ? t('indicator.mapLabelLatest', { series: seriesLabel }) : t('indicator.mapLabel', { series: seriesLabel, period: periodTitle })}
+              geometry={geometry}
+              geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
+              scheme={scheme}
+              view={view}
+              update={update}
+            />
+          )}
           {view.geography && release.geoById.has(view.geography) && (
             <TrendSection
               release={release}
@@ -300,18 +360,20 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
               onClear={() => update({ geography: null })}
             />
           )}
-          <TableSection
-            release={release}
-            series={series}
-            shown={shown}
-            caption={
-              latestPerArea
-                ? t('indicator.tableCaptionLatest', { series: seriesLabel, unit })
-                : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodTitle })
-            }
-            unit={unit}
-            onSelect={(geoId) => update({ geography: geoId })}
-          />
+          {!changeValid && (
+            <TableSection
+              release={release}
+              series={series}
+              shown={shown}
+              caption={
+                latestPerArea
+                  ? t('indicator.tableCaptionLatest', { series: seriesLabel, unit })
+                  : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodTitle })
+              }
+              unit={unit}
+              onSelect={(geoId) => update({ geography: geoId })}
+            />
+          )}
           <section aria-labelledby="ind-downloads" className="indicator__downloads">
             <h2 id="ind-downloads">{t('indicator.downloads')}</h2>
             <p>{t('indicator.downloadNote')}</p>
@@ -374,9 +436,23 @@ interface MapSectionProps {
 function MapSection(props: MapSectionProps) {
   const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, view, update } = props;
   const { t, lang } = useLang();
+  const symbolsOn = view.mapMode === 'symbols' && offersSymbols(series);
   const classes = useMemo(() => mapClasses(observations, shown, view.scale, release.geoById, MAX_CLASSES), [observations, shown, view.scale, release]);
-  const fills = useMemo(() => mapFills(shown, classes, release.geoById), [shown, classes, release]);
-  const colours = useMemo(() => (classes.diverging ? divergingColours(classes.count, scheme) : classColours(classes.count, scheme)), [classes, scheme]);
+  // Under symbols the fill only says which areas have a value; the circles carry the amount.
+  const valueFills = useMemo(() => mapFills(shown, classes, release.geoById), [shown, classes, release]);
+  const fills = useMemo(
+    () => (symbolsOn ? new Map([...valueFills].map(([id, f]) => [id, f.kind === 'class' ? ({ kind: 'class', index: 0 } as const) : f])) : valueFills),
+    [symbolsOn, valueFills],
+  );
+  const colours = useMemo(
+    () => (symbolsOn ? [PALETTES[scheme].symbolBase] : classes.diverging ? divergingColours(classes.count, scheme) : classColours(classes.count, scheme)),
+    [symbolsOn, classes, scheme],
+  );
+  const symbols = useMemo(() => (symbolsOn ? symbolRadii(shown, release.geoById, MAX_SYMBOL_RADIUS) : null), [symbolsOn, shown, release]);
+  const sizes = useMemo(
+    () => (symbolsOn ? symbolSizes(shown, release.geoById, MAX_SYMBOL_RADIUS).map((s) => ({ radius: s.radius, label: formatNumber(s.value, lang, { digits: series.display_precision }) })) : []),
+    [symbolsOn, shown, release, lang, series.display_precision],
+  );
   const byGeo = useMemo(() => new Map(shown.map((o) => [o.geo_id, o])), [shown]);
   const notes = useMemo(() => legendNotes(shown, release.geoById, release.periodById), [shown, release]);
   const cover = useMemo(() => coverage(observations, shown, release.geoById), [observations, shown, release]);
@@ -396,14 +472,15 @@ function MapSection(props: MapSectionProps) {
     [release, byGeo, lang, t, unit, series.display_precision, period],
   );
 
-  const legendClasses: LegendClass[] = rangeLabels(classes, lang, t).map((l, i) => ({ label: l, colour: colours[i] as string }));
+  const legendClasses: LegendClass[] = symbolsOn ? [] : rangeLabels(classes, lang, t).map((l, i) => ({ label: l, colour: colours[i] as string }));
   const hasReported = [...fills.values()].some((f) => f.kind === 'reported');
   const hasDisputed = geometry?.collection.features.some((f) => f.properties.treatment === 'disputed_no_value') ?? false;
   const unmapped = geometry ? unmappedAreas(shown, geometry.mapped, release.geoById) : [];
   const cmp = compareNames(lang);
   const legendText: string[] = [];
   if (notes.censored > 0) legendText.push(t('indicator.legend.censored', { count: notes.censored }));
-  if (classes.diverging) legendText.push(t('indicator.legend.diverging'));
+  if (classes.diverging && !symbolsOn) legendText.push(t('indicator.legend.diverging'));
+  if (symbolsOn) legendText.push(t('indicator.legend.symbols'));
   if (notes.mixed) legendText.push(t('indicator.legend.mixed', { first: notes.mixed.first.label[lang], last: notes.mixed.last.label[lang] }));
   else if (period.frequency === 'multi_year') legendText.push(t('indicator.legend.multiYear', { years: period.window_years ?? '', period: period.label[lang] }));
   else if (period.frequency === 'census_round') legendText.push(t('indicator.legend.census'));
@@ -424,10 +501,13 @@ function MapSection(props: MapSectionProps) {
             onSelect={(geoId) => update({ geography: geoId })}
             describe={describe}
             label={label}
+            symbols={symbols}
           />
           <Legend
             title={series.unit.label[lang]}
             classes={legendClasses}
+            sizes={sizes}
+            base={symbolsOn ? t('indicator.symbolBase') : null}
             scheme={scheme}
             noData={t('map.noData')}
             reported={hasReported ? t('map.reported') : null}
@@ -530,6 +610,8 @@ function TableSection({ release, series, shown, caption, unit, onSelect }: Table
   const [filter, setFilter] = useState<AreaFilter>('areas');
   const rows = useMemo(() => tableRows(shown, filter, release.geoById, compareNames(lang), (g) => g.label[lang]), [shown, filter, release, lang]);
   const bounds = boundsHeader(series, t);
+  const ranks = useMemo(() => rankInfo(series, shown, release.geoById), [series, shown, release]);
+  const showRanks = ranks !== null && filter === 'areas';
   return (
     <section aria-labelledby="ind-table" className="indicator__table">
       <h2 id="ind-table">{t('indicator.tableHeading')}</h2>
@@ -550,6 +632,11 @@ function TableSection({ release, series, shown, caption, unit, onSelect }: Table
             <caption id="ind-table-caption">{caption}</caption>
             <thead>
               <tr>
+                {showRanks && (
+                  <th scope="col" className="num">
+                    {t('indicator.rank.column')}
+                  </th>
+                )}
                 <th scope="col">{t('indicator.columns.area')}</th>
                 <th scope="col">{t('indicator.columns.period')}</th>
                 <th scope="col" className="num">
@@ -567,8 +654,14 @@ function TableSection({ release, series, shown, caption, unit, onSelect }: Table
             <tbody>
               {rows.map(({ observation: o, geography: g }) => {
                 const p = release.periodById.get(o.period_id);
+                const rank = ranks?.ranks.get(g.geo_id);
                 return (
                   <tr key={g.geo_id} data-geo={g.geo_id}>
+                    {showRanks && (
+                      <td className="num" data-testid="rank-cell">
+                        {rank ? (rank.tied ? t('indicator.rank.tied', { rank: rank.rank }) : rank.rank) : t('indicator.rank.none')}
+                      </td>
+                    )}
                     <th scope="row">
                       <button type="button" className="link-button" onClick={() => onSelect(g.geo_id)} aria-label={t('indicator.selectArea', { name: g.label[lang] })}>
                         {g.label[lang]}
@@ -584,6 +677,15 @@ function TableSection({ release, series, shown, caption, unit, onSelect }: Table
             </tbody>
           </table>
         </div>
+      )}
+      {ranks && (
+        <p className="indicator__note" data-testid="rank-note">
+          {filter === 'areas'
+            ? [t('indicator.rank.note'), ranks.withoutNumber > 0 ? t('indicator.rank.withoutNumber', { n: formatNumber(ranks.withoutNumber, lang) }) : null, t('indicator.rank.aggregates')]
+                .filter(Boolean)
+                .join(' ')
+            : t('indicator.rank.aggregates')}
+        </p>
       )}
     </section>
   );

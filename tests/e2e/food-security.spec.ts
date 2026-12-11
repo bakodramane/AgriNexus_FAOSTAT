@@ -86,3 +86,19 @@ test('acute food insecurity: status, phases, and official links only, never infe
   await expect(acute).not.toContainText('Burkina');
   await expectNoAxeViolations(page);
 });
+
+test('SDG 2 tracker: refuses a baseline the release does not carry, makes no claims, and has no axe violations (P-FS-07)', async ({ page }) => {
+  await page.goto(`./#/food-security?v=1&i=${POU}`);
+  const tracker = page.getByTestId('sdg-tracker');
+  await expect(tracker.getByRole('heading', { level: 2, name: 'SDG 2 tracker: change since the baseline' })).toBeVisible();
+  await expect(page.getByTestId('sdg-no-claims')).toContainText('does not say whether a target is met');
+  // The synthetic PoU has 2023-2025 only: the World row has no 2014-2016 to start from, so no change.
+  const pou = page.getByTestId('sdg-i211');
+  await expect(pou.getByTestId('sdg-change')).toHaveText(['']);
+  await expect(pou.getByTestId('sdg-reason')).toContainText('no 2014-2016 period');
+  // The other four are not in the fixture release.
+  for (const key of ['i212', 'i221', 'i222', 'i223']) {
+    await expect(page.getByTestId(`sdg-${key}`).getByTestId('sdg-status')).toHaveText('This indicator is not in this release.');
+  }
+  await expectNoAxeViolations(page);
+});
