@@ -281,6 +281,8 @@ export const fr: Messages = {
     open: 'Ouvrir dans {{module}}',
   },
   profile: {
+    held: 'Mode économie de données\u202f: {{count}} séries n’ont pas de valeur pour {{area}} dans leur dernière décennie, et leurs années antérieures ne sont pas chargées\u202f; elles ne sont donc pas affichées ici, et les cultures principales ne sont classées que parmi celles qui ont une valeur récente.',
+    coverageHeld: 'La couverture est calculée une fois les années antérieures chargées.',
     intro: 'Une zone, de l’agriculture à la sécurité alimentaire. Chaque carte donne la dernière valeur de l’édition pour la zone, avec sa période, son unité, son statut et sa source\u202f: les périodes diffèrent d’une carte à l’autre et rien n’est combiné en un score.',
     areaLabel: 'Zone',
     chooseArea: 'Choisissez une zone pour voir son profil.',

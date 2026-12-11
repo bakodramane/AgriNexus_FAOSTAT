@@ -48,6 +48,17 @@ export class DataClient {
     for (const l of this.listeners) l();
   }
 
+  private started: Promise<ReleaseState> | null = null;
+
+  /**
+   * Start the first load once, however many times it is called: the entry point calls it before the
+   * first render (R-PERF: the pointer request then overlaps the first render), and the provider again.
+   */
+  start(): Promise<ReleaseState> {
+    this.started ??= this.load();
+    return this.started;
+  }
+
   /** Load (or reload) the current release. Never throws; the outcome is in the state. */
   async load(signal?: AbortSignal): Promise<ReleaseState> {
     const seq = ++this.loadSeq;

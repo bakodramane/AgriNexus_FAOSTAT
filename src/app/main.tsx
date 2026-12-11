@@ -15,6 +15,7 @@ if (!container) {
 
 const store = createViewStore();
 const data = new DataClient(dataBaseUrl(import.meta.env.BASE_URL));
+void data.start(); // before the first render, so the release pointer is on its way meanwhile
 startUrlSync(store);
 // The language in the link wins; otherwise the browser preference.
 const i18n = createI18n(store.getState().view.lang ?? preferredLang(navigator.languages));

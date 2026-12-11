@@ -281,6 +281,8 @@ export const en = {
     open: 'Open in {{module}}',
   },
   profile: {
+    held: 'Low-bandwidth mode: {{count}} series have no value for {{area}} in their latest decade, and their earlier years are not loaded, so they are not shown here, and key crops are ranked only among crops with a recent value.',
+    coverageHeld: 'Coverage is counted once the earlier years are loaded.',
     intro: 'One area across agriculture and food security. Each card is the latest value the release has for the area, with its own period, unit, status, and source: periods differ between cards, and nothing is combined into a score.',
     areaLabel: 'Area',
     chooseArea: 'Choose an area to see its profile.',

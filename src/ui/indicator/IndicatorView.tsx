@@ -43,6 +43,7 @@ import {
   band,
   chooseTheme,
   choosePeriod,
+  type Classes,
   type Coverage,
   derivedMethod,
   hasBounds,
@@ -486,7 +487,11 @@ function MapSection(props: MapSectionProps) {
   const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, lite, view, update } = props;
   const { t, lang } = useLang();
   const symbolsOn = view.mapMode === 'symbols' && offersSymbols(series);
-  const classes = useMemo(() => mapClasses(observations, shown, scale, release.geoById, MAX_CLASSES), [observations, shown, scale, release]);
+  // The fixed scale's classes come from every period, so they do not change with the period shown
+  // (R-PERF, filter response): worked out once per series, not on every move of the slider.
+  const fixedClasses = useMemo(() => (scale === 'fixed' ? mapClasses(observations, [], 'fixed', release.geoById, MAX_CLASSES) : null), [observations, scale, release]);
+  const periodClasses = useMemo(() => (scale === 'fixed' ? null : mapClasses(observations, shown, scale, release.geoById, MAX_CLASSES)), [observations, shown, scale, release]);
+  const classes = (fixedClasses ?? periodClasses) as Classes;
   // Under symbols the fill only says which areas have a value; the circles carry the amount.
   const valueFills = useMemo(() => mapFills(shown, classes, release.geoById), [shown, classes, release]);
   const fills = useMemo(

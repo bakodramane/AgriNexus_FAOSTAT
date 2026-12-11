@@ -5,15 +5,14 @@ import { createContext, type ReactNode, useContext, useEffect, useRef, useState,
 import { latestObservation, type Observation } from '@/core';
 import type { DataClient, ReleaseState } from './client';
 import type { LoadedGeometry } from './geometry';
+import { earlierShards } from './shards';
 import { DataError, type DataErrorCode, isAbort } from './verified';
 
 const ClientContext = createContext<DataClient | null>(null);
 
 export function DataProvider({ client, children }: { client: DataClient; children: ReactNode }) {
   useEffect(() => {
-    const controller = new AbortController();
-    void client.load(controller.signal);
-    return () => controller.abort();
+    void client.start();
   }, [client]);
   return <ClientContext.Provider value={client}>{children}</ClientContext.Provider>;
 }
@@ -142,7 +141,9 @@ export type LatestValue =
   | { status: 'loading'; observation: null }
   | { status: 'error'; observation: null }
   /** `observation` is null when the release has no observation of the area in the series. */
-  | { status: 'ready'; observation: Observation | null };
+  | { status: 'ready'; observation: Observation | null }
+  /** No observation of the area in the newest shard, and the older shards were held back (P-SH-16). */
+  | { status: 'held'; observation: null };
 
 const LATEST_LOADING: LatestValue = { status: 'loading', observation: null };
 
@@ -150,13 +151,14 @@ const LATEST_LOADING: LatestValue = { status: 'loading', observation: null };
  * The latest observation of one area in each of several series (M2-10 headline cards, M2-11 profile;
  * R-PROF-02), from core `latestObservation`. Each series' newest shard is read on its own; the older
  * shards only when the area has no observation there (R-PERF). Series the release lacks are left out of
- * the result: callers say so. A changed area or list aborts the earlier requests.
+ * the result: callers say so. A changed area or list aborts the earlier requests. With `holdOlder`
+ * (low-bandwidth mode), the older shards are not read: such series are `held`.
  */
-export function useLatestValues(seriesIds: readonly string[], geoId: string | null): ReadonlyMap<string, LatestValue> {
+export function useLatestValues(seriesIds: readonly string[], geoId: string | null, holdOlder = false): ReadonlyMap<string, LatestValue> {
   const client = useDataClient();
   const { release } = useReleaseState();
   const ids = release ? seriesIds.filter((id) => release.seriesById.has(id)) : [];
-  const key = release && geoId ? `${release.pointer.manifest_sha256}|${geoId}|${ids.join(',')}` : null;
+  const key = release && geoId ? `${release.pointer.manifest_sha256}|${geoId}|${holdOlder ? 'held' : 'all'}|${ids.join(',')}` : null;
   const [result, setResult] = useState<{ key: string | null; values: Map<string, LatestValue> }>({ key: null, values: new Map() });
 
   useEffect(() => {
@@ -175,13 +177,14 @@ export function useLatestValues(seriesIds: readonly string[], geoId: string | nu
       const latestIn = (obs: Observation[]) => latestObservation(obs, geoId, release.periodById);
       client
         .series(id, { signal: controller.signal, ...(newest ? { from: newest } : {}) })
-        .then(async (first) => {
+        .then(async (first): Promise<Observation | null | 'held'> => {
           const found = latestIn(first);
           if (found || !newest) return found;
+          if (holdOlder && earlierShards(release, id)) return 'held';
           return latestIn(await client.series(id, { signal: controller.signal }));
         })
         .then(
-          (observation) => set(id, { status: 'ready', observation }),
+          (observation) => set(id, observation === 'held' ? { status: 'held', observation: null } : { status: 'ready', observation }),
           (err: unknown) => {
             if (!isAbort(err)) set(id, { status: 'error', observation: null });
           },

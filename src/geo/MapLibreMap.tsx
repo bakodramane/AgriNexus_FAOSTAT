@@ -9,7 +9,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 derives its worker URL at run time, which the bundler cannot see; the worker file is
 // self-contained, so it is emitted as an asset and its URL handed over (same origin, no blob URL).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
 import { hatchImage } from './hatch';
 import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES } from './palette';
@@ -283,11 +283,10 @@ export default function MapLibreMap(props: RendererProps) {
   }, [ready, fills, colours, scheme, selected, label, focusId]);
 
   const { symbols } = props;
-  const anchors = useMemo(() => areaAnchors(collection), [collection]);
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    const points = symbols ? symbolPoints(anchors, symbols) : [];
+    const points = symbols ? symbolPoints(areaAnchors(collection), symbols) : [];
     const source = map.getSource('symbols') as GeoJSONSource | undefined;
     source?.setData({
       type: 'FeatureCollection',
@@ -296,7 +295,7 @@ export default function MapLibreMap(props: RendererProps) {
     const palette = PALETTES[scheme];
     map.setPaintProperty('symbols', 'circle-color', palette.symbol);
     map.setPaintProperty('symbols', 'circle-stroke-color', palette.surface);
-  }, [ready, symbols, anchors, scheme]);
+  }, [ready, symbols, collection, scheme]);
 
   // Bring the focused area into view when it is off screen.
   const anchor = keys.focusedAnchor;
