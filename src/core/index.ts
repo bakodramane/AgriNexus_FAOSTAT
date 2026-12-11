@@ -13,3 +13,4 @@ export * from './statistics/symbols';
 export * from './export/csv';
 export * from './state';
 export * from './statistics/latest';
+export * from './trade';
