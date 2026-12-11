@@ -53,7 +53,7 @@ def test_member_names_follow_the_archive_prefix() -> None:
     assert qcl.data_member == "Production_Crops_Livestock_E_All_Data_(Normalized).csv"
     assert qcl.expected_members is not None
     assert "Production_Crops_Livestock_E_Flags.csv" in qcl.expected_members
-    assert qcl.reviewed and not registry.faostat().domain("TM").reviewed
+    assert qcl.reviewed and not registry.faostat().domain("ET").reviewed  # ET is not yet inspected
 
 
 def test_every_licence_id_exists_in_the_licence_register() -> None:

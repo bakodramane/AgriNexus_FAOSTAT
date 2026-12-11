@@ -78,6 +78,7 @@ uv run --project pipeline agrinexus fetch boundaries      # Natural Earth files 
 uv run --project pipeline agrinexus fetch unicef_jme [--input DIR]   # UNICEF SDMX JME query and structure (config/sources.yaml)
 uv run --project pipeline agrinexus series                # series register: one identity per series (config/series/)
 uv run --project pipeline agrinexus series --verify [--domain D] [--out FILE]   # register against fetched archives
+uv run --project pipeline agrinexus trade-scope [--out FILE]   # TM partner crosswalk and trade-scope row counts (config/trade.yaml; needs TCL, TM, OA)
 uv run --project pipeline agrinexus release --fixtures   # build the synthetic fixture release into releases/
 uv run --project pipeline agrinexus release --config config/releases/<id>.yaml   # real release from fetched inputs
 npm run build && npm run size                 # production build and size budget

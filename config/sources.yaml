@@ -97,14 +97,38 @@ sources:
         title: Crops and livestock products, trade totals
         licence: L-01
         file: Trade_CropsLivestock_E_All_Data_(Normalized).zip
+        # M3-03: version 2026-07-24_effb07f6ee6c, 17,143,873 rows, 1961-2024, 283 areas (68 aggregates).
+        # Elements 5607-5610 and 5907-5910 are quantities in No, An, 1000 An, or t by item; 5622 and 5922
+        # are values in 1000 USD. Flags A, E, I, X; 952,262 X rows carry the note "Estimated data using
+        # trading partners database" (mirror estimates). No empty values, no repeated area-item-element-year.
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item Code (CPC), Item, Element Code, Element,
+                  Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-11'
       TM:
         title: Detailed trade matrix
         licence: L-02
         file: Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip
+        # M3-03: version 2025-12-23_75b7ff8de04e, 52,410,630 rows, an 8.5 GB data file: read it streamed,
+        # never whole. Reporter and partner code lists are separate members; the partner list includes
+        # regional aggregates (config/partners.yaml types every partner code). No Note column.
+        members: [All_Data_(Normalized).csv, Elements.csv, Flags.csv, ItemCodes.csv, PartnerCountries.csv,
+                  ReporterCountries.csv]
+        columns: [Reporter Country Code, Reporter Country Code (M49), Reporter Countries, Partner Country Code,
+                  Partner Country Code (M49), Partner Countries, Item Code, Item Code (CPC), Item, Element Code,
+                  Element, Year Code, Year, Unit, Value, Flag]
+        inspected: '2026-12-11'
       FBS:
         title: Food balances (2010-)
         licence: L-01
         file: FoodBalanceSheets_E_All_Data_(Normalized).zip
+        # M3-03: version 2026-11-23_0543004bacfc, 5,399,213 rows, 2010-2024, 219 areas. Quantities in 1000 t;
+        # elements 501-506 are FAO's own ratios and indicators. Flags A, E, I, L, X; the 3,259 empty values
+        # are exactly the L rows (missing, data exist but were not collected), never zero.
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item Code (FBS), Item, Element Code, Element,
+                  Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-11'
       CP:
         title: Consumer price indices
         licence: L-01

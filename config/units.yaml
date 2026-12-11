@@ -35,3 +35,4 @@ units:
   'g/cap/d': {label: {en: grams per person per day, fr: grammes par personne et par jour}, base: g/cap/d, multiplier: 1, kind: rate, display_precision: 1}
   'Int$ (PPP) per person per day': {label: {en: international dollars (PPP) per person per day, fr: dollars internationaux (PPA) par personne et par jour}, base: Int$ (PPP) per person per day, multiplier: 1, kind: rate, display_precision: 2}
   'USD': {label: {en: US dollars, fr: dollars des États-Unis}, base: USD, multiplier: 1, kind: currency, display_precision: 0}
+  '1000 USD': {label: {en: thousand US dollars, fr: milliers de dollars des États-Unis}, base: USD, multiplier: 1000, kind: currency, display_precision: 0}

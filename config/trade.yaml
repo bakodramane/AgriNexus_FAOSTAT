@@ -1,0 +1,43 @@
+# Trade scope and partner crosswalk (R-DATA-07, R-STAT-02, M3-03). Read by pipeline/src/agrinexus/partners.py
+# and validated against config/trade.schema.json. `agrinexus trade-scope` reports what these rules give on the
+# fetched TCL and TM archives; M3-04 builds the trade grain from them.
+#
+# Partners are typed by FAOSTAT code, never by label:
+#   aggregate   the geography crosswalk's rule (config/geography.yaml: codes 5000 and above, its aggregate
+#               areas, and M49 region codes);
+#   historical  the geography crosswalk's historical areas;
+#   country     a country or territory: the code is in one of `area_lists` or among TM's reporters, with the
+#               same M49 code (AgriNexus takes no view on status, as in config/geography.yaml);
+#   special     a code in none of those lists, reviewed and listed below with what is known of it.
+# Any other partner code is reported as untyped, and the trade build refuses it.
+version: 1
+
+scope:
+  # Food Trade Navigator's eleven items, which include AgriWorld's commodity items (OV-16).
+  items: ['15', '27', '31', '56', '162', '236', '257', '656', '661', '870', '886']
+  # Item aggregates (OV-17): FAO totals over many items, in TCL only, never added to item rows.
+  aggregate_items: ['1882', '1944']
+  # Import quantity (t), import value (1000 USD), export quantity (t), export value (1000 USD).
+  elements: ['5610', '5622', '5910', '5922']
+  # TCL totals keep their full period range (AgriWorld from 1961); TM bilateral rows start in 2010, as in
+  # Food Trade Navigator. Widening either is a later, measured change.
+  totals_from_year: null
+  matrix_from_year: 2010
+
+partners:
+  # FAOSTAT area lists that name current countries and territories, besides TCL's own and TM's reporters.
+  # OA (annual population) is the broadest: it names Monaco, Puerto Rico, Svalbard and Jan Mayen, and Tokelau,
+  # which TM uses as partners but TCL does not report.
+  area_lists: [TCL, OA]
+  # TM partner codes in none of those lists (TM 2025-12-23, checked 2026-12-11). Each is a minor territory or a
+  # former code with few rows, none after 2008; they stay out of identified-partner sums and are shown with
+  # the historical partners (FTN's "special" partners, src/main.ts).
+  special:
+    '31': {m49: '074', note: Bouvet Island; rows 1990 to 2003}
+    '34': {m49: '128', note: Canton and Enderbury Islands; rows 1987 to 1999}
+    '92': {m49: '334', note: Heard Island and McDonald Islands; rows 1994 to 2003}
+    '111': {m49: '396', note: Johnston Island; rows 1991 to 2008}
+    '139': {m49: '488', note: Midway Island; rows 1991 to 1999}
+    '232': {m49: '581', note: United States Minor Outlying Islands; rows 1992 to 1999}
+    '242': {m49: '872', note: Wake Island; rows 1991 to 1998}
+    '271': {m49: '239', note: South Georgia and the South Sandwich Islands; rows 2007 to 2008}

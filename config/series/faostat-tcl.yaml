@@ -1,0 +1,839 @@
+# Series register (R-DATA-08, R-DATA-09, M3-03): FAOSTAT TCL, Crops and livestock products, trade totals.
+# One entry per canonical series: the reporter's own totals, by item and element. Codes, units, and periods
+# were checked against the bulk archive (version 2026-07-24_effb07f6ee6c) on 2026-12-11 with
+# `agrinexus series --verify --domain TCL`. No figure is written here.
+#
+# Items: Food Trade Navigator's eleven (15, 27, 31, 56, 162, 236, 257, 656, 661, 870, 886), which include
+# AgriWorld's commodity items (OV-16), and the two item aggregates AgriWorld maps (OV-17): 1882 "Crops and
+# livestock products" and 1944 "Cereals". Elements 5610 and 5910 (tonnes) and 5622 and 5922 (1000 USD).
+# FAOSTAT publishes item 1882 as values only: there is no 1882 quantity, so only 1882.5622 and 1882.5922 exist.
+# Item aggregates are FAO's own totals over many items; they are never added to item rows, and item rows are
+# never summed to them (aggregation_rule publisher_aggregates_only, and the note on each).
+source_id: faostat
+domain: TCL
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), as reported by
+    each area in the Crops and livestock products trade domain (national totals, all partners). Regional and world
+    totals are FAO''s own aggregates.', fr: 'Produit FAOSTAT « {item_label} » ({item}), élément « {element_label} »
+    ({element}), tel que déclaré par chaque zone dans le domaine Commerce des cultures et produits animaux (totaux
+    nationaux, tous partenaires). Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
+series:
+- series_id: faostat.tcl.15.5610
+  item: '15'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.wheat]
+  upstream: ['AW:TCL.15.5610', 'FTN:totals/15/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, wheat', fr: 'Quantité importée : blé'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.15.5622
+  item: '15'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.wheat]
+  upstream: ['FTN:totals/15/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, wheat', fr: 'Valeur des importations : blé'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.15.5910
+  item: '15'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.wheat]
+  upstream: ['AW:TCL.15.5910', 'FTN:totals/15/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, wheat', fr: 'Quantité exportée : blé'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.15.5922
+  item: '15'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.wheat]
+  upstream: ['FTN:totals/15/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, wheat', fr: 'Valeur des exportations : blé'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.27.5610
+  item: '27'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.rice_paddy]
+  upstream: ['AW:TCL.27.5610', 'FTN:totals/27/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, rice (paddy)', fr: 'Quantité importée : riz (paddy)'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.27.5622
+  item: '27'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.rice_paddy]
+  upstream: ['FTN:totals/27/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, rice (paddy)', fr: 'Valeur des importations : riz (paddy)'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.27.5910
+  item: '27'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.rice_paddy]
+  upstream: ['AW:TCL.27.5910', 'FTN:totals/27/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, rice (paddy)', fr: 'Quantité exportée : riz (paddy)'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.27.5922
+  item: '27'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.rice_paddy]
+  upstream: ['FTN:totals/27/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, rice (paddy)', fr: 'Valeur des exportations : riz (paddy)'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.31.5610
+  item: '31'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.rice_milled]
+  upstream: ['FTN:totals/31/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, rice, milled', fr: 'Quantité importée : riz usiné'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.31.5622
+  item: '31'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.rice_milled]
+  upstream: ['FTN:totals/31/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, rice, milled', fr: 'Valeur des importations : riz usiné'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.31.5910
+  item: '31'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.rice_milled]
+  upstream: ['FTN:totals/31/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, rice, milled', fr: 'Quantité exportée : riz usiné'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.31.5922
+  item: '31'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.rice_milled]
+  upstream: ['FTN:totals/31/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, rice, milled', fr: 'Valeur des exportations : riz usiné'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.56.5610
+  item: '56'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.maize]
+  upstream: ['AW:TCL.56.5610', 'FTN:totals/56/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, maize (corn)', fr: 'Quantité importée : maïs'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.56.5622
+  item: '56'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.maize]
+  upstream: ['FTN:totals/56/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, maize (corn)', fr: 'Valeur des importations : maïs'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.56.5910
+  item: '56'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.maize]
+  upstream: ['AW:TCL.56.5910', 'FTN:totals/56/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, maize (corn)', fr: 'Quantité exportée : maïs'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.56.5922
+  item: '56'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.maize]
+  upstream: ['FTN:totals/56/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, maize (corn)', fr: 'Valeur des exportations : maïs'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.162.5610
+  item: '162'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.raw_sugar]
+  upstream: ['FTN:totals/162/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, raw cane or beet sugar', fr: 'Quantité importée : sucre brut de canne ou de betterave'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.162.5622
+  item: '162'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.raw_sugar]
+  upstream: ['FTN:totals/162/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, raw cane or beet sugar', fr: 'Valeur des importations : sucre brut de canne ou de betterave'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.162.5910
+  item: '162'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.raw_sugar]
+  upstream: ['FTN:totals/162/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, raw cane or beet sugar', fr: 'Quantité exportée : sucre brut de canne ou de betterave'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.162.5922
+  item: '162'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.raw_sugar]
+  upstream: ['FTN:totals/162/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, raw cane or beet sugar', fr: 'Valeur des exportations : sucre brut de canne ou de betterave'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.236.5610
+  item: '236'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.soya_beans]
+  upstream: ['AW:TCL.236.5610', 'FTN:totals/236/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, soya beans', fr: 'Quantité importée : soja'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.236.5622
+  item: '236'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.soya_beans]
+  upstream: ['FTN:totals/236/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, soya beans', fr: 'Valeur des importations : soja'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.236.5910
+  item: '236'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.soya_beans]
+  upstream: ['AW:TCL.236.5910', 'FTN:totals/236/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, soya beans', fr: 'Quantité exportée : soja'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.236.5922
+  item: '236'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.soya_beans]
+  upstream: ['FTN:totals/236/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, soya beans', fr: 'Valeur des exportations : soja'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.257.5610
+  item: '257'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.palm_oil]
+  upstream: ['AW:TCL.257.5610', 'FTN:totals/257/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, palm oil', fr: 'Quantité importée : huile de palme'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.257.5622
+  item: '257'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.palm_oil]
+  upstream: ['FTN:totals/257/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, palm oil', fr: 'Valeur des importations : huile de palme'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.257.5910
+  item: '257'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.palm_oil]
+  upstream: ['AW:TCL.257.5910', 'FTN:totals/257/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, palm oil', fr: 'Quantité exportée : huile de palme'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.257.5922
+  item: '257'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.palm_oil]
+  upstream: ['FTN:totals/257/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, palm oil', fr: 'Valeur des exportations : huile de palme'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.656.5610
+  item: '656'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.coffee_green]
+  upstream: ['AW:TCL.656.5610', 'FTN:totals/656/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, green coffee', fr: 'Quantité importée : café vert'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.656.5622
+  item: '656'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.coffee_green]
+  upstream: ['FTN:totals/656/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, green coffee', fr: 'Valeur des importations : café vert'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.656.5910
+  item: '656'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.coffee_green]
+  upstream: ['AW:TCL.656.5910', 'FTN:totals/656/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, green coffee', fr: 'Quantité exportée : café vert'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.656.5922
+  item: '656'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.coffee_green]
+  upstream: ['FTN:totals/656/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, green coffee', fr: 'Valeur des exportations : café vert'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.661.5610
+  item: '661'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.cocoa_beans]
+  upstream: ['AW:TCL.661.5610', 'FTN:totals/661/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, cocoa beans', fr: 'Quantité importée : fèves de cacao'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.661.5622
+  item: '661'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.cocoa_beans]
+  upstream: ['FTN:totals/661/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, cocoa beans', fr: 'Valeur des importations : fèves de cacao'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.661.5910
+  item: '661'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.cocoa_beans]
+  upstream: ['AW:TCL.661.5910', 'FTN:totals/661/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, cocoa beans', fr: 'Quantité exportée : fèves de cacao'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.661.5922
+  item: '661'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.cocoa_beans]
+  upstream: ['FTN:totals/661/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, cocoa beans', fr: 'Valeur des exportations : fèves de cacao'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.870.5610
+  item: '870'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.cattle_meat_boneless]
+  upstream: ['FTN:totals/870/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, boneless cattle meat, fresh or chilled', fr: 'Quantité importée : viande de bovins désossée, fraîche ou réfrigérée'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.870.5622
+  item: '870'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.cattle_meat_boneless]
+  upstream: ['FTN:totals/870/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, boneless cattle meat, fresh or chilled', fr: 'Valeur des importations : viande de bovins désossée, fraîche ou réfrigérée'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.870.5910
+  item: '870'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.cattle_meat_boneless]
+  upstream: ['FTN:totals/870/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, boneless cattle meat, fresh or chilled', fr: 'Quantité exportée : viande de bovins désossée, fraîche ou réfrigérée'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.870.5922
+  item: '870'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.cattle_meat_boneless]
+  upstream: ['FTN:totals/870/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, boneless cattle meat, fresh or chilled', fr: 'Valeur des exportations : viande de bovins désossée, fraîche ou réfrigérée'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.886.5610
+  item: '886'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.butter]
+  upstream: ['FTN:totals/886/iq']
+  overlap: OV-16
+  release:
+    label: {en: 'Import quantity, butter of cow milk', fr: 'Quantité importée : beurre de lait de vache'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.886.5622
+  item: '886'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.butter]
+  upstream: ['FTN:totals/886/iv']
+  overlap: OV-16
+  release:
+    label: {en: 'Import value, butter of cow milk', fr: 'Valeur des importations : beurre de lait de vache'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.886.5910
+  item: '886'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.butter]
+  upstream: ['FTN:totals/886/eq']
+  overlap: OV-16
+  release:
+    label: {en: 'Export quantity, butter of cow milk', fr: 'Quantité exportée : beurre de lait de vache'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.886.5922
+  item: '886'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.butter]
+  upstream: ['FTN:totals/886/ev']
+  overlap: OV-16
+  release:
+    label: {en: 'Export value, butter of cow milk', fr: 'Valeur des exportations : beurre de lait de vache'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.1882.5622
+  item: '1882'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.all_agricultural_products]
+  upstream: ['AW:TCL.1882.5622']
+  overlap: OV-17
+  note: FAO item aggregate over many items; never added to item rows, and item rows are never summed to it. Published as values only (no 1882 quantity).
+  release:
+    label: {en: 'Import value, agricultural products (crops and livestock)', fr: 'Valeur des importations : produits agricoles (cultures et élevage)'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.1882.5922
+  item: '1882'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.all_agricultural_products]
+  upstream: ['AW:TCL.1882.5922']
+  overlap: OV-17
+  note: FAO item aggregate over many items; never added to item rows, and item rows are never summed to it. Published as values only (no 1882 quantity).
+  release:
+    label: {en: 'Export value, agricultural products (crops and livestock)', fr: 'Valeur des exportations : produits agricoles (cultures et élevage)'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.1944.5610
+  item: '1944'
+  element: '5610'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.quantity.cereals]
+  upstream: ['AW:TCL.1944.5610']
+  overlap: OV-17
+  note: FAO item aggregate over many items; never added to item rows, and item rows are never summed to it.
+  release:
+    label: {en: 'Import quantity, cereals', fr: 'Quantité importée : céréales'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.1944.5622
+  item: '1944'
+  element: '5622'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.imports.value.cereals]
+  upstream: []
+  overlap: OV-17
+  note: FAO item aggregate over many items; never added to item rows, and item rows are never summed to it.
+  release:
+    label: {en: 'Import value, cereals', fr: 'Valeur des importations : céréales'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.tcl.1944.5910
+  item: '1944'
+  element: '5910'
+  source_unit: t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.quantity.cereals]
+  upstream: ['AW:TCL.1944.5910']
+  overlap: OV-17
+  note: FAO item aggregate over many items; never added to item rows, and item rows are never summed to it.
+  release:
+    label: {en: 'Export quantity, cereals', fr: 'Quantité exportée : céréales'}
+    unit:
+      code: t
+      label: {en: tonnes, fr: 'tonnes'}
+      multiplier: 1
+    display_precision: 0
+- series_id: faostat.tcl.1944.5922
+  item: '1944'
+  element: '5922'
+  source_unit: 1000 USD
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.exports.value.cereals]
+  upstream: []
+  overlap: OV-17
+  note: FAO item aggregate over many items; never added to item rows, and item rows are never summed to it.
+  release:
+    label: {en: 'Export value, cereals', fr: 'Valeur des exportations : céréales'}
+    unit:
+      code: 1000 USD
+      label: {en: thousand US dollars, fr: 'milliers de dollars des États-Unis'}
+      multiplier: 1000
+    display_precision: 0

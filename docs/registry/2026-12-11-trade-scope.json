@@ -1,0 +1,300 @@
+{
+ "archives": {
+  "TM": {
+   "version": "2025-12-23_75b7ff8de04e",
+   "sha256": "75b7ff8de04e7ae01f4b68150353cc0961fcbd5b0497c5f81338844345e348ec",
+   "catalogue_date_update": "2025-12-23T00:00:00"
+  },
+  "TCL": {
+   "version": "2026-07-24_effb07f6ee6c",
+   "sha256": "effb07f6ee6c1f086e2dd4c11742d2ba9495552fb11c11ea64aa7edbd7a32380",
+   "catalogue_date_update": "2026-07-24T00:00:00"
+  },
+  "OA": {
+   "version": "2026-03-09_e2781a554d4e",
+   "sha256": "e2781a554d4efb36f17999d031acc99f0a7d8bb25a1b4d55cc5d403ccfb6b694",
+   "catalogue_date_update": "2026-03-09T00:00:00"
+  }
+ },
+ "scope": {
+  "items": [
+   "15",
+   "27",
+   "31",
+   "56",
+   "162",
+   "236",
+   "257",
+   "656",
+   "661",
+   "870",
+   "886"
+  ],
+  "aggregate_items": [
+   "1882",
+   "1944"
+  ],
+  "elements": [
+   "5610",
+   "5622",
+   "5910",
+   "5922"
+  ],
+  "totals_from_year": null,
+  "matrix_from_year": 2010
+ },
+ "partners": {
+  "listed": 255,
+  "with_rows": 220,
+  "codes_by_type": {
+   "country": 206,
+   "historical": 7,
+   "aggregate": 34,
+   "special": 8
+  },
+  "historical": [
+   {
+    "code": "15",
+    "m49": "058",
+    "label": "Belgium-Luxembourg",
+    "years": [
+     "1986",
+     "1999"
+    ]
+   },
+   {
+    "code": "51",
+    "m49": "200",
+    "label": "Czechoslovakia",
+    "years": [
+     "1986",
+     "1992"
+    ]
+   },
+   {
+    "code": "62",
+    "m49": "230",
+    "label": "Ethiopia PDR",
+    "years": [
+     "1986",
+     "1992"
+    ]
+   },
+   {
+    "code": "186",
+    "m49": "891",
+    "label": "Serbia and Montenegro",
+    "years": [
+     "1992",
+     "2005"
+    ]
+   },
+   {
+    "code": "206",
+    "m49": "736",
+    "label": "Sudan (former)",
+    "years": [
+     "1986",
+     "2011"
+    ]
+   },
+   {
+    "code": "228",
+    "m49": "810",
+    "label": "USSR",
+    "years": [
+     "1986",
+     "1991"
+    ]
+   },
+   {
+    "code": "248",
+    "m49": "890",
+    "label": "Yugoslav SFR",
+    "years": [
+     "1986",
+     "1991"
+    ]
+   }
+  ],
+  "special": [
+   {
+    "code": "31",
+    "m49": "074",
+    "label": "Bouvet Island",
+    "years": [
+     "1990",
+     "2003"
+    ],
+    "note": "Bouvet Island; rows 1990 to 2003"
+   },
+   {
+    "code": "34",
+    "m49": "128",
+    "label": "Canton and Enderbury Islands",
+    "years": [
+     "1987",
+     "1999"
+    ],
+    "note": "Canton and Enderbury Islands; rows 1987 to 1999"
+   },
+   {
+    "code": "92",
+    "m49": "334",
+    "label": "Heard Island and McDonald Islands",
+    "years": [
+     "1994",
+     "2003"
+    ],
+    "note": "Heard Island and McDonald Islands; rows 1994 to 2003"
+   },
+   {
+    "code": "111",
+    "m49": "396",
+    "label": "Johnston Island",
+    "years": [
+     "1991",
+     "2008"
+    ],
+    "note": "Johnston Island; rows 1991 to 2008"
+   },
+   {
+    "code": "139",
+    "m49": "488",
+    "label": "Midway Island",
+    "years": [
+     "1991",
+     "1999"
+    ],
+    "note": "Midway Island; rows 1991 to 1999"
+   },
+   {
+    "code": "232",
+    "m49": "581",
+    "label": "United States Minor Outlying Islands",
+    "years": [
+     "1992",
+     "1999"
+    ],
+    "note": "United States Minor Outlying Islands; rows 1992 to 1999"
+   },
+   {
+    "code": "242",
+    "m49": "872",
+    "label": "Wake Island",
+    "years": [
+     "1991",
+     "1998"
+    ],
+    "note": "Wake Island; rows 1991 to 1998"
+   },
+   {
+    "code": "271",
+    "m49": "239",
+    "label": "South Georgia and the South Sandwich Islands",
+    "years": [
+     "2007",
+     "2008"
+    ],
+    "note": "South Georgia and the South Sandwich Islands; rows 2007 to 2008"
+   }
+  ],
+  "aggregates_with_rows": []
+ },
+ "matrix": {
+  "rows": 52410630,
+  "rows_by_partner_type": {
+   "country": 51975586,
+   "historical": 434726,
+   "aggregate": 0,
+   "special": 318
+  },
+  "scope_rows": 1157284,
+  "scope_rows_by_partner_type": {
+   "country": 1156976,
+   "historical": 308,
+   "aggregate": 0,
+   "special": 0
+  },
+  "scope_rows_by_item": {
+   "15": 94386,
+   "27": 43746,
+   "31": 153524,
+   "56": 130598,
+   "162": 105278,
+   "236": 74776,
+   "257": 92340,
+   "656": 176120,
+   "661": 64296,
+   "870": 107086,
+   "886": 115134
+  },
+  "scope_rows_by_element": {
+   "5610": 299004,
+   "5622": 299004,
+   "5910": 279638,
+   "5922": 279638
+  },
+  "self_pairs": {
+   "rows": 63949,
+   "reporters": 106,
+   "scope_rows": 496,
+   "scope_reporters": [
+    "9",
+    "10",
+    "19",
+    "21",
+    "29",
+    "33",
+    "40",
+    "41",
+    "44",
+    "68",
+    "89",
+    "101",
+    "106",
+    "115",
+    "121",
+    "131",
+    "156",
+    "166",
+    "170",
+    "202",
+    "203",
+    "207",
+    "216",
+    "219",
+    "234",
+    "238",
+    "249"
+   ]
+  },
+  "untyped_partner_rows": {}
+ },
+ "totals": {
+  "rows": 17143873,
+  "scope_rows": 623624,
+  "scope_rows_by_item": {
+   "15": 50565,
+   "27": 42893,
+   "31": 55067,
+   "56": 53438,
+   "162": 49362,
+   "236": 43838,
+   "257": 48156,
+   "656": 53892,
+   "661": 43823,
+   "870": 41092,
+   "886": 53607,
+   "1882": 30636,
+   "1944": 57255
+  },
+  "scope_rows_by_element": {
+   "5610": 162717,
+   "5622": 178703,
+   "5910": 133081,
+   "5922": 149123
+  }
+ },
+ "problems": []
+}

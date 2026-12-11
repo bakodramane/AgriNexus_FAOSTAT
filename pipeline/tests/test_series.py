@@ -44,7 +44,7 @@ def _entry(data: dict, series_id: str) -> dict:
 def test_register_has_zero_duplicate_identities() -> None:
     reg = series.load()
     ids = [e.series_id for e in reg.entries]
-    assert len(ids) == len(set(ids)) == 121
+    assert len(ids) == len(set(ids)) == 171  # 121, and 50 TCL series from M3-03
     assert len({e.identity for e in reg.entries}) == len(ids)
     aliases = [a for e in reg.entries for a in e.aliases]
     assert len(aliases) == len(set(aliases)) and not set(aliases) & set(ids)
@@ -84,6 +84,9 @@ def test_overlap_rows_in_m2_scope_are_all_registered() -> None:
     with (REPO / "docs" / "DATA_OVERLAP_MATRIX.csv").open(encoding="utf-8", newline="") as fh:
         status = {row["overlap_id"]: row["status"] for row in csv.DictReader(fh)}
     assert all(status[ov].startswith("verified") for ov in in_m2), {ov: status[ov] for ov in in_m2}
+    # M3-03: the TCL totals and item aggregates.
+    assert {"OV-16", "OV-17"} <= cited
+    assert status["OV-16"].startswith("verified") and status["OV-17"].startswith("verified")
 
 
 def test_upstream_identifiers_cover_every_agriworld_and_zero_hunger_source_series_in_m2() -> None:
@@ -485,12 +488,14 @@ def test_verify_needs_a_fetched_archive(tmp_path: Path) -> None:
 
 
 def test_committed_verification_report_matches_the_register() -> None:
-    """docs/registry holds the run of `agrinexus series --verify` behind the overlap-matrix statuses."""
-    report = json.loads(
-        (REPO / "docs" / "registry" / "2026-12-10-verification.json").read_text(encoding="utf-8")
-    )
-    assert report["problems"] == []
-    assert {s["series_id"] for s in report["series"]} == {e.series_id for e in series.load().entries}
+    """docs/registry holds the runs of `agrinexus series --verify` behind the overlap-matrix statuses:
+    the 2026-12-10 run of every M2 domain, and one per domain added since (TCL, M3-03)."""
+    verified: set[str] = set()
+    for path in sorted((REPO / "docs" / "registry").glob("*-verification*.json")):
+        report = json.loads(path.read_text(encoding="utf-8"))
+        assert report["problems"] == [], path.name
+        verified |= {s["series_id"] for s in report["series"]}
+    assert verified == {e.series_id for e in series.load().entries}
 
 
 # -- command line -----------------------------------------------------------------------------------
@@ -499,7 +504,7 @@ def test_committed_verification_report_matches_the_register() -> None:
 def test_cli_series_checks_the_register(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["series"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["status"] == "ok" and out["counts"]["series"] == 121
+    assert out["status"] == "ok" and out["counts"]["series"] == 171
 
 
 def test_cli_series_verify_without_archives_is_a_source_problem(

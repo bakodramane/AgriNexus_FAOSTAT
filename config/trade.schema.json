@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agrinexus.invalid/config/trade.schema.json",
+  "title": "Trade scope and partner crosswalk (config/trade.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "scope", "partners"],
+  "properties": {
+    "version": {"const": 1},
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "aggregate_items", "elements", "totals_from_year", "matrix_from_year"],
+      "properties": {
+        "items": {"$ref": "#/$defs/codes"},
+        "aggregate_items": {"$ref": "#/$defs/codes"},
+        "elements": {"$ref": "#/$defs/codes"},
+        "totals_from_year": {"type": ["integer", "null"], "minimum": 1900, "maximum": 2100},
+        "matrix_from_year": {"type": ["integer", "null"], "minimum": 1900, "maximum": 2100}
+      }
+    },
+    "partners": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["area_lists", "special"],
+      "properties": {
+        "area_lists": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[A-Z]{2,5}$"}
+        },
+        "special": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[0-9]{1,4}$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["m49", "note"],
+            "properties": {
+              "m49": {"type": "string", "pattern": "^[0-9]{3}$"},
+              "note": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "codes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[0-9]{1,6}$"}
+    }
+  }
+}
