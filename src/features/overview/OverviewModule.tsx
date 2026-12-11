@@ -21,7 +21,12 @@ export default function OverviewModule({ update }: OverviewProps) {
   const latest = useLatestValues(IDS, world);
   if (!release) return null; // the shell reports loading and errors
   return (
-    <section aria-labelledby="headlines-heading" className="headlines" data-testid="headlines">
+    <section
+      aria-labelledby="headlines-heading"
+      aria-busy={world !== null && HEADLINES.some((h) => release.seriesById.has(h.seriesId) && (latest.get(h.seriesId)?.status ?? 'loading') === 'loading')}
+      className="headlines"
+      data-testid="headlines"
+    >
       <h2 id="headlines-heading">{t('overview.heading')}</h2>
       <p>{t('overview.intro')}</p>
       <ul className="headlines__cards">
