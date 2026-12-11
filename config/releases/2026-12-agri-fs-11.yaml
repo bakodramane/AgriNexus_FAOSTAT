@@ -1,0 +1,322 @@
+# Multi-source release with derived series (M2-02, extended in M2-03 to M2-07, and M3-01): agriculture and food
+# security series from nine FAOSTAT domains and the UNICEF SDMX NUTRITION dataflow (JME), with Natural
+# Earth boundaries. Built by `agrinexus release --config config/releases/2026-12-agri-fs-6.yaml` from
+# archives fetched with `agrinexus fetch faostat --domain <D>` and `--labels fr` for each domain below,
+# `agrinexus fetch unicef_jme`, and `agrinexus fetch boundaries`.
+#
+# Series are selected from the series register (config/series/) and defined there. M2-06 adds the derived
+# series of config/derived.yaml: share of the world total and production per person for the 20 production
+# series, recomputed yield for AgriClimate Explorer's eight crops, and the annual mean of the monthly food
+# CPI (all 12 months only). Each is labelled derived with its method and never replaces a published
+# value. M2-07: the same inputs as 2026-12-agri-fs-5; each series now carries its themes (config/themes.yaml)
+# for the indicator picker. `yield_checks` turns on the warnings on published yields (identity and outliers), which change
+# nothing. Left out, with the reason: OEA employment, whose archive mixes ILO estimates with projections
+# without marking them, until the year its projections start is read from ILO documentation. No figure is
+# written here.
+# M3-01: the same inputs and series as 2026-12-agri-fs-6, built with contracts 1.8.0, so each mappable
+# series carries its fixed-scale legend classes (ADR 0005) and the default map needs only the newest shard.
+# M3-02: the same inputs and series again, built with contracts 1.9.0: a release entry without the shard
+# hashes, per-series shard indexes, and a per-area latest-value index for the profile (ADR 0006).
+# M3-04: the same inputs and series, plus trade (contracts 1.10.0). TCL adds the 50 trade-total series of
+# config/series/faostat-tcl.yaml (eleven items and the two item aggregates, all years), kept with their Note
+# cells. `trade` builds the bilateral rows of the detailed trade matrix (TM) in the scope of config/trade.yaml
+# (eleven items, four elements, from 2010) into trade shards by commodity, reporter, and decade, with a
+# seeded reconciliation sample of its own and the coverage of identified partners against the TCL totals.
+# TM's third-party terms are owner action 12: this release is built and checked locally, never deployed.
+# M3-06: the same inputs and series as 2026-12-agri-fs-9, plus 44 derived trade series of config/derived.yaml
+# (Food Trade Navigator's balance and unitValue): the value and quantity trade balance, and the unit value of
+# imports and of exports, for each of the eleven items. The published TCL totals are not replaced.
+synthetic: false
+# M3-08: the same inputs and series as 2026-12-agri-fs-10, built with contracts 1.11.0: each traded commodity
+# also gets its regional sums by UN M49 region (index/trade/<item>-regions.json, config/trade.yaml `regions`),
+# from the reporters' perspective, with the TCL national totals of each region beside them.
+release_id: 2026-12-agri-fs-11
+title:
+  en: FAOSTAT and UNICEF JME, agriculture, food security, child malnutrition, and trade with derived series and themes (multi-source release, eleventh build)
+  fr: FAOSTAT et JME de l’UNICEF, agriculture, sécurité alimentaire, malnutrition infantile et commerce avec séries dérivées et thèmes (version multisource, onzième construction)
+domains: [QCL, RL, RFN, RP, FS, CAHD, OA, WCAD, CP, TCL]
+trade: {matrix: TM}
+sdmx_sources: [unicef_jme]
+all_geographies: true
+boundaries: true
+reconciliation:
+  seed: 20261210
+  per_stratum: 25
+
+series:
+  # QCL
+  - faostat.qcl.1717.5510
+  - faostat.qcl.1717.5312
+  - faostat.qcl.1717.5412
+  - faostat.qcl.15.5510
+  - faostat.qcl.15.5312
+  - faostat.qcl.15.5412
+  - faostat.qcl.27.5510
+  - faostat.qcl.27.5312
+  - faostat.qcl.27.5412
+  - faostat.qcl.56.5510
+  - faostat.qcl.56.5312
+  - faostat.qcl.56.5412
+  - faostat.qcl.83.5510
+  - faostat.qcl.83.5312
+  - faostat.qcl.83.5412
+  - faostat.qcl.79.5510
+  - faostat.qcl.79.5312
+  - faostat.qcl.79.5412
+  - faostat.qcl.125.5510
+  - faostat.qcl.125.5312
+  - faostat.qcl.125.5412
+  - faostat.qcl.116.5510
+  - faostat.qcl.116.5312
+  - faostat.qcl.116.5412
+  - faostat.qcl.236.5510
+  - faostat.qcl.236.5312
+  - faostat.qcl.236.5412
+  - faostat.qcl.156.5510
+  - faostat.qcl.156.5312
+  - faostat.qcl.156.5412
+  - faostat.qcl.328.5510
+  - faostat.qcl.328.5312
+  - faostat.qcl.328.5412
+  - faostat.qcl.656.5510
+  - faostat.qcl.656.5312
+  - faostat.qcl.656.5412
+  - faostat.qcl.661.5510
+  - faostat.qcl.661.5312
+  - faostat.qcl.661.5412
+  - faostat.qcl.254.5510
+  - faostat.qcl.254.5312
+  - faostat.qcl.254.5412
+  - faostat.qcl.486.5510
+  - faostat.qcl.486.5312
+  - faostat.qcl.486.5412
+  - faostat.qcl.242.5510
+  - faostat.qcl.242.5312
+  - faostat.qcl.242.5412
+  - faostat.qcl.388.5510
+  - faostat.qcl.388.5312
+  - faostat.qcl.388.5412
+  - faostat.qcl.866.5111
+  - faostat.qcl.976.5111
+  - faostat.qcl.1016.5111
+  - faostat.qcl.1034.5111
+  - faostat.qcl.946.5111
+  - faostat.qcl.1126.5111
+  - faostat.qcl.1057.5112
+  - faostat.qcl.1765.5510
+  - faostat.qcl.1780.5510
+  - faostat.qcl.1783.5510
+  # RL
+  - faostat.rl.6601.5110
+  - faostat.rl.6610.5110
+  - faostat.rl.6620.5110
+  - faostat.rl.6621.5110
+  - faostat.rl.6646.5110
+  - faostat.rl.6650.5110
+  - faostat.rl.6655.5110
+  - faostat.rl.6690.5110
+  - faostat.rl.6610.7209
+  - faostat.rl.6646.7209
+  - faostat.rl.6690.7252
+  - faostat.rl.6620.7277
+  # RFN
+  - faostat.rfn.3102.5159
+  - faostat.rfn.3103.5159
+  - faostat.rfn.3104.5159
+  - faostat.rfn.3102.5157
+  # RP
+  - faostat.rp.1357.5159
+  - faostat.rp.1357.5157
+  # FS
+  - faostat.fs.210041.6121
+  - faostat.fs.210011.6132
+  - faostat.fs.21010.6121
+  - faostat.fs.22000.6128
+  - faostat.fs.21013.6123
+  - faostat.fs.21061.6123
+  - faostat.fs.21035.6121
+  - faostat.fs.21043.6121
+  - faostat.fs.210250.6132
+  - faostat.fs.210091.6121
+  - faostat.fs.210081.6132
+  - faostat.fs.210401.6121
+  - faostat.fs.210071.6132
+  - faostat.fs.210091F.6121
+  - faostat.fs.210091M.6121
+  - faostat.fs.210401F.6121
+  - faostat.fs.210401M.6121
+  # CAHD
+  - faostat.cahd.70040.6226
+  - faostat.cahd.7005.6121
+  - faostat.cahd.7006.6132
+  - faostat.cahd.70070.6226
+  - faostat.cahd.70080.6226
+  - faostat.cahd.70090.6226
+  - faostat.cahd.70100.6226
+  - faostat.cahd.70110.6226
+  - faostat.cahd.70120.6226
+  # OA
+  - faostat.oa.3010.511
+  - faostat.oa.3010.551
+  # WCAD
+  - faostat.wcad.27002.60850
+  - faostat.wcad.27002.5017
+  - faostat.wcad.27002.50260
+  - faostat.wcad.2700510.62020
+  - faostat.wcad.2700510.60850
+  - faostat.wcad.2700520.60850
+  # CP
+  - faostat.cp.23013.6125
+  - faostat.cp.23014.6121
+  # UNICEF SDMX NUTRITION (JME)
+  - unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT
+  - unicef_jme.nutrition.NT_ANT_WHZ_PO2_MOD.PCNT
+  - unicef_jme.nutrition.NT_ANT_WHZ_NE2.PCNT
+  # TCL (M3-04): trade totals, the reporter's own figures
+  - faostat.tcl.15.5610
+  - faostat.tcl.15.5622
+  - faostat.tcl.15.5910
+  - faostat.tcl.15.5922
+  - faostat.tcl.27.5610
+  - faostat.tcl.27.5622
+  - faostat.tcl.27.5910
+  - faostat.tcl.27.5922
+  - faostat.tcl.31.5610
+  - faostat.tcl.31.5622
+  - faostat.tcl.31.5910
+  - faostat.tcl.31.5922
+  - faostat.tcl.56.5610
+  - faostat.tcl.56.5622
+  - faostat.tcl.56.5910
+  - faostat.tcl.56.5922
+  - faostat.tcl.162.5610
+  - faostat.tcl.162.5622
+  - faostat.tcl.162.5910
+  - faostat.tcl.162.5922
+  - faostat.tcl.236.5610
+  - faostat.tcl.236.5622
+  - faostat.tcl.236.5910
+  - faostat.tcl.236.5922
+  - faostat.tcl.257.5610
+  - faostat.tcl.257.5622
+  - faostat.tcl.257.5910
+  - faostat.tcl.257.5922
+  - faostat.tcl.656.5610
+  - faostat.tcl.656.5622
+  - faostat.tcl.656.5910
+  - faostat.tcl.656.5922
+  - faostat.tcl.661.5610
+  - faostat.tcl.661.5622
+  - faostat.tcl.661.5910
+  - faostat.tcl.661.5922
+  - faostat.tcl.870.5610
+  - faostat.tcl.870.5622
+  - faostat.tcl.870.5910
+  - faostat.tcl.870.5922
+  - faostat.tcl.886.5610
+  - faostat.tcl.886.5622
+  - faostat.tcl.886.5910
+  - faostat.tcl.886.5922
+  - faostat.tcl.1882.5622
+  - faostat.tcl.1882.5922
+  - faostat.tcl.1944.5610
+  - faostat.tcl.1944.5622
+  - faostat.tcl.1944.5910
+  - faostat.tcl.1944.5922
+
+# Derived by AgriNexus (config/derived.yaml)
+yield_checks: true
+derived:
+  - derived.share_of_world.qcl.1717.5510
+  - derived.share_of_world.qcl.15.5510
+  - derived.share_of_world.qcl.27.5510
+  - derived.share_of_world.qcl.56.5510
+  - derived.share_of_world.qcl.83.5510
+  - derived.share_of_world.qcl.79.5510
+  - derived.share_of_world.qcl.125.5510
+  - derived.share_of_world.qcl.116.5510
+  - derived.share_of_world.qcl.236.5510
+  - derived.share_of_world.qcl.156.5510
+  - derived.share_of_world.qcl.328.5510
+  - derived.share_of_world.qcl.656.5510
+  - derived.share_of_world.qcl.661.5510
+  - derived.share_of_world.qcl.254.5510
+  - derived.share_of_world.qcl.486.5510
+  - derived.share_of_world.qcl.242.5510
+  - derived.share_of_world.qcl.388.5510
+  - derived.share_of_world.qcl.1765.5510
+  - derived.share_of_world.qcl.1780.5510
+  - derived.share_of_world.qcl.1783.5510
+  - derived.per_capita.qcl.1717.5510
+  - derived.per_capita.qcl.15.5510
+  - derived.per_capita.qcl.27.5510
+  - derived.per_capita.qcl.56.5510
+  - derived.per_capita.qcl.83.5510
+  - derived.per_capita.qcl.79.5510
+  - derived.per_capita.qcl.125.5510
+  - derived.per_capita.qcl.116.5510
+  - derived.per_capita.qcl.236.5510
+  - derived.per_capita.qcl.156.5510
+  - derived.per_capita.qcl.328.5510
+  - derived.per_capita.qcl.656.5510
+  - derived.per_capita.qcl.661.5510
+  - derived.per_capita.qcl.254.5510
+  - derived.per_capita.qcl.486.5510
+  - derived.per_capita.qcl.242.5510
+  - derived.per_capita.qcl.388.5510
+  - derived.per_capita.qcl.1765.5510
+  - derived.per_capita.qcl.1780.5510
+  - derived.per_capita.qcl.1783.5510
+  - derived.yield_recomputed.qcl.15
+  - derived.yield_recomputed.qcl.27
+  - derived.yield_recomputed.qcl.56
+  - derived.yield_recomputed.qcl.79
+  - derived.yield_recomputed.qcl.83
+  - derived.yield_recomputed.qcl.116
+  - derived.yield_recomputed.qcl.125
+  - derived.yield_recomputed.qcl.236
+  - derived.annual_mean_of_months.cp.23013.6125
+  - derived.trade_balance.tcl.15.value
+  - derived.trade_balance.tcl.15.quantity
+  - derived.unit_value.tcl.15.import
+  - derived.unit_value.tcl.15.export
+  - derived.trade_balance.tcl.27.value
+  - derived.trade_balance.tcl.27.quantity
+  - derived.unit_value.tcl.27.import
+  - derived.unit_value.tcl.27.export
+  - derived.trade_balance.tcl.31.value
+  - derived.trade_balance.tcl.31.quantity
+  - derived.unit_value.tcl.31.import
+  - derived.unit_value.tcl.31.export
+  - derived.trade_balance.tcl.56.value
+  - derived.trade_balance.tcl.56.quantity
+  - derived.unit_value.tcl.56.import
+  - derived.unit_value.tcl.56.export
+  - derived.trade_balance.tcl.162.value
+  - derived.trade_balance.tcl.162.quantity
+  - derived.unit_value.tcl.162.import
+  - derived.unit_value.tcl.162.export
+  - derived.trade_balance.tcl.236.value
+  - derived.trade_balance.tcl.236.quantity
+  - derived.unit_value.tcl.236.import
+  - derived.unit_value.tcl.236.export
+  - derived.trade_balance.tcl.257.value
+  - derived.trade_balance.tcl.257.quantity
+  - derived.unit_value.tcl.257.import
+  - derived.unit_value.tcl.257.export
+  - derived.trade_balance.tcl.656.value
+  - derived.trade_balance.tcl.656.quantity
+  - derived.unit_value.tcl.656.import
+  - derived.unit_value.tcl.656.export
+  - derived.trade_balance.tcl.661.value
+  - derived.trade_balance.tcl.661.quantity
+  - derived.unit_value.tcl.661.import
+  - derived.unit_value.tcl.661.export
+  - derived.trade_balance.tcl.870.value
+  - derived.trade_balance.tcl.870.quantity
+  - derived.unit_value.tcl.870.import
+  - derived.unit_value.tcl.870.export
+  - derived.trade_balance.tcl.886.value
+  - derived.trade_balance.tcl.886.quantity
+  - derived.unit_value.tcl.886.import
+  - derived.unit_value.tcl.886.export

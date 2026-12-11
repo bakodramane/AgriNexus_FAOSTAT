@@ -38,6 +38,13 @@ Ported in part:
   arrowhead marker, and label scale for narrow screens.
 - src/geo/viewport.ts: the View type, centre, and initialView of Food Trade Navigator
   src/viewport.ts at the same commit (Apache-2.0). Changed: formatting (M3-07).
+- config/trade.yaml `regions`: the country-to-region list of Food Trade Navigator
+  pipeline/regions_m49.json and the region names of pipeline/regions.py at the same commit
+  (Apache-2.0), derived there from the UN Statistics Division M49 list; FAOSTAT's separate
+  reporting area for Taiwan Province of China (M49 158) is assigned to Asia, as FTN does.
+  pipeline/src/agrinexus/trade.py `regional_files` and src/core/trade/regions.ts follow the
+  sums and shares of pipeline/regions.py and src/main.ts `renderRegions` (M3-08). Changed:
+  YAML, French region names, and counts of the rows left out.
 
 Data
 ----

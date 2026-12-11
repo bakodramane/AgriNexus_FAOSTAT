@@ -1,0 +1,80 @@
+{
+  "synthetic": true,
+  "schema": "trade-regions",
+  "description": "A region named by label instead of its M49 code.",
+  "instance": {
+    "schema_family_version": "1.11.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "commodity_id": "faostat_item:15",
+    "item_code": "15",
+    "source_release_id": "faostat:TM:2025-12-23",
+    "totals_source_release_id": "faostat:TCL:2025-12-23",
+    "method": "Synthetic: sums by M49 region from the reporters' perspective.",
+    "regions": [
+      {
+        "code": "002",
+        "label": {
+          "en": "Africa",
+          "fr": "Afrique"
+        }
+      },
+      {
+        "code": "150",
+        "label": {
+          "en": "Europe",
+          "fr": "Europe"
+        }
+      }
+    ],
+    "flows": [
+      {
+        "period_id": "2024",
+        "direction": "import",
+        "measure": "quantity",
+        "reporter_region": "002",
+        "partner_region": "Africa",
+        "value": 1350,
+        "reporters": 1,
+        "negative_rows": 0
+      },
+      {
+        "period_id": "2024",
+        "direction": "import",
+        "measure": "quantity",
+        "reporter_region": "002",
+        "partner_region": "150",
+        "value": 200,
+        "reporters": 1,
+        "negative_rows": 0
+      }
+    ],
+    "totals": [
+      {
+        "period_id": "2024",
+        "direction": "import",
+        "measure": "quantity",
+        "region": "002",
+        "value": 1600,
+        "reporters": 1,
+        "matrix_reporters": 1
+      },
+      {
+        "period_id": "2024",
+        "direction": "export",
+        "measure": "value",
+        "region": "002",
+        "value": null,
+        "reporters": 0,
+        "matrix_reporters": 0
+      }
+    ],
+    "excluded": {
+      "self_pair_rows": 1,
+      "missing_value_rows": 1,
+      "historical_partner_rows": 0,
+      "no_region_rows": 0,
+      "no_region_geo_ids": []
+    }
+  }
+}

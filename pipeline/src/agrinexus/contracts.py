@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.10.0"
+SCHEMA_FAMILY_VERSION = "1.11.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -40,6 +40,7 @@ DEF_SCHEMAS = {
     "area-latest": "shard.schema.json#/$defs/AreaLatest",  # 1.9.0
     "trade-shard": "shard.schema.json#/$defs/TradeShard",  # 1.10.0 (M3-04)
     "trade-index": "release-manifest.schema.json#/$defs/TradeIndex",  # 1.10.0
+    "trade-regions": "release-manifest.schema.json#/$defs/TradeRegions",  # 1.11.0 (M3-08)
 }
 
 
@@ -492,13 +493,17 @@ class _ReleaseManifestRequired(TypedDict):
     shards: list[ShardEntry]
 
 
-class TradeCommodity(TypedDict):
+class _TradeCommodityRequired(TypedDict):
     commodity_id: str
     item_code: str
     index: str
     reporters: int
     partitions: int
     rows: int
+
+
+class TradeCommodity(_TradeCommodityRequired, total=False):
+    regions: str  # 1.11.0 (M3-08): index/trade/<item code>-regions.json
 
 
 class ReleaseManifest(_ReleaseManifestRequired, total=False):
@@ -740,6 +745,57 @@ class TradeIndex(TypedDict):
     files: list[TradeIndexFile]
 
 
+class RegionLabel(TypedDict):
+    code: str
+    label: LocalisedText
+
+
+class RegionFlow(TypedDict):
+    period_id: str
+    direction: Literal["import", "export"]
+    measure: Literal["quantity", "value"]
+    reporter_region: str
+    partner_region: str
+    value: float
+    reporters: int
+    negative_rows: int
+
+
+class RegionTotal(TypedDict):
+    period_id: str
+    direction: Literal["import", "export"]
+    measure: Literal["quantity", "value"]
+    region: str
+    value: float | None
+    reporters: int
+    matrix_reporters: int
+
+
+class RegionsExcluded(TypedDict):
+    self_pair_rows: int
+    missing_value_rows: int
+    historical_partner_rows: int
+    no_region_rows: int
+    no_region_geo_ids: list[str]
+
+
+class TradeRegions(TypedDict):
+    """index/trade/<item code>-regions.json (1.11.0, M3-08): bilateral trade summed by M49 region."""
+
+    schema_family_version: str
+    release_id: str
+    synthetic: bool
+    commodity_id: str
+    item_code: str
+    source_release_id: str
+    totals_source_release_id: str | None
+    method: str
+    regions: list[RegionLabel]
+    flows: list[RegionFlow]
+    totals: list[RegionTotal]
+    excluded: RegionsExcluded
+
+
 RECORD_TYPES: dict[str, type] = {
     "source-release": SourceRelease,
     "geography": Geography,
@@ -758,6 +814,7 @@ RECORD_TYPES: dict[str, type] = {
     "area-latest": AreaLatest,
     "trade-shard": TradeShard,
     "trade-index": TradeIndex,
+    "trade-regions": TradeRegions,
 }
 
 __all__ = [

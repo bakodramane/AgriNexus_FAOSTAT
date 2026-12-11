@@ -318,7 +318,8 @@
               "latest-index",
               "area-latest",
               "trade-shard",
-              "trade-index"
+              "trade-index",
+              "trade-regions"
             ]
           },
           "sha256": {
@@ -409,6 +410,11 @@
           "rows": {
             "type": "integer",
             "minimum": 0
+          },
+          "regions": {
+            "type": "string",
+            "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._/-]*\\.json$",
+            "description": "1.11.0 (M3-08): the commodity's regional sums (TradeRegions), pinned in `files` like the index. Absent when the release has none."
           }
         },
         "required": [
@@ -1059,6 +1065,230 @@
         "item_code",
         "source_release_id",
         "files"
+      ],
+      "additionalProperties": false
+    },
+    "TradeRegions": {
+      "title": "TradeRegions",
+      "description": "index/trade/<item code>-regions.json (1.11.0, M3-08): one commodity's bilateral trade summed by the five main UN M49 regions, from the reporter's perspective only (P-TR-09). Each flow row sums the numeric values that reporters in one region declare with partners in another (or the same) region; self-pairs, missing values, historical partners, and areas with no region are left out and counted. Each total row sums the reported national totals (TCL) of the region's countries. Descriptive: no figure here replaces a reported value.",
+      "type": "object",
+      "properties": {
+        "schema_family_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "release_id": {
+          "$ref": "common.schema.json#/$defs/ReleaseId"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "commodity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "item_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_release_id": {
+          "$ref": "common.schema.json#/$defs/SourceReleaseId"
+        },
+        "totals_source_release_id": {
+          "oneOf": [
+            {
+              "$ref": "common.schema.json#/$defs/SourceReleaseId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The release of the national totals (TCL); null when the release has none."
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9]{3}$"
+              },
+              "label": {
+                "$ref": "common.schema.json#/$defs/LocalisedText"
+              }
+            },
+            "required": [
+              "code",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "flows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "period_id": {
+                "$ref": "common.schema.json#/$defs/PeriodId"
+              },
+              "direction": {
+                "enum": [
+                  "import",
+                  "export"
+                ]
+              },
+              "measure": {
+                "enum": [
+                  "quantity",
+                  "value"
+                ]
+              },
+              "reporter_region": {
+                "type": "string",
+                "pattern": "^[0-9]{3}$"
+              },
+              "partner_region": {
+                "type": "string",
+                "pattern": "^[0-9]{3}$"
+              },
+              "value": {
+                "type": "number"
+              },
+              "reporters": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Reporters in the reporter region with at least one row in this sum."
+              },
+              "negative_rows": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Rows in this sum with a negative value; shares are not meaningful when any is."
+              }
+            },
+            "required": [
+              "period_id",
+              "direction",
+              "measure",
+              "reporter_region",
+              "partner_region",
+              "value",
+              "reporters",
+              "negative_rows"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "totals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "period_id": {
+                "$ref": "common.schema.json#/$defs/PeriodId"
+              },
+              "direction": {
+                "enum": [
+                  "import",
+                  "export"
+                ]
+              },
+              "measure": {
+                "enum": [
+                  "quantity",
+                  "value"
+                ]
+              },
+              "region": {
+                "type": "string",
+                "pattern": "^[0-9]{3}$"
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Sum of the numeric national totals of the region's countries; null when none has one (or the release has no totals)."
+              },
+              "reporters": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Countries whose numeric national total is in the sum."
+              },
+              "matrix_reporters": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Reporters in the region with at least one row in this year's flow sums (any partner region)."
+              }
+            },
+            "required": [
+              "period_id",
+              "direction",
+              "measure",
+              "region",
+              "value",
+              "reporters",
+              "matrix_reporters"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "excluded": {
+          "type": "object",
+          "properties": {
+            "self_pair_rows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "missing_value_rows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "historical_partner_rows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "no_region_rows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "no_region_geo_ids": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "common.schema.json#/$defs/GeoId"
+              }
+            }
+          },
+          "required": [
+            "self_pair_rows",
+            "missing_value_rows",
+            "historical_partner_rows",
+            "no_region_rows",
+            "no_region_geo_ids"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_family_version",
+        "release_id",
+        "synthetic",
+        "commodity_id",
+        "item_code",
+        "source_release_id",
+        "totals_source_release_id",
+        "method",
+        "regions",
+        "flows",
+        "totals",
+        "excluded"
       ],
       "additionalProperties": false
     }

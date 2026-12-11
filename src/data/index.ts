@@ -1,6 +1,6 @@
 // Public surface of src/data: release loading, verified fetching, the shard cache, and React hooks.
 export { DataClient, type DataClientOptions, type ReleaseState, type TradeRowsResult } from './client';
-export { reporterFiles, type TradeFile, tradeItems } from './trade';
+export { regionItems, reporterFiles, type TradeFile, tradeItems } from './trade';
 export { asOfDates, type AsOf, CATALOGUE_FILES, type LoadedRelease, loadRelease } from './release';
 export { DEFAULT_LIMITS, earlierShards, type EarlierShards, ShardCache, type ShardCacheLimits, type ShardEntry, shardsFor } from './shards';
 export { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
@@ -19,7 +19,9 @@ export {
   useReleaseChecks,
   useReleaseState,
   useSeries,
+  type TradeRegionsResult,
   type TradeResult,
+  useTradeRegions,
   useTradeRows,
 } from './react';
 

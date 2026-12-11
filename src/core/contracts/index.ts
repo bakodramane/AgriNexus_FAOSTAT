@@ -25,6 +25,7 @@ export type {
   SourceReleaseId,
   TradeIndex,
   TradeObservation,
+  TradeRegions,
   TradeShard,
   UncertaintyType,
   Unit,

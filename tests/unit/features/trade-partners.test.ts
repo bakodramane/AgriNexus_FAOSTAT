@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Geography, TradeObservation } from '@/core';
-import { flowRows, flowYears, partnerValues, shareText, yearOf } from '@/features/trade/partners';
+import { flowRows, flowYears, mirrorOf, partnerRows, partnerValues, shareText, yearOf } from '@/features/trade/partners';
 
 const unit = { code: 't', label: { en: 'tonnes', fr: 'tonnes' }, multiplier: 1 };
 const row = (partner: string, period: string, direction: 'import' | 'export', measure: 'quantity' | 'value', value: number | null): TradeObservation => ({
@@ -66,5 +66,58 @@ describe('shareText', () => {
     expect(shareText(0, 'en')).toBe('0.0%');
     expect(shareText(12.34, 'en')).toBe('12.3%');
     expect(shareText(null, 'en')).toBe('–');
+  });
+});
+
+describe('full partner table (M3-08, P-TR-03)', () => {
+  const geoById = new Map([
+    geo('m49:643', 'country'),
+    geo('m49:804', 'country'),
+    geo('m49:250', 'country'),
+    geo('m49:818', 'country'),
+    geo('fao:228', 'historical'),
+    geo('fao:5000', 'aggregate'),
+  ]);
+  const rows = [
+    row('m49:804', '2024', 'import', 'quantity', 100),
+    row('fao:5000', '2024', 'import', 'quantity', 99),
+    row('m49:643', '2024', 'import', 'quantity', 300),
+    row('m49:818', '2024', 'import', 'quantity', 5),
+    row('fao:228', '2024', 'import', 'quantity', 2),
+    row('m49:250', '2024', 'import', 'quantity', null),
+  ];
+
+  it('ranks identified partners, then the rest by role, with shares for identified partners only', () => {
+    const out = partnerRows('m49:818', rows, geoById, 500);
+    expect(out.map((r) => [r.observation.partner_geo_id, r.role, r.rank])).toEqual([
+      ['m49:643', 'identified', 1],
+      ['m49:804', 'identified', 2],
+      ['m49:250', 'identified', null],
+      ['m49:818', 'self_pair', null],
+      ['fao:228', 'historical', null],
+      ['fao:5000', 'excluded', null],
+    ]);
+    const russia = out[0];
+    expect(russia?.shareOfIdentified).toBe(75);
+    expect(russia?.shareOfTotal).toBe(60);
+    // A partner without a number gets no share; nor do the reporter itself, former areas, or groups.
+    expect(out.slice(2).every((r) => r.shareOfIdentified === null && r.shareOfTotal === null)).toBe(true);
+  });
+
+  it('gives no share of the total when the total is missing', () => {
+    expect(partnerRows('m49:818', rows, geoById, null)[0]?.shareOfTotal).toBeNull();
+  });
+});
+
+describe('mirror declarations (P-TR-05)', () => {
+  it('reads the partner’s opposite flow of the same measure and year, with the reporter as partner', () => {
+    const egyptAsPartner = (direction: 'import' | 'export', period: string, value: number, measure: 'quantity' | 'value' = 'quantity') => ({
+      ...row('m49:818', period, direction, measure, value),
+      reporter_geo_id: 'm49:643',
+    });
+    const russiaRows = [egyptAsPartner('export', '2024', 9_100_000), egyptAsPartner('export', '2023', 1), egyptAsPartner('import', '2024', 2), egyptAsPartner('export', '2024', 7, 'value')];
+    expect(mirrorOf(russiaRows, 'm49:818', 2024, 'import', 'quantity')?.numeric_value).toBe(9_100_000);
+    expect(mirrorOf(russiaRows, 'm49:818', 2022, 'import', 'quantity')).toBeNull();
+    expect(mirrorOf(russiaRows, 'm49:999', 2024, 'import', 'quantity')).toBeNull();
   });
 });

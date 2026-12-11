@@ -34,6 +34,7 @@ const DEF_SCHEMAS: Record<string, string> = {
   'area-latest': 'shard.schema.json#/$defs/AreaLatest',
   'trade-shard': 'shard.schema.json#/$defs/TradeShard',
   'trade-index': 'release-manifest.schema.json#/$defs/TradeIndex',
+  'trade-regions': 'release-manifest.schema.json#/$defs/TradeRegions',
 };
 const allSchemas = [...entitySchemas, ...Object.keys(DEF_SCHEMAS)];
 

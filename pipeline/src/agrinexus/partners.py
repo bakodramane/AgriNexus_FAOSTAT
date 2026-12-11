@@ -91,10 +91,22 @@ class Special:
 
 
 @dataclass(frozen=True)
+class Regions:
+    """The five main UN M49 regions (M3-08, P-TR-09): labels by region code, region by country M49 code."""
+
+    labels: Mapping[str, Mapping[str, str]]
+    members: Mapping[str, str]
+
+    def of(self, m49: str | None) -> str | None:
+        return self.members.get(m49) if m49 else None
+
+
+@dataclass(frozen=True)
 class TradeConfig:
     scope: Scope
     area_lists: tuple[str, ...]
     special: Mapping[str, Special]
+    regions: Regions = field(default_factory=lambda: Regions({}, {}))
 
 
 def load(path: Path | None = None) -> TradeConfig:
@@ -124,7 +136,13 @@ def load(path: Path | None = None) -> TradeConfig:
         raise TradeConfigError(f"config/trade.yaml: items both item and aggregate: {sorted(overlap)}")
     p = raw["partners"]
     special = {str(k): Special(str(v["m49"]), str(v["note"])) for k, v in p["special"].items()}
-    return TradeConfig(scope, tuple(p["area_lists"]), special)
+    r = raw["regions"]
+    labels = {str(k): {"en": str(v["en"]), "fr": str(v["fr"])} for k, v in r["labels"].items()}
+    members = {str(k): str(v) for k, v in r["members"].items()}
+    unknown = sorted({v for v in members.values() if v not in labels})
+    if unknown:
+        raise TradeConfigError(f"config/trade.yaml: regions without a label: {unknown}")
+    return TradeConfig(scope, tuple(p["area_lists"]), special, Regions(labels, members))
 
 
 # -- partner typing ---------------------------------------------------------------------------------

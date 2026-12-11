@@ -24,6 +24,7 @@ const ENTITIES = {
   SeriesIndex: 'release-manifest.schema.json#/$defs/SeriesIndex',
   LatestIndex: 'release-manifest.schema.json#/$defs/LatestIndex',
   TradeIndex: 'release-manifest.schema.json#/$defs/TradeIndex',
+  TradeRegions: 'release-manifest.schema.json#/$defs/TradeRegions',
   Shard: 'shard.schema.json',
   AreaLatest: 'shard.schema.json#/$defs/AreaLatest',
   TradeShard: 'shard.schema.json#/$defs/TradeShard',
