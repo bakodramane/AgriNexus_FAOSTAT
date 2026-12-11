@@ -3,6 +3,10 @@
 Layout of ``<out>/<release_id>/``::
 
     manifest.json                         ReleaseManifest: every file below with its SHA-256 and size
+    entry.json                            ReleaseManifest, scope "entry": every file but the shards (ADR 0006)
+    index/series/<series_id, lower case>.json SeriesIndex: one series' shard files with their hashes
+    index/latest.json                     LatestIndex: the per-area files with their hashes
+    index/latest/<namespace>/<code>.json  AreaLatest: the latest observation of each series for one area
     validation.json                       ValidationReport
     catalogue/series.json                 [Series]
     catalogue/geographies.json            [Geography]
@@ -13,7 +17,8 @@ Layout of ``<out>/<release_id>/``::
     geometry/<geometry_id>.json           TopoJSON Topology named by a Geometry record (ADR 0004)
     shards/<series_id, lower case>/<YYYY>-<YYYY>.json Shard: one series, periods starting in one decade
 
-and ``<out>/current.json`` (ReleasePointer). Release data never goes into Git (ADR 0002).
+and ``<out>/current.json`` (ReleasePointer), which pins the entry and the manifest. Release data never
+goes into Git (ADR 0002).
 
 Every record is validated against its contract before anything is written, every shard row is checked
 as a full Observation, and any validation error leaves the output directory untouched. Output is
@@ -36,7 +41,7 @@ from typing import Any
 
 import polars as pl
 
-from agrinexus import __version__, contracts, derive, topology
+from agrinexus import __version__, contracts, derive, indexes, topology
 from agrinexus import breaks as breaks_rule
 from agrinexus import themes as themes_register
 from agrinexus import units as units_register
@@ -415,8 +420,17 @@ def build_release(
     for entry, shard in shards:
         files[entry["path"]] = ("shard", "shard", dumps(shard))
     files["validation.json"] = ("report", "validation-report", dumps(report))
+    try:
+        files.update(
+            indexes.build_indexes(release_id, synthetic, files, shards, h.periods, dumps, sha256_bytes)
+        )
+    except indexes.IndexPathError as err:
+        issues.error("index_path", "An index file path is unsafe or not unique.", str(err))
+        return BuildResult(
+            False, release_id, _report(issues, release_id, synthetic, reconciliation, derived_check)
+        )
 
-    manifest = {
+    common = {
         "schema_family_version": contracts.SCHEMA_FAMILY_VERSION,
         "release_id": release_id,
         "synthetic": synthetic,
@@ -458,11 +472,23 @@ def build_release(
             "warnings": sum(i["count"] for i in report["warnings"]),
         },
         "coverage": _coverage(h, derived_ids),
-        "files": [
-            {"path": p, "kind": kind, "schema": schema, "sha256": sha256_bytes(body), "bytes": len(body)}
-            for p, (kind, schema, body) in sorted(files.items())
-        ],
-        "shards": [entry for entry, _ in shards],
+    }
+    shard_list = [entry for entry, _ in shards]
+    # The entry (ADR 0006): what every page needs, and every file but the shards, which the series
+    # indexes pin. It has the manifest's shape and is listed in the manifest like any other file.
+    entry = {
+        **common,
+        "scope": "entry",
+        "files": indexes.file_entries(files, sha256_bytes, shards=False),
+        "shards": shard_list,
+    }
+    contracts.validate("release-manifest", entry)
+    files[indexes.ENTRY_PATH] = ("index", "release-manifest", dumps(entry, indent=2))
+    manifest = {
+        **common,
+        "scope": "complete",
+        "files": indexes.file_entries(files, sha256_bytes, shards=True),
+        "shards": shard_list,
     }
     contracts.validate("release-manifest", manifest)
     return _write(out_dir, release_id, synthetic, files, manifest, report)
@@ -637,6 +663,8 @@ def _write(
         "synthetic": synthetic,
         "manifest": f"{release_id}/manifest.json",
         "manifest_sha256": sha256_bytes(manifest_bytes),
+        "entry": f"{release_id}/{indexes.ENTRY_PATH}",
+        "entry_sha256": sha256_bytes(files[indexes.ENTRY_PATH][2]),
     }
     contracts.validate("release-pointer", pointer)
     tmp = out_dir / ".current.json.tmp"
