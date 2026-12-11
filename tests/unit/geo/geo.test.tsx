@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
-import { classColours, divergingColours, hatchImage, Legend, MAX_CLASSES, PALETTES, rewindForD3, SvgMap, webglAvailable } from '@/geo';
+import { classColours, divergingColours, hatchImage, Legend, MAX_CLASSES, PALETTES, rewindForD3, SvgMap, symbolPoints, webglAvailable } from '@/geo';
 import { createI18n, I18nProvider } from '@/i18n';
 import { fakeBoundaries } from '../data/fake-release';
 
@@ -69,7 +69,7 @@ describe('webglAvailable', () => {
   });
 });
 
-function svgMap(onSelect = vi.fn()) {
+function svgMap(onSelect = vi.fn(), symbols: ReadonlyMap<string, number> | null = null) {
   const collection = fakeBoundaries() as unknown as BoundaryCollection;
   render(
     <I18nProvider i18n={createI18n('en')}>
@@ -82,6 +82,7 @@ function svgMap(onSelect = vi.fn()) {
         onSelect={onSelect}
         describe={(f: BoundaryFeature) => `about ${f.id}`}
         label="Test map"
+        symbols={symbols}
         text={{ help: 'Keyboard help', zoomIn: 'Zoom in', zoomOut: 'Zoom out' }}
       />
     </I18nProvider>,
@@ -102,6 +103,27 @@ describe('SvgMap', () => {
     expect(onSelect).not.toHaveBeenCalled();
     act(() => fireEvent.click(map.querySelector('[data-feature="ne:BFA"]') as Element));
     expect(onSelect).toHaveBeenCalledWith('m49:854');
+  });
+
+  it('draws one circle per geography with a radius, at its largest polygon, and none without (P-SH-05)', () => {
+    svgMap(vi.fn(), new Map([['m49:854', 12]]));
+    const circles = screen.getByTestId('map-symbols').querySelectorAll('circle');
+    expect(circles).toHaveLength(1);
+    expect(circles[0]?.getAttribute('r')).toBe('12');
+    expect(circles[0]?.getAttribute('data-geo')).toBe('m49:854');
+    expect(circles[0]?.getAttribute('fill')).toBe(PALETTES.dark.symbol);
+  });
+
+  it('draws no symbol layer without symbols', () => {
+    svgMap();
+    expect(screen.queryByTestId('map-symbols')).toBeNull();
+  });
+
+  it('places circles largest first, so small ones stay visible on top', () => {
+    expect(symbolPoints([{ geoId: 'a', lon: 0, lat: 0 }, { geoId: 'b', lon: 1, lat: 1 }, { geoId: 'a', lon: 5, lat: 5 }, { geoId: null, lon: 2, lat: 2 }], new Map([['a', 2], ['b', 9]]))).toEqual([
+      { geoId: 'b', lon: 1, lat: 1, radius: 9 },
+      { geoId: 'a', lon: 0, lat: 0, radius: 2 },
+    ]);
   });
 
   it('draws disputed areas last, over the areas they overlap', () => {
@@ -153,6 +175,19 @@ describe('Legend', () => {
     rerender(<Legend title="tonnes" classes={[]} scheme="light" noData="No data" />);
     expect(screen.getByRole('figure')).toHaveTextContent(/^tonnesNo data$/);
     expect(screen.queryByTestId('legend-notes')).toBeNull();
+  });
+
+  it('shows reference circles and the swatch of areas with a value under symbols (P-SH-05)', () => {
+    render(<Legend title="tonnes" classes={[]} scheme="light" noData="No data" sizes={[{ label: '400', radius: 20 }, { label: '100', radius: 10 }]} base="Area with a value" />);
+    const sizes = screen.getByTestId('legend-sizes');
+    expect([...sizes.querySelectorAll('circle')].map((c) => c.getAttribute('r'))).toEqual(['20', '10']);
+    expect(sizes).toHaveTextContent('400100');
+    expect(screen.getByRole('figure')).toHaveTextContent('Area with a valueNo data');
+  });
+
+  it('keeps the colour of areas with a value under symbols apart from no data', () => {
+    expect(PALETTES.light.symbolBase).not.toBe(PALETTES.light.noData);
+    expect(PALETTES.dark.symbolBase).not.toBe(PALETTES.dark.noData);
   });
 
   it('writes its notes under the swatches, in order (P-SH-04)', () => {

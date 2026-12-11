@@ -15,6 +15,28 @@ export interface MapViewProps {
   describe: (feature: BoundaryFeature) => string;
   /** Accessible name of the map. */
   label: string;
+  /**
+   * Proportional symbols (P-SH-05): radius in CSS pixels for each geography with a circle. When set,
+   * the fills carry only which areas have a value; the circles carry the amount.
+   */
+  symbols?: ReadonlyMap<string, number> | null;
+}
+
+/** Largest circle radius, in CSS pixels at the map's full width (AgriWorld drew 26). */
+export const MAX_SYMBOL_RADIUS = 26;
+
+/** One circle per geography, at the centroid of its largest polygon, largest first (small ones on top). */
+export function symbolPoints(anchors: readonly { geoId: string | null; lon: number; lat: number }[], symbols: ReadonlyMap<string, number>) {
+  const seen = new Set<string>();
+  const out: { geoId: string; lon: number; lat: number; radius: number }[] = [];
+  for (const a of anchors) {
+    if (!a.geoId || seen.has(a.geoId)) continue;
+    const radius = symbols.get(a.geoId);
+    if (radius === undefined) continue;
+    seen.add(a.geoId);
+    out.push({ geoId: a.geoId, lon: a.lon, lat: a.lat, radius });
+  }
+  return out.sort((x, y) => y.radius - x.radius);
 }
 
 /** Interface wording the renderers need, in the reader's language (given by the map chooser). */

@@ -5,7 +5,7 @@ export { classColours, type ColourScheme, divergingColours, MAX_CLASSES, type Ma
 export { useColourScheme } from './scheme';
 export { default as SvgMap } from './SvgMap';
 export { rewindForD3 } from './rewind';
-export { featureColour, isReported, type MapText, type MapViewProps, type RendererProps } from './types';
+export { featureColour, isReported, MAX_SYMBOL_RADIUS, type MapText, type MapViewProps, type RendererProps, symbolPoints } from './types';
 export { type AreaAnchor, areaAnchors, initialFocus, isMapKey, type MapKey, moveFocus } from './keyboard';
 export { webglAvailable } from './webgl';
 export { hatchImage } from './hatch';

@@ -10,7 +10,8 @@ import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES } from './palette';
 import { rewindForD3 } from './rewind';
 import { FocusStatus } from './FocusStatus';
 import { MapTooltip, type TooltipState } from './Tooltip';
-import { featureColour, isReported, type RendererProps } from './types';
+import { areaAnchors } from './keyboard';
+import { featureColour, isReported, type RendererProps, symbolPoints } from './types';
 import { useAreaKeyboard } from './useAreaKeyboard';
 
 const WIDTH = 960;
@@ -26,7 +27,7 @@ interface Shape {
  * costs nothing, instead of projecting every feature twice; adaptive resampling is off, because the
  * boundary lines are already dense; and path coordinates keep one decimal of a 960-unit frame.
  */
-function project(collection: BoundaryCollection): Shape[] {
+function project(collection: BoundaryCollection): { shapes: Shape[]; point: (lon: number, lat: number) => [number, number] | null } {
   const features = collection.features.map((f) => ({ ...f, geometry: rewindForD3(f.geometry) }));
   const projection = geoEqualEarth()
     .precision(0)
@@ -38,7 +39,8 @@ function project(collection: BoundaryCollection): Shape[] {
       { type: 'Sphere' },
     );
   const path = geoPath(projection).digits(1);
-  return features.map((feature) => ({ feature, d: path(feature as unknown as GeoPermissibleObjects) ?? '' }));
+  const shapes = features.map((feature) => ({ feature, d: path(feature as unknown as GeoPermissibleObjects) ?? '' }));
+  return { shapes, point: (lon, lat) => projection([lon, lat]) ?? null };
 }
 
 function Hatch({ id, angle, background, line }: { id: string; angle: number; background: string; line: string }) {
@@ -56,7 +58,9 @@ export default function SvgMap(props: RendererProps) {
   const uid = useId().replace(/:/g, '');
   const reportedId = `${HATCH_REPORTED}-${uid}`;
   const disputedId = `${HATCH_DISPUTED}-${uid}`;
-  const shapes = useMemo(() => project(collection), [collection]);
+  const { shapes, point } = useMemo(() => project(collection), [collection]);
+  const anchors = useMemo(() => areaAnchors(collection), [collection]);
+  const circles = useMemo(() => (props.symbols ? symbolPoints(anchors, props.symbols) : []), [anchors, props.symbols]);
   const box = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<TooltipState | null>(null);
   const keys = useAreaKeyboard(collection, selected, onSelect);
@@ -125,6 +129,16 @@ export default function SvgMap(props: RendererProps) {
               />
             );
           })}
+          {circles.length > 0 && (
+            <g data-testid="map-symbols" pointerEvents="none">
+              {circles.map((c) => {
+                const xy = point(c.lon, c.lat);
+                return xy ? (
+                  <circle key={c.geoId} cx={xy[0]} cy={xy[1]} r={c.radius} fill={palette.symbol} fillOpacity={0.75} stroke={palette.surface} strokeWidth={1} data-geo={c.geoId} />
+                ) : null;
+              })}
+            </g>
+          )}
           {chosen.map(({ feature: f, d }) => (
             <path key={`sel-${f.id}`} d={d} fill="none" stroke={palette.selected} strokeWidth={2} pointerEvents="none" data-testid="map-selected" />
           ))}

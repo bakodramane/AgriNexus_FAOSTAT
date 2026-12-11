@@ -4,18 +4,19 @@
 // (background-only style, attributionControl off, addImage patterns, fill/hatch/border/highlight
 // layers); context-loss handling follows Zero Hunger Explorer src/maps/AtlasMap.tsx at 57f67c3.
 // Loaded lazily, so the initial shell stays within its size budget.
-import { type ExpressionSpecification, Map as MLMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import { type ExpressionSpecification, type GeoJSONSource, Map as MLMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 derives its worker URL at run time, which the bundler cannot see; the worker file is
 // self-contained, so it is emitted as an asset and its URL handed over (same origin, no blob URL).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
 import { hatchImage } from './hatch';
 import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES } from './palette';
 import { FocusStatus } from './FocusStatus';
 import { MapTooltip, type TooltipState } from './Tooltip';
-import type { MapViewProps, RendererProps } from './types';
+import { areaAnchors } from './keyboard';
+import { type MapViewProps, type RendererProps, symbolPoints } from './types';
 import { useAreaKeyboard } from './useAreaKeyboard';
 
 function bounds(collection: BoundaryCollection): [[number, number], [number, number]] {
@@ -222,6 +223,14 @@ export default function MapLibreMap(props: RendererProps) {
         paint: { 'fill-pattern': HATCH_DISPUTED },
       });
       map.addLayer({ id: 'borders', type: 'line', source: 'boundaries', paint: { 'line-color': palette.outline, 'line-width': 0.5 } });
+      // Proportional symbols (P-SH-05): radius from the data, no floor; a ring of the surface colour.
+      map.addSource('symbols', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'symbols',
+        type: 'circle',
+        source: 'symbols',
+        paint: { 'circle-radius': ['get', 'radius'], 'circle-color': palette.symbol, 'circle-opacity': 0.75, 'circle-stroke-color': palette.surface, 'circle-stroke-width': 1 },
+      });
       map.addLayer({ id: 'selected', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.selected, 'line-width': 2 } });
       // Keyboard focus: a dashed line on a halo of the surface colour, visible on every fill.
       map.addLayer({ id: 'focus-halo', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.surface, 'line-width': 5 } });
@@ -272,6 +281,22 @@ export default function MapLibreMap(props: RendererProps) {
     paint(map, latest.current, focusId);
     map.getCanvas().setAttribute('aria-label', label);
   }, [ready, fills, colours, scheme, selected, label, focusId]);
+
+  const { symbols } = props;
+  const anchors = useMemo(() => areaAnchors(collection), [collection]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const points = symbols ? symbolPoints(anchors, symbols) : [];
+    const source = map.getSource('symbols') as GeoJSONSource | undefined;
+    source?.setData({
+      type: 'FeatureCollection',
+      features: points.map((p) => ({ type: 'Feature', properties: { geo_id: p.geoId, radius: p.radius }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })),
+    });
+    const palette = PALETTES[scheme];
+    map.setPaintProperty('symbols', 'circle-color', palette.symbol);
+    map.setPaintProperty('symbols', 'circle-stroke-color', palette.surface);
+  }, [ready, symbols, anchors, scheme]);
 
   // Bring the focused area into view when it is off screen.
   const anchor = keys.focusedAnchor;

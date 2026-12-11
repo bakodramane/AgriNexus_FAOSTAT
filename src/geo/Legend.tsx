@@ -20,6 +20,9 @@ export interface LegendProps {
   disputed?: string | null;
   /** Short notes shown under the swatches, in order. */
   notes?: readonly string[];
+  /** Proportional symbols (P-SH-05): reference circles, largest first, and the swatch of areas with a value. */
+  sizes?: readonly { label: string; radius: number }[];
+  base?: string | null;
 }
 
 function Swatch({ fill, patternId, angle, scheme }: { fill?: string; patternId?: string; angle?: number; scheme: ColourScheme }) {
@@ -39,7 +42,7 @@ function Swatch({ fill, patternId, angle, scheme }: { fill?: string; patternId?:
   );
 }
 
-export function Legend({ title, classes, scheme, noData, reported, disputed, notes = [] }: LegendProps) {
+export function Legend({ title, classes, scheme, noData, reported, disputed, notes = [], sizes = [], base }: LegendProps) {
   const uid = useId().replace(/:/g, '');
   const palette = PALETTES[scheme];
   return (
@@ -47,7 +50,25 @@ export function Legend({ title, classes, scheme, noData, reported, disputed, not
       <figcaption className="geo-legend__title" id={`legend-${uid}`}>
         {title}
       </figcaption>
+      {sizes.length > 0 && (
+        <ul className="geo-legend__sizes" data-testid="legend-sizes">
+          {sizes.map((s) => (
+            <li key={s.label}>
+              <svg width={2 * s.radius + 2} height={2 * s.radius + 2} aria-hidden="true" focusable="false">
+                <circle cx={s.radius + 1} cy={s.radius + 1} r={s.radius} fill={palette.symbol} fillOpacity={0.75} stroke={palette.hatch} strokeWidth={0.5} />
+              </svg>
+              <span>{s.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <ul>
+        {base && (
+          <li>
+            <Swatch fill={palette.symbolBase} scheme={scheme} />
+            <span>{base}</span>
+          </li>
+        )}
         {classes.map((c) => (
           <li key={c.label}>
             <Swatch fill={c.colour} scheme={scheme} />
