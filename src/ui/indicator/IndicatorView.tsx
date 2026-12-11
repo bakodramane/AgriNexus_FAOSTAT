@@ -134,6 +134,14 @@ export function IndicatorView({ module, release, series, options, view, update }
           ))}
         </select>
       </label>
+      {view.indicator !== null && view.indicator !== series.series_id && (
+        <p role="status" className="indicator__note" data-testid="indicator-replaced">
+          {t('indicator.replaced', {
+            requested: release.seriesById.get(view.indicator)?.label[lang] ?? view.indicator,
+            shown: series.label[lang],
+          })}
+        </p>
+      )}
     </>
   );
 

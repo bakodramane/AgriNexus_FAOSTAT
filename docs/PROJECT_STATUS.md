@@ -1,14 +1,35 @@
 # Project status
 
-Updated: 11 December 2026, M2-09 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M2-10 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-08 are merged (PRs 16 to 23). **M2-09 (Rankings, change, and symbols)** is on branch `claude/m2-09-rankings-change`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-09 are merged (PRs 16 to 24). **M2-10 (Comparison set and headline cards)** is on branch `claude/m2-10-compare-headlines`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M2-09 Rankings, change, and symbols (done)
+## M2-10 Comparison set and headline cards (done)
+
+Requirements R-UX-02, R-UX-03, R-PROF-02; parity P-AG-08, P-FS-09. Decisions D-68 to D-71. No contract or pipeline change; release `2026-12-agri-fs-6` is the real release checked.
+
+- **Comparison set (D-68):** 2 to 5 areas in the view state and the link (`cmp=`). The first pick is the selected area, the second makes the set, and removing back to one returns it to the selected area, so the URL rule is unchanged.
+- **Compare module (P-AG-08, D-70):** one indicator from Agriculture or Food Security; aligned trends on one axis with gaps where an area has no number; a table of every value with its status; CSV. Five validated categorical colours, each following its area.
+- **World headline cards (P-FS-09, D-71):** on the Overview, PoU, FIES, healthy-diet unaffordability, stunting, and cereal production, each with value, period, unit, status and flags, and source edition, and a button into its module.
+- **Module switch (R-UX-03, D-69):** area, set, period, and language carry over; an indicator the target module does not show is reset and a notice names it; a link naming one gets a note in the view.
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 548 passed |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 456 passed (new: set building and removal, link round-trip of every set a reader can build, module switch, aligned grid and gaps, colours that follow areas, World latest value) |
+| `npm run e2e` | 62 passed, 16 skipped (the real-release spec without its folder); new: comparison in the link with table, chart, CSV, and removal; module switch notice; replaced-indicator note; headline cards; axe in each |
+| `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-6 npm run e2e -- real-release` | 16/16 on desktop and 360 px; new: five World headlines (PoU 8.1% 2023–2025 E, FIES 26.8%, unaffordable 2025, stunting modelled 2024, cereals 2024 A) with sources; Burkina Faso, Mali, and Niger compared on PoU |
+| `npm run build`, `size`, `check:dist` | shell 112.7 KiB gzip (budget 500 KiB; was 109.0); 21 files, all on the allowlist |
+| Mutation checks | 3, all caught: no indicator reset on switch, latest value skipping one without a number, positional colours |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them); `npm run perf` (M2-12); a recorded manual accessibility review (planned with M2-12).
+
+## M2-09 Rankings, change, and symbols (done, merged)
 
 Requirements R-CMP-04, R-STAT-01, R-STAT-05; parity P-SH-05, P-SH-20, P-SH-21, P-FS-07. Decisions D-63 to D-67. No contract or pipeline change; release `2026-12-agri-fs-6` is the real release checked.
 
@@ -829,8 +850,8 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M2-10, Comparison set and headline cards** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
+**M2-11, First country profile** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
 
-1. A comparison set of 2 to 5 countries in global state and the URL (`cmp=`, already parsed), shown as aligned trends and a table (P-AG-08).
-2. World headline cards, each with period, unit, flag, and source (P-FS-09).
-3. Moving between Agriculture and Food Security keeps compatible filters and visibly resets incompatible ones.
+1. One geography across agriculture and food security with no reselection (the selected area from the link): production and yield, key crops and livestock, land and inputs, farm structure, PoU, FIES, diet cost, JME, and data coverage.
+2. Each card shows value, period, unit, flags, and source; different periods stay different periods; no composite score (reuse `latestObservation` from the headline cards).
+3. Trade and climate cards show a "coming in M3/M4" status.

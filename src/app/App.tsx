@@ -3,7 +3,8 @@
 // Modules render plainly as "not built yet" until their milestone lands (R-GOAL-03); built modules
 // are loaded lazily and receive the view state and its updater as props (decision D-18).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { MODULES, releasePinStatus, serialiseHash, type UrlIssue, validateAgainstCatalogue } from '@/core';
+import { type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, type UrlIssue, validateAgainstCatalogue } from '@/core';
+import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
 import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
 import { useView } from './context';
@@ -11,9 +12,20 @@ import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 
 const Agriculture = lazy(() => import('@/features/agriculture'));
 const FoodSecurity = lazy(() => import('@/features/food-security'));
+const Compare = lazy(() => import('@/features/compare'));
+const Overview = lazy(() => import('@/features/overview'));
 
 /** Modules with a view; the others say they are not built yet. */
-const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security']);
+const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'compare']);
+
+/** Modules that pick indicators by theme; the others keep any indicator (R-UX-03). */
+const INDICATOR_MODULES: Partial<Record<ModuleId, IndicatorModule>> = { agriculture: 'agriculture', 'food-security': 'food_security' };
+
+interface SwitchNotice {
+  to: ModuleId;
+  reset: ResetKey[];
+  indicator: string;
+}
 
 const FAOSTAT_URL = { en: 'https://www.fao.org/faostat/en/', fr: 'https://www.fao.org/faostat/fr/' } as const;
 
@@ -28,6 +40,14 @@ export function App() {
   const release = releaseState.release;
   const heading = useRef<HTMLHeadingElement>(null);
   const previousModule = useRef(view.module);
+  const [switchNotice, setSwitchNotice] = useState<SwitchNotice | null>(null);
+
+  // Whether a module shows a series; undefined while the release is unknown or the module has no themes.
+  const shows = (seriesId: string, module: ModuleId): boolean | undefined => {
+    const m = INDICATOR_MODULES[module];
+    if (!release || !m) return undefined;
+    return moduleSeries(release.series, m).some((s) => s.series_id === seriesId);
+  };
 
   // The URL language wins over the browser preference.
   useEffect(() => {
@@ -89,7 +109,18 @@ export function App() {
           <ul>
             {MODULES.map((m) => (
               <li key={m}>
-                <a href={serialiseHash({ ...view, module: m })} aria-current={m === view.module ? 'page' : undefined}>
+                <a
+                  href={serialiseHash(switchModule(view, m, shows).state)}
+                  aria-current={m === view.module ? 'page' : undefined}
+                  onClick={(e) => {
+                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    const next = switchModule(view, m, shows);
+                    const label = view.indicator ? (release?.seriesById.get(view.indicator)?.label[lang] ?? view.indicator) : '';
+                    setSwitchNotice(next.reset.length > 0 ? { to: m, reset: next.reset, indicator: label } : null);
+                    update(next.state, 'push');
+                  }}
+                >
                   {t(`modules.${m}`)}
                 </a>
               </li>
@@ -99,6 +130,14 @@ export function App() {
       </header>
 
       {issues.length > 0 && <IgnoredSettings issues={issues} onDismiss={dismissIssues} />}
+      {switchNotice && switchNotice.to === view.module && (
+        <div className="shell__notice" role="status" data-testid="switch-notice">
+          <p>{t('shell.switchReset', { module: t(`modules.${switchNotice.to}`), indicator: switchNotice.indicator })}</p>
+          <button type="button" onClick={() => setSwitchNotice(null)}>
+            {t('link.dismiss')}
+          </button>
+        </div>
+      )}
       {release && <PinNotice pinned={view.release} loaded={release.pointer.release_id} />}
 
       <main className="shell__main" id="main">
@@ -111,7 +150,16 @@ export function App() {
             <strong>{t('data.synthetic')}</strong>
           </p>
         )}
-        {view.module === 'overview' && <ReleasePanel state={releaseState} />}
+        {view.module === 'overview' && (
+          <>
+            {release && (
+              <Suspense fallback={null}>
+                <Overview view={view} update={update} />
+              </Suspense>
+            )}
+            <ReleasePanel state={releaseState} />
+          </>
+        )}
         {view.module === 'agriculture' && (
           <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
             <Agriculture view={view} update={update} />
@@ -120,6 +168,11 @@ export function App() {
         {view.module === 'food-security' && (
           <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
             <FoodSecurity view={view} update={update} />
+          </Suspense>
+        )}
+        {view.module === 'compare' && (
+          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+            <Compare view={view} update={update} />
           </Suspense>
         )}
         {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}

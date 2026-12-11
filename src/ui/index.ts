@@ -5,3 +5,6 @@ export { IndicatorView, type IndicatorViewProps, periodKind, periodText } from '
 export * from './indicator/model';
 export * from './indicator/change';
 export { csvFor, exportFileName, exportRows, metadata, type MetadataInput } from './indicator/exports';
+export { CompareChart, type CompareChartProps, type CompareLine } from './CompareChart';
+export { assignSlots, COMPARE_COLOURS } from './compare';
+export { latestObservation, WORLD_GEO_IDS, worldGeoId } from './world';
