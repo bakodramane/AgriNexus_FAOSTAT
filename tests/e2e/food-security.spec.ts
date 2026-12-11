@@ -18,7 +18,7 @@ async function simpleMap(page: Page) {
 
 test('a three-year series: periods, a censored value, and the legend notes, with no axe violations', async ({ page }) => {
   await page.goto(`./#/food-security?v=1&i=${POU}`);
-  await expect(page.getByRole('heading', { level: 2, name: 'Prevalence of undernourishment (3-year average), 2023–2025' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Prevalence of undernourishment, 2023–2025 (3-year average)' })).toBeVisible();
   await expect(page.getByTestId('theme-select')).toHaveValue('food_security.undernourishment');
   await expect(page.getByTestId('period-kind')).toHaveText('Period type: 3-year average');
   await expect(page.getByTestId('measures-note')).toContainText('never combined');

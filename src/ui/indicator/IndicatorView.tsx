@@ -191,6 +191,9 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
     [observations, period, series, release],
   );
   const periodLabel = period?.label[lang] ?? '';
+  // Headings and captions name the period with its type ("2023–2025 (3-year average)"), whatever the
+  // series label says; the slider shows the label alone, beside its type.
+  const periodTitle = period ? periodText(period, lang, t) : '';
   const seriesLabel = series.label[lang];
   const unit = series.unit.label[lang];
   const index = period ? periods.findIndex((p) => p.period_id === period.period_id) : -1;
@@ -278,8 +281,8 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
             observations={observations}
             shown={shown}
             period={period}
-            heading={latestPerArea ? t('indicator.mapHeadingLatest', { series: seriesLabel }) : t('indicator.mapHeading', { series: seriesLabel, period: periodLabel })}
-            label={latestPerArea ? t('indicator.mapLabelLatest', { series: seriesLabel }) : t('indicator.mapLabel', { series: seriesLabel, period: periodLabel })}
+            heading={latestPerArea ? t('indicator.mapHeadingLatest', { series: seriesLabel }) : t('indicator.mapHeading', { series: seriesLabel, period: periodTitle })}
+            label={latestPerArea ? t('indicator.mapLabelLatest', { series: seriesLabel }) : t('indicator.mapLabel', { series: seriesLabel, period: periodTitle })}
             geometry={geometry}
             geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
             scheme={scheme}
@@ -304,7 +307,7 @@ function SeriesView({ release, series, picker, view, update }: SeriesViewProps) 
             caption={
               latestPerArea
                 ? t('indicator.tableCaptionLatest', { series: seriesLabel, unit })
-                : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodLabel })
+                : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodTitle })
             }
             unit={unit}
             onSelect={(geoId) => update({ geography: geoId })}

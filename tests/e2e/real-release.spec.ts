@@ -1,0 +1,100 @@
+// The Food Security module on a real release (M2-08 acceptance; R-STAT-01, R-UX-06, R-UX-07; P-FS-01 to
+// P-FS-06, P-FS-10, P-FS-12). Real releases are built locally and never committed or published by CI, so
+// this spec runs only when AGRINEXUS_E2E_RELEASE names a built release folder, for example:
+//
+//   AGRINEXUS_E2E_RELEASE=/path/to/releases/2026-12-agri-fs-6 npm run e2e -- real-release
+//
+// Without it every test here is skipped, with that reason. The page gets a `current.json` pointer made
+// from the release's own manifest, as `scripts/perf.mjs` does; nothing else is served from outside it.
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, resolve, sep } from 'node:path';
+import type { Page } from '@playwright/test';
+import { expectNoAxeViolations } from './axe';
+import { expect, test } from './data';
+
+const RELEASE = process.env.AGRINEXUS_E2E_RELEASE ? resolve(process.env.AGRINEXUS_E2E_RELEASE) : null;
+
+const POU = 'faostat.fs.210041.6121';
+const FIES = 'faostat.fs.210091.6121';
+const STUNTING = 'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT';
+const WASTING = 'unicef_jme.nutrition.NT_ANT_WHZ_NE2.PCNT';
+
+async function serveReal(page: Page) {
+  if (!RELEASE) return;
+  const root = dirname(RELEASE);
+  const manifestBytes = readFileSync(resolve(RELEASE, 'manifest.json'));
+  const manifest = JSON.parse(manifestBytes.toString('utf8')) as { schema_family_version: string; release_id: string; synthetic: boolean };
+  const pointer = JSON.stringify({
+    schema_family_version: manifest.schema_family_version,
+    release_id: manifest.release_id,
+    synthetic: manifest.synthetic,
+    manifest: `${manifest.release_id}/manifest.json`,
+    manifest_sha256: createHash('sha256').update(manifestBytes).digest('hex'),
+  });
+  // Registered after the fixture route, so it takes precedence.
+  await page.route('**/data/**', async (route) => {
+    const rel = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^.*?\/data\//, ''));
+    if (rel === 'current.json') return route.fulfill({ status: 200, contentType: 'application/json', body: pointer });
+    const file = resolve(root, rel);
+    if (!file.startsWith(RELEASE + sep) || !existsSync(file) || !statSync(file).isFile()) return route.fulfill({ status: 404, body: 'not found' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: readFileSync(file) });
+  });
+}
+
+test.describe('Food Security on a real release', () => {
+  test.skip(!RELEASE, 'AGRINEXUS_E2E_RELEASE is not set: real releases are built locally, never in CI');
+  test.beforeEach(async ({ page }) => serveReal(page));
+
+  test('PoU: three-year averages, censored values kept, coverage, no inferred phase', async ({ page }) => {
+    await page.goto(`./#/food-security?v=1&i=${POU}`);
+    await expect(page.getByRole('heading', { level: 2, name: /^Prevalence of undernourishment, \d{4}–\d{4} \(3-year average\)$/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('period-kind')).toHaveText('Period type: 3-year average');
+    await expect(page.getByTestId('coverage')).toContainText(/^Coverage: a number for [\d,]+ of the [\d,]+ countries and territories this indicator covers\./);
+    await expect(page.getByTestId('coverage')).toContainText(/Below a reporting threshold: [\d,]+\./);
+    await expect(page.getByTestId('legend-notes')).toContainText(/Each value is a 3-year average \(\d{4}–\d{4}\), not a single year\./);
+    await expect(page.getByTestId('values-table').getByRole('cell', { name: '<2.5' }).first()).toBeVisible();
+    await expect(page.getByTestId('acute-status')).toContainText('No phase is shown, and none is ever inferred');
+    await expectNoAxeViolations(page);
+  });
+
+  test('FIES: a confidence interval with no stated level, and a trend band', async ({ page }) => {
+    await page.goto(`./#/food-security?v=1&i=${FIES}`);
+    const table = page.getByTestId('values-table');
+    await expect(table.getByRole('columnheader', { name: 'Bounds (confidence interval)' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('bounds-note')).toContainText('a confidence interval, the sampling range of a survey-based estimate');
+    await expect(page.getByTestId('bounds-note')).toContainText('The publisher does not state the level in this release, so none is assumed.');
+    await expectNoAxeViolations(page);
+    await table.getByRole('button', { name: /^Show the trend for / }).first().click();
+    await expect(page.getByTestId('trend-band-note')).toContainText('The shaded band is the confidence interval');
+    await expectNoAxeViolations(page);
+  });
+
+  test('JME stunting: modelled values with model bounds, never called a confidence interval', async ({ page }) => {
+    await page.goto(`./#/food-security?v=1&i=${STUNTING}`);
+    const table = page.getByTestId('values-table');
+    await expect(table.getByRole('columnheader', { name: 'Bounds (model bounds)' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('bounds-note')).toContainText('Model bounds are not a survey confidence interval.');
+    await expect(page.getByTestId('bounds-note')).not.toContainText('sampling range');
+    await expect(table.getByRole('cell', { name: 'Modelled' }).first()).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
+  test('JME wasting: each area its latest survey, periods named, mixed periods said', async ({ page }) => {
+    await page.goto(`./#/food-security?v=1&i=${WASTING}`);
+    await expect(page.getByTestId('latest-per-area')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('period-slider')).toHaveCount(0);
+    await expect(page.getByTestId('legend-notes')).toContainText(/Areas show different periods, each its latest survey, from .+ to .+\./);
+    await expect(page.getByTestId('values-table').getByRole('columnheader', { name: 'Bounds (confidence interval)' })).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
+  test('French: coverage, bounds, and the acute section', async ({ page }) => {
+    await page.goto(`./#/food-security?v=1&lang=fr&i=${STUNTING}`);
+    await expect(page.getByTestId('values-table').getByRole('columnheader', { name: 'Bornes (bornes du modèle)' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('coverage')).toContainText('Couverture : un nombre pour');
+    await expect(page.getByTestId('bounds-note')).toContainText('ne sont pas un intervalle de confiance d’enquête');
+    await expect(page.getByTestId('acute-status')).toContainText('aucune n’est jamais déduite');
+    await expectNoAxeViolations(page);
+  });
+});
