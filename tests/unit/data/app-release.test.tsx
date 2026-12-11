@@ -81,7 +81,7 @@ describe('shell with a release', () => {
   });
 
   it('keeps settings the release contains', async () => {
-    const { store } = await appAt('#/trade/m49:854?v=1&p=2024');
+    const { store } = await appAt('#/climate/m49:854?v=1&p=2024');
     await screen.findByText(/This module is not built yet/);
     await waitFor(() => expect(store.getState().view.geography).toBe('m49:854'));
     expect(screen.queryByTestId('link-notice')).toBeNull();

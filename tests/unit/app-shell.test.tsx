@@ -42,9 +42,9 @@ describe('app shell', () => {
 
 describe('routing and navigation (R-UX-01, ADR 0003)', () => {
   it('opens the module and geography in a deep link', () => {
-    at('#/trade/m49:854?v=1');
-    expect(screen.getByRole('heading', { level: 1, name: 'Trade' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Trade' })).toHaveAttribute('aria-current', 'page');
+    at('#/climate/m49:854?v=1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Climate and environment' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Climate and environment' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText(/This module is not built yet/)).toBeInTheDocument();
   });
 
