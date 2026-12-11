@@ -22,7 +22,7 @@ import csv
 import hashlib
 import io
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -139,7 +139,19 @@ def _folded(text: str) -> str:
     return " ".join(text.replace(";", ",").replace('"', "'").split())
 
 
-def check_against_data(df: pl.DataFrame, en: Mapping[str, CodeList]) -> list[str]:
+LabelSource = pl.DataFrame | Mapping[str, Iterable[tuple[str, str]]]
+_LABEL_COLUMNS = (("Area Code", "Area", "areas"), ("Item Code", "Item", "items"))
+
+
+def _pairs(source: LabelSource, kind: str) -> Iterable[tuple[Any, Any]]:
+    """(code, label) pairs of a data frame, or of the pairs collected by ``read_data_for_items``."""
+    if isinstance(source, pl.DataFrame):
+        code_col, label_col, _ = next(c for c in _LABEL_COLUMNS if c[2] == kind)
+        return source.select([code_col, label_col]).unique().iter_rows()
+    return source[kind]
+
+
+def check_against_data(df: LabelSource, en: Mapping[str, CodeList]) -> list[str]:
     """English data-file labels that differ from their code-list label (should be none).
 
     Some code lists (TCL of 2026-07-24) write every ``,`` as ``;`` and every ``'`` as ``"``, so a label that
@@ -148,16 +160,15 @@ def check_against_data(df: pl.DataFrame, en: Mapping[str, CodeList]) -> list[str
     differs in any other way is a problem. :func:`adopt_data_labels` then takes the data file's form.
     """
     problems = []
-    for code_col, label_col, kind in (("Area Code", "Area", "areas"), ("Item Code", "Item", "items")):
-        pairs = df.select([code_col, label_col]).unique().iter_rows()
-        for code, label in pairs:
+    for _, _, kind in _LABEL_COLUMNS:
+        for code, label in _pairs(df, kind):
             listed = en[kind].labels.get(clean_code(code) or "")
             if listed is None or _folded(listed) != _folded(str(label)):
                 problems.append(f"{kind}:{clean_code(code)}: data {label!r}, code list {listed!r}")
     return sorted(problems)
 
 
-def adopt_data_labels(df: pl.DataFrame, en: Mapping[str, CodeList]) -> tuple[dict[str, CodeList], list[str]]:
+def adopt_data_labels(df: LabelSource, en: Mapping[str, CodeList]) -> tuple[dict[str, CodeList], list[str]]:
     """English code lists with the data file's label wherever the two differ only by the folded pairs.
 
     Call after :func:`check_against_data` has returned no problems. Returns the lists and the
@@ -165,9 +176,9 @@ def adopt_data_labels(df: pl.DataFrame, en: Mapping[str, CodeList]) -> tuple[dic
     """
     out = dict(en)
     adopted: list[str] = []
-    for code_col, label_col, kind in (("Area Code", "Area", "areas"), ("Item Code", "Item", "items")):
+    for _, _, kind in _LABEL_COLUMNS:
         labels = dict(en[kind].labels)
-        for code, label in df.select([code_col, label_col]).unique().iter_rows():
+        for code, label in _pairs(df, kind):
             key = clean_code(code) or ""
             data_form = " ".join(str(label).split())
             if key in labels and labels[key] != data_form and _folded(labels[key]) == _folded(data_form):

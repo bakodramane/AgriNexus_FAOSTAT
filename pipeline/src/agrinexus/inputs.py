@@ -537,12 +537,21 @@ def build_real_release(
         lic = licences.require_publishable(lic_table, domain.licence, synthetic=False)
         record = source_record(receipt, release_id=release_id, licence=lic, synthetic=False)
         limits = faostat.archive_limits(source)
-        df = faostat.read_data(archive, domain, limits)
+        wanted = {str(s["item"]["code"]) for s in raw_series["series"] if str(s["domain"]) == domain.code}
+        selection = faostat.read_data_for_items(archive, domain, wanted, limits)
+        df = selection.df
+        if selection.rows_dropped:
+            issues.skip(
+                "item_not_in_release",
+                "Rows of items that no series of this release uses; left out when the data file is read.",
+                f"{domain.code}: {selection.items_dropped} items",
+                selection.rows_dropped,
+            )
         en = labels.english_code_lists(archive, receipt.members, limits)
-        problems = labels.check_against_data(df, en)
+        problems = labels.check_against_data(selection.label_pairs, en)
         if problems:
             raise InputError(f"{domain.code}: code-list labels differ from the data file: {problems[:3]}")
-        en, adopted = labels.adopt_data_labels(df, en)
+        en, adopted = labels.adopt_data_labels(selection.label_pairs, en)
         for key in adopted:
             issues.warning(
                 "label_from_data_file",
