@@ -24,3 +24,15 @@
   align-items: center;
   gap: 0.25rem;
 }
+
+/* Partners (M3-07): the year choice and the notes under the flow map. */
+.trade__year select {
+  min-height: 2.75rem;
+  font: inherit;
+}
+.trade__partners {
+  margin-top: 2rem;
+}
+.trade__notes {
+  padding-inline-start: 1.25rem;
+}

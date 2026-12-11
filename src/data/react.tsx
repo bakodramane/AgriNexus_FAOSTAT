@@ -3,7 +3,7 @@
 // tied to the release they came from, so a reload never shows a mix of two releases (R-REL-03).
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { latestObservation, type Observation } from '@/core';
-import type { DataClient, ReleaseState } from './client';
+import type { DataClient, ReleaseState, TradeRowsResult } from './client';
 import type { ReleaseChecks } from './checks';
 import type { LoadedGeometry } from './geometry';
 import { hasLatestIndex } from './indexes';
@@ -248,4 +248,41 @@ export function useReleaseChecks(enabled: boolean): ChecksResult {
 
   if (!key) return CHECKS_IDLE;
   return result.key === key ? result.value : CHECKS_LOADING;
+}
+
+export type TradeResult =
+  | { status: 'idle' | 'loading'; trade: null; error: null }
+  | { status: 'ready'; trade: TradeRowsResult; error: null }
+  | { status: 'error'; trade: null; error: DataErrorCode };
+
+const TRADE_IDLE: TradeResult = { status: 'idle', trade: null, error: null };
+const TRADE_LOADING: TradeResult = { status: 'loading', trade: null, error: null };
+
+/**
+ * One reporter's bilateral trade rows of a commodity for the decade covering `year` (the newest when
+ * null); null item or reporter means nothing is requested (M3-07).
+ */
+export function useTradeRows(itemCode: string | null, reporterGeoId: string | null, year: number | null): TradeResult {
+  const client = useDataClient();
+  const { release } = useReleaseState();
+  const releaseKey = release?.pointer.manifest_sha256 ?? null;
+  const key = itemCode && reporterGeoId && releaseKey ? `${releaseKey}|${itemCode}|${reporterGeoId}|${year ?? ''}` : null;
+  const [result, setResult] = useState<{ key: string | null; value: TradeResult }>({ key: null, value: TRADE_IDLE });
+
+  useEffect(() => {
+    if (!key || !itemCode || !reporterGeoId) return;
+    const controller = new AbortController();
+    client.trade(itemCode, reporterGeoId, year, controller.signal).then(
+      (trade) => setResult({ key, value: { status: 'ready', trade, error: null } }),
+      (err: unknown) => {
+        if (isAbort(err)) return;
+        const code: DataErrorCode = err instanceof DataError ? err.code : 'invalid';
+        setResult({ key, value: { status: 'error', trade: null, error: code } });
+      },
+    );
+    return () => controller.abort();
+  }, [client, key, itemCode, reporterGeoId, year]);
+
+  if (!key) return TRADE_IDLE;
+  return result.key === key ? result.value : TRADE_LOADING;
 }

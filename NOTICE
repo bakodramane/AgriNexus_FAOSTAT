@@ -24,6 +24,20 @@ Whole files ported:
   src/metrics.ts and tests/metrics.test.ts (Apache-2.0), commit
   bc39137d9772739cc694b82c419ea639b6d44710. Changed: formatting, return types, doc comments,
   and the test imports; two tests of src/data.ts are not ported (M3-05).
+- src/geo/labels.ts and tests/unit/geo/labels.test.ts: Food Trade Navigator src/labels.ts
+  (with wrapText from src/text.ts) and tests/labels.test.ts (Apache-2.0), commit
+  bc39137d9772739cc694b82c419ea639b6d44710. Changed: formatting, import paths, the label font
+  stack, doc comments, and the test imports (M3-07).
+
+Ported in part:
+
+- src/geo/flows.ts: the great-circle arc (25 points of geoInterpolate, trimmed ends) and the
+  stroke width of Food Trade Navigator src/map.ts at the same commit (Apache-2.0); the
+  antimeridian cut and the arrow bearing are AgriNexus code (M3-07). src/geo/FlowLabels.tsx and
+  the flow layer of src/geo/SvgMap.tsx follow the same file's label order, dot sizes,
+  arrowhead marker, and label scale for narrow screens.
+- src/geo/viewport.ts: the View type, centre, and initialView of Food Trade Navigator
+  src/viewport.ts at the same commit (Apache-2.0). Changed: formatting (M3-07).
 
 Data
 ----

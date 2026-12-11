@@ -26,6 +26,12 @@ export interface MapPalette {
   symbolBase: string;
   /** Circle fill; circles carry a 1 px ring of the surface colour where they overlap. */
   symbol: string;
+  /**
+   * Flow lines and the selected partner's line (M3-07). Checked with the dataviz palette validator: the
+   * pair passes every check against its surface, and each is at least 4.2:1 against the land grey.
+   */
+  flow: string;
+  flowSelected: string;
 }
 
 export const PALETTES: Readonly<Record<ColourScheme, MapPalette>> = {
@@ -38,6 +44,8 @@ export const PALETTES: Readonly<Record<ColourScheme, MapPalette>> = {
     selected: '#1b1f1d',
     symbolBase: '#b3b6ae',
     symbol: '#1b64be',
+    flow: '#1b64be',
+    flowSelected: '#b4520f',
   },
   dark: {
     surface: '#141816',
@@ -48,6 +56,8 @@ export const PALETTES: Readonly<Record<ColourScheme, MapPalette>> = {
     selected: '#ecefea',
     symbolBase: '#525850',
     symbol: '#84b9f3',
+    flow: '#519ced',
+    flowSelected: '#cf7433',
   },
 };
 

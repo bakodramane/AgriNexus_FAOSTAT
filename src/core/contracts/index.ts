@@ -42,4 +42,5 @@ export type {
 } from './boundary';
 export { NUMERIC_STATUSES, SCHEMA_FAMILY_VERSION, SHARD_COLUMNS, TRADE_SHARD_COLUMNS } from './constants';
 export { boundQualifiersByRow, type BoundQualifiers, expandShardRow, notesByRow, ShardRowError } from './shard';
+export { expandTradeRow } from './trade';
 export { decodeBoundaryTopology, TOPOLOGY_OBJECT, TopologyError } from './topology';

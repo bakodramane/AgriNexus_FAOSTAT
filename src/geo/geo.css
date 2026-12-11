@@ -156,3 +156,15 @@
   align-items: center;
   gap: 0.25rem;
 }
+
+/* Flow maps (M3-07): labels over the interactive map follow the camera and never take the pointer. */
+.geo-map__flow-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.geo-map__flow {
+  cursor: pointer;
+}

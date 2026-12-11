@@ -16,6 +16,9 @@ import {
   type SeriesIndex,
   type Shard,
   type SourceRelease,
+  TRADE_SHARD_COLUMNS,
+  type TradeIndex,
+  type TradeShard,
 } from '@/core';
 import { DataError } from './verified';
 
@@ -153,6 +156,40 @@ function checkColumnsAndRows(v: Rec, what: string): void {
   if (!Array.isArray(v.rows) || v.rows.some((r) => !Array.isArray(r) || r.length !== SHARD_COLUMNS.length)) {
     fail(what, 'rows do not match the columns');
   }
+}
+
+/** index/trade/<item>.json (1.10.0): one commodity's trade shards, one per reporter and decade, with hashes. */
+export function checkTradeIndex(v: unknown, pointer: ReleasePointer, itemCode: string): TradeIndex {
+  const what = `trade index of item ${itemCode}`;
+  checkIndexIdentity(v, what, pointer);
+  if (v.item_code !== itemCode) fail(what, 'item differs from the one asked for');
+  if (!Array.isArray(v.files)) fail(what, 'files missing');
+  checkFileEntries(v.files, what);
+  for (const f of v.files as Rec[]) {
+    if (!SAFE_PATH.test(f.path as string) || typeof f.reporter_geo_id !== 'string') fail(what, 'bad trade file entry');
+    if (typeof f.period_start !== 'string' || typeof f.period_end !== 'string') fail(what, 'bad trade file period');
+  }
+  return v as unknown as TradeIndex;
+}
+
+/** trade/<item>/<reporter>/<decade>.json (1.10.0): bilateral rows of one commodity, reporter, and decade. */
+export function checkTradeShard(v: unknown, pointer: ReleasePointer, itemCode: string, reporterGeoId: string, path: string): TradeShard {
+  const what = `trade shard ${path}`;
+  checkIndexIdentity(v, what, pointer);
+  if (v.record_type !== 'bilateral') fail(what, 'not bilateral rows');
+  if (v.item_code !== itemCode || v.reporter_geo_id !== reporterGeoId) fail(what, 'identity differs from its index');
+  if (typeof v.commodity_id !== 'string' || typeof v.reporter_code !== 'string' || typeof v.source_release_id !== 'string') {
+    fail(what, 'identity fields missing');
+  }
+  if (!isRecord(v.units)) fail(what, 'units missing');
+  const columns = v.columns;
+  if (!Array.isArray(columns) || columns.length !== TRADE_SHARD_COLUMNS.length || columns.some((c, i) => c !== TRADE_SHARD_COLUMNS[i])) {
+    fail(what, 'column order differs from the contract');
+  }
+  if (!Array.isArray(v.rows) || v.rows.some((r) => !Array.isArray(r) || r.length !== TRADE_SHARD_COLUMNS.length)) {
+    fail(what, 'rows do not match the columns');
+  }
+  return v as unknown as TradeShard;
 }
 
 /** A catalogue file is an array of records, each with its identifier. */

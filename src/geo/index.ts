@@ -9,3 +9,5 @@ export { featureColour, isReported, MAX_SYMBOL_RADIUS, type MapText, type MapVie
 export { type AreaAnchor, areaAnchors, initialFocus, isMapKey, type MapKey, moveFocus } from './keyboard';
 export { webglAvailable } from './webgl';
 export { hatchImage } from './hatch';
+export { arcEnds, endBearing, type FlowDirection, type FlowLine, flowLines, type FlowPartner, type LonLat, splitAtAntimeridian } from './flows';
+export type { FlowOverlay } from './types';

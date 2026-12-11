@@ -3,13 +3,15 @@
 // rankings, table, trend, and change). A flow and a measure are chosen beside the theme and commodity
 // pickers; each choice selects another series of the same commodity, so the URL keeps one indicator. The
 // trend states compound annual growth with its missing years, and values in dollars are said to be nominal.
-// The view state comes from the shell as props (D-18).
+// Below the indicator view, the selected area's partners for an import or export total: a flow map and a table
+// (M3-07, ./Partners.tsx). The view state comes from the shell as props (D-18).
 import { useMemo } from 'react';
 import type { Series, ViewState } from '@/core';
 import { type LoadedRelease, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
 import { chooseSeries, IndicatorView, moduleSeries } from '@/ui';
 import './trade.css';
+import { Partners } from './Partners';
 import { combines, FLOWS, inDollars, type Measure, MEASURES, sibling, switchTo, tradeKey, type TradeKey } from './model';
 
 export interface TradeProps {
@@ -36,6 +38,9 @@ function Trade({ release, view, update }: TradeProps & { release: LoadedRelease 
       <p data-testid="trade-reported">{t('trade.reported')}</p>
       {inDollars(series) && <p data-testid="trade-nominal">{t('trade.nominal')}</p>}
       <IndicatorView module="trade" release={release} series={series} options={options} view={view} update={update} growth />
+      {key && (key.flow === 'import' || key.flow === 'export') && (key.measure === 'quantity' || key.measure === 'value') && (
+        <Partners release={release} series={series} item={key.item} direction={key.flow} measure={key.measure} view={view} update={update} />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
+import type { FlowLine, LonLat } from './flows';
 import type { ColourScheme, MapFill } from './palette';
 
 /** What every map renderer receives. Renderers draw; they never decide classes or wording. */
@@ -20,6 +21,19 @@ export interface MapViewProps {
    * the fills carry only which areas have a value; the circles carry the amount.
    */
   symbols?: ReadonlyMap<string, number> | null;
+  /** Bilateral flow lines of one reporter (M3-07), drawn over the areas; null or absent for none. */
+  flows?: FlowOverlay | null;
+}
+
+/** One reporter's flow lines with their label texts, formatted by the caller. */
+export interface FlowOverlay {
+  reporter: { geoId: string; lonLat: LonLat; name: string };
+  lines: readonly (FlowLine & { name: string; valueText: string })[];
+  /** The selected partner: its line, dot, and labels are drawn in the selection colour. */
+  selected: string | null;
+  onPartner: (geoId: string) => void;
+  /** Tooltip text of a partner's line and dot. */
+  describe: (geoId: string) => string;
 }
 
 /** Largest circle radius, in CSS pixels at the map's full width (AgriWorld drew 26). */

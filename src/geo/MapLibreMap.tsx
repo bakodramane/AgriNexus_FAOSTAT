@@ -11,12 +11,13 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
-import { hatchImage } from './hatch';
+import { arrowImage, hatchImage } from './hatch';
+import { FlowLabels, flowLabelLayout } from './FlowLabels';
 import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES } from './palette';
 import { FocusStatus } from './FocusStatus';
 import { MapTooltip, type TooltipState } from './Tooltip';
 import { areaAnchors } from './keyboard';
-import { type MapViewProps, type RendererProps, symbolPoints } from './types';
+import { type FlowOverlay, type MapViewProps, type RendererProps, symbolPoints } from './types';
 import { useAreaKeyboard } from './useAreaKeyboard';
 
 function bounds(collection: BoundaryCollection): [[number, number], [number, number]] {
@@ -59,6 +60,37 @@ interface Applied {
 
 const applied = new WeakMap<MLMap, Applied>();
 
+const ARROW = 'agrinexus-flow-arrow';
+const ARROW_SELECTED = 'agrinexus-flow-arrow-selected';
+const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+
+/** Flow lines, arrow tips, and dots as GeoJSON for the interactive map (M3-07). */
+function flowData(flows: FlowOverlay | null | undefined) {
+  if (!flows) return { lines: EMPTY, tips: EMPTY, dots: EMPTY, reporter: EMPTY };
+  // Largest first in the data, so the smallest lines are drawn last and stay visible (FTN map.ts).
+  const ordered = [...flows.lines].reverse();
+  const feature = (geometry: GeoJSON.Geometry, properties: Record<string, unknown>): GeoJSON.Feature => ({ type: 'Feature', geometry, properties });
+  return {
+    lines: {
+      type: 'FeatureCollection',
+      features: ordered.map((l) =>
+        feature({ type: 'MultiLineString', coordinates: l.parts as unknown as number[][][] }, { geo_id: l.geoId, width: l.width, selected: l.geoId === flows.selected }),
+      ),
+    } as GeoJSON.FeatureCollection,
+    tips: {
+      type: 'FeatureCollection',
+      features: ordered.map((l) =>
+        feature({ type: 'Point', coordinates: l.tip }, { geo_id: l.geoId, bearing: l.bearing, size: 0.5 + 0.12 * l.width, selected: l.geoId === flows.selected }),
+      ),
+    } as GeoJSON.FeatureCollection,
+    dots: {
+      type: 'FeatureCollection',
+      features: ordered.map((l) => feature({ type: 'Point', coordinates: l.partnerPoint }, { geo_id: l.geoId, selected: l.geoId === flows.selected })),
+    } as GeoJSON.FeatureCollection,
+    reporter: { type: 'FeatureCollection', features: [feature({ type: 'Point', coordinates: flows.reporter.lonLat }, { geo_id: flows.reporter.geoId })] } as GeoJSON.FeatureCollection,
+  };
+}
+
 /**
  * Brings the map in line with the props. Area colours are feature state, which MapLibre applies
  * without re-processing the boundary geometry; a changed colour expression or layer filter would
@@ -86,6 +118,19 @@ function paint(map: MLMap, props: MapViewProps, focusId: string | null): void {
       if (map.hasImage(id)) map.updateImage(id, image);
       else map.addImage(id, image, { pixelRatio: 2 });
     }
+    for (const [id, colour] of [
+      [ARROW, palette.flow],
+      [ARROW_SELECTED, palette.flowSelected],
+    ] as const) {
+      const image = arrowImage(colour);
+      if (map.hasImage(id)) map.updateImage(id, image);
+      else map.addImage(id, image, { pixelRatio: 2 });
+    }
+    map.setPaintProperty('flow-lines', 'line-color', ['case', ['get', 'selected'], palette.flowSelected, palette.flow]);
+    map.setPaintProperty('flow-dots', 'circle-color', ['case', ['get', 'selected'], palette.flowSelected, palette.flow]);
+    map.setPaintProperty('flow-dots', 'circle-stroke-color', palette.surface);
+    map.setPaintProperty('flow-reporter', 'circle-color', palette.selected);
+    map.setPaintProperty('flow-reporter', 'circle-stroke-color', palette.surface);
     mem.scheme = props.scheme;
   }
 
@@ -139,6 +184,10 @@ export default function MapLibreMap(props: RendererProps) {
   const keys = useAreaKeyboard(props.collection, props.selected, props.onSelect);
   const focusId = keys.focused ? String(keys.focused.id) : null;
   const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  const [moved, setMoved] = useState(0);
+  const [loadedMap, setLoadedMap] = useState<MLMap | null>(null);
+  /** Flow lines on screen once the map is idle after their data was set (a marker for tests and npm run perf). */
+  const [flowsDrawn, setFlowsDrawn] = useState<number | null>(null);
   const clearRef = useRef(keys.clear);
   if (fatal) throw fatal; // handled by the chooser's error boundary: it falls back to the SVG map
 
@@ -205,6 +254,19 @@ export default function MapLibreMap(props: RendererProps) {
       restoreTimer = setTimeout(() => setEpoch((n) => n + 1), 3000);
     });
     map.on('webglcontextrestored', () => clearTimeout(restoreTimer));
+    // Flow labels are placed in screen space, so they follow the camera (one placement per frame).
+    let frame = 0;
+    map.on('move', () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        setMoved((n) => n + 1);
+      });
+    });
+    map.on('resize', () => setMoved((n) => n + 1));
+    map.on('sourcedata', (e) => {
+      if (e.sourceId === 'flow-lines' && e.isSourceLoaded) setMoved((n) => n + 1);
+    });
     map.on('error', (e) => {
       if (!map.loaded()) setFatal(new Error(e.error?.message ?? 'map failed to load'));
     });
@@ -231,6 +293,40 @@ export default function MapLibreMap(props: RendererProps) {
         source: 'symbols',
         paint: { 'circle-radius': ['get', 'radius'], 'circle-color': palette.symbol, 'circle-opacity': 0.75, 'circle-stroke-color': palette.surface, 'circle-stroke-width': 1 },
       });
+      // Bilateral flows (M3-07): lines, arrowheads turned to each line's bearing, partner dots, and the reporter.
+      for (const id of ['flow-lines', 'flow-tips', 'flow-dots', 'flow-reporter']) map.addSource(id, { type: 'geojson', data: EMPTY });
+      map.addLayer({
+        id: 'flow-lines',
+        type: 'line',
+        source: 'flow-lines',
+        layout: { 'line-cap': 'round' },
+        paint: { 'line-color': palette.flow, 'line-opacity': 0.8, 'line-width': ['*', ['get', 'width'], ['case', ['get', 'selected'], 1.3, 1]] },
+      });
+      map.addLayer({
+        id: 'flow-tips',
+        type: 'symbol',
+        source: 'flow-tips',
+        layout: {
+          'icon-image': ['case', ['get', 'selected'], ARROW_SELECTED, ARROW],
+          'icon-rotate': ['get', 'bearing'],
+          'icon-rotation-alignment': 'map',
+          'icon-size': ['get', 'size'],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+      });
+      map.addLayer({
+        id: 'flow-dots',
+        type: 'circle',
+        source: 'flow-dots',
+        paint: { 'circle-radius': 3.5, 'circle-color': palette.flow, 'circle-stroke-color': palette.surface, 'circle-stroke-width': 1.2 },
+      });
+      map.addLayer({
+        id: 'flow-reporter',
+        type: 'circle',
+        source: 'flow-reporter',
+        paint: { 'circle-radius': 5.6, 'circle-color': palette.selected, 'circle-stroke-color': palette.surface, 'circle-stroke-width': 1.5 },
+      });
       map.addLayer({ id: 'selected', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.selected, 'line-width': 2 } });
       // Keyboard focus: a dashed line on a halo of the surface colour, visible on every fill.
       map.addLayer({ id: 'focus-halo', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.surface, 'line-width': 5 } });
@@ -243,6 +339,7 @@ export default function MapLibreMap(props: RendererProps) {
       });
       paint(map, latest.current, null);
       setReady(true);
+      setLoadedMap(map);
     });
 
     const describeAt = (feature: BoundaryFeature | undefined, x: number, y: number) =>
@@ -258,7 +355,22 @@ export default function MapLibreMap(props: RendererProps) {
         setTip(null);
       });
     }
+    for (const layer of ['flow-lines', 'flow-dots']) {
+      map.on('mousemove', layer, (e) => {
+        const geoId = e.features?.[0]?.properties.geo_id as unknown;
+        const flows = latest.current.flows;
+        if (!flows || typeof geoId !== 'string') return;
+        map.getCanvas().style.cursor = 'pointer';
+        setTip({ x: e.point.x, y: e.point.y, text: flows.describe(geoId) });
+      });
+      map.on('click', layer, (e) => {
+        const geoId = e.features?.[0]?.properties.geo_id as unknown;
+        if (typeof geoId === 'string') latest.current.flows?.onPartner(geoId);
+      });
+    }
     map.on('click', 'areas', (e) => {
+      // A click on a flow line or dot above the area picks the partner, not the area.
+      if (latest.current.flows && map.queryRenderedFeatures(e.point, { layers: ['flow-lines', 'flow-dots'] }).length) return;
       const f = e.features?.[0];
       const geoId = f?.properties.geo_id as unknown;
       if (f?.properties.treatment === 'value' && typeof geoId === 'string') latest.current.onSelect(geoId);
@@ -269,6 +381,7 @@ export default function MapLibreMap(props: RendererProps) {
       canvas.removeEventListener('blur', onBlur);
       clearTimeout(restoreTimer);
       setReady(false);
+      setLoadedMap(null);
       mapRef.current = null;
       map.remove();
     };
@@ -297,6 +410,26 @@ export default function MapLibreMap(props: RendererProps) {
     map.setPaintProperty('symbols', 'circle-stroke-color', palette.surface);
   }, [ready, symbols, collection, scheme]);
 
+  const { flows } = props;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const data = flowData(flows);
+    (map.getSource('flow-lines') as GeoJSONSource | undefined)?.setData(data.lines);
+    (map.getSource('flow-tips') as GeoJSONSource | undefined)?.setData(data.tips);
+    (map.getSource('flow-dots') as GeoJSONSource | undefined)?.setData(data.dots);
+    (map.getSource('flow-reporter') as GeoJSONSource | undefined)?.setData(data.reporter);
+    let current = true;
+    const count = flows ? flows.lines.length : null;
+    map.once('idle', () => {
+      if (current) setFlowsDrawn(count);
+    });
+    map.triggerRepaint();
+    return () => {
+      current = false;
+    };
+  }, [ready, flows]);
+
   // Bring the focused area into view when it is off screen.
   const anchor = keys.focusedAnchor;
   useEffect(() => {
@@ -308,10 +441,35 @@ export default function MapLibreMap(props: RendererProps) {
   }, [ready, anchor]);
 
   return (
-    <div className="geo-map geo-map--gl" data-testid="gl-map" data-ready={ready ? 'true' : 'false'}>
+    <div
+      className="geo-map geo-map--gl"
+      data-testid="gl-map"
+      data-ready={ready ? 'true' : 'false'}
+      data-flows-drawn={flowsDrawn === null ? undefined : flowsDrawn}
+    >
       <div ref={container} className="geo-map__canvas" />
+      {ready && flows && loadedMap && <GlFlowLabels map={loadedMap} flows={flows} scheme={props.scheme} epoch={moved} />}
       <FocusStatus helpId={helpId} help={props.text.help} focused={keys.focused} describe={props.describe} />
       <MapTooltip tip={tip} />
     </div>
+  );
+}
+
+/** Flow labels over the interactive map, in CSS pixels; the map style has no fonts, so they are SVG text. */
+function GlFlowLabels({ map, flows, scheme, epoch }: { map: MLMap; flows: FlowOverlay; scheme: MapViewProps['scheme']; epoch: number }) {
+  const canvas = map.getCanvas();
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const palette = PALETTES[scheme];
+  const project = (p: [number, number]): [number, number] | null => {
+    const xy = map.project(p);
+    return Number.isFinite(xy.x) && Number.isFinite(xy.y) ? [xy.x, xy.y] : null;
+  };
+  // The zoom buttons (top right) stay clear of labels.
+  const layout = flowLabelLayout(flows, project, { left: 2, top: 2, right: Math.max(2, width - 44), bottom: height - 2 });
+  return (
+    <svg className="geo-map__flow-labels" width={width} height={height} aria-hidden="true" focusable="false" data-epoch={epoch}>
+      <FlowLabels layout={layout} scale={1} selected={flows.selected} colours={{ text: palette.selected, halo: palette.surface, selected: palette.flowSelected }} />
+    </svg>
   );
 }

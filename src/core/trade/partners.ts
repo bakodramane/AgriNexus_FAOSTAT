@@ -141,3 +141,38 @@ export function tradeConcentration(
     selfPairsExcluded: partners.filter((p) => p.partner_geo_id === reporterGeoId).length,
   };
 }
+
+export interface TopPartners {
+  /** Identified partners with a value above zero, largest first, at most `n` (ties by geography id). */
+  top: { partner_geo_id: string; value: number; rank: number }[];
+  /** Identified partners with a value above zero that are not in `top`. */
+  omittedPartners: number;
+  /** Their sum, in the flow's unit; 0 when none is left out. */
+  omitted: number;
+  /** omitted as a percent of the identified-partner sum; null when that sum is not positive. */
+  omittedShare: number | null;
+  /** Identified-partner sum, as in `partnerBreakdown` (self-pairs and historical partners excluded). */
+  identified: number | null;
+}
+
+/**
+ * The largest identified partners of one flow for a flow map (M3-07, P-TR-02), with the share of identified
+ * trade the map leaves out. Self-pairs, historical, aggregate, and custom partners are never ranked;
+ * partners with no number are missing, never zero; zero and negative values draw no line.
+ */
+export function topPartners(reporterGeoId: string, partners: readonly PartnerValue[], n: number): TopPartners {
+  const identified = sum(identifiedValues(reporterGeoId, partners).filter((v): v is number => v !== null));
+  const ranked = partners
+    .filter((p): p is PartnerValue & { value: number } => IDENTIFIED.has(p.geo_type) && p.partner_geo_id !== reporterGeoId && p.value !== null && p.value > 0)
+    .sort((a, b) => b.value - a.value || a.partner_geo_id.localeCompare(b.partner_geo_id));
+  const top = ranked.slice(0, Math.max(0, n)).map((p, i) => ({ partner_geo_id: p.partner_geo_id, value: p.value, rank: i + 1 }));
+  const rest = ranked.slice(top.length);
+  const omitted = rest.reduce((a, p) => a + p.value, 0);
+  return {
+    top,
+    omittedPartners: rest.length,
+    omitted,
+    omittedShare: identified !== null && identified > 0 ? share(omitted, identified) : null,
+    identified,
+  };
+}
