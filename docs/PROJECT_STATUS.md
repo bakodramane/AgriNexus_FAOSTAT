@@ -1,16 +1,16 @@
 # Project status
 
-Updated: 11 December 2026, M2-12 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M3 planning session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security: exit task done.** M2-01 to M2-11 are merged to `main` (PRs 16 to 26). **M2-12 (Budgets, low-bandwidth mode, and M2 exit)** is on branch `claude/m2-12-low-bandwidth-exit`, see below. Once it is merged, M2 is closed and **M3 (Trade)** starts with a plan task.
+**M3 — Trade.** M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M2-12 Budgets, low-bandwidth mode, and M2 exit (done)
+## M2-12 Budgets, low-bandwidth mode, and M2 exit (done, merged)
 
 Requirements R-PERF, R-GOAL-04, R-GATE, R-UX-06; parity P-SH-16, P-PL-05. Decisions D-74 to D-80; ADR 0005. No contract or pipeline change; release `2026-12-agri-fs-6` is the real release checked.
 
@@ -929,8 +929,10 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M2 is closed once the M2-12 pull request is merged.** Next is **M3 — Trade** (`docs/IMPLEMENTATION_PLAN.md`). The first task is to write the M3 task list (as `claude/m2-plan` did for M2). It should start with the ADR 0005 remedies, before trade flows add weight:
+**M3-01, Fixed-scale classes from the pipeline** (`docs/IMPLEMENTATION_PLAN.md`, ADR 0005 remedy 1):
 
-1. Fixed-scale breaks computed by the pipeline, ported from `src/core/statistics/breaks.ts` with its vectors, so the default map needs only the newest shard. This needs a contracts bump and a new release id.
-2. A smaller manifest on the first map's path, and a per-area latest-value index for the profile. Each needs a contract change and an ADR.
-3. Then the M3 scope: trade grain and partitions; port FTN `metrics.ts` and its tests; the unallocated-partner figure, HHI scale label, and self-pair filter; the production–trade pathway; parity rows P-TR-*.
+1. Port `sequentialBreaks` and `divergingBreaks` to the release builder, with the TypeScript vectors run against both implementations.
+2. Write each mappable series' fixed-scale breaks into the release (contracts minor bump) and draw the default map from the newest shard.
+3. Build a new release id and re-measure `npm run perf` with ten runs.
+
+M3-05 (the trade metrics port) depends on nothing in the release work and can run in parallel with M3-01 to M3-04.
