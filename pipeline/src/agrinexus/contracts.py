@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.7.0"
+SCHEMA_FAMILY_VERSION = "1.8.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -258,9 +258,21 @@ class Theme(TypedDict):
     order: int
 
 
+class FixedClasses(TypedDict):
+    method: str
+    max_classes: int
+    diverging_arm_classes: int
+    breaks: list[float]
+    min: float
+    max: float
+    diverging: bool
+    values: int
+
+
 class Series(_SeriesRequired, total=False):
     display_units: list[DisplayUnit]  # 1.4.0, display only (M2-03)
     themes: list[Theme]  # 1.7.0, groups of the indicator picker (M2-07)
+    fixed_classes: FixedClasses  # 1.8.0, fixed-scale legend classes (M3-01)
 
 
 class Uncertainty(TypedDict):

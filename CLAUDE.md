@@ -85,6 +85,7 @@ npm run perf -- --release <id> [--releases DIR] [--profile mid-tier|desktop|all]
 npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data
 npm run schemas:types                         # regenerate TS contract types after editing schemas/
 npm run schemas:check                         # fail if the generated TS contract types are stale
+uv run --project pipeline python scripts/vectors/breaks.py   # regenerate the legend-break vectors both suites check (M3-01)
 npm audit --audit-level=moderate              # npm dependency audit
 uv run --project pipeline ruff check pipeline && uv run --project pipeline ruff format --check pipeline
 uv run --project pipeline pip-audit --skip-editable   # pipeline dependency audit

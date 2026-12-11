@@ -36,6 +36,8 @@
     "scripts/vite",
     "tests/unit/check-dist.test.ts",
     "tests/unit/dev-data.test.ts",
-    "tests/unit/acute-source.test.ts"
+    "tests/unit/acute-source.test.ts",
+    "tests/unit/core/breaks-vectors.test.ts",
+    "tests/unit/data/release-breaks.test.ts"
   ]
 }

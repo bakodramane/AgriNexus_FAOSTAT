@@ -37,6 +37,7 @@ from typing import Any
 import polars as pl
 
 from agrinexus import __version__, contracts, derive, topology
+from agrinexus import breaks as breaks_rule
 from agrinexus import themes as themes_register
 from agrinexus import units as units_register
 from agrinexus.harmonise import Harmonised, Issues, SeriesDef, SeriesKey, check_series_records, harmonise
@@ -352,6 +353,19 @@ def build_release(
         for geo in geographies.values():
             h.geographies.setdefault(geo["geo_id"], geo)
     geo_records = [h.geographies[g] for g in sorted(h.geographies)]
+
+    # Fixed-scale legend classes over every period (M3-01, ADR 0005): the default map can then be drawn
+    # from the newest shard. Same rule as the app (src/core/statistics/breaks.ts), checked by vectors.
+    geo_types = {g["geo_id"]: g["geo_type"] for g in geo_records}
+    by_series: dict[str, list[dict[str, Any]]] = {}
+    for o in h.observations:
+        by_series.setdefault(o["series_id"], []).append(o)
+    for rec in series_records:
+        if not rec.get("map_eligible"):
+            continue
+        classes = breaks_rule.fixed_classes(by_series.get(rec["series_id"], ()), geo_types)
+        if classes is not None:
+            rec["fixed_classes"] = classes
     period_records = sorted(h.periods.values(), key=lambda p: (p["start"], p["end"], p["period_id"]))
     source_records = sorted(
         [*(s.record for s in sources), *extra_sources], key=lambda r: r["source_release_id"]

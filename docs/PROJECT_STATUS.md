@@ -1,14 +1,61 @@
 # Project status
 
-Updated: 11 December 2026, M3 planning session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M3-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M3 — Trade.** M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
+**M3 — Trade.** M3-01 (fixed-scale classes from the pipeline) is done on branch `claude/m3-01-pipeline-breaks`; the cold time-to-usable-map budget passes again. M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M3-01 Fixed-scale classes from the pipeline (done)
+
+Requirements R-PERF, R-STAT-05; ADR 0005 remedy 1. Decisions D-81 to D-83. Contracts 1.8.0 (additive). Release `2026-12-agri-fs-7`.
+
+- **Pipeline (D-81):** `pipeline/src/agrinexus/breaks.py` ports `sequentialBreaks`, `divergingBreaks`, and the app's fixed-scale rule. The release builder writes `Series.fixed_classes` (method `agrinexus.fixed-classes/1`, class counts, breaks, range, and the number of values) for every map-eligible series that has a number in a mapped area.
+- **Parity (D-82):**
+  - `niceRound` scales by non-negative powers of ten only, because JavaScript's `10 ** -k` is inexact.
+  - Python reproduces `Math.round` and `toFixed`.
+  - Shared synthetic vectors (`tests/vectors/breaks.json`, 666 rounding cases and 79 value sets) are checked by both suites.
+  - `tests/unit/data/release-breaks.test.ts` compares every series of a release with the app; CI runs it on the fixture release.
+- **App:**
+  - With release classes of a known method and counts, the fixed-scale map draws from the newest shard and loads older decades after the boundaries. Low-bandwidth mode keeps the fixed scale.
+  - Without them, as for older releases, the app behaves as before.
+- **Coverage wording (D-83):** while older years are held or loading, the coverage note says it counts the years loaded so far. Before, it called a newest-decade count (182 areas) "this indicator covers" (192).
+- **Release `-7`:**
+  - 167 series, 331 areas, 634 periods, and 1,499,302 observations, as `-6`.
+  - 0 errors; reconciliation sample 1,411 rows, 0 mismatches; derived recomputation 451,677 observations, 0 mismatches.
+  - 166 of 166 map-eligible series carry classes, one of them diverging.
+  - `catalogue/series.json` is 16.2 → 21.1 KiB compressed.
+
+| Measure (mid-tier, 10 runs, `2026-12-agri-fs-7`) | Result | Budget |
+|---|---|---|
+| Initial shell, compressed | 117.8 KiB | ≤ 500 KiB, pass |
+| First map data + geometry | 477.4 KiB | ≤ 3 MiB, pass |
+| Time to usable map, cold | p50 4.03 s, p95 4.25 s | ≤ 5 s, **pass** (was p95 5.07 s) |
+| Filter response, cached, p95 | 351 ms interactive, 200 ms simple | < 300 ms, **fail by 51 ms** (ADR 0005; not targeted by M3-01) |
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 555 passed (7 new in `test_breaks.py`: shared vectors, JS rounding, large values, mapped areas only, diverging and absent classes, fixture release classes) |
+| ruff check, ruff format | pass |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 484 passed. New tests cover: shared vectors; release classes used before the older decade arrives; waiting without them; low-bandwidth fixed scale with held shards; classes of another method refused; the scale default; coverage over loaded years |
+| Release cross-check, `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-7 npx vitest run tests/unit/data/release-breaks.test.ts` | 166 of 166 series identical |
+| `npm run e2e` | 86 passed, 26 skipped (the real-release spec without its folder) |
+| `AGRINEXUS_E2E_RELEASE=…/2026-12-agri-fs-7 npm run e2e -- real-release` | 26/26 |
+| `npm run build`, `size`, `check:dist` | shell 116.5 KiB gzip; 26 files, all on the allowlist |
+| Colours, `-6` against `-7` | interactive map screenshot identical byte for byte; simple map fills identical for 254 areas (on the agriculture and food-security pages), 223 edge pixels differ by ≤ 6/255 from a 120 px layout shift |
+| `npm run perf -- --release 2026-12-agri-fs-7 --profile all --runs 10` | report `docs/perf/2026-12-11-m3-01.json`; exit status 1 (the filter budget, as above) |
+| Unit tests on Node 24 (`npx node@24 node_modules/vitest/vitest.mjs run`) | 484 passed; CI's Node 24 had shown `10 ** 23` differs from Node 22, fixed by decimal-literal powers of ten (D-82) |
+| Mutation checks | 4, all caught: the old `niceRound` fails the vectors; the `10 **` power fails them on Node 24; ignoring release classes fails 2 app tests; the old coverage wording fails its test |
+
+Not run here:
+
+- `npm audit` and `pip-audit`: no dependency changed; CI runs them.
+- A GPU measurement of the filter response: no GPU in the sandbox (owner action 11).
 
 ## M2-12 Budgets, low-bandwidth mode, and M2 exit (done, merged)
 
@@ -929,10 +976,10 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M3-01, Fixed-scale classes from the pipeline** (`docs/IMPLEMENTATION_PLAN.md`, ADR 0005 remedy 1):
+**M3-02, Lighter first path and profile** (`docs/IMPLEMENTATION_PLAN.md`, ADR 0005 remedies 2 and 3):
 
-1. Port `sequentialBreaks` and `divergingBreaks` to the release builder, with the TypeScript vectors run against both implementations.
-2. Write each mappable series' fixed-scale breaks into the release (contracts minor bump) and draw the default map from the newest shard.
-3. Build a new release id and re-measure `npm run perf` with ten runs.
+1. An ADR (0006) on the manifest: the file list and hashes move to a per-series index loaded on demand; the manifest keeps what every page needs and pins each index by hash.
+2. A per-area latest-value index, so the profile reads one small file per area.
+3. Hash checks stay end to end; the tamper tests still refuse a changed file. Measure the compressed manifest and the profile's cold mid-tier p50 before and after.
 
-M3-05 (the trade metrics port) depends on nothing in the release work and can run in parallel with M3-01 to M3-04.
+M3-03 (trade sources, scope, and partner areas) can run in parallel with M3-02, and M3-05 (the trade metrics port) with M3-01 to M3-04.

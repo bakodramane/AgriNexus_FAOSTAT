@@ -1,5 +1,9 @@
 # Schema changelog
 
+## 1.8.0 — 11 December 2026 (M3-01)
+
+Additive: `Series` gains optional `fixed_classes` (`method`, `max_classes`, `diverging_arm_classes`, `breaks`, `min`, `max`, `diverging`, `values`): the legend classes of the fixed scale over every period, computed by the release builder from the numbers of mapped areas, so the default map can be drawn from the newest shard (ADR 0005). The app uses them only for a method and class counts it implements, and otherwise computes the classes itself. 1.7.0 instances stay valid.
+
 ## 1.7.0 — 11 December 2026 (M2-07)
 
 Additive: `Series` gains optional `themes`, a list of `{id, label, order}`: the groups of the indicator picker from the theme register (`config/themes.yaml`), with EN/FR labels and their position in the register, which is the picker's order. A published series takes the themes of its register aliases; a derived series takes its first input's, unless its method names one. 1.6.0 instances stay valid.

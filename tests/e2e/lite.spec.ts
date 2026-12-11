@@ -15,8 +15,9 @@ test('the switch turns the mode on, the map starts simple, and the link keeps th
   await page.reload();
   await expect(page.locator('.geo-frame')).toHaveAttribute('data-renderer', 'simple');
   await expect(page.getByTestId('svg-map').locator('path[data-feature]').first()).toBeVisible();
-  // Without a chosen scale, the mode colours by the shown period.
-  await expect(page.getByRole('radio', { name: 'This period only' })).toBeChecked();
+  // The fixture release carries the series' fixed-scale classes (M3-01), so the mode keeps the fixed
+  // scale: it needs no older shard. Without them it colours by the shown period (unit tests).
+  await expect(page.getByRole('radio', { name: 'Same in every period' })).toBeChecked();
   await expectNoAxeViolations(page);
   await toggle.click();
   await expect(page).toHaveURL(/#\/agriculture\?v=1&lite=0$/);

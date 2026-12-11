@@ -14,12 +14,31 @@ export function quantile(sorted: readonly number[], q: number): number {
   return lo === hi ? a : a + (b - a) * (pos - lo);
 }
 
-/** Round to `sig` significant figures (default 2). */
+/**
+ * Round to `sig` significant figures (default 2). The scale is always a non-negative power of ten,
+ * multiplied or divided, never a negative power: `10 ** -4` is not exactly 0.0001 in JavaScript, which
+ * gave breaks such as 990000.0000000001, and the release builder (`pipeline/src/agrinexus/breaks.py`)
+ * must reach the same number bit for bit (M3-01).
+ */
 export function niceRound(x: number, sig = 2): number {
   if (x === 0 || !Number.isFinite(x)) return x;
   const mag = Math.floor(Math.log10(Math.abs(x)));
-  const f = 10 ** (sig - 1 - mag);
-  return Math.round(x * f) / f;
+  const e = sig - 1 - mag;
+  if (e >= 0) {
+    const f = powerOfTen(e);
+    return Math.round(x * f) / f;
+  }
+  const d = powerOfTen(-e);
+  return Math.round(x / d) * d;
+}
+
+/**
+ * 10^k as the nearest double, on every engine. `10 ** k` is not: V8 gives 0.00009999999999999999 for
+ * `10 ** -4`, and Node 24 gives 1.0000000000000001e23 for `10 ** 23` where Node 22 gives 1e23. A decimal
+ * literal is parsed correctly rounded, as Python's `float(10**k)` is (D-82).
+ */
+function powerOfTen(k: number): number {
+  return Number(`1e${k}`);
 }
 
 /**

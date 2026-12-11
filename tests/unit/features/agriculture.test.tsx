@@ -267,3 +267,57 @@ describe('low-bandwidth mode (P-SH-16)', () => {
     expect(await screen.findByTestId('earlier-held')).toBeInTheDocument();
   });
 });
+
+describe('fixed-scale classes from the release (M3-01, ADR 0005)', () => {
+  // The release builder's classes for the default fake series: 0 (2024) and 900 (2019) for Burkina Faso.
+  const released = { method: 'agrinexus.fixed-classes/1', max_classes: 5, diverging_arm_classes: 2, breaks: [180, 360, 540, 720], min: 0, max: 900, diverging: false, values: 2 };
+
+  async function withOlderBlocked(hash: string, opts: FakeOptions) {
+    const files = await buildFakeRelease({ years: ['2019', '2023', '2024'], geometry: true, ...opts });
+    const server = fakeServer(files);
+    const requested: string[] = [];
+    // The older decade never arrives: whatever the map shows was drawn without it.
+    const fetcher: typeof server.fetcher = async (url, init) => {
+      requested.push(url);
+      if (url.includes('/shards/') && url.includes('2010-2019')) return new Promise(() => {});
+      return server.fetcher(url, init);
+    };
+    const r = renderAtHash(<App />, hash, 'en', fetcher);
+    stops.push(r.stop);
+    return { requested };
+  }
+
+  it('draws the fixed-scale map from the newest shard, with the release classes, before the older decades arrive', async () => {
+    await withOlderBlocked('#/agriculture/m49:854?v=1', { fixedClasses: released });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cereal production, 2024' })).toBeInTheDocument();
+    expect(await screen.findByTestId('svg-map')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Same in every period' })).toBeChecked();
+    // The classes span every period (to 900), which the newest shard alone (0) could not give.
+    expect(screen.getByTestId('map-legend')).toHaveTextContent('720');
+    // Coverage is counted over the loaded years only, and says so until the older decade arrives.
+    expect(screen.getByTestId('coverage')).toHaveTextContent('with data in the years loaded so far.');
+    expect(screen.getByTestId('coverage')).not.toHaveTextContent('this indicator covers');
+  });
+
+  it('without release classes, the fixed-scale map still waits for every shard', async () => {
+    await withOlderBlocked('#/agriculture/m49:854?v=1', {});
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agriculture' })).toBeInTheDocument();
+    await new Promise((ok) => setTimeout(ok, 200));
+    expect(screen.queryByTestId('svg-map')).toBeNull();
+  });
+
+  it('low-bandwidth mode keeps the fixed scale when the release carries its classes, and still holds the older decades', async () => {
+    const { requested } = await withOlderBlocked('#/agriculture/m49:854?v=1&lite=1', { fixedClasses: released });
+    expect(await screen.findByTestId('svg-map')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Same in every period' })).toBeChecked();
+    expect(screen.getByTestId('earlier-held')).toBeInTheDocument();
+    expect(requested.some((u) => u.includes('2010-2019'))).toBe(false);
+  });
+
+  it('ignores classes made by another rule or class count, and works them out itself', async () => {
+    await withOlderBlocked('#/agriculture/m49:854?v=1', { fixedClasses: { ...released, max_classes: 7 } });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agriculture' })).toBeInTheDocument();
+    await new Promise((ok) => setTimeout(ok, 200));
+    expect(screen.queryByTestId('svg-map')).toBeNull();
+  });
+});

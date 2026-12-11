@@ -69,6 +69,9 @@ describe('low-bandwidth mode and the default scale (P-SH-16)', () => {
     expect(effectiveScale({ scale: null }, true)).toBe('quantile');
     expect(effectiveScale({ scale: 'fixed' }, true)).toBe('fixed');
     expect(effectiveScale({ scale: 'quantile' }, false)).toBe('quantile');
+    // M3-01: with the release's fixed-scale classes, low-bandwidth mode keeps the fixed scale.
+    expect(effectiveScale({ scale: null }, true, true)).toBe('fixed');
+    expect(effectiveScale({ scale: 'quantile' }, true, true)).toBe('quantile');
   });
 });
 

@@ -182,6 +182,7 @@ export const fr: Messages = {
     },
     coverage: {
       numeric: 'Couverture\u202f: un nombre pour {{n}} des {{covered}} pays et territoires couverts par cet indicateur.',
+      numericLoaded: 'Couverture\u202f: un nombre pour {{n}} des {{covered}} pays et territoires ayant des données dans les années chargées jusqu’ici.',
       censored: 'Sous un seuil de déclaration\u202f: {{n}}.',
       noValue: 'Sans valeur (manquante, supprimée ou sans objet)\u202f: {{n}}.',
       notReported: 'Non déclarés pour cette période\u202f: {{n}}.',

@@ -23,7 +23,7 @@ import {
   sequentialBreaks,
   type Series,
 } from '@/core';
-import type { MapFill } from '@/geo';
+import type { MapFill } from '@/geo/palette';
 
 /** Modules whose series this view shows; a series belongs to a module through its themes. */
 export type IndicatorModule = 'agriculture' | 'food_security' | 'trade' | 'climate';
@@ -200,6 +200,21 @@ export interface Classes {
 
 /** Arms of a diverging scale: two classes each side of the neutral one (five classes in all). */
 export const DIVERGING_ARM_CLASSES = 2;
+
+/** The rule of the release builder's fixed-scale classes that this app implements (pipeline breaks.py). */
+export const FIXED_CLASSES_METHOD = 'agrinexus.fixed-classes/1';
+
+/**
+ * The fixed-scale classes the release carries for a series (M3-01, ADR 0005), or null when it carries
+ * none or made them with another rule or class count, in which case the app works them out itself.
+ * They are the classes `mapClasses` gives for the fixed scale, worked out by the release builder from
+ * every period, so the map needs only the shown period's shard.
+ */
+export function releaseFixedClasses(series: Series, maxClasses: number): Classes | null {
+  const f = series.fixed_classes;
+  if (!f || f.method !== FIXED_CLASSES_METHOD || f.max_classes !== maxClasses || f.diverging_arm_classes !== DIVERGING_ARM_CLASSES) return null;
+  return { breaks: [...f.breaks], count: f.breaks.length + 1, min: f.min, max: f.max, diverging: f.diverging };
+}
 
 /** Legend classes for what the map shows; see the file header for the scales. */
 export function mapClasses(

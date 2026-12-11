@@ -114,6 +114,8 @@ export interface FakeOptions {
   boundary?: (collection: { features: Record<string, unknown>[] }) => void;
   /** Publish validation.json with this body (listed and hashed like any file). */
   validation?: unknown;
+  /** The series' fixed-scale classes, as the release builder writes them (contracts 1.8.0). */
+  fixedClasses?: Record<string, unknown>;
   /** Change files after hashing to simulate tampering or a stale cache. */
   mutate?: (files: Map<string, Uint8Array>) => void;
 }
@@ -133,6 +135,7 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
     ...fixture('series--faostat'),
     series_id: opts.seriesId ?? SERIES_ID,
     themes: [{ id: 'agriculture.production', label: { en: 'Production', fr: 'Production' }, order: 0 }],
+    ...(opts.fixedClasses ? { fixed_classes: opts.fixedClasses } : {}),
   };
   const source = { ...fixture('source-release--faostat-bulk'), source_release_id: SRID, release_id: id };
   await add('catalogue/series.json', 'catalogue', 'series', [series]);

@@ -182,6 +182,7 @@ export const en = {
     },
     coverage: {
       numeric: 'Coverage: a number for {{n}} of the {{covered}} countries and territories this indicator covers.',
+      numericLoaded: 'Coverage: a number for {{n}} of the {{covered}} countries and territories with data in the years loaded so far.',
       censored: 'Below a reporting threshold: {{n}}.',
       noValue: 'No value (missing, suppressed, or not applicable): {{n}}.',
       notReported: 'Not reported for this period: {{n}}.',

@@ -45,3 +45,8 @@ With ten runs, the nearest-rank p95 is the slowest run. Both misses are within t
 - **Raise the time budget to 5.5 s, or the filter budget to 350 ms.** Rejected. The misses are small and have known causes and remedies. A relaxed limit would hide the regression that trade flows will add in M3.
 - **Make low-bandwidth mode, or the "this period only" scale, the default.** Rejected. The fixed scale keeps colours comparable across years, which upstream readers expect (P-SH-18), and changing a statistical default to pass a timing budget puts performance above statistical clarity, which CLAUDE.md ranks lower.
 - **Compute the breaks in the pipeline within M2-12.** Deferred. It changes the contracts, the release builder, and the release, and it needs its own reconciliation against the TypeScript rule. That is a task in its own right, too large to slip into the exit task.
+
+## Follow-up
+
+- **Remedy 1, done (M3-01, 11 December 2026):** fixed-scale classes come from the release (D-81, D-82). On `2026-12-agri-fs-7`, cold time to a usable map is p50 4.03 s and p95 4.25 s on the mid-tier profile, within the 5 s budget. Colours are unchanged. The interactive map's filter p95 is 351 ms, still over 300 ms; M3-01 did not target it, and a GPU measurement (owner action 11) is the next evidence for it. See `docs/PERFORMANCE.md` (M3-01 section) and `docs/perf/2026-12-11-m3-01.json`.
+- **Remedies 2 and 3:** M3-02.
