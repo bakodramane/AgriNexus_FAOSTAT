@@ -162,3 +162,12 @@ def test_shard_columns_match_schema_and_typescript() -> None:
     ts = (ROOT / "src" / "core" / "contracts" / "constants.ts").read_text(encoding="utf-8")
     block = ts.split("export const SHARD_COLUMNS = [", 1)[1].split("] as const;", 1)[0]
     assert [c.strip().strip(",'") for c in block.split("\n") if c.strip()] == list(contracts.SHARD_COLUMNS)
+
+
+def test_trade_shard_columns_match_schema_and_typescript() -> None:
+    shard = json.loads((ROOT / "schemas" / "shard.schema.json").read_text(encoding="utf-8"))
+    columns = shard["$defs"]["TradeShard"]["properties"]["columns"]["const"]
+    assert list(contracts.TRADE_SHARD_COLUMNS) == columns
+    ts = (ROOT / "src" / "core" / "contracts" / "constants.ts").read_text(encoding="utf-8")
+    block = ts.split("export const TRADE_SHARD_COLUMNS = [", 1)[1].split("] as const;", 1)[0]
+    assert [c.strip().strip(",'") for c in block.split("\n") if c.strip()] == columns

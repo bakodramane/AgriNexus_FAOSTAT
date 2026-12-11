@@ -23,7 +23,9 @@ export type {
   Shard,
   SourceRelease,
   SourceReleaseId,
+  TradeIndex,
   TradeObservation,
+  TradeShard,
   UncertaintyType,
   Unit,
   ValidationReport,
@@ -38,6 +40,6 @@ export type {
   PolygonCoords,
   Position,
 } from './boundary';
-export { NUMERIC_STATUSES, SCHEMA_FAMILY_VERSION, SHARD_COLUMNS } from './constants';
-export { boundQualifiersByRow, type BoundQualifiers, expandShardRow, ShardRowError } from './shard';
+export { NUMERIC_STATUSES, SCHEMA_FAMILY_VERSION, SHARD_COLUMNS, TRADE_SHARD_COLUMNS } from './constants';
+export { boundQualifiersByRow, type BoundQualifiers, expandShardRow, notesByRow, ShardRowError } from './shard';
 export { decodeBoundaryTopology, TOPOLOGY_OBJECT, TopologyError } from './topology';

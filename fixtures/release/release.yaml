@@ -11,7 +11,10 @@ publisher: AgriNexus synthetic fixture (not FAO data)
 title:
   en: Synthetic fixture release (not real statistics)
   fr: Version de test synthétique (pas de statistiques réelles)
-domains: [QCL, FS]
+domains: [QCL, FS, TCL]
+# M3-04: bilateral trade rows from the synthetic detailed trade matrix, in the scope of config/trade.yaml,
+# with the coverage of identified partners against the TCL totals above.
+trade: {matrix: TM}
 # Derived series (M2-06), computed from the synthetic rows above; warnings on published yields.
 derived: [derived.share_of_world.qcl.56.5510]
 yield_checks: true

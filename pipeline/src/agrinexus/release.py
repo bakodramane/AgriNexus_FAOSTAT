@@ -98,6 +98,24 @@ class GeometryInput:
 
 
 Reconciler = Callable[[Sequence[dict[str, Any]]], dict[str, Any]]
+Files = dict[str, tuple[str, str, bytes]]  # path -> (kind, schema, bytes)
+
+
+@dataclass
+class TradeOutput:
+    """What the bilateral trade step adds to a release (M3-04): its files and what the manifest says."""
+
+    files: Files
+    entries: list[dict[str, Any]]  # the manifest's ``trade``
+    rows: int
+    geographies: dict[str, dict[str, Any]]
+    periods: dict[str, dict[str, Any]]
+    coverage: dict[str, Any] | None = None
+    reconcile: Callable[[], dict[str, Any]] | None = None
+
+
+# Called with the harmonised observations (TCL totals among them) and the issues, after harmonisation.
+TradeStep = Callable[[Harmonised, Issues], TradeOutput]
 
 
 @dataclass(frozen=True)
@@ -181,16 +199,27 @@ def shard_bound_qualifiers(observations: Sequence[dict[str, Any]]) -> list[list[
     return out
 
 
+def shard_notes(observations: Sequence[dict[str, Any]]) -> list[list[Any]]:
+    """Source notes of shard rows (contracts 1.10.0): ``[row index, note]``."""
+    return [[i, o["source_note"]] for i, o in enumerate(observations) if o.get("source_note")]
+
+
 def expand_shard(shard: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Every row of a shard back to a full Observation, censored bounds included."""
+    """Every row of a shard back to a full Observation, censored bounds and notes included."""
     quals: dict[int, dict[str, Any]] = {}
     for i, side, comparator, bound in shard.get("bound_qualifiers") or []:
         quals.setdefault(i, {"lower": None, "upper": None})[side] = {"comparator": comparator, "bound": bound}
-    return [expand_row(shard["series_id"], row, quals.get(i)) for i, row in enumerate(shard["rows"])]
+    notes = {i: note for i, note in shard.get("notes") or []}
+    return [
+        expand_row(shard["series_id"], row, quals.get(i), notes.get(i)) for i, row in enumerate(shard["rows"])
+    ]
 
 
 def expand_row(
-    series_id: str, row: Sequence[Any], bound_qualifiers: Mapping[str, Any] | None = None
+    series_id: str,
+    row: Sequence[Any],
+    bound_qualifiers: Mapping[str, Any] | None = None,
+    note: str | None = None,
 ) -> dict[str, Any]:
     """Inverse of :func:`shard_rows`: one shard row back to a full Observation."""
     cells = dict(zip(contracts.SHARD_COLUMNS, row, strict=True))
@@ -202,6 +231,7 @@ def expand_row(
         "qualifier": None if comparator is None else {"comparator": comparator, "bound": bound},
         "uncertainty": None if utype is None else {"type": utype, "level": ulevel},
         **({"bound_qualifiers": dict(bound_qualifiers)} if bound_qualifiers else {}),
+        **({"source_note": note} if note else {}),
     }
 
 
@@ -247,6 +277,7 @@ def build_release(
     issues: Issues | None = None,
     derived: Sequence[derive.Spec] = (),
     yield_checks: Mapping[str, Any] | None = None,
+    trade: TradeStep | None = None,
 ) -> BuildResult:
     """Build and write one release.
 
@@ -257,7 +288,9 @@ def build_release(
     preparing the inputs (geography table, boundaries) into the same report. ``derived`` are the derived
     series to compute from the harmonised observations (M2-06); each is recomputed by an independent
     check before anything is written. ``yield_checks`` (the register's ``qa`` block) turns on the
-    warnings on published yields.
+    warnings on published yields. ``trade`` builds the bilateral trade shards and indexes (M3-04) from the
+    harmonised observations; its geographies and periods join the catalogue, and its reconciliation and
+    coverage blocks the report.
     """
     issues = issues if issues is not None else Issues()
     if synthetic != release_id.startswith(FIXTURE_PREFIX):
@@ -354,6 +387,13 @@ def build_release(
             )
     h.observations.extend(made.observations)
 
+    trade_out = trade(h, issues) if trade is not None else None
+    if trade_out is not None:
+        for gid, geo in trade_out.geographies.items():
+            h.geographies.setdefault(gid, geo)
+        for pid, period in trade_out.periods.items():
+            h.periods.setdefault(pid, period)
+
     if all_geographies:
         for geo in geographies.values():
             h.geographies.setdefault(geo["geo_id"], geo)
@@ -407,18 +447,36 @@ def build_release(
                 "; ".join(reconciliation["examples"][:3]),
                 reconciliation["mismatches"],
             )
-    report = _report(issues, release_id, synthetic, reconciliation, derived_check)
+    trade_blocks: dict[str, Any] = {}
+    if trade_out is not None:
+        if trade_out.coverage is not None:
+            trade_blocks["trade_coverage"] = trade_out.coverage
+        if trade_out.reconcile is not None and issues.ok:
+            trade_rec = trade_out.reconcile()
+            trade_blocks["trade_reconciliation"] = trade_rec
+            if trade_rec["mismatches"]:
+                issues.error(
+                    "trade_reconciliation_mismatch",
+                    "Published trade rows differ from their source rows.",
+                    "; ".join(trade_rec["examples"][:3]),
+                    trade_rec["mismatches"],
+                )
+    report = _report(issues, release_id, synthetic, reconciliation, derived_check, trade_blocks)
     _check("validation-report", report, issues, "validation.json")
     if not issues.ok:
         return BuildResult(
-            False, release_id, _report(issues, release_id, synthetic, reconciliation, derived_check)
+            False,
+            release_id,
+            _report(issues, release_id, synthetic, reconciliation, derived_check, trade_blocks),
         )
 
-    files: dict[str, tuple[str, str, bytes]] = dict(geometry_files)  # path -> (kind, schema, bytes)
+    files: Files = dict(geometry_files)
     for path, (schema, records) in catalogue.items():
         files[path] = ("catalogue", schema, dumps(records))
     for entry, shard in shards:
         files[entry["path"]] = ("shard", "shard", dumps(shard))
+    if trade_out is not None:
+        files.update(trade_out.files)
     files["validation.json"] = ("report", "validation-report", dumps(report))
     try:
         files.update(
@@ -465,6 +523,7 @@ def build_release(
             "periods": len(period_records),
             "observations": len(h.observations),
             "by_status": dict(sorted(Counter(o["status"] for o in h.observations).items())),
+            **({"trade_observations": trade_out.rows} if trade_out is not None else {}),
         },
         "validation": {
             "path": "validation.json",
@@ -472,6 +531,7 @@ def build_release(
             "warnings": sum(i["count"] for i in report["warnings"]),
         },
         "coverage": _coverage(h, derived_ids),
+        **({"trade": trade_out.entries} if trade_out is not None else {}),
     }
     shard_list = [entry for entry, _ in shards]
     # The entry (ADR 0006): what every page needs, and every file but the shards, which the series
@@ -500,12 +560,14 @@ def _report(
     synthetic: bool,
     reconciliation: dict[str, Any] | None,
     derived_check: dict[str, Any] | None = None,
+    trade_blocks: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     report = issues.report(release_id, synthetic)
     if reconciliation is not None:
         report["reconciliation"] = reconciliation
     if derived_check is not None:
         report["derived_check"] = derived_check
+    report.update(trade_blocks or {})
     return report
 
 
@@ -571,7 +633,10 @@ def _shards(
         obs.sort(key=lambda o: (o["geo_id"], h.periods[o["period_id"]]["start"], o["period_id"]))
         rows = shard_rows(obs)
         bound_qualifiers = shard_bound_qualifiers(obs)
-        expanded_rows = expand_shard({"series_id": sid, "rows": rows, "bound_qualifiers": bound_qualifiers})
+        notes = shard_notes(obs)
+        expanded_rows = expand_shard(
+            {"series_id": sid, "rows": rows, "bound_qualifiers": bound_qualifiers, "notes": notes}
+        )
         for expanded, original in zip(expanded_rows, obs, strict=True):
             # Each compact row must expand back to the observation it came from, and satisfy the full
             # Observation contract (the tuple schema alone cannot check "missing is not zero").
@@ -590,6 +655,7 @@ def _shards(
             "columns": list(contracts.SHARD_COLUMNS),
             "rows": rows,
             **({"bound_qualifiers": bound_qualifiers} if bound_qualifiers else {}),
+            **({"notes": notes} if notes else {}),
         }
         _check("shard", shard, issues, path)
         entry = {

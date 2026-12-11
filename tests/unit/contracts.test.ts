@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
-import { SCHEMA_FAMILY_VERSION, SHARD_COLUMNS } from '../../src/core/contracts';
+import { SCHEMA_FAMILY_VERSION, SHARD_COLUMNS, TRADE_SHARD_COLUMNS } from '../../src/core/contracts';
 
 const schemaDir = 'schemas';
 const fixtureDir = join('fixtures', 'contracts');
@@ -32,6 +32,8 @@ const DEF_SCHEMAS: Record<string, string> = {
   'series-index': 'release-manifest.schema.json#/$defs/SeriesIndex',
   'latest-index': 'release-manifest.schema.json#/$defs/LatestIndex',
   'area-latest': 'shard.schema.json#/$defs/AreaLatest',
+  'trade-shard': 'shard.schema.json#/$defs/TradeShard',
+  'trade-index': 'release-manifest.schema.json#/$defs/TradeIndex',
 };
 const allSchemas = [...entitySchemas, ...Object.keys(DEF_SCHEMAS)];
 
@@ -98,8 +100,10 @@ describe('data contracts', () => {
   it('keeps SHARD_COLUMNS and the family version in step with the schemas', () => {
     const shard = JSON.parse(readFileSync(join(schemaDir, 'shard.schema.json'), 'utf8')) as {
       properties: { columns: { const: string[] } };
+      $defs: { TradeShard: { properties: { columns: { const: string[] } } } };
     };
     expect([...SHARD_COLUMNS]).toEqual(shard.properties.columns.const);
+    expect([...TRADE_SHARD_COLUMNS]).toEqual(shard.$defs.TradeShard.properties.columns.const);
     const common = JSON.parse(readFileSync(join(schemaDir, 'common.schema.json'), 'utf8')) as { description: string };
     expect(common.description).toContain(`Schema family version ${SCHEMA_FAMILY_VERSION}.`);
   });

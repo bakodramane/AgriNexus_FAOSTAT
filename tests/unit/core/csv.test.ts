@@ -17,6 +17,7 @@ import censoredBoundFixture from '../../../fixtures/contracts/valid/observation-
 import ciFixture from '../../../fixtures/contracts/valid/observation--confidence-interval.json';
 import missingFixture from '../../../fixtures/contracts/valid/observation--missing.json';
 import zeroFixture from '../../../fixtures/contracts/valid/observation--true-zero.json';
+import notedFixture from '../../../fixtures/contracts/valid/observation--source-note.json';
 import periodFixture from '../../../fixtures/contracts/valid/period--annual.json';
 import seriesFixture from '../../../fixtures/contracts/valid/series--faostat.json';
 
@@ -133,7 +134,7 @@ describe('observation CSV (R-EXP-02)', () => {
   const series = as<Series>(seriesFixture);
   const geography = as<Geography>(geoFixture);
   const period = as<Period>(periodFixture);
-  const rows = [zeroFixture, censoredFixture, missingFixture, ciFixture, censoredBoundFixture].map((f) => ({
+  const rows = [zeroFixture, censoredFixture, missingFixture, ciFixture, censoredBoundFixture, notedFixture].map((f) => ({
     observation: as<Observation>(f),
     series,
     geography,
@@ -188,6 +189,11 @@ describe('observation CSV (R-EXP-02)', () => {
     const cb = parsed[5] as string[];
     expect([col(cb, 'numeric_value'), col(cb, 'lower_bound'), col(cb, 'upper_bound')]).toEqual(['0.9', '<0.5', '1.4']);
     expect([col(cb, 'uncertainty_type'), col(cb, 'uncertainty_level')]).toEqual(['confidence_interval', '']);
+  });
+
+  it("keeps the source row's note, and leaves it empty where there is none (1.10.0)", () => {
+    expect(col(parsed[6] as string[], 'source_note')).toBe('Estimated data using trading partners database');
+    expect(col(parsed[1] as string[], 'source_note')).toBe('');
   });
 
   it('uses French labels when asked', () => {

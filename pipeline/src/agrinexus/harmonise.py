@@ -479,6 +479,8 @@ def harmonise(
                 **bound_fields,
                 "source_row_ref": ref,
                 "transformation_id": None,
+                # The row's Note cell as published (1.10.0, M3-04), for example TCL's X rows.
+                **({"source_note": note} if (note := str(row.get("Note") or "").strip()) else {}),
             }
         )
         out.periods.setdefault(period["period_id"], period)

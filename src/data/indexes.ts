@@ -2,7 +2,7 @@
 // the catalogues, the boundaries, and the index files, but not the shards: each series' shard hashes are
 // in its own index, fetched alongside its first shard, and each area's latest values are in one small
 // file pinned by the latest index. Every file is still hash-checked against its pin before it is read.
-import { boundQualifiersByRow, expandShardRow, type Observation, ShardRowError } from '@/core';
+import { boundQualifiersByRow, expandShardRow, notesByRow, type Observation, ShardRowError } from '@/core';
 import { checkAreaLatest, checkLatestIndex, checkSeriesIndex } from './guards';
 import { expectedFor, type LoadedRelease } from './release';
 import { DataError, type Expected, type Fetcher, fetchJson, joinPath } from './verified';
@@ -60,7 +60,10 @@ export async function loadAreaLatest(
   let obs: Observation[];
   try {
     const quals = boundQualifiersByRow(doc.bound_qualifiers, doc.rows.length);
-    obs = doc.rows.map((row, i) => expandShardRow(doc.series_ids[i] as string, row, quals.get(i) ?? null));
+    const notes = notesByRow(doc.notes, doc.rows.length);
+    obs = doc.rows.map((row, i) =>
+      expandShardRow(doc.series_ids[i] as string, row, quals.get(i) ?? null, notes.get(i) ?? null),
+    );
   } catch (err) {
     if (err instanceof ShardRowError) throw new DataError('invalid', `${what}: ${err.message}`);
     throw err;

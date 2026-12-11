@@ -10,11 +10,25 @@
     "scope": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["items", "aggregate_items", "elements", "totals_from_year", "matrix_from_year"],
+      "required": ["items", "aggregate_items", "elements", "roles", "totals_from_year", "matrix_from_year"],
       "properties": {
         "items": {"$ref": "#/$defs/codes"},
         "aggregate_items": {"$ref": "#/$defs/codes"},
         "elements": {"$ref": "#/$defs/codes"},
+        "roles": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[0-9]{1,6}$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["direction", "measure", "unit"],
+            "properties": {
+              "direction": {"enum": ["import", "export"]},
+              "measure": {"enum": ["quantity", "value"]},
+              "unit": {"type": "string", "minLength": 1}
+            }
+          }
+        },
         "totals_from_year": {"type": ["integer", "null"], "minimum": 1900, "maximum": 2100},
         "matrix_from_year": {"type": ["integer", "null"], "minimum": 1900, "maximum": 2100}
       }

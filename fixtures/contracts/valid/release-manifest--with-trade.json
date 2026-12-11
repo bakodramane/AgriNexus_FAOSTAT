@@ -1,0 +1,117 @@
+{
+  "synthetic": true,
+  "schema": "release-manifest",
+  "description": "A release with bilateral trade shards and their index (1.10.0).",
+  "instance": {
+    "schema_family_version": "1.10.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "title": {
+      "en": "Synthetic fixture release",
+      "fr": "Version de test synthétique"
+    },
+    "disclaimer": {
+      "en": "AgriNexus is an independent project.",
+      "fr": "AgriNexus est un projet indépendant."
+    },
+    "build": {
+      "built_at": "2026-12-10T00:00:00Z",
+      "source_date_epoch": 1796860800,
+      "repository_commit": null,
+      "pipeline_version": "0.0.0"
+    },
+    "upstreams": [
+      {
+        "name": "agriworld",
+        "repository": "https://github.com/example/agriworld",
+        "commit": "ee36c4a"
+      }
+    ],
+    "sources": [
+      {
+        "source_release_id": "faostat:QCL:2025-12-31_000000000000",
+        "domain": "QCL",
+        "edition": "2025-12-31",
+        "retrieval_utc": "2026-12-10T00:00:00Z",
+        "licence_id": "L-14",
+        "permission_status": "cleared",
+        "checksum": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ],
+    "licences": [
+      {
+        "licence_id": "L-14",
+        "licence": "Apache-2.0",
+        "permission_status": "cleared"
+      }
+    ],
+    "counts": {
+      "series": 1,
+      "geographies": 1,
+      "periods": 1,
+      "observations": 1,
+      "by_status": {
+        "observed": 1
+      },
+      "trade_observations": 4
+    },
+    "validation": {
+      "path": "validation.json",
+      "errors": 0,
+      "warnings": 0
+    },
+    "coverage": [
+      {
+        "series_id": "faostat.qcl.56.5510",
+        "geographies": 1,
+        "periods": 1,
+        "observations": 1,
+        "first_period": "2024",
+        "last_period": "2024"
+      }
+    ],
+    "files": [
+      {
+        "path": "index/trade/15.json",
+        "kind": "index",
+        "schema": "trade-index",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bytes": 400
+      },
+      {
+        "path": "shards/faostat.qcl.56.5510/2020-2029.json",
+        "kind": "shard",
+        "schema": "shard",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 512
+      },
+      {
+        "path": "trade/15/fao-59/2020-2029.json",
+        "kind": "shard",
+        "schema": "trade-shard",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1234
+      }
+    ],
+    "shards": [
+      {
+        "shard_id": "faostat.qcl.56.5510@2020-2029",
+        "path": "shards/faostat.qcl.56.5510/2020-2029.json",
+        "series_id": "faostat.qcl.56.5510",
+        "period_start": "2020-01-01",
+        "period_end": "2029-12-31",
+        "rows": 1
+      }
+    ],
+    "trade": [
+      {
+        "commodity_id": "faostat_item:15",
+        "item_code": "15",
+        "index": "index/trade/15.json",
+        "reporters": 1,
+        "partitions": 1,
+        "rows": 4
+      }
+    ]
+  }
+}

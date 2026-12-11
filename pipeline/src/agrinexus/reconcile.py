@@ -56,6 +56,7 @@ CHECKED_FIELDS = [
     "raw_value",
     "numeric_value",
     "flag",
+    "note",
     "status",
     "lower_bound",
     "upper_bound",
@@ -249,6 +250,8 @@ def strata(observations: Sequence[Mapping[str, Any]], geo_types: Mapping[str, st
             add("bounds", i)
         if o.get("bound_qualifiers"):
             add("bounds_censored", i)
+        if o.get("source_note"):
+            add("noted", i)
         if o["numeric_value"] is not None:
             by_series.setdefault(o["series_id"], []).append(i)
     for idx in by_series.values():
@@ -408,6 +411,8 @@ def reconcile(
             "unit": (row["_unit"], row["Unit"].strip()),
             "raw_value": (o["raw_value"], raw),
             "flag": (o["flags"], [row["Flag"].strip()]),
+            # 1.10.0 (M3-04): the row's Note cell as published, absent when empty or not in the file.
+            "note": (o.get("source_note"), (row.get("Note") or "").strip() or None),
         }
         # A value-free status (missing, suppressed, censored) publishes no number; an empty cell never
         # has a numeric status (missing is not zero).
@@ -517,6 +522,181 @@ def reconcile_derived(
         "method": DERIVED_METHOD,
         "series": len(indicators),
         "checked": len(got),
+        "mismatches": len(problems),
+        "examples": problems[:10],
+    }
+
+
+# -- bilateral trade (M3-04) ------------------------------------------------------------------------------
+
+TRADE_METHOD = (
+    "Seeded stratified sample of published bilateral trade rows, re-read from the TM ZIP member with the "
+    "Python csv module (independent of the build reader, with its own element table); full count of TM "
+    "rows in scope."
+)
+TRADE_CHECKED_FIELDS = [
+    "reporter",
+    "partner",
+    "period",
+    "commodity",
+    "direction",
+    "measure",
+    "unit",
+    "element_unit",
+    "raw_value",
+    "numeric_value",
+    "flag",
+    "status",
+    "row_count",
+]
+# Written here apart from config/trade.yaml's roles: Food Trade Navigator's element table
+# (pipeline/__main__.py ELEMENTS), element -> (direction, measure, unit).
+TRADE_ELEMENTS = {
+    "5610": ("import", "quantity", "t"),
+    "5622": ("import", "value", "1000 USD"),
+    "5910": ("export", "quantity", "t"),
+    "5922": ("export", "value", "1000 USD"),
+}
+
+
+@dataclass(frozen=True)
+class TradeFile:
+    """The TM archive of a release and the scope its bilateral rows were built from."""
+
+    archive: Path
+    member: str
+    limits: ArchiveLimits
+    items: frozenset[str]
+    elements: frozenset[str]
+    first_year: int | None
+    areas: Mapping[str, str]  # FAOSTAT area code -> geo_id
+
+
+def trade_strata(
+    observations: Sequence[Mapping[str, Any]], geo_types: Mapping[str, str]
+) -> dict[str, list[int]]:
+    """Stratum name -> indices of trade observations in it."""
+    out: dict[str, list[int]] = {}
+
+    def add(name: str, i: int) -> None:
+        out.setdefault(name, []).append(i)
+
+    by_flow: dict[tuple[str, str], list[int]] = {}
+    for i, o in enumerate(observations):
+        add(f"status_{o['status']}", i)
+        add(f"{o['direction']}_{o['measure']}", i)
+        add(_name("item", str(o["original_codes"]["item_code"])), i)
+        add(f"partner_{geo_types.get(str(o['partner_geo_id']), 'unknown')}", i)
+        for flag in o["flags"] or [""]:
+            add(_name("flag", flag or "none"), i)
+        year = _first_year(str(o["period_id"]))
+        add(f"decade_{year - year % 10}", i)
+        if o["partner_geo_id"] == o["reporter_geo_id"]:
+            add("self_pair", i)
+        if o["numeric_value"] == 0:
+            add("zero", i)
+        if o["raw_value"] is None:
+            add("empty_cell", i)
+        if o["numeric_value"] is not None:
+            by_flow.setdefault((str(o["commodity_id"]), str(o["original_codes"]["element_code"])), []).append(
+                i
+            )
+    for idx in by_flow.values():
+        ranked = sorted(idx, key=lambda i: (observations[i]["numeric_value"], i))
+        k = max(1, math.ceil(len(ranked) / 100))
+        for i in ranked[:k]:
+            add("extreme_low", i)
+        for i in ranked[-k:]:
+            add("extreme_high", i)
+    return out
+
+
+def reconcile_trade(
+    observations: Sequence[Mapping[str, Any]],
+    source: TradeFile,
+    geo_types: Mapping[str, str],
+    *,
+    seed: int,
+    per_stratum: int = PER_STRATUM,
+) -> dict[str, Any]:
+    """The ``trade_reconciliation`` block of the validation report. ``mismatches`` > 0 means failure."""
+    groups = trade_strata(observations, geo_types)
+    sample = draw(groups, seed, per_stratum)
+    wanted: dict[tuple[str, str, str, str, str], int] = {}
+    for i in sample:
+        c = observations[i]["original_codes"]
+        key = (
+            c["reporter_code"],
+            c["partner_code"],
+            c["item_code"],
+            c["element_code"],
+            str(observations[i]["period_id"]),
+        )
+        wanted[key] = i
+    found: dict[tuple[str, str, str, str, str], dict[str, str]] = {}
+    problems: list[str] = []
+    in_scope = 0
+    with open_member(source.archive, source.member, source.limits) as fh:
+        text = io.TextIOWrapper(io.BufferedReader(fh, 1 << 20), encoding="utf-8-sig", newline="")
+        for row in csv.DictReader(text):
+            item, element = _strip(row["Item Code"]), _strip(row["Element Code"])
+            if item not in source.items or element not in source.elements:
+                continue
+            year = row["Year"].strip()
+            if source.first_year is not None and (not year.isdigit() or int(year) < source.first_year):
+                continue
+            in_scope += 1
+            key = (
+                _strip(row["Reporter Country Code"]),
+                _strip(row["Partner Country Code"]),
+                item,
+                element,
+                year,
+            )
+            if key in wanted:
+                if key in found:
+                    problems.append(f"TM:{':'.join(key)}: source row appears twice")
+                found[key] = row
+    if in_scope != len(observations):
+        problems.append(f"row count: {in_scope} TM rows in scope, {len(observations)} published trade rows")
+    for key, i in sorted(wanted.items()):
+        o = observations[i]
+        ref = "TM:" + ":".join(key)
+        row = found.get(key)
+        if row is None:
+            problems.append(f"{ref}: no source row")
+            continue
+        direction, measure, unit = TRADE_ELEMENTS.get(key[3], (None, None, None))
+        raw, number = _expected(row)
+        numeric = o["status"] in NUMERIC_STATUSES
+        checks: dict[str, tuple[Any, Any]] = {
+            "reporter": (o["reporter_geo_id"], source.areas.get(key[0])),
+            "partner": (o["partner_geo_id"], source.areas.get(key[1])),
+            "period": (o["period_id"], row["Year"].strip()),
+            "commodity": (o["original_codes"]["item_code"], key[2]),
+            "direction": (o["direction"], direction),
+            "measure": (o["measure"], measure),
+            "unit": ((o["unit"] or {}).get("code"), row["Unit"].strip()),
+            "element_unit": (row["Unit"].strip(), unit),
+            "raw_value": (o["raw_value"], raw),
+            "flag": (o["flags"], [row["Flag"].strip()]),
+            "numeric_value": (o["numeric_value"], number if numeric else None),
+        }
+        if raw is None:
+            checks["status"] = ("numeric" if numeric else "value-free", "value-free")
+        for name, (published, expected) in checks.items():
+            if published != expected:
+                problems.append(f"{ref}: {name} published {published!r}, source {expected!r}")
+    return {
+        "method": TRADE_METHOD,
+        "seed": seed,
+        "population": len(observations),
+        "sample_size": len(sample),
+        "strata": [
+            {"stratum": name, "population": len(members), "sampled": len(set(members) & set(sample))}
+            for name, members in sorted(groups.items())
+        ],
+        "checked_fields": list(TRADE_CHECKED_FIELDS),
         "mismatches": len(problems),
         "examples": problems[:10],
     }

@@ -41,7 +41,10 @@ GOOD = [
     obs("233", "m49:854", "2024", "1100.000000", 1100.0, "E", "estimated"),
     obs("107", "m49:384", "2024", "750.500000", 750.5, "I", "imputed"),
     obs("107", "m49:384", "2023", "700.000000", 700.0, "X", "observed"),
-    obs("5000", "fao:5000", "2024", "9999.000000", 9999.0, "A", "observed"),
+    {
+        **obs("5000", "fao:5000", "2024", "9999.000000", 9999.0, "A", "observed"),
+        "source_note": "Synthetic aggregate, not real",
+    },
 ]
 GEO_TYPES = {"m49:854": "country", "m49:384": "country", "fao:5000": "aggregate"}
 
@@ -87,6 +90,7 @@ def test_every_domain_flag_and_period_type_is_its_own_stratum() -> None:
         ("flags", ["E"], "flag published ['E']"),
         ("period_id", "2022", "no source row"),
         ("geo_id", "m49:384", "area published 'm49:384'"),
+        ("source_note", "Another note", "note published 'Another note'"),
     ],
 )
 def test_a_changed_field_is_caught(tmp_path: Path, field: str, value: Any, expect: str) -> None:

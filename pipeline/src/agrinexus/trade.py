@@ -1,0 +1,696 @@
+"""Bilateral trade grain in the release (M3-04, R-REL-04, R-DATA-05, R-STAT-02).
+
+The FAOSTAT detailed trade matrix (TM) becomes bilateral :class:`TradeObservation` records in shards of
+their own, one per commodity, reporter, and decade, with one index per commodity that pins the shards'
+hashes::
+
+    trade/<item code>/<namespace>-<code>/<YYYY>-<YYYY>.json   TradeShard (shard.schema.json#/$defs/TradeShard)
+    index/trade/<item code>.json                            TradeIndex (release-manifest.schema.json)
+
+Rules:
+
+* Only the scope of ``config/trade.yaml`` is built: its items and elements, from ``matrix_from_year``.
+* Every row keeps the reporter's perspective, its direction, measure, unit, raw value, status, and flag.
+  An element's direction, measure, and unit come from the scope's ``roles``; a row with another unit is
+  an error, never relabelled.
+* Partners are typed by code (:mod:`agrinexus.partners`). An untyped partner, an aggregate partner or
+  reporter, a partner or reporter outside the geography table, and a type that contradicts the table are
+  errors: World and regional aggregates never enter the bilateral grain, which holds countries,
+  territories, and historical areas only. TM has no aggregate partner with rows (M3-03).
+* Two rows with the same reporter, partner, item, element, and period are an error (duplicate grain).
+* Self-pairs (reporter = partner) are published as reported (D-89) and left out of the identified
+  partner sum of the coverage report (D-90); the report also gives the sum with them, as Food Trade
+  Navigator computed it.
+
+The coverage report follows Food Trade Navigator's ``pipeline/reconcile.py`` (at the SHA in
+``config/upstreams.yaml``): for each reporter, item, year, and flow with a TCL country total, the sum of
+the values reported for identified (country) partners over the total. A total is never replaced by a
+partner sum; the report is descriptive.
+
+The TM data file is 8.5 GB, so it is read row by row, never whole.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import statistics
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from agrinexus import contracts
+from agrinexus.archive import ArchiveLimits, open_member
+from agrinexus.harmonise import Issues
+from agrinexus.parse import ParseError, clean_code, parse_period, value_fields
+from agrinexus.partners import Scope
+
+COMMODITY_NAMESPACE = "faostat_item"
+TRADE_DIR = "trade"
+INDEX_DIR = "index/trade"
+# Food Trade Navigator's flow keys, used in the coverage examples so they can be compared with its report.
+FLOW_KEYS = {
+    ("import", "quantity"): "iq",
+    ("import", "value"): "iv",
+    ("export", "quantity"): "eq",
+    ("export", "value"): "ev",
+}
+# Food Trade Navigator's reconcile sample (``pipeline/reconcile.py``): Egypt, Seychelles, Zimbabwe, the
+# United States, France, and Botswana; wheat, cocoa beans, and husked rice; 2010, 2017, and 2024.
+EXAMPLE_REPORTERS = ("59", "196", "181", "231", "68", "29")
+EXAMPLE_ITEMS = ("15", "661", "31")
+EXAMPLE_YEARS = (2010, 2017, 2024)
+EXAMPLE_FLOWS = ("iv", "eq")
+COVERAGE_METHOD = (
+    "Food Trade Navigator's reconcile report (pipeline/reconcile.py): for each country reporter, item, "
+    "year, and flow with a TCL total, the TM values reported for country partners summed and divided by "
+    "the TCL total. Rows with a historical partner, empty values, and aggregate totals are outside the "
+    "sum. Descriptive only: a total is never replaced by a partner sum."
+)
+RULES = (
+    ("self_pairs_excluded", False),  # AgriNexus (D-90)
+    ("self_pairs_included", True),  # Food Trade Navigator
+)
+
+_TM_COLUMNS = (
+    "Reporter Country Code",
+    "Partner Country Code",
+    "Item Code",
+    "Element Code",
+    "Year Code",
+    "Year",
+    "Unit",
+    "Value",
+    "Flag",
+)
+
+
+def commodity_id(item: str) -> str:
+    return f"{COMMODITY_NAMESPACE}:{item}"
+
+
+def decade_start(year: int) -> int:
+    return year - year % 10
+
+
+def shard_path(item: str, reporter_geo_id: str, start: int) -> str:
+    namespace, code = reporter_geo_id.split(":", 1)
+    return f"{TRADE_DIR}/{item}/{namespace}-{code.lower()}/{start}-{start + 9}.json"
+
+
+def index_path(item: str) -> str:
+    return f"{INDEX_DIR}/{item}.json"
+
+
+# -- rows -------------------------------------------------------------------------------------------------
+
+
+def compact_row(o: Mapping[str, Any]) -> list[Any]:
+    """A TradeObservation as a TradeShard row (columns ``contracts.TRADE_SHARD_COLUMNS``)."""
+    q = o["qualifier"] or {}
+    return [
+        o["partner_geo_id"],
+        o["original_codes"]["partner_code"],
+        o["period_id"],
+        o["original_codes"]["element_code"],
+        o["direction"],
+        o["measure"],
+        o["unit"]["code"],
+        o["raw_value"],
+        o["numeric_value"],
+        o["status"],
+        q.get("comparator"),
+        q.get("bound"),
+        o["flags"],
+    ]
+
+
+def expand_trade_row(shard: Mapping[str, Any], row: Sequence[Any]) -> dict[str, Any]:
+    """Inverse of :func:`compact_row`: one TradeShard row back to a full TradeObservation."""
+    c = dict(zip(contracts.TRADE_SHARD_COLUMNS, row, strict=True))
+    return {
+        "record_type": shard["record_type"],
+        "reporter_geo_id": shard["reporter_geo_id"],
+        "partner_geo_id": c["partner_geo_id"],
+        "period_id": c["period_id"],
+        "commodity_id": shard["commodity_id"],
+        "direction": c["direction"],
+        "measure": c["measure"],
+        "unit": shard["units"][c["unit"]],
+        "source_release_id": shard["source_release_id"],
+        "original_codes": {
+            "reporter_code": shard["reporter_code"],
+            "partner_code": c["partner_code"],
+            "item_code": shard["item_code"],
+            "element_code": c["element_code"],
+        },
+        "raw_value": c["raw_value"],
+        "numeric_value": c["numeric_value"],
+        "status": c["status"],
+        "qualifier": None
+        if c["comparator"] is None
+        else {"comparator": c["comparator"], "bound": c["bound"]},
+        "flags": c["flags"],
+    }
+
+
+def expand_trade_shard(shard: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [expand_trade_row(shard, row) for row in shard["rows"]]
+
+
+def tm_rows(archive: Path, member: str, limits: ArchiveLimits) -> Iterable[dict[str, str]]:
+    """Stream the TM data member as dicts of the columns the grain reads (by header name)."""
+    with open_member(archive, member, limits) as raw:
+        reader = csv.reader(
+            io.TextIOWrapper(io.BufferedReader(raw, 1 << 20), encoding="utf-8-sig", newline="")
+        )
+        header = next(reader)
+        missing = [c for c in _TM_COLUMNS if c not in header]
+        if missing:
+            raise ValueError(f"TM data file lacks columns {missing}")
+        idx = [(c, header.index(c)) for c in _TM_COLUMNS]
+        for values in reader:
+            yield {c: values[i] for c, i in idx}
+
+
+# -- the grain --------------------------------------------------------------------------------------------
+
+
+@dataclass
+class _Flow:
+    """Identified partner sums for one reporter, item, year, and flow."""
+
+    with_self: float = 0.0
+    without_self: float = 0.0
+    identified_with_self: int = 0
+    identified_without_self: int = 0
+
+
+@dataclass
+class Grain:
+    """The bilateral rows of a release, by partition, and what the coverage report needs."""
+
+    source_release_id: str
+    # reporter code -> its geography; (item, reporter code, decade) -> compact rows (TRADE_SHARD_COLUMNS)
+    reporters: dict[str, dict[str, Any]] = field(default_factory=dict)
+    partitions: dict[tuple[str, str, int], list[list[Any]]] = field(default_factory=dict)
+    units: dict[str, dict[str, Any]] = field(default_factory=dict)
+    geographies: dict[str, dict[str, Any]] = field(default_factory=dict)
+    periods: dict[str, dict[str, Any]] = field(default_factory=dict)
+    flows: dict[tuple[str, int, str, str], _Flow] = field(default_factory=dict)  # item, year, reporter, key
+    self_pair_rows: int = 0
+    other_partner_rows: int = 0
+    rows: int = 0
+
+    def context(self, item: str, reporter: str) -> dict[str, Any]:
+        """The shard fields a row needs to expand to a full TradeObservation."""
+        return {
+            "record_type": "bilateral",
+            "reporter_geo_id": self.reporters[reporter]["geo_id"],
+            "reporter_code": reporter,
+            "commodity_id": commodity_id(item),
+            "item_code": item,
+            "source_release_id": self.source_release_id,
+            "units": self.units,
+        }
+
+
+def build_grain(
+    rows: Iterable[Mapping[str, str]],
+    *,
+    source_release_id: str,
+    scope: Scope,
+    partner_types: Mapping[str, str],
+    geographies: Mapping[str, dict[str, Any]],
+    units: Mapping[str, dict[str, Any]],
+    issues: Issues,
+) -> Grain:
+    """Bilateral TradeObservations from TM rows; problems go to ``issues`` as errors."""
+    out = Grain(source_release_id)
+    seen: set[tuple[str, str, str, str, str]] = set()
+    periods: dict[tuple[str, str], dict[str, Any]] = {}
+    unit_records = out.units
+    outside = 0
+    for row in rows:
+        item = clean_code(row["Item Code"]) or ""
+        element = clean_code(row["Element Code"]) or ""
+        year = (row["Year"] or "").strip()
+        if not scope.matrix_row(item, element, year):
+            outside += 1
+            continue
+        reporter = clean_code(row["Reporter Country Code"]) or ""
+        partner = clean_code(row["Partner Country Code"]) or ""
+        ref = f"TM:{reporter}:{partner}:{item}:{element}:{year}"
+        kind = partner_types.get(partner)
+        if kind is None:
+            issues.error("trade_partner_untyped", "A TM partner code has no type (config/trade.yaml).", ref)
+            continue
+        if kind in ("aggregate", "special"):
+            issues.error(
+                "trade_partner_not_area",
+                "A TM partner in scope is an aggregate or special area; the grain holds areas only.",
+                f"{ref} ({kind})",
+            )
+            continue
+        rgeo, pgeo = geographies.get(reporter), geographies.get(partner)
+        if rgeo is None or pgeo is None:
+            issues.error(
+                "trade_area_unmapped",
+                "A TM reporter or partner is not in the release's geography table.",
+                ref,
+            )
+            continue
+        if rgeo["geo_type"] != "country":
+            issues.error(
+                "trade_reporter_not_country",
+                "A TM reporter is not a country or territory; aggregates are kept apart from countries.",
+                f"{ref} ({rgeo['geo_type']})",
+            )
+            continue
+        if pgeo["geo_type"] != kind:
+            issues.error(
+                "trade_partner_type_mismatch",
+                "A TM partner's type differs from its type in the geography table.",
+                f"{ref} ({kind} vs {pgeo['geo_type']})",
+            )
+            continue
+        role = scope.roles[element]
+        unit = (row["Unit"] or "").strip()
+        if unit != role.unit:
+            issues.error(
+                "unit_mismatch",
+                "Row unit differs from the element's unit in config/trade.yaml; it would be mislabelled.",
+                f"{ref} ({unit!r} vs {role.unit!r})",
+            )
+            continue
+        try:
+            pkey = (year, (row["Year Code"] or "").strip())
+            if pkey not in periods:
+                periods[pkey] = parse_period(*pkey)
+            period = periods[pkey]
+            values = value_fields(row["Value"], row["Flag"])
+        except ParseError as exc:
+            issues.error("unreadable_value", "Value, flag, or year cannot be read.", f"{ref}: {exc}")
+            continue
+        grain_key = (reporter, partner, item, element, period["period_id"])
+        if grain_key in seen:
+            issues.error(
+                "trade_duplicate_grain",
+                "Two TM rows give the same reporter, partner, item, element, and year.",
+                ref,
+            )
+            continue
+        seen.add(grain_key)
+        if unit not in unit_records:
+            u = units.get(unit)
+            if u is None:
+                issues.error("unit_not_registered", "A trade unit is not in config/units.yaml.", unit)
+                continue
+            unit_records[unit] = {"code": unit, "label": dict(u["label"]), "multiplier": u["multiplier"]}
+        obs = {
+            "record_type": "bilateral",
+            "reporter_geo_id": rgeo["geo_id"],
+            "partner_geo_id": pgeo["geo_id"],
+            "period_id": period["period_id"],
+            "commodity_id": commodity_id(item),
+            "direction": role.direction,
+            "measure": role.measure,
+            "unit": unit_records[unit],
+            "source_release_id": source_release_id,
+            "original_codes": {
+                "reporter_code": reporter,
+                "partner_code": partner,
+                "item_code": item,
+                "element_code": element,
+            },
+            **values,
+        }
+        start = int(period["start"][:4])
+        out.reporters[reporter] = rgeo
+        # Each row must expand back to the observation it came from and satisfy the full contract (the
+        # tuple schema alone cannot check "missing is not zero").
+        row_out = compact_row(obs)
+        if expand_trade_row(out.context(item, reporter), row_out) != obs:
+            issues.error("shard_roundtrip", "A trade shard row does not expand to its observation.", ref)
+        problems = contracts.errors("trade-observation", obs)
+        if problems:
+            issues.error(
+                "contract_violation", "A record does not satisfy its contract.", f"{ref}: {problems[0]}"
+            )
+        out.partitions.setdefault((item, reporter, decade_start(start)), []).append(row_out)
+        out.geographies.setdefault(rgeo["geo_id"], rgeo)
+        out.geographies.setdefault(pgeo["geo_id"], pgeo)
+        out.periods.setdefault(period["period_id"], period)
+        out.rows += 1
+        self_pair = reporter == partner
+        if self_pair:
+            out.self_pair_rows += 1
+        if kind != "country":
+            out.other_partner_rows += 1
+            continue
+        if obs["numeric_value"] is None:
+            continue
+        flow = out.flows.setdefault(
+            (item, start, reporter, FLOW_KEYS[(role.direction, role.measure)]), _Flow()
+        )
+        flow.with_self += obs["numeric_value"]
+        flow.identified_with_self += 1
+        if not self_pair:
+            flow.without_self += obs["numeric_value"]
+            flow.identified_without_self += 1
+    if outside:
+        issues.skip(
+            "trade_outside_scope",
+            "TM rows outside the trade scope (items, elements, years of config/trade.yaml).",
+            f"first year {scope.matrix_from_year}",
+            outside,
+        )
+    return out
+
+
+class GrainView(Sequence[dict[str, Any]]):
+    """Every bilateral row of a grain as a full TradeObservation, expanded when read (for the sample)."""
+
+    def __init__(self, grain: Grain) -> None:
+        self._grain = grain
+        self._index = [
+            (key, j) for key in sorted(grain.partitions) for j in range(len(grain.partitions[key]))
+        ]
+        self._contexts: dict[tuple[str, str], dict[str, Any]] = {}
+
+    def __len__(self) -> int:
+        return len(self._index)
+
+    def __getitem__(self, i: int) -> dict[str, Any]:  # type: ignore[override]
+        (item, reporter, start), j = self._index[i]
+        ctx = self._contexts.get((item, reporter))
+        if ctx is None:
+            ctx = self._contexts[(item, reporter)] = self._grain.context(item, reporter)
+        return expand_trade_row(ctx, self._grain.partitions[(item, reporter, start)][j])
+
+
+# -- shards and indexes -----------------------------------------------------------------------------------
+
+
+Files = dict[str, tuple[str, str, bytes]]
+
+
+_PARTNER, _PERIOD, _ELEMENT, _UNIT = (
+    contracts.TRADE_SHARD_COLUMNS.index(c) for c in ("partner_geo_id", "period_id", "element_code", "unit")
+)
+
+
+def _row_sort(periods: Mapping[str, Mapping[str, Any]]) -> Callable[[Sequence[Any]], tuple[Any, ...]]:
+    def key(r: Sequence[Any]) -> tuple[Any, ...]:
+        return (periods[r[_PERIOD]]["start"], r[_PERIOD], r[_PARTNER], r[_ELEMENT])
+
+    return key
+
+
+def shard_files(
+    grain: Grain,
+    *,
+    release_id: str,
+    synthetic: bool,
+    issues: Issues,
+    dumps: Callable[[Any], bytes],
+    sha256_bytes: Callable[[bytes], str],
+) -> tuple[Files, list[dict[str, Any]]]:
+    """The trade shards and per-commodity indexes, each checked against its contract (rows were checked
+    one by one in :func:`build_grain`). Returns the files and the manifest's ``trade`` entries.
+    """
+    files: Files = {}
+    by_item: dict[str, list[dict[str, Any]]] = {}
+    key = _row_sort(grain.periods)
+    for (item, reporter, start), rows in sorted(grain.partitions.items()):
+        rows.sort(key=key)
+        rgeo = grain.reporters[reporter]
+        units = {r[_UNIT]: grain.units[r[_UNIT]] for r in rows}
+        shard = {
+            "schema_family_version": contracts.SCHEMA_FAMILY_VERSION,
+            "shard_id": f"{commodity_id(item)}@{rgeo['geo_id']}@{start}-{start + 9}",
+            "release_id": release_id,
+            "synthetic": synthetic,
+            "record_type": "bilateral",
+            "commodity_id": commodity_id(item),
+            "item_code": item,
+            "reporter_geo_id": rgeo["geo_id"],
+            "reporter_code": reporter,
+            "source_release_id": grain.source_release_id,
+            "period_start": f"{start:04d}-01-01",
+            "period_end": f"{start + 9:04d}-12-31",
+            "units": dict(sorted(units.items())),
+            "columns": list(contracts.TRADE_SHARD_COLUMNS),
+            "rows": rows,
+        }
+        path = shard_path(item, rgeo["geo_id"], start)
+        problems = contracts.errors("trade-shard", shard)
+        if problems:
+            issues.error(
+                "contract_violation", "A record does not satisfy its contract.", f"{path}: {problems[0]}"
+            )
+        if path in files:
+            issues.error("trade_path_collision", "Two trade shards share a path.", path)
+        body = dumps(shard)
+        files[path] = ("shard", "trade-shard", body)
+        by_item.setdefault(item, []).append(
+            {
+                "path": path,
+                "reporter_geo_id": rgeo["geo_id"],
+                "period_start": shard["period_start"],
+                "period_end": shard["period_end"],
+                "rows": len(rows),
+                "sha256": sha256_bytes(body),
+                "bytes": len(body),
+            }
+        )
+    entries = []
+    for item in sorted(by_item, key=int):
+        doc = {
+            "schema_family_version": contracts.SCHEMA_FAMILY_VERSION,
+            "release_id": release_id,
+            "synthetic": synthetic,
+            "commodity_id": commodity_id(item),
+            "item_code": item,
+            "source_release_id": grain.source_release_id,
+            "files": by_item[item],
+        }
+        problems = contracts.errors("trade-index", doc)
+        if problems:
+            issues.error(
+                "contract_violation",
+                "A record does not satisfy its contract.",
+                f"{index_path(item)}: {problems[0]}",
+            )
+        files[index_path(item)] = ("index", "trade-index", dumps(doc))
+        entries.append(
+            {
+                "commodity_id": commodity_id(item),
+                "item_code": item,
+                "index": index_path(item),
+                "reporters": len({f["reporter_geo_id"] for f in by_item[item]}),
+                "partitions": len(by_item[item]),
+                "rows": sum(f["rows"] for f in by_item[item]),
+            }
+        )
+    return files, entries
+
+
+# -- coverage ---------------------------------------------------------------------------------------------
+
+
+def coverage(
+    grain: Grain,
+    totals: Iterable[Mapping[str, Any]],
+    *,
+    totals_source_release_id: str,
+    first_year: int,
+    geo_types: Mapping[str, str],
+    geo_codes: Mapping[str, str],
+) -> dict[str, Any]:
+    """The ``trade_coverage`` block: identified partner sums against TCL totals (descriptive).
+
+    ``totals`` are the published TCL observations of the scope's items and elements, with
+    ``_item`` and ``_key`` (flow key) attached; ``geo_codes`` maps a geo_id to its FAOSTAT area code.
+    """
+    tcl: dict[tuple[str, int, str, str], Mapping[str, Any]] = {}
+    for o in totals:
+        year = int(str(o["period_id"])[:4])
+        if year < first_year or geo_types.get(o["geo_id"]) != "country":
+            continue
+        tcl[(o["_item"], year, geo_codes[o["geo_id"]], o["_key"])] = o
+    rules = []
+    for name, with_self in RULES:
+        counts = Counter(
+            {
+                k: 0
+                for k in (
+                    "tcl_country_rows",
+                    "tcl_null_or_nonpositive",
+                    "positive_tcl_without_identified_tm",
+                    "matched_positive_tcl",
+                    "below_90",
+                    "from_90_to_100",
+                    "above_100",
+                    "tm_keys_without_tcl_country_row",
+                )
+            }
+        )
+        ratios = []
+        for key, o in tcl.items():
+            counts["tcl_country_rows"] += 1
+            value = o["numeric_value"]
+            flow = grain.flows.get(key)
+            identified = (
+                (flow.identified_with_self if with_self else flow.identified_without_self) if flow else 0
+            )
+            if value is None or value <= 0:
+                counts["tcl_null_or_nonpositive"] += 1
+            elif not identified:
+                counts["positive_tcl_without_identified_tm"] += 1
+            else:
+                total = flow.with_self if with_self else flow.without_self  # type: ignore[union-attr]
+                ratio = round(total / value, 11)
+                ratios.append(ratio)
+                counts["matched_positive_tcl"] += 1
+                counts["below_90" if ratio < 0.9 else "above_100" if ratio > 1 else "from_90_to_100"] += 1
+        counts["tm_keys_without_tcl_country_row"] = sum(
+            1
+            for key, f in grain.flows.items()
+            if key not in tcl and (f.identified_with_self if with_self else f.identified_without_self)
+        )
+        rules.append(
+            {
+                "rule": name,
+                "counts": dict(counts),
+                "median_coverage_pct": 100 * statistics.median(ratios) if ratios else None,
+            }
+        )
+    examples = []
+    for year in EXAMPLE_YEARS:
+        for item in EXAMPLE_ITEMS:
+            for reporter in EXAMPLE_REPORTERS:
+                for flow_key in EXAMPLE_FLOWS:
+                    key = (item, year, reporter, flow_key)
+                    o = tcl.get(key)
+                    if o is None:
+                        continue
+                    f = grain.flows.get(key)
+                    known = f.without_self if f and f.identified_without_self else None
+                    value = o["numeric_value"]
+                    examples.append(
+                        {
+                            "key": f"{year}/{item}/{reporter}/{flow_key}",
+                            "identified": known,
+                            "total": value,
+                            "total_flags": list(o["flags"]),
+                            "coverage_pct": 100 * known / value
+                            if known is not None and value is not None and value > 0
+                            else None,
+                        }
+                    )
+    return {
+        "method": COVERAGE_METHOD,
+        "totals_source_release_id": totals_source_release_id,
+        "matrix_source_release_id": grain.source_release_id,
+        "first_year": first_year,
+        "rules": rules,
+        "self_pair_rows": grain.self_pair_rows,
+        "other_partner_rows": grain.other_partner_rows,
+        "examples": examples,
+    }
+
+
+# -- release step -----------------------------------------------------------------------------------------
+
+
+def totals_series(series_records: Iterable[Mapping[str, Any]], scope: Scope) -> dict[str, tuple[str, str]]:
+    """TCL series of the scope's items (not aggregates): series_id -> (item code, flow key)."""
+    out = {}
+    for rec in series_records:
+        if rec.get("domain") != "TCL":
+            continue
+        item, element = str(rec["item"]["code"]), str((rec.get("element") or {}).get("code"))
+        if item in scope.items and element in scope.roles:
+            role = scope.roles[element]
+            out[str(rec["series_id"])] = (item, FLOW_KEYS[(role.direction, role.measure)])
+    return out
+
+
+def release_step(
+    *,
+    archive: Path,
+    member: str,
+    limits: ArchiveLimits,
+    source_release_id: str,
+    scope: Scope,
+    partner_types: Mapping[str, str],
+    geographies: Mapping[str, dict[str, Any]],
+    units: Mapping[str, dict[str, Any]],
+    release_id: str,
+    synthetic: bool,
+    totals: Mapping[str, tuple[str, str]],
+    totals_source_release_id: str | None,
+    seed: int,
+    per_stratum: int,
+) -> Any:
+    """The release builder's trade step (:data:`agrinexus.release.TradeStep`) for one TM archive."""
+    from agrinexus import reconcile
+    from agrinexus.release import TradeOutput, dumps, sha256_bytes
+
+    geo_types = {g["geo_id"]: g["geo_type"] for g in geographies.values()}
+    geo_codes = {g["geo_id"]: code for code, g in geographies.items()}
+
+    def run(h: Any, issues: Issues) -> TradeOutput:
+        grain = build_grain(
+            tm_rows(archive, member, limits),
+            source_release_id=source_release_id,
+            scope=scope,
+            partner_types=partner_types,
+            geographies=geographies,
+            units=units,
+            issues=issues,
+        )
+        files, entries = shard_files(
+            grain,
+            release_id=release_id,
+            synthetic=synthetic,
+            issues=issues,
+            dumps=dumps,
+            sha256_bytes=sha256_bytes,
+        )
+        cov = None
+        if totals_source_release_id is not None and scope.matrix_from_year is not None:
+            published = (
+                {**o, "_item": totals[o["series_id"]][0], "_key": totals[o["series_id"]][1]}
+                for o in h.observations
+                if o["series_id"] in totals
+            )
+            cov = coverage(
+                grain,
+                published,
+                totals_source_release_id=totals_source_release_id,
+                first_year=scope.matrix_from_year,
+                geo_types=geo_types,
+                geo_codes=geo_codes,
+            )
+        source = reconcile.TradeFile(
+            archive,
+            member,
+            limits,
+            frozenset(scope.items),
+            frozenset(scope.elements),
+            scope.matrix_from_year,
+            {code: g["geo_id"] for code, g in geographies.items()},
+        )
+
+        def check() -> dict[str, Any]:
+            return reconcile.reconcile_trade(
+                GrainView(grain), source, geo_types, seed=seed, per_stratum=per_stratum
+            )
+
+        return TradeOutput(files, entries, grain.rows, grain.geographies, grain.periods, cov, check)
+
+    return run

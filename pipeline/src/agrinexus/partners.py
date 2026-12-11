@@ -50,12 +50,22 @@ class TradeConfigError(ValueError):
 
 
 @dataclass(frozen=True)
+class Role:
+    """What an element is from the reporter's perspective, and the unit its rows carry (M3-04)."""
+
+    direction: str  # import | export
+    measure: str  # quantity | value
+    unit: str
+
+
+@dataclass(frozen=True)
 class Scope:
     items: tuple[str, ...]
     aggregate_items: tuple[str, ...]
     elements: tuple[str, ...]
     totals_from_year: int | None
     matrix_from_year: int | None
+    roles: Mapping[str, Role] = field(default_factory=dict)
 
     def totals_row(self, item: str, element: str, year: str) -> bool:
         """A TCL row in scope: an item or an item aggregate, a scope element, from the first year."""
@@ -103,7 +113,12 @@ def load(path: Path | None = None) -> TradeConfig:
         elements=tuple(s["elements"]),
         totals_from_year=s["totals_from_year"],
         matrix_from_year=s["matrix_from_year"],
+        roles={str(k): Role(v["direction"], v["measure"], v["unit"]) for k, v in s["roles"].items()},
     )
+    if set(scope.roles) != set(scope.elements):
+        raise TradeConfigError("config/trade.yaml: `roles` must name exactly the scope's elements")
+    if len({(r.direction, r.measure) for r in scope.roles.values()}) != len(scope.roles):
+        raise TradeConfigError("config/trade.yaml: two elements have the same direction and measure")
     overlap = set(scope.items) & set(scope.aggregate_items)
     if overlap:
         raise TradeConfigError(f"config/trade.yaml: items both item and aggregate: {sorted(overlap)}")
@@ -300,17 +315,31 @@ def _archive(data_dir: Path, domain: str) -> tuple[faostat.Receipt, Path]:
     return found
 
 
-def report(data_dir: Path, cfg: TradeConfig | None = None) -> dict[str, Any]:
-    """Type TM's partners and count the TCL and TM rows the scope holds."""
-    cfg = cfg or load()
+@dataclass
+class Crosswalk:
+    """TM's partner and reporter lists, each partner's type, and the archives read (M3-04 reuses it)."""
+
+    partners: list[Area]
+    reporters: list[Area]
+    typing: Typing
+    archives: dict[str, Any]
+    problems: list[str]
+
+
+def crosswalk(
+    data_dir: Path,
+    cfg: TradeConfig,
+    geo: geography.GeoConfig | None = None,
+    tm: tuple[faostat.Receipt, Path] | None = None,
+) -> Crosswalk:
+    """Type every TM partner from TM's own lists and the configured area lists."""
     source = registry.faostat()
     limits = faostat.archive_limits(source)
-    geo = geography.load_config()
-    tm = source.domain("TM")
-    tm_receipt, tm_archive = _archive(data_dir, "TM")
-    partners = area_list(tm_archive, tm.prefix + "PartnerCountries.csv", limits)
-    reporters = area_list(tm_archive, tm.prefix + "ReporterCountries.csv", limits)
-
+    geo = geo or geography.load_config()
+    dom = source.domain("TM")
+    tm_receipt, tm_archive = tm or _archive(data_dir, "TM")
+    partners = area_list(tm_archive, dom.prefix + "PartnerCountries.csv", limits)
+    reporters = area_list(tm_archive, dom.prefix + "ReporterCountries.csv", limits)
     known: dict[str, str | None] = {}
     sources_of_known: dict[str, str] = {}
     archives: dict[str, Any] = {"TM": _archive_record(tm_receipt)}
@@ -322,9 +351,19 @@ def report(data_dir: Path, cfg: TradeConfig | None = None) -> dict[str, Any]:
             _add_known(known, sources_of_known, a, code, problems)
     for a in reporters:
         _add_known(known, sources_of_known, a, "TM reporters", problems)
-
     typing = type_partners(partners, known, geo, cfg)
-    problems += typing.problems
+    return Crosswalk(partners, reporters, typing, archives, problems + typing.problems)
+
+
+def report(data_dir: Path, cfg: TradeConfig | None = None) -> dict[str, Any]:
+    """Type TM's partners and count the TCL and TM rows the scope holds."""
+    cfg = cfg or load()
+    source = registry.faostat()
+    limits = faostat.archive_limits(source)
+    tm = source.domain("TM")
+    tm_archive = _archive(data_dir, "TM")[1]
+    cw = crosswalk(data_dir, cfg)
+    partners, typing, archives, problems = cw.partners, cw.typing, cw.archives, list(cw.problems)
     matrix = count_matrix(read_csv_rows(tm_archive, tm.data_member, limits), typing.types, cfg.scope)
     if matrix.untyped:
         problems.append(f"TM rows with untyped partners: {dict(sorted(matrix.untyped.items()))}")

@@ -154,6 +154,33 @@ describe('check:dist', () => {
     expect(r.err).toContain('points at a missing entry');
   });
 
+  it('accepts trade shards and their index listed in the manifest (contracts 1.10.0)', () => {
+    release('2026-12');
+    const manifest = JSON.parse(readFileSync(join(dist, 'data/2026-12/manifest.json'), 'utf8')) as {
+      files: { path: string; kind: string; schema: string; sha256: string; bytes: number }[];
+    };
+    const tradeShard = JSON.stringify({ release_id: '2026-12', synthetic: false, rows: [] });
+    const tradeIndex = JSON.stringify({ release_id: '2026-12', synthetic: false, files: [] });
+    for (const [path, body, kind, schema] of [
+      ['trade/15/fao-59/2020-2029.json', tradeShard, 'shard', 'trade-shard'],
+      ['index/trade/15.json', tradeIndex, 'index', 'trade-index'],
+    ] as const) {
+      put(`data/2026-12/${path}`, body);
+      manifest.files.push({ path, kind, schema, sha256: sha(body), bytes: Buffer.byteLength(body) });
+    }
+    const body = JSON.stringify(manifest);
+    put('data/2026-12/manifest.json', body);
+    const pointer = JSON.parse(readFileSync(join(dist, 'data/current.json'), 'utf8')) as Record<string, unknown>;
+    put('data/current.json', JSON.stringify({ ...pointer, manifest_sha256: sha(body) }));
+    expect(run().err).toBe('');
+    put('data/2026-12/trade/15/fao-59/2020-2029.json', '{"rows":[[1]]}');
+    put('data/2026-12/trade/15/notes.txt', 'x');
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('data/2026-12/trade/15/fao-59/2020-2029.json: hash or size differs');
+    expect(r.err).toContain('data/2026-12/trade/15/notes.txt');
+  });
+
   it('exits 2 without a build', () => {
     rmSync(join(dist, 'index.html'));
     expect(run().status).toBe(2);

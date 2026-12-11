@@ -1,0 +1,125 @@
+{
+  "synthetic": true,
+  "schema": "validation-report",
+  "description": "A coverage rule missing one of its counts.",
+  "instance": {
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "errors": [],
+    "warnings": [
+      {
+        "code": "unmapped_area",
+        "message": "Area code not in the geography table; rows dropped.",
+        "count": 1,
+        "examples": [
+          "QCL:999"
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "code": "no_series_definition",
+        "message": "Item and element without a series definition.",
+        "count": 1,
+        "examples": [
+          "FS:21047:6125"
+        ]
+      }
+    ],
+    "reconciliation": {
+      "method": "Seeded stratified sample re-read from the source file.",
+      "seed": 1,
+      "population": 5,
+      "sample_size": 5,
+      "strata": [
+        {
+          "stratum": "status_observed",
+          "population": 4,
+          "sampled": 4
+        },
+        {
+          "stratum": "empty_cell",
+          "population": 1,
+          "sampled": 1
+        }
+      ],
+      "checked_fields": [
+        "raw_value",
+        "flag"
+      ],
+      "mismatches": 0,
+      "examples": []
+    },
+    "trade_reconciliation": {
+      "method": "Seeded stratified sample re-read from the source file.",
+      "seed": 1,
+      "population": 5,
+      "sample_size": 5,
+      "strata": [
+        {
+          "stratum": "status_observed",
+          "population": 4,
+          "sampled": 4
+        },
+        {
+          "stratum": "empty_cell",
+          "population": 1,
+          "sampled": 1
+        }
+      ],
+      "checked_fields": [
+        "raw_value",
+        "flag"
+      ],
+      "mismatches": 0,
+      "examples": []
+    },
+    "trade_coverage": {
+      "method": "Identified partner sums against reported totals.",
+      "totals_source_release_id": "faostat:TCL:2026-07-24",
+      "matrix_source_release_id": "faostat:TM:2025-12-23",
+      "first_year": 2010,
+      "rules": [
+        {
+          "rule": "self_pairs_excluded",
+          "counts": {
+            "tcl_country_rows": 10,
+            "tcl_null_or_nonpositive": 1,
+            "positive_tcl_without_identified_tm": 2,
+            "matched_positive_tcl": 7,
+            "below_90": 1,
+            "from_90_to_100": 5,
+            "tm_keys_without_tcl_country_row": 0
+          },
+          "median_coverage_pct": 98.5
+        },
+        {
+          "rule": "self_pairs_included",
+          "counts": {
+            "tcl_country_rows": 10,
+            "tcl_null_or_nonpositive": 1,
+            "positive_tcl_without_identified_tm": 2,
+            "matched_positive_tcl": 7,
+            "below_90": 1,
+            "from_90_to_100": 5,
+            "tm_keys_without_tcl_country_row": 0
+          },
+          "median_coverage_pct": 98.5
+        }
+      ],
+      "self_pair_rows": 0,
+      "other_partner_rows": 0,
+      "examples": [
+        {
+          "key": "2024/15/59/iv",
+          "identified": 3057344,
+          "total": 4442761,
+          "total_flags": [
+            "A"
+          ],
+          "coverage_pct": 68.8
+        }
+      ]
+    }
+  }
+}

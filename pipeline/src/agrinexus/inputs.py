@@ -7,6 +7,7 @@ registered from a local file) cannot enter a real release. The fixture release d
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -30,11 +31,14 @@ from agrinexus import (
     jme,
     labels,
     licences,
+    partners,
     reconcile,
     registry,
+    trade,
     unicef,
 )
 from agrinexus import series as series_register
+from agrinexus import units as units_register
 from agrinexus.harmonise import Issues, geography_table, series_defs
 from agrinexus.labels import CodeList
 from agrinexus.licences import Licence
@@ -144,6 +148,7 @@ class FixtureConfig:
     domains: list[str]
     derived: list[str]
     yield_checks: bool
+    trade: str | None = None  # M3-04: the detailed trade matrix domain, built into trade shards
 
 
 def fixture_config(path: Path = FIXTURE_RELEASE_DIR / "release.yaml") -> FixtureConfig:
@@ -160,6 +165,7 @@ def fixture_config(path: Path = FIXTURE_RELEASE_DIR / "release.yaml") -> Fixture
         domains=[str(d) for d in raw["domains"]],
         derived=[str(d) for d in raw.get("derived") or []],
         yield_checks=bool(raw.get("yield_checks")),
+        trade=str((raw.get("trade") or {}).get("matrix")) if raw.get("trade") else None,
     )
 
 
@@ -229,6 +235,43 @@ def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None
                 publisher=cfg.publisher,
             )
             inputs.append(SourceInput(record, faostat.read_data(result.archive, domain)))
+        series = series_defs(_yaml(FIXTURE_RELEASE_DIR / "series.yaml"))
+        table = geography_table({"geographies": entries})
+        step = None
+        if cfg.trade:
+            domain = source.domain(cfg.trade)
+            deterministic_zip(
+                inbox / domain.file,
+                {p.name: p.read_bytes() for p in sorted((FIXTURE_FAOSTAT_DIR / cfg.trade).glob("*.csv"))},
+            )
+            result = faostat.import_local(source, cfg.trade, inbox, data_dir)
+            record = source_record(
+                result.receipt,
+                release_id=cfg.release_id,
+                licence=lic,
+                synthetic=True,
+                retrieval_utc=cfg.retrieval_utc,
+                publisher=cfg.publisher,
+            )
+            # The fixture's TCL area list stands in for TCL and OA; it has no special partners.
+            trade_cfg = dataclasses.replace(partners.load(), area_lists=("TCL",), special={})
+            step = trade_step(
+                matrix=cfg.trade,
+                receipt=result.receipt,
+                archive=result.archive,
+                record=record,
+                data_dir=data_dir,
+                trade_cfg=trade_cfg,
+                geo_cfg=geo_cfg,
+                table=table,
+                series=series,
+                sources=inputs,
+                release_id=cfg.release_id,
+                synthetic=True,
+                seed=1,
+                per_stratum=reconcile.PER_STRATUM,
+            )
+            inputs.append(SourceInput(record, harmoniser=lambda *_: None))
         return build_release(
             release_id=cfg.release_id,
             synthetic=True,
@@ -237,8 +280,8 @@ def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None
             source_date_epoch=epoch_from_utc(cfg.built_at),
             repository_commit=repository_commit,
             sources=inputs,
-            series=series_defs(_yaml(FIXTURE_RELEASE_DIR / "series.yaml")),
-            geographies=geography_table({"geographies": entries}),
+            series=series,
+            geographies=table,
             upstreams=upstreams(),
             licences=lic_table,
             out_dir=out_dir,
@@ -246,7 +289,55 @@ def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None
             issues=issues,
             derived=derived_reg.select(cfg.derived),
             yield_checks=derived_reg.qa if cfg.yield_checks else None,
+            trade=step,
         )
+
+
+def trade_step(
+    *,
+    matrix: str,
+    receipt: faostat.Receipt,
+    archive: Path,
+    record: dict[str, Any],
+    data_dir: Path,
+    trade_cfg: partners.TradeConfig,
+    geo_cfg: geography.GeoConfig,
+    table: Mapping[str, dict[str, Any]],
+    series: Mapping[Any, Any],
+    sources: Sequence[SourceInput],
+    release_id: str,
+    synthetic: bool,
+    seed: int,
+    per_stratum: int,
+) -> Any:
+    """The release builder's trade step for a fetched TM archive (M3-04).
+
+    Partners are typed by :func:`agrinexus.partners.crosswalk`; any problem there stops the build. The TCL
+    totals of the scope's items, when the release has them, give the coverage report.
+    """
+    if matrix != "TM":
+        raise InputError(f"trade.matrix must be TM, not {matrix!r}")
+    cw = partners.crosswalk(data_dir, trade_cfg, geo_cfg, (receipt, archive))
+    if cw.problems:
+        raise InputError(f"partner crosswalk problems: {cw.problems[:3]}")
+    source = registry.faostat()
+    tcl = next((s.record for s in sources if s.record.get("domain") == "TCL"), None)
+    return trade.release_step(
+        archive=archive,
+        member=source.domain(matrix).data_member,
+        limits=faostat.archive_limits(source),
+        source_release_id=record["source_release_id"],
+        scope=trade_cfg.scope,
+        partner_types=cw.typing.types,
+        geographies=table,
+        units=units_register.load(),
+        release_id=release_id,
+        synthetic=synthetic,
+        totals=trade.totals_series((sd.record for sd in series.values()), trade_cfg.scope),
+        totals_source_release_id=tcl["source_release_id"] if tcl else None,
+        seed=seed,
+        per_stratum=per_stratum,
+    )
 
 
 def summary(result: BuildResult) -> str:
@@ -575,6 +666,32 @@ def build_real_release(
     ] + jme_sources
     geo_types = {geo["geo_id"]: geo["geo_type"] for geo in table.values()}
     rc = cfg.get("reconciliation") or {}
+    step = None
+    if cfg.get("trade"):
+        matrix = str(cfg["trade"].get("matrix"))
+        found_tm = faostat.latest_receipt(data_dir, matrix)
+        if found_tm is None:
+            raise InputError(f"no intact {matrix} archive; run `agrinexus fetch faostat --domain {matrix}`")
+        tm_receipt, tm_archive = found_tm
+        tm_lic = licences.require_publishable(lic_table, source.domain(matrix).licence, synthetic=False)
+        tm_record = source_record(tm_receipt, release_id=release_id, licence=tm_lic, synthetic=False)
+        step = trade_step(
+            matrix=matrix,
+            receipt=tm_receipt,
+            archive=tm_archive,
+            record=tm_record,
+            data_dir=data_dir,
+            trade_cfg=partners.load(),
+            geo_cfg=geo_cfg,
+            table=table,
+            series=series,
+            sources=inputs,
+            release_id=release_id,
+            synthetic=False,
+            seed=int(rc.get("seed", 0)),
+            per_stratum=int(rc.get("per_stratum", reconcile.PER_STRATUM)),
+        )
+        inputs.append(SourceInput(tm_record, harmoniser=lambda *_: None))
 
     def reconciler(published: Sequence[dict[str, Any]]) -> dict[str, Any]:
         starts = {
@@ -613,4 +730,5 @@ def build_real_release(
         issues=issues,
         derived=derived_specs,
         yield_checks=derived_reg.qa if cfg.get("yield_checks") else None,
+        trade=step,
     )
