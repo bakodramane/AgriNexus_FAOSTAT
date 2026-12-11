@@ -200,6 +200,16 @@ def expand_row(
 # -- build -------------------------------------------------------------------------------------------
 
 
+def derived_licence(input_licences: Sequence[str], licences: Mapping[str, Licence]) -> tuple[str, str]:
+    """Licence id and permission of a derived series (D-49). The id is the first input's (the value
+    divided or averaged); the permission is cleared only when every input's is, else the weakest. The
+    citation names every input, and the derived-indicator record links each input's source release and
+    so its licence."""
+    statuses = {licences[i].permission_status if i in licences else "pending" for i in input_licences}
+    permission = next((s for s in ("restricted", "pending") if s in statuses), "cleared")
+    return input_licences[0], permission
+
+
 def build_release(
     *,
     release_id: str,
@@ -294,15 +304,7 @@ def build_release(
         )
     for rec in made.series:
         inputs = [by_domain[str(h.series[sid].record["domain"])] for sid in made.inputs[rec["series_id"]]]
-        lids = sorted({src["licence_id"] for src in inputs})
-        if len(lids) != 1:
-            issues.error(
-                "derived_mixed_licences",
-                "A derived series' inputs come under different licences.",
-                f"{rec['series_id']}: {lids}",
-            )
-            continue
-        lic = used_licences.get(lids[0])
+        licence_id, permission = derived_licence([src["licence_id"] for src in inputs], used_licences)
         method = rec["derived_method_id"]
         version = next(
             i["method_version"] for i in made.indicators if i["output_series_id"] == rec["series_id"]
@@ -313,8 +315,8 @@ def build_release(
                 **rec,
                 "citation": f"AgriNexus calculation (method {method} {version}, {DEVELOPER}) from: "
                 + " ".join(citations),
-                "licence_id": lids[0],
-                "permission_status": lic.permission_status if lic else "pending",
+                "licence_id": licence_id,
+                "permission_status": permission,
             }
         )
     series_records.sort(key=lambda r: r["series_id"])

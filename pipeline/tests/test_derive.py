@@ -419,3 +419,32 @@ def test_release_config_must_select_derived_inputs(tmp_path) -> None:
     )
     with pytest.raises(inputs.InputError, match=r"faostat\.oa\.3010\.511"):
         inputs.build_real_release(cfg, tmp_path / "out", tmp_path)
+
+
+def test_a_derived_series_from_two_licences_takes_the_first_and_the_weakest_permission() -> None:
+    from agrinexus.licences import Licence
+    from agrinexus.release import derived_licence
+
+    def lic(i: str, status: str) -> Licence:
+        return Licence(i, "CC BY 4.0", "c", status, False)
+
+    # Per person: production (L-01) over population (L-03), both cleared (the real -5 release).
+    assert derived_licence(
+        ["L-01", "L-03"], {"L-01": lic("L-01", "cleared"), "L-03": lic("L-03", "cleared")}
+    ) == (
+        "L-01",
+        "cleared",
+    )
+    assert derived_licence(
+        ["L-01", "L-03"], {"L-01": lic("L-01", "cleared"), "L-03": lic("L-03", "pending")}
+    ) == (
+        "L-01",
+        "pending",
+    )
+    assert derived_licence(["L-01", "L-09"], {"L-01": lic("L-01", "cleared")})[1] == "pending"
+    assert (
+        derived_licence(
+            ["L-01", "L-02"], {"L-01": lic("L-01", "restricted"), "L-02": lic("L-02", "pending")}
+        )[1]
+        == "restricted"
+    )
