@@ -20,7 +20,14 @@ Requirements R-UX-02 to R-UX-05, R-STAT-01, R-STAT-05; parity P-SH-04, P-SH-08, 
 - **Bounds and periods:** bounds column named by uncertainty type, censored bounds kept ("<0.5 to 1.4"), trend band between numeric bounds with a note; each value's period with its type; legend notes for censored, diverging, three-year average, census, and mixed periods (D-58).
 - **Release `2026-12-agri-fs-6`** (`config/releases/2026-12-agri-fs-6.yaml`) is `-5` with themes. Built in this sandbox only; nothing is published.
 
-Build counts: recorded once the sandbox build finishes.
+| Count | Value |
+|---|---|
+| Series | 167, every one with a theme (0 without); by theme: production 51, yield 25, area 17, livestock 16, land 10, inputs 8, farm structure 7, agriculture context 4; diet cost 9, food insecurity 8, nutrition 5, supply 4, prices 3, undernourishment 2, food security context 1; trade dependency 1 |
+| Areas, periods, observations | 331, 634, 1,499,302 (as `-5`: themes change metadata only) |
+| `derived_check` | 451,677 of 451,677 recomputed, 0 mismatches |
+| Source-row reconciliation | 1,411 of 1,047,625 sampled, 0 mismatches; row counts match |
+| Warnings | as `-5`: `yield_outlier` 18, `yield_identity` 1,426, `area_label_differs` 25 |
+| Build | 2,279 s; 232 MB on disk; `verify_release` no problems |
 
 | Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
 |---|---|
@@ -28,6 +35,7 @@ Build counts: recorded once the sandbox build finishes.
 | `ruff check`, `ruff format --check` | pass |
 | `agrinexus series` | ok |
 | `agrinexus release --fixtures` | written, 9 series, 18 observations, themes on every series |
+| `agrinexus release --config config/releases/2026-12-agri-fs-6.yaml` | written, 0 errors, see above |
 | `npm run typecheck`, `lint`, `schemas:check` | pass |
 | `npm test` | 402 passed (30 files) |
 | `npm run e2e` | 46/46 on desktop and mobile-360 (new: theme picker, slider keyboard and URL round-trip, Food Security PoU with censored value and three-year periods, FIES bounds and band, French), axe in each |
