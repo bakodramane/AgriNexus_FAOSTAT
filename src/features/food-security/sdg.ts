@@ -33,12 +33,8 @@ export const SDG_ITEMS: readonly SdgItem[] = [
   { key: 'i223', code: 'SDG 2.2.3', seriesId: 'faostat.fs.21043.6121', baseline: '2012' },
 ];
 
-/** The World aggregate as FAOSTAT and the release name it; the first one the release carries is used. */
-export const WORLD_GEO_IDS: readonly string[] = ['fao:5000', 'm49:001'];
-
-export function worldGeoId(has: (geoId: string) => boolean): string | null {
-  return WORLD_GEO_IDS.find(has) ?? null;
-}
+/** The World aggregate: shared with the headline cards (src/ui/world.ts). */
+export { WORLD_GEO_IDS, worldGeoId } from '@/ui';
 
 /** Why a row has no change. */
 export type SdgReason =

@@ -13,6 +13,7 @@ import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 const Agriculture = lazy(() => import('@/features/agriculture'));
 const FoodSecurity = lazy(() => import('@/features/food-security'));
 const Compare = lazy(() => import('@/features/compare'));
+const Overview = lazy(() => import('@/features/overview'));
 
 /** Modules with a view; the others say they are not built yet. */
 const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'compare']);
@@ -149,7 +150,16 @@ export function App() {
             <strong>{t('data.synthetic')}</strong>
           </p>
         )}
-        {view.module === 'overview' && <ReleasePanel state={releaseState} />}
+        {view.module === 'overview' && (
+          <>
+            {release && (
+              <Suspense fallback={null}>
+                <Overview view={view} update={update} />
+              </Suspense>
+            )}
+            <ReleasePanel state={releaseState} />
+          </>
+        )}
         {view.module === 'agriculture' && (
           <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
             <Agriculture view={view} update={update} />

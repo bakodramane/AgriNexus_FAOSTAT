@@ -57,3 +57,37 @@
   outline: 3px solid var(--link);
   outline-offset: 2px;
 }
+
+/* World headline cards (M2-10): one card per value, each with its own period and source. */
+.headlines__cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+.headlines__card {
+  border: 1px solid var(--border, #d6d9d4);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+}
+.headlines__card h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.headlines__value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0.25rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.headlines__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.125rem 0.75rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+}
+.headlines__facts dd {
+  margin: 0;
+}
