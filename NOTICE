@@ -17,7 +17,13 @@ licence, and notice, as required by those licences (docs/DECISIONS.md, D-07):
 - Food Trade Navigator (Apache-2.0), commit bc39137d9772739cc694b82c419ea639b6d44710
 - AgriClimate Explorer (MIT), commit 91c798385a7ac1ad943e9e23da0d4f5b237becd8
 
-No upstream code has been ported yet (milestone M1-01).
+Each ported file names its upstream file, commit, and the changes made in its header comment.
+Whole files ported:
+
+- src/core/trade/metrics.ts and tests/unit/core/trade-metrics.test.ts: Food Trade Navigator
+  src/metrics.ts and tests/metrics.test.ts (Apache-2.0), commit
+  bc39137d9772739cc694b82c419ea639b6d44710. Changed: formatting, return types, doc comments,
+  and the test imports; two tests of src/data.ts are not ported (M3-05).
 
 Data
 ----

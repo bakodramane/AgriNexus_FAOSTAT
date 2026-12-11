@@ -397,6 +397,22 @@ export const fr: Messages = {
       links: { portal: 'Portail officiel de l’IPC', manual: 'Manuel technique de l’IPC' },
     },
   },
+  tradeMetrics: {
+    hhi: 'Concentration des partenaires (IHH, de 0 à 1)',
+    hhiNote: 'Indice de Herfindahl-Hirschman\u202f: somme des carrés des parts de chaque partenaire identifié dans le total des partenaires identifiés. Il va de près de 0 (nombreux petits partenaires) à 1 (un seul partenaire), sur une échelle de 0 à 1 et non de 0 à 10\u202f000.',
+    topThree: 'Part des trois premiers partenaires dans le total déclaré',
+    denominators: 'L’IHH est calculé sur le total des partenaires identifiés\u202f; la part des trois premiers est calculée sur le total national déclaré. Les deux totaux peuvent différer.',
+    coverage: 'Les partenaires identifiés représentent {{coverage}} du total déclaré.',
+    unallocated: 'Non attribué à un partenaire identifié\u00a0: {{value}}',
+    selfPair: 'Déclaré avec le pays déclarant lui-même comme partenaire\u00a0: {{value}} (hors somme des partenaires)',
+    withheld: {
+      no_total: 'La concentration n’est pas affichée\u00a0: il n’y a pas de total déclaré positif.',
+      no_identified_partners: 'La concentration n’est pas affichée\u00a0: aucun partenaire identifié n’a de valeur.',
+      negative_value: 'La concentration n’est pas affichée\u00a0: un partenaire identifié a une valeur négative.',
+      coverage_below_threshold: 'La concentration n’est pas affichée\u00a0: les partenaires identifiés représentent {{coverage}} du total déclaré, moins que {{threshold}}.',
+      coverage_above_100: 'La concentration n’est pas affichée\u00a0: les partenaires identifiés dépassent le total déclaré ({{coverage}}).',
+    },
+  },
   units: {
     percentagePoints: 'pt',
   },

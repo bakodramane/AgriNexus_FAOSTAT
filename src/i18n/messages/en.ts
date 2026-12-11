@@ -397,6 +397,22 @@ export const en = {
       links: { portal: 'IPC official portal', manual: 'IPC Technical Manual' },
     },
   },
+  tradeMetrics: {
+    hhi: 'Partner concentration (HHI, 0 to 1)',
+    hhiNote: 'Herfindahl–Hirschman index: the sum of the squared shares of each identified partner in the identified-partner total. It runs from near 0 (many small partners) to 1 (a single partner), on a 0 to 1 scale, not 0 to 10,000.',
+    topThree: 'Top three partners’ share of the reported total',
+    denominators: 'The HHI is calculated on the identified-partner total; the top-three share is calculated on the reported national total. The two totals can differ.',
+    coverage: 'Identified partners account for {{coverage}} of the reported total.',
+    unallocated: 'Not allocated to an identified partner: {{value}}',
+    selfPair: 'Declared with the reporter itself as partner: {{value}} (outside the partner sum)',
+    withheld: {
+      no_total: 'Concentration is not shown: there is no positive reported total.',
+      no_identified_partners: 'Concentration is not shown: no identified partner has a value.',
+      negative_value: 'Concentration is not shown: an identified partner has a negative value.',
+      coverage_below_threshold: 'Concentration is not shown: identified partners account for {{coverage}} of the reported total, below {{threshold}}.',
+      coverage_above_100: 'Concentration is not shown: identified partners exceed the reported total ({{coverage}}).',
+    },
+  },
   units: {
     percentagePoints: 'pp',
   },
