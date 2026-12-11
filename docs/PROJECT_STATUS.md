@@ -1,12 +1,40 @@
 # Project status
 
-Updated: 11 December 2026, M2-06 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 11 December 2026, M2-07 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-05 are merged (PRs 16 to 20). **M2-06 (Derived series)** is on branch `claude/m2-06-derived`, see below.
+**M2 — Agriculture and food security.** M1 is closed: M0 to M1-11 are merged to `main` (M1-11 as PR 14). The M2 plan is twelve tasks, M2-01 to M2-12, in `docs/IMPLEMENTATION_PLAN.md`. M2-01 to M2-06 are merged (PRs 16 to 21). **M2-07 (One indicator view for many series)** is on branch `claude/m2-07-indicator-view`, see below.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M2-07 One indicator view for many series (done)
+
+Requirements R-UX-02 to R-UX-05, R-STAT-01, R-STAT-05; parity P-SH-04, P-SH-08, P-SH-18, P-AG-01, P-AG-03 to P-AG-06, P-FS-02. Decisions D-53 to D-58. Contracts 1.7.0 (additive: `Series.themes`).
+
+- **Theme register** `config/themes.yaml` (schema `config/themes.schema.json`): 16 themes in display order (8 agriculture, 7 food security, 1 trade) with EN/FR labels and alias prefixes on whole segments; every alias in exactly one theme, checked by `agrinexus series`. Releases publish `{id, label, order}` on each series; derived series take their method's theme or their first input's (D-53).
+- **Shared view** `src/ui/indicator` (moved from the agriculture feature with `git mv`): picker by theme then item (published before derived), map, legend, table, trend, exports. Agriculture and a first Food Security route are thin wrappers choosing series by theme (D-54).
+- **Period slider:** periods with an informative value, oldest first, `aria-valuetext` with the label, period type beside it, a latest button, history replaced while sliding; censored-only periods stay selectable (D-55).
+- **Survey series** (JME wasting) show each area's latest survey, each period named, with a mixed-periods note and no slider (D-56).
+- **Diverging classes** around zero when values span it: five classes, red-grey-blue, light and dark palettes validated with the dataviz script (adjacent ΔE ≥ 15 normal, ≥ 8 CVD; ≥ 15 and ≥ 8 from no-data grey) (D-57).
+- **Bounds and periods:** bounds column named by uncertainty type, censored bounds kept ("<0.5 to 1.4"), trend band between numeric bounds with a note; each value's period with its type; legend notes for censored, diverging, three-year average, census, and mixed periods (D-58).
+- **Release `2026-12-agri-fs-6`** (`config/releases/2026-12-agri-fs-6.yaml`) is `-5` with themes. Built in this sandbox only; nothing is published.
+
+Build counts: recorded once the sandbox build finishes.
+
+| Check (Linux sandbox, Node 22.23, Python 3.12) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 548 passed (10 new: `test_themes.py` 8, contract fixtures 2) |
+| `ruff check`, `ruff format --check` | pass |
+| `agrinexus series` | ok |
+| `agrinexus release --fixtures` | written, 9 series, 18 observations, themes on every series |
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 402 passed (30 files) |
+| `npm run e2e` | 46/46 on desktop and mobile-360 (new: theme picker, slider keyboard and URL round-trip, Food Security PoU with censored value and three-year periods, FIES bounds and band, French), axe in each |
+| `npm run build`, `size`, `check:dist` | shell 103.7 KiB gzip (budget 500 KiB); 18 files, all on the allowlist |
+| Mutation checks | 5, all caught: theme order reversed, diverging condition off, censored-only periods dropped, survey rule off, module filter off |
+
+Not run here: `npm audit` and `pip-audit` (no dependency changed; CI runs them); `npm run perf` (M2-12 re-measures); a screenshot of the diverging map and the bounds band on real data (the e2e tests check them on the fixture release).
 
 ## M2-06 Derived series (done)
 
@@ -750,8 +778,8 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M2-07, One indicator view for many series** (`docs/IMPLEMENTATION_PLAN.md`; R-UX-02 to R-UX-05, R-STAT-05; P-SH-04, P-SH-08, P-SH-18, P-AG-01, P-AG-03 to P-AG-06). First steps:
+**M2-08, Food Security and Nutrition module** (`docs/IMPLEMENTATION_PLAN.md`). First steps:
 
-1. An indicator picker grouped by theme and item over the 167 series of `-5`, derived series grouped with their inputs and labelled.
-2. Shared parts (period slider, legend chips, bounds band) moved to `src/ui`, so feature modules do not import each other.
-3. Bounds in the table and as an error band; units, flags, and period type on every value; series id and period in the URL.
+1. Build on the Food Security route from M2-07: PoU, FIES (with sex breakdown), CAHD, JME, women's anaemia, DES, DES adequacy, and protein and fat supply.
+2. Different labels for a confidence interval and a model bound (JME modelled versus survey, P-FS-05), and coverage for each indicator (P-FS-10).
+3. IPC/CH as status and official links only (P-FS-12), with a unit test that it is never inferred from PoU or FIES.
