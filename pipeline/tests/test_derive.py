@@ -262,8 +262,9 @@ def test_series_and_method_records_validate_and_are_labelled_derived(reg: derive
 
 
 def test_register_ids_and_selection(reg: derive.Register) -> None:
-    # 20 shares, 20 per person, 8 yields, 1 annual mean; M3-06: 22 trade balances, 22 unit values
-    assert len(reg.specs) == 93
+    # 20 shares, 20 per person, 8 yields, 1 annual mean; M3-06: 22 trade balances, 22 unit values;
+    # M3-09: 9 import dependencies, 9 self-sufficiencies
+    assert len(reg.specs) == 111
     assert all(s.startswith("derived.") for s in reg.specs)
     with pytest.raises(derive.DerivedError):
         reg.select(["derived.nope"])
@@ -361,13 +362,25 @@ def test_fixture_release_publishes_derived_series_with_their_method(tmp_path) ->
     methods = json.loads((root / "catalogue/derived-indicators.json").read_text("utf-8"))
     for m in methods:
         contracts.validate("derived-indicator", m)
-    assert [m["output_series_id"] for m in methods] == [
+    assert sorted(m["output_series_id"] for m in methods) == [
+        "derived.import_dependency.fbs.2511",  # M3-09
+        "derived.self_sufficiency.fbs.2511",
         "derived.share_of_world.qcl.56.5510",
         "derived.trade_balance.tcl.15.quantity",  # M3-06
         "derived.unit_value.tcl.15.import",
     ]
     report = json.loads((root / "validation.json").read_text("utf-8"))
-    assert report["derived_check"]["checked"] == 7 and report["derived_check"]["mismatches"] == 0
+    assert report["derived_check"]["checked"] == 13 and report["derived_check"]["mismatches"] == 0
+    # M3-09: the synthetic ratios (Burkina Faso 2024: 60 / (20 + 60 - 0); Côte d'Ivoire 2023 above 100 %).
+    dep = json.loads((root / "shards/derived.import_dependency.fbs.2511/2020-2029.json").read_text("utf-8"))
+    rows = {(r[0], r[1]): r[3] for r in dep["rows"]}
+    assert rows == {
+        ("m49:384", "2023"): 114.2857143,
+        ("m49:854", "2023"): 75.75757576,
+        ("m49:854", "2024"): 75.0,
+    }
+    link = json.loads((root / "manifest.json").read_text("utf-8"))["trade"][0]["food_balance"]
+    assert link["group_code"] == "2511" and len(link["series"]) == 7
     manifest = json.loads((root / "manifest.json").read_text("utf-8"))
     assert {
         "path": "catalogue/derived-indicators.json",

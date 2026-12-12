@@ -4,7 +4,7 @@
   "title": "Trade scope and partner crosswalk (config/trade.yaml)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "scope", "partners", "regions"],
+  "required": ["version", "scope", "partners", "regions", "food_balances"],
   "properties": {
     "version": {"const": 1},
     "scope": {
@@ -80,6 +80,35 @@
           "minProperties": 1,
           "propertyNames": {"pattern": "^[0-9]{3}$"},
           "additionalProperties": {"type": "string", "pattern": "^[0-9]{3}$"}
+        }
+      }
+    },
+    "food_balances": {
+      "description": "Food-balance group (FBS item code) of each traded item, the reviewed shared groups, and the scope items without a group (M3-09, P-TR-07, OV-20).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["products", "shared_groups", "unmapped"],
+      "properties": {
+        "products": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"pattern": "^[0-9]{1,6}$"},
+          "additionalProperties": {"type": "string", "pattern": "^[0-9]{1,6}$"}
+        },
+        "shared_groups": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[0-9]{1,6}$"},
+          "additionalProperties": {"$ref": "#/$defs/codes", "minItems": 2}
+        },
+        "unmapped": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[0-9]{1,6}$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["en", "fr"],
+            "properties": {"en": {"type": "string", "minLength": 1}, "fr": {"type": "string", "minLength": 1}}
+          }
         }
       }
     }

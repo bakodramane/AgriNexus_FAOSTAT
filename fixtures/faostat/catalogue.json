@@ -70,6 +70,20 @@
         "FileSize": "1KB",
         "FileRows": "11",
         "FileLocation": "https://bulks-faostat.fao.org/production/Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "FBS",
+        "DatasetName": "Food Balances (2010-) (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-11-23T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "30",
+        "FileLocation": "https://bulks-faostat.fao.org/production/FoodBalanceSheets_E_All_Data_(Normalized).zip"
       }
     ]
   }

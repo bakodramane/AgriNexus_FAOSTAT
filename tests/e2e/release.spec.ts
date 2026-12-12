@@ -16,7 +16,7 @@ test('overview shows the loaded release, its sources, and the synthetic warning,
   await page.goto('./');
   const panel = page.getByTestId('release-panel');
   await expect(panel).toContainText('fixture-0001');
-  await expect(panel).toContainText('15 series, 3 geographies, 32 observations');
+  await expect(panel).toContainText('22 series, 3 geographies, 68 observations');
   await expect(page.getByTestId('synthetic-warning')).toContainText('Its figures are not real statistics');
   await expect(page.getByTestId('as-of')).toContainText('FS: edition 2026-11-23, retrieved 10 December 2026, licence Apache-2.0');
   await expect(page.getByTestId('as-of')).toContainText('QCL: edition 2025-12-31');
@@ -67,7 +67,7 @@ test('the release panel shows the release’s own quality checks when opened (R-
   await checks.getByText('Quality checks of this release').click();
   // The synthetic fixture is not built from source files, so it has no source re-reading.
   await expect(checks.getByTestId('check-reconciliation')).toHaveText('No values were re-read from source files: this release was not built from them.');
-  await expect(checks.getByTestId('check-derived')).toContainText('All 7 values of the 3 derived series');
+  await expect(checks.getByTestId('check-derived')).toContainText('All 13 values of the 5 derived series');
   await expect(checks.getByTestId('check-errors')).toHaveText('Errors: 0. A release with errors is not published.');
   await expect(checks.getByTestId('check-report')).toHaveAttribute('href', /fixture-0001\/validation\.json$/);
   await expectNoAxeViolations(page);

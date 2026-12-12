@@ -1,0 +1,553 @@
+{
+ "archives": {
+  "FBS": {
+   "version": "2026-11-23_0543004bacfc",
+   "catalogue_date_update": "2026-11-23T00:00:00",
+   "sha256": "0543004bacfcb0edef6637febb836a082828bf5016f86e3da735ff2734d2751a",
+   "rows": 5399213
+  }
+ },
+ "series": [
+  {
+   "series_id": "faostat.fbs.2511.5511",
+   "item_label": "Wheat and products",
+   "element_label": "Production",
+   "rows": 2412,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2511.5611",
+   "item_label": "Wheat and products",
+   "element_label": "Import quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2511.5911",
+   "item_label": "Wheat and products",
+   "element_label": "Export quantity",
+   "rows": 3112,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2511.5301",
+   "item_label": "Wheat and products",
+   "element_label": "Domestic supply quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2511.5072",
+   "item_label": "Wheat and products",
+   "element_label": "Stock Variation",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2514.5511",
+   "item_label": "Maize and products",
+   "element_label": "Production",
+   "rows": 2886,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2514.5611",
+   "item_label": "Maize and products",
+   "element_label": "Import quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2514.5911",
+   "item_label": "Maize and products",
+   "element_label": "Export quantity",
+   "rows": 2795,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2514.5301",
+   "item_label": "Maize and products",
+   "element_label": "Domestic supply quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2514.5072",
+   "item_label": "Maize and products",
+   "element_label": "Stock Variation",
+   "rows": 3153,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2807.5511",
+   "item_label": "Rice and products",
+   "element_label": "Production",
+   "rows": 2385,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2807.5611",
+   "item_label": "Rice and products",
+   "element_label": "Import quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2807.5911",
+   "item_label": "Rice and products",
+   "element_label": "Export quantity",
+   "rows": 2889,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2807.5301",
+   "item_label": "Rice and products",
+   "element_label": "Domestic supply quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2807.5072",
+   "item_label": "Rice and products",
+   "element_label": "Stock Variation",
+   "rows": 3196,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2555.5511",
+   "item_label": "Soyabeans",
+   "element_label": "Production",
+   "rows": 2073,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2555.5611",
+   "item_label": "Soyabeans",
+   "element_label": "Import quantity",
+   "rows": 3145,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2555.5911",
+   "item_label": "Soyabeans",
+   "element_label": "Export quantity",
+   "rows": 2538,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2555.5301",
+   "item_label": "Soyabeans",
+   "element_label": "Domestic supply quantity",
+   "rows": 3168,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2555.5072",
+   "item_label": "Soyabeans",
+   "element_label": "Stock Variation",
+   "rows": 3078,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2542.5511",
+   "item_label": "Sugar (Raw Equivalent)",
+   "element_label": "Production",
+   "rows": 2387,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2542.5611",
+   "item_label": "Sugar (Raw Equivalent)",
+   "element_label": "Import quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2542.5911",
+   "item_label": "Sugar (Raw Equivalent)",
+   "element_label": "Export quantity",
+   "rows": 3017,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2542.5301",
+   "item_label": "Sugar (Raw Equivalent)",
+   "element_label": "Domestic supply quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2542.5072",
+   "item_label": "Sugar (Raw Equivalent)",
+   "element_label": "Stock Variation",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2577.5511",
+   "item_label": "Palm Oil",
+   "element_label": "Production",
+   "rows": 1047,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2577.5611",
+   "item_label": "Palm Oil",
+   "element_label": "Import quantity",
+   "rows": 3169,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2577.5911",
+   "item_label": "Palm Oil",
+   "element_label": "Export quantity",
+   "rows": 2456,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2577.5301",
+   "item_label": "Palm Oil",
+   "element_label": "Domestic supply quantity",
+   "rows": 3184,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2577.5072",
+   "item_label": "Palm Oil",
+   "element_label": "Stock Variation",
+   "rows": 2969,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2633.5511",
+   "item_label": "Cocoa Beans and products",
+   "element_label": "Production",
+   "rows": 1217,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2633.5611",
+   "item_label": "Cocoa Beans and products",
+   "element_label": "Import quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2633.5911",
+   "item_label": "Cocoa Beans and products",
+   "element_label": "Export quantity",
+   "rows": 2978,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2633.5301",
+   "item_label": "Cocoa Beans and products",
+   "element_label": "Domestic supply quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2633.5072",
+   "item_label": "Cocoa Beans and products",
+   "element_label": "Stock Variation",
+   "rows": 3176,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2630.5511",
+   "item_label": "Coffee and products",
+   "element_label": "Production",
+   "rows": 1525,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2630.5611",
+   "item_label": "Coffee and products",
+   "element_label": "Import quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2630.5911",
+   "item_label": "Coffee and products",
+   "element_label": "Export quantity",
+   "rows": 3005,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2630.5301",
+   "item_label": "Coffee and products",
+   "element_label": "Domestic supply quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2630.5072",
+   "item_label": "Coffee and products",
+   "element_label": "Stock Variation",
+   "rows": 3129,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2731.5511",
+   "item_label": "Bovine Meat",
+   "element_label": "Production",
+   "rows": 3143,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2731.5611",
+   "item_label": "Bovine Meat",
+   "element_label": "Import quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2731.5911",
+   "item_label": "Bovine Meat",
+   "element_label": "Export quantity",
+   "rows": 2759,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2731.5301",
+   "item_label": "Bovine Meat",
+   "element_label": "Domestic supply quantity",
+   "rows": 3200,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  },
+  {
+   "series_id": "faostat.fbs.2731.5072",
+   "item_label": "Bovine Meat",
+   "element_label": "Stock Variation",
+   "rows": 3184,
+   "units": [
+    "1000 t"
+   ],
+   "first_period": "2010",
+   "last_period": "2024",
+   "distinct_periods": 15
+  }
+ ],
+ "problems": []
+}

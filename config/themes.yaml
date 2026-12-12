@@ -60,5 +60,11 @@ themes:
     label: {en: Unit values, fr: Valeurs unitaires}
     prefixes: [trade.unit_value]
   - id: trade.dependency
-    label: {en: Import dependency, fr: Dépendance aux importations}
+    label: {en: Cereal import dependency ratio (food security), fr: Taux de dépendance des importations céréalières (sécurité alimentaire)}
     prefixes: [trade.cereal_import_dependency]
+  - id: trade.food_balance
+    label: {en: Food balances, fr: Bilans alimentaires}
+    prefixes: [trade.food_balance]
+  - id: trade.food_balance_ratios
+    label: {en: Import dependency and self-sufficiency (food balances), fr: Dépendance aux importations et autosuffisance (bilans alimentaires)}
+    prefixes: [trade.food_balance_ratios]

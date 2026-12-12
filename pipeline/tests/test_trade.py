@@ -536,3 +536,34 @@ def test_negative_values_are_summed_and_counted_so_shares_can_be_withheld() -> N
             "matrix_reporters": 1,
         }
     ]
+
+
+# -- food-balance links (M3-09) ---------------------------------------------------------------------------
+
+
+def test_food_balance_links_name_the_group_its_items_and_only_published_series() -> None:
+    fb = partners.load().food_balances
+    entries = [{"item_code": i} for i in ("27", "31", "886", "15")]
+    published = {
+        "faostat.fbs.2807.5511", "faostat.fbs.2807.5611", "faostat.fbs.2807.5911",
+        "derived.import_dependency.fbs.2807", "faostat.tcl.15.5610",
+    }  # fmt: skip
+    assert trade.food_balance_links(entries, fb, published) == 2
+    rice = entries[0]["food_balance"]
+    assert rice == entries[1]["food_balance"]
+    assert rice["group_code"] == "2807" and rice["items"] == ["27", "31"] and rice["note"] is None
+    assert rice["series"] == {
+        "production": "faostat.fbs.2807.5511",
+        "imports": "faostat.fbs.2807.5611",
+        "exports": "faostat.fbs.2807.5911",
+        "import_dependency": "derived.import_dependency.fbs.2807",
+    }
+    butter = entries[2]["food_balance"]
+    assert butter["group_code"] is None and butter["series"] == {} and "Butter" in butter["note"]["en"]
+    assert entries[3]["food_balance"] == {"group_code": "2511", "items": ["15"], "series": {}, "note": None}
+
+
+def test_no_food_balance_link_without_fbs_series() -> None:
+    entries = [{"item_code": "15"}]
+    assert trade.food_balance_links(entries, partners.load().food_balances, {"faostat.tcl.15.5610"}) == 0
+    assert "food_balance" not in entries[0]

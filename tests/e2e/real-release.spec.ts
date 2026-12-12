@@ -289,6 +289,51 @@ test.describe('Food Security on a real release', () => {
     await expect(table.locator('tbody tr')).toHaveCount(5);
     await expectNoAxeViolations(page);
   });
+
+  test('Trade & Markets: FTN’s food-balance dependency, Egypt 2024 wheat, kept apart from FAOSTAT’s cereal ratio (M3-09)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      trade?: { item_code: string; food_balance?: { group_code: string | null; items: string[] } }[];
+    };
+    const wheat = (manifest.trade ?? []).find((t) => t.item_code === '15');
+    test.skip(!wheat?.food_balance, 'this release has no food balances (1.12.0, M3-09)');
+    // FTN's validation case, from FAOSTAT's FBS rows for Egypt, Wheat and products, 2024 (thousand tonnes):
+    // production 9,437, imports 13,430, exports 1,749 (all I), so 13,430 / 21,118 = 63.60 % and
+    // 9,437 / 21,118 = 44.69 %. Stock variation 2,547 and domestic supply 18,571 are shown as published.
+    // Figures read from the FBS archive outside the app.
+    await page.goto('./#/trade/m49:818?v=1&i=faostat.tcl.15.5610&p=2024');
+    const panel = page.getByTestId('food-balance');
+    const table = panel.getByTestId('food-balance-table');
+    await expect(table).toHaveAttribute('data-year', '2024', { timeout: 30_000 });
+    await expect(table.getByTestId('food-balance-production')).toContainText('9,437 thousand tonnes');
+    await expect(table.getByTestId('food-balance-imports')).toContainText('13,430 thousand tonnes');
+    await expect(table.getByTestId('food-balance-exports')).toContainText('1,749 thousand tonnes');
+    await expect(table.getByTestId('food-balance-stock_variation')).toContainText('2,547 thousand tonnes');
+    await expect(table.getByTestId('food-balance-domestic_supply')).toContainText('18,571 thousand tonnes');
+    await expect(table.getByTestId('food-balance-import_dependency')).toContainText('63.6%');
+    await expect(table.getByTestId('food-balance-self_sufficiency')).toContainText('44.7%');
+    await expect(table.getByTestId('food-balance-imports')).toContainText('Imputed (I)');
+    await expect(panel.getByTestId('food-balance-not-fs')).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    // France 2024 wheat: 26,607 / (26,607 + 3,995 - 17,863) = 208.9 %, kept above 100 %.
+    await page.goto('./#/trade/m49:250?v=1&i=faostat.tcl.15.5610&p=2024');
+    await expect(page.getByTestId('food-balance-self_sufficiency')).toContainText('208.9%', { timeout: 30_000 });
+    // Burkina Faso 2024 wheat: FBS publishes no production row, so neither ratio has a value (never zero).
+    await page.goto('./#/trade/m49:854?v=1&i=faostat.tcl.15.5610&p=2024');
+    await expect(page.getByTestId('food-balance-production')).toContainText('Not published for this year', { timeout: 30_000 });
+    await expect(page.getByTestId('food-balance-imports')).toContainText('454 thousand tonnes');
+    await expect(page.getByTestId('food-balance-import_dependency')).toContainText('Not published for this year');
+    await expect(page.getByTestId('food-balance-no-ratio')).toBeVisible();
+    // Thailand 2024, milled rice: the group "Rice and products" is shared with paddy; self-sufficiency
+    // 33,551 / (33,551 + 61 - 14,136) = 172.3 %.
+    await page.goto('./#/trade/m49:764?v=1&i=faostat.tcl.31.5610&p=2024');
+    await expect(page.getByTestId('food-balance-shared')).toContainText('Rice', { timeout: 30_000 });
+    await expect(page.getByTestId('food-balance-self_sufficiency')).toContainText('172.3%');
+    // Butter has no food-balance group; the panel says why.
+    await page.goto('./#/trade/m49:250?v=1&i=faostat.tcl.886.5610&p=2024');
+    await expect(page.getByTestId('food-balance-none')).toContainText('Butter has no food-balance group', { timeout: 30_000 });
+    await expectNoAxeViolations(page);
+  });
   test('Low-bandwidth mode: the map draws from the newest decade, and earlier years load on request (P-SH-16)', async ({ page }) => {
     await page.goto('./#/agriculture?v=1&lite=1');
     await expect(page.locator('.geo-frame')).toHaveAttribute('data-renderer', 'simple', { timeout: 30_000 });

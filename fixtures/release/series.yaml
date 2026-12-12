@@ -155,3 +155,53 @@ series:
     period_frequency: annual
     aggregation_rule: sum
     display_precision: 0
+  - series_id: faostat.fbs.2511.5511
+    themes: [trade.food_balance]  # M3-09: wheat's food-balance group (synthetic)
+    domain: FBS
+    item: {code: '2511', label: {en: Wheat and products, fr: Blé et produits}, taxonomy: faostat_item}
+    element: {code: '5511', label: {en: Production, fr: Production}}
+    label: {en: 'Production, wheat and products (food balance)', fr: 'Production : blé et produits (bilan alimentaire)'}
+    source_unit: 1000 t
+    unit: {code: 1000 t, label: {en: thousand tonnes, fr: milliers de tonnes}, multiplier: 1000}
+    period_frequency: annual
+    display_precision: 0
+  - series_id: faostat.fbs.2511.5611
+    themes: [trade.food_balance]  # M3-09: wheat's food-balance group (synthetic)
+    domain: FBS
+    item: {code: '2511', label: {en: Wheat and products, fr: Blé et produits}, taxonomy: faostat_item}
+    element: {code: '5611', label: {en: Import quantity, fr: Quantité importée}}
+    label: {en: 'Import quantity, wheat and products (food balance)', fr: 'Quantité importée : blé et produits (bilan alimentaire)'}
+    source_unit: 1000 t
+    unit: {code: 1000 t, label: {en: thousand tonnes, fr: milliers de tonnes}, multiplier: 1000}
+    period_frequency: annual
+    display_precision: 0
+  - series_id: faostat.fbs.2511.5911
+    themes: [trade.food_balance]  # M3-09: wheat's food-balance group (synthetic)
+    domain: FBS
+    item: {code: '2511', label: {en: Wheat and products, fr: Blé et produits}, taxonomy: faostat_item}
+    element: {code: '5911', label: {en: Export quantity, fr: Quantité exportée}}
+    label: {en: 'Export quantity, wheat and products (food balance)', fr: 'Quantité exportée : blé et produits (bilan alimentaire)'}
+    source_unit: 1000 t
+    unit: {code: 1000 t, label: {en: thousand tonnes, fr: milliers de tonnes}, multiplier: 1000}
+    period_frequency: annual
+    display_precision: 0
+  - series_id: faostat.fbs.2511.5301
+    themes: [trade.food_balance]  # M3-09: wheat's food-balance group (synthetic)
+    domain: FBS
+    item: {code: '2511', label: {en: Wheat and products, fr: Blé et produits}, taxonomy: faostat_item}
+    element: {code: '5301', label: {en: Domestic supply quantity, fr: Disponibilité intérieure}}
+    label: {en: 'Domestic supply quantity, wheat and products (food balance)', fr: 'Disponibilité intérieure : blé et produits (bilan alimentaire)'}
+    source_unit: 1000 t
+    unit: {code: 1000 t, label: {en: thousand tonnes, fr: milliers de tonnes}, multiplier: 1000}
+    period_frequency: annual
+    display_precision: 0
+  - series_id: faostat.fbs.2511.5072
+    themes: [trade.food_balance]  # M3-09: wheat's food-balance group (synthetic)
+    domain: FBS
+    item: {code: '2511', label: {en: Wheat and products, fr: Blé et produits}, taxonomy: faostat_item}
+    element: {code: '5072', label: {en: Stock Variation, fr: Variation de stock}}
+    label: {en: 'Stock Variation, wheat and products (food balance)', fr: 'Variation de stock : blé et produits (bilan alimentaire)'}
+    source_unit: 1000 t
+    unit: {code: 1000 t, label: {en: thousand tonnes, fr: milliers de tonnes}, multiplier: 1000}
+    period_frequency: annual
+    display_precision: 0

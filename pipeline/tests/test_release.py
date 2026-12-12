@@ -142,11 +142,12 @@ def test_manifest_content(built: Path) -> None:
     # 20 synthetic QCL and FS rows: one has no series definition and four are bounds attached to their
     # value (M2-04), so 15 published observations; plus 3 derived shares of world maize production (M2-06);
     # plus 10 of the 11 synthetic TCL rows (M3-04; maize has no series definition); plus 2 wheat trade
-    # balances (quantity) and 2 unit values of wheat imports (M3-06).
-    assert m["counts"]["observations"] == 32
-    assert sum(m["counts"]["by_status"].values()) == 32
-    assert sum(s["rows"] for s in m["shards"]) == 32
-    assert sum(c["observations"] for c in m["coverage"]) == 32
+    # balances (quantity) and 2 unit values of wheat imports (M3-06); plus the 30 synthetic FBS rows of
+    # wheat's food-balance group and 3 import dependencies and 3 self-sufficiencies (M3-09).
+    assert m["counts"]["observations"] == 68
+    assert sum(m["counts"]["by_status"].values()) == 68
+    assert sum(s["rows"] for s in m["shards"]) == 68
+    assert sum(c["observations"] for c in m["coverage"]) == 68
     # Nine bilateral rows in scope of eleven synthetic TM rows (one before 2010, one item outside).
     assert m["counts"]["trade_observations"] == 9
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
@@ -168,7 +169,7 @@ def test_shard_rows_expand_to_valid_observations(built: Path) -> None:
             assert contracts.errors("observation", obs) == []
             assert shard_rows([obs]) == [row]
             seen += 1
-    assert seen == 32
+    assert seen == 68
 
 
 def test_censored_and_zero_values_in_the_release(built: Path) -> None:

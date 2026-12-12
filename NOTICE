@@ -45,6 +45,13 @@ Ported in part:
   pipeline/src/agrinexus/trade.py `regional_files` and src/core/trade/regions.ts follow the
   sums and shares of pipeline/regions.py and src/main.ts `renderRegions` (M3-08). Changed:
   YAML, French region names, and counts of the rows left out.
+- config/trade.yaml `food_balances` and pipeline/src/agrinexus/partners.py
+  `unreviewed_shared_groups`: the PRODUCTS and SHARED_GROUPS mapping and the shared-group
+  review of Food Trade Navigator pipeline/food_balances.py at the same commit (Apache-2.0),
+  with the two tests of tests/test_pipeline.py on them (pipeline/tests/test_partners.py). The
+  import dependency and self-sufficiency of config/derived.yaml follow src/metrics.ts
+  `foodRatios`, with its vectors (pipeline/tests/test_derive_food_balance.py). Changed: YAML,
+  a reason for each item without a group, and the ratios computed in the release (M3-09).
 
 Data
 ----

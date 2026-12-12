@@ -79,3 +79,11 @@ td .trade__metric-note {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Food-balance dependency (M3-09) */
+.trade__food-balance {
+  margin-block-start: 2rem;
+}
+.trade__food-balance button {
+  min-block-size: 2.75rem;
+}

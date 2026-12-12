@@ -64,6 +64,54 @@ def test_an_item_cannot_be_both_an_item_and_an_item_aggregate(tmp_path: Path) ->
         partners.load(p)
 
 
+def _with_food_balances(tmp_path: Path, change: Any) -> Path:
+    raw = yaml.safe_load(partners.TRADE_PATH.read_text(encoding="utf-8"))
+    change(raw["food_balances"])
+    p = tmp_path / "trade.yaml"
+    p.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    return p
+
+
+def test_food_balance_groups_are_ftns_and_rice_is_the_one_reviewed_shared_group() -> None:
+    # Food Trade Navigator tests/test_pipeline.py (bc39137): test_shared_groups_are_reviewed.
+    fb = partners.load().food_balances
+    assert fb.products == {
+        "15": "2511", "56": "2514", "27": "2807", "31": "2807", "236": "2555", "162": "2542",
+        "257": "2577", "661": "2633", "656": "2630", "870": "2731",
+    }  # fmt: skip
+    assert fb.shared_groups == {"2807": ("27", "31")}
+    assert partners.unreviewed_shared_groups(fb.products, fb.shared_groups) == {}
+    assert all(fb.products[i] == g for g, items in fb.shared_groups.items() for i in items)
+    assert fb.items_of("2807") == ("27", "31")
+    assert list(fb.unmapped) == ["886"] and fb.unmapped["886"]["en"] and fb.unmapped["886"]["fr"]
+
+
+def test_a_new_shared_group_needs_review() -> None:
+    # FTN test_new_shared_group_needs_review, with its synthetic items 28 and 99.
+    products = {**partners.load().food_balances.products, "28": "2807", "99": "2511"}
+    assert partners.unreviewed_shared_groups(products, {"2807": ("27", "31")}) == {
+        "2807": ("27", "28", "31"),
+        "2511": ("15", "99"),
+    }
+
+
+def test_the_build_config_refuses_an_unreviewed_shared_group(tmp_path: Path) -> None:
+    def share(fb: dict[str, Any]) -> None:
+        fb["products"]["886"] = "2511"
+        del fb["unmapped"]["886"]
+
+    with pytest.raises(partners.TradeConfigError, match="shared without review"):
+        partners.load(_with_food_balances(tmp_path, share))
+
+
+def test_every_scope_item_has_a_group_or_a_stated_reason(tmp_path: Path) -> None:
+    with pytest.raises(partners.TradeConfigError, match=r"no food-balance entry: \['886'\]"):
+        partners.load(_with_food_balances(tmp_path, lambda fb: fb["unmapped"].clear()))
+    with pytest.raises(partners.TradeConfigError, match="no two items share"):
+        stale = {"2511": ["15", "56"]}
+        partners.load(_with_food_balances(tmp_path, lambda fb: fb["shared_groups"].update(stale)))
+
+
 # -- typing ---------------------------------------------------------------------------------------------
 
 

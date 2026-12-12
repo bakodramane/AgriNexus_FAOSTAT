@@ -77,6 +77,10 @@
         "assumptions": {"type": "array", "items": {"$ref": "#/$defs/text"}},
         "input_domain": {"type": "string", "pattern": "^[a-z0-9]+$"},
         "variants": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/variant"}},
+        "elements": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[0-9]+$"}},
+        "geo_types": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["country", "territory", "historical", "aggregate"]}},
+        "item_label": {"$ref": "#/$defs/name_template"},
+        "item_definition": {"$ref": "#/$defs/name_template"},
         "label_template": {"$ref": "#/$defs/template"},
         "definition_template": {"$ref": "#/$defs/template"},
         "display_precision": {"type": "integer", "minimum": 0, "maximum": 6},
@@ -89,7 +93,7 @@
     "version": {"const": 1},
     "methods": {
       "type": "object",
-      "required": ["share_of_world", "per_capita", "yield_recomputed", "annual_mean_of_months", "trade_balance", "unit_value"],
+      "required": ["share_of_world", "per_capita", "yield_recomputed", "annual_mean_of_months", "trade_balance", "unit_value", "import_dependency", "self_sufficiency"],
       "additionalProperties": false,
       "properties": {
         "share_of_world": {"$ref": "#/$defs/method", "required": ["unit", "label_template", "definition_template"]},
@@ -97,7 +101,9 @@
         "yield_recomputed": {"$ref": "#/$defs/method", "required": ["unit", "input_units", "definition_template"]},
         "annual_mean_of_months": {"$ref": "#/$defs/method"},
         "trade_balance": {"$ref": "#/$defs/method", "required": ["theme", "input_domain", "variants"]},
-        "unit_value": {"$ref": "#/$defs/method", "required": ["unit", "input_units", "theme", "input_domain", "variants"]}
+        "unit_value": {"$ref": "#/$defs/method", "required": ["unit", "input_units", "theme", "input_domain", "variants"]},
+        "import_dependency": {"$ref": "#/$defs/method", "required": ["unit", "input_units", "theme", "input_domain", "elements", "geo_types", "item_label", "item_definition"]},
+        "self_sufficiency": {"$ref": "#/$defs/method", "required": ["unit", "input_units", "theme", "input_domain", "elements", "geo_types", "item_label", "item_definition"]}
       }
     },
     "qa": {
@@ -144,7 +150,9 @@
           }
         },
         "trade_balance": {"type": "array", "items": {"$ref": "#/$defs/item_entry"}},
-        "unit_value": {"type": "array", "items": {"$ref": "#/$defs/item_entry"}}
+        "unit_value": {"type": "array", "items": {"$ref": "#/$defs/item_entry"}},
+        "import_dependency": {"type": "array", "items": {"$ref": "#/$defs/item_entry"}},
+        "self_sufficiency": {"type": "array", "items": {"$ref": "#/$defs/item_entry"}}
       }
     }
   }

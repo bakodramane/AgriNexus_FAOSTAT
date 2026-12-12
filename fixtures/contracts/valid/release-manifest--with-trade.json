@@ -110,7 +110,35 @@
         "index": "index/trade/15.json",
         "reporters": 1,
         "partitions": 1,
-        "rows": 4
+        "rows": 4,
+        "food_balance": {
+          "group_code": "2511",
+          "items": [
+            "15"
+          ],
+          "series": {
+            "production": "faostat.fbs.2511.5511",
+            "import_dependency": "derived.import_dependency.fbs.2511"
+          },
+          "note": null
+        }
+      },
+      {
+        "commodity_id": "faostat_item:886",
+        "item_code": "886",
+        "index": "index/trade/886.json",
+        "reporters": 0,
+        "partitions": 0,
+        "rows": 0,
+        "food_balance": {
+          "group_code": null,
+          "items": [],
+          "series": {},
+          "note": {
+            "en": "Synthetic note: no group.",
+            "fr": "Note synthétique : aucun groupe."
+          }
+        }
       }
     ]
   }

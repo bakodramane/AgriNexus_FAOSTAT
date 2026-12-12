@@ -102,11 +102,46 @@ class Regions:
 
 
 @dataclass(frozen=True)
+class FoodBalances:
+    """Food-balance group of each traded item (M3-09, P-TR-07, OV-20), from Food Trade Navigator
+    pipeline/food_balances.py at bc39137: ``products`` (traded item -> FBS group), the reviewed
+    ``shared_groups``, and the scope items with no group, with the reason (``unmapped``)."""
+
+    products: Mapping[str, str]
+    shared_groups: Mapping[str, tuple[str, ...]]
+    unmapped: Mapping[str, Mapping[str, str]]
+
+    def groups(self) -> list[str]:
+        """Every mapped FBS group, once, in first-mapped order."""
+        return list(dict.fromkeys(self.products.values()))
+
+    def items_of(self, group: str) -> tuple[str, ...]:
+        return tuple(sorted((i for i, g in self.products.items() if g == group), key=int))
+
+
+def unreviewed_shared_groups(
+    products: Mapping[str, str], reviewed: Mapping[str, Sequence[str]]
+) -> dict[str, tuple[str, ...]]:
+    """FBS groups shared by traded items that ``reviewed`` does not list exactly (FTN
+    ``unreviewed_shared_groups``)."""
+    groups: dict[str, list[str]] = {}
+    for trade, food in products.items():
+        groups.setdefault(food, []).append(trade)
+    return {
+        food: tuple(sorted(trades, key=int))
+        for food, trades in groups.items()
+        if len(trades) > 1
+        and tuple(sorted(reviewed.get(food, ()), key=int)) != tuple(sorted(trades, key=int))
+    }
+
+
+@dataclass(frozen=True)
 class TradeConfig:
     scope: Scope
     area_lists: tuple[str, ...]
     special: Mapping[str, Special]
     regions: Regions = field(default_factory=lambda: Regions({}, {}))
+    food_balances: FoodBalances = field(default_factory=lambda: FoodBalances({}, {}, {}))
 
 
 def load(path: Path | None = None) -> TradeConfig:
@@ -142,7 +177,32 @@ def load(path: Path | None = None) -> TradeConfig:
     unknown = sorted({v for v in members.values() if v not in labels})
     if unknown:
         raise TradeConfigError(f"config/trade.yaml: regions without a label: {unknown}")
-    return TradeConfig(scope, tuple(p["area_lists"]), special, Regions(labels, members))
+    return TradeConfig(
+        scope, tuple(p["area_lists"]), special, Regions(labels, members), _food_balances(raw, scope)
+    )
+
+
+def _food_balances(raw: Mapping[str, Any], scope: Scope) -> FoodBalances:
+    fb = raw["food_balances"]
+    products = {str(k): str(v) for k, v in fb["products"].items()}
+    shared = {str(k): tuple(str(i) for i in v) for k, v in fb["shared_groups"].items()}
+    unmapped = {str(k): {"en": str(v["en"]), "fr": str(v["fr"])} for k, v in fb["unmapped"].items()}
+    unreviewed = unreviewed_shared_groups(products, shared)
+    if unreviewed:
+        raise TradeConfigError(f"config/trade.yaml: food-balance groups shared without review: {unreviewed}")
+    stale = sorted(g for g in shared if g not in unreviewed_shared_groups(products, {}))
+    if stale:
+        raise TradeConfigError(f"config/trade.yaml: shared_groups that no two items share: {stale}")
+    both = sorted(set(products) & set(unmapped))
+    if both:
+        raise TradeConfigError(f"config/trade.yaml: items both mapped and unmapped: {both}")
+    outside = sorted((set(products) | set(unmapped)) - set(scope.items))
+    if outside:
+        raise TradeConfigError(f"config/trade.yaml: food_balances names items outside the scope: {outside}")
+    missing = sorted(set(scope.items) - set(products) - set(unmapped), key=int)
+    if missing:
+        raise TradeConfigError(f"config/trade.yaml: scope items with no food-balance entry: {missing}")
+    return FoodBalances(products, shared, unmapped)
 
 
 # -- partner typing ---------------------------------------------------------------------------------

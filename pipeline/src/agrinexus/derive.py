@@ -15,6 +15,11 @@ docs/UPSTREAM_AUDIT.md:
 - ``unit_value`` (Food Trade Navigator ``unitValue``): value (1000 USD) * 1000 / quantity (t) of the same
   item and flow, USD per tonne.
 
+- ``import_dependency`` and ``self_sufficiency`` (Food Trade Navigator ``foodRatios``, M3-09): 100 * M and
+  100 * P over P + M - X of one FAOSTAT food-balance group (FBS), P, M, X >= 0 and P + M - X > 0, values
+  above 100 kept; countries, territories, and historical areas only. Not FAOSTAT's cereal import
+  dependency ratio (FS 21035, OV-14).
+
 The two trade methods have one series per item and variant (``value``/``quantity`` balance, ``import``/
 ``export`` unit value), with ids ``derived.<method>.<domain>.<item>.<variant>`` and labels from the
 variant's templates with the item's name.
@@ -87,6 +92,10 @@ class Method:
     theme: str | None = None  # M2-07: picker group; else the first input's themes
     input_domain: str | None = None  # M3-06: item methods read faostat.<domain>.<item>.<element>
     variants: dict[str, dict[str, Any]] = field(default_factory=dict)
+    elements: dict[str, str] = field(default_factory=dict)  # M3-09: role -> element, one series per item
+    geo_types: tuple[str, ...] = ()  # M3-09: the area types a value is computed for; empty means all
+    item_label: dict[str, str] | None = None
+    item_definition: dict[str, str] | None = None
 
     @property
     def transformation_id(self) -> str:
@@ -156,6 +165,10 @@ def load(path: Path | None = None) -> Register:
             population_series=m.get("population_series"),
             input_domain=m.get("input_domain"),
             variants=dict(m.get("variants") or {}),
+            elements={str(k): str(v) for k, v in (m.get("elements") or {}).items()},
+            geo_types=tuple(m.get("geo_types") or ()),
+            item_label=m.get("item_label"),
+            item_definition=m.get("item_definition"),
         )
         for mid, m in raw["methods"].items()
     }
@@ -208,6 +221,21 @@ def load(path: Path | None = None) -> Register:
                         definition=_named(v["definition"], name),
                     )
                 )
+    for method_id in ("import_dependency", "self_sufficiency"):
+        m = methods[method_id]
+        if sorted(m.elements) != sorted(m.roles):
+            raise DerivedError(f"{method_id}: elements must name the roles {list(m.roles)}")
+        for entry in sel.get(method_id) or []:
+            item, name = entry["item"], entry["name"]
+            add(
+                Spec(
+                    f"{PREFIX}{method_id}.{m.input_domain}.{item}",
+                    m,
+                    {r: f"faostat.{m.input_domain}.{item}.{m.elements[r]}" for r in m.roles},
+                    label=_named(m.item_label or {}, name),
+                    definition=_named(m.item_definition or {}, name),
+                )
+            )
     return Register(methods, specs, dict(raw["qa"]))
 
 
@@ -332,6 +360,9 @@ def derive(
             obs = _ratio(spec, index, "value", "quantity", 1000.0, issues, negative_numerator=False)
         elif method == "trade_balance":
             obs = _difference(spec, index, "exports", "imports", issues)
+        elif method in ("import_dependency", "self_sufficiency"):
+            num = "imports" if method == "import_dependency" else "production"
+            obs = _food_ratio(spec, index, num, h.geographies, issues)
         elif method == "annual_mean_of_months":
             if records["monthly"]["period_frequency"] != "monthly":
                 issues.error(
@@ -384,6 +415,8 @@ def _skip(issues: Issues, code: str, spec: Spec, key: tuple[str, str]) -> None:
         "derived_input_missing": "An input has no value for the same area and period: no derived value.",
         "derived_zero_denominator": "The denominator is zero: no derived value (never zero or infinity).",
         "derived_incomplete_year": "A year without all 12 monthly values has no annual mean.",
+        "derived_negative_input": "An input value is negative where the method needs it non-negative.",
+        "derived_area_type": "The method is not computed for this type of area (such as an aggregate).",
     }  # fmt: skip
     issues.skip(code, messages[code], f"{spec.series_id}:{key[0]}:{key[1]}")
 
@@ -467,6 +500,43 @@ def _difference(
     return out
 
 
+def _food_ratio(
+    spec: Spec,
+    index: Mapping[str, Mapping[tuple[str, str], dict[str, Any]]],
+    num_role: str,
+    geographies: Mapping[str, Mapping[str, Any]],
+    issues: Issues,
+) -> list[dict[str, Any]]:
+    """``100 * num / (P + M - X)`` for the same area and period (FTN ``foodRatios``): P, M, and X present,
+    usable, and non-negative, and P + M - X > 0. Values above 100 are kept. Only the method's area types."""
+    p, m, x = (index[spec.inputs[r]] for r in ("production", "imports", "exports"))
+    allowed = set(spec.method.geo_types)
+    out = []
+    for key in sorted(set(p) | set(m) | set(x)):
+        geo = geographies.get(key[0]) or {}
+        if allowed and geo.get("geo_type") not in allowed:
+            _skip(issues, "derived_area_type", spec, key)
+            continue
+        obs = [p.get(key), m.get(key), x.get(key)]
+        if any(o is not None and not _usable(o) for o in obs):
+            _skip(issues, "derived_input_unusable", spec, key)
+            continue
+        if any(o is None for o in obs):
+            _skip(issues, "derived_input_missing", spec, key)
+            continue
+        vp, vm, vx = (o["numeric_value"] for o in obs)  # type: ignore[index]
+        if min(vp, vm, vx) < 0:
+            _skip(issues, "derived_negative_input", spec, key)
+            continue
+        supply = vp + vm - vx
+        if supply <= 0:
+            _skip(issues, "derived_zero_denominator", spec, key)
+            continue
+        numerator = vm if num_role == "imports" else vp
+        out.append(_observation(spec, key[0], key[1], 100.0 * numerator / supply, *obs))  # type: ignore[arg-type]
+    return out
+
+
 def _annual_mean(
     spec: Spec, index: Mapping[str, Mapping[tuple[str, str], dict[str, Any]]], h: Harmonised, issues: Issues
 ) -> list[dict[str, Any]]:
@@ -517,7 +587,7 @@ def _series_record(
         "unit": unit,
         "denominator": copy.deepcopy(m.denominator),
         "dimensions": [],
-        "allowed_geo_types": list(base["allowed_geo_types"]),
+        "allowed_geo_types": [g for g in base["allowed_geo_types"] if not m.geo_types or g in m.geo_types],
         "period_frequency": "annual",
         "aggregation_rule": "none",
         "map_eligible": True,
