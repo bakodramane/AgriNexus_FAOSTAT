@@ -198,6 +198,12 @@ def test_regional_m49_variants_are_kept_verbatim() -> None:
             clean_m49(bad)
 
 
+def test_fao_fishing_area_pseudo_codes_are_kept_verbatim() -> None:
+    # SDGB lists FAO Major Fishing Areas under pseudo-M49 codes 99018 to 99032 (M4-01).
+    assert clean_m49("'99029") == "99029" and is_m49_variant("99029")
+    assert not is_m49_variant("990") and not is_m49_variant("98029")
+
+
 # -- census and monthly periods (M2-03) ---------------------------------------------------------------
 
 

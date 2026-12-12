@@ -114,6 +114,10 @@ def value_fields(raw: Any, flag: str | None) -> dict[str, Any]:
 
 
 _M49_VARIANT = re.compile(r"^\d{3}\.\d{2,4}$")
+# SDGB (2026-12-09) lists FAO Major Fishing Areas for SDG 14.4.1 with five-digit FAO codes in the M49
+# column ('99018' to '99032'). They are not M49 codes: kept unchanged and treated like a regional variant,
+# so only an aggregate may carry one (their area codes are above 5000, so they are aggregates).
+_FAO_PSEUDO_M49 = re.compile(r"^99\d{3}$")
 
 
 def clean_m49(raw: Any) -> str | None:
@@ -126,7 +130,7 @@ def clean_m49(raw: Any) -> str | None:
     s = str(raw if raw is not None else "").strip().lstrip("'").strip()
     if not s:
         return None
-    if _M49_VARIANT.match(s):
+    if _M49_VARIANT.match(s) or _FAO_PSEUDO_M49.match(s):
         return s
     if not s.isdigit() or len(s) > 3:
         raise ParseError(f"unreadable M49 code {raw!r}")
@@ -134,7 +138,7 @@ def clean_m49(raw: Any) -> str | None:
 
 
 def is_m49_variant(m49: str | None) -> bool:
-    return m49 is not None and bool(_M49_VARIANT.match(m49))
+    return m49 is not None and bool(_M49_VARIANT.match(m49) or _FAO_PSEUDO_M49.match(m49))
 
 
 def clean_code(raw: Any) -> str | None:

@@ -37,6 +37,9 @@ class FaostatDomain:
     members: tuple[str, ...] | None
     columns: tuple[str, ...] | None
     inspected: str | None
+    # The column that names what a series measures when the archive has no item list (M4-01): ET has
+    # only ``Months Code``, the month, season, or meteorological year a temperature change refers to.
+    item_column: str | None = None
 
     @property
     def prefix(self) -> str:
@@ -104,6 +107,7 @@ def faostat(path: Path | None = None, source_id: str = "faostat") -> FaostatSour
             members=tuple(d["members"]) if "members" in d else None,
             columns=tuple(d["columns"]) if "columns" in d else None,
             inspected=d.get("inspected"),
+            item_column=d.get("item_column"),
         )
         for code, d in src["domains"].items()
     }

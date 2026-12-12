@@ -1,0 +1,44 @@
+# Series register (R-DATA-08, R-DATA-09, M4-01): FAOSTAT ET, Temperature change on land.
+# One entry per canonical series. ET has no item list: the Months Code (month, season, or meteorological
+# year) is the item column (config/sources.yaml, `item_column`), and its labels come from the English and
+# French data files. Codes, units, and periods were checked against the bulk archive on 2026-12-12
+# (docs/registry/). `upstream` lists the AgriClimate Explorer (ACE) identifier it replaces, read at the SHA
+# in config/upstreams.yaml. No figure is written here.
+source_id: faostat
+domain: ET
+definition_template: {en: 'FAOSTAT "{element_label}" ({element}) for the period "{item_label}" ({item}), as published
+    by FAO in the Temperature change on land domain: the mean surface temperature anomaly against the 1951–1980
+    baseline climatology, from NASA GISS GISTEMP data (FAO catalogue, 2026-04-01 edition). Regional and world
+    totals are FAO''s own aggregates.', fr: '« {element_label} » ({element}) FAOSTAT pour la période « {item_label} »
+    ({item}), tel que publié par la FAO dans le domaine Variation de température sur les terres : anomalie de la
+    température moyenne de surface par rapport à la climatologie de référence 1951–1980, à partir des données
+    GISTEMP de la NASA (GISS) (catalogue de la FAO, édition du 2026-04-01). Les totaux régionaux et mondiaux sont
+    les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: 1951–1980 (NASA GISS GISTEMP, as published by FAOSTAT)
+  derived_method_id: null
+  status: stable
+series:
+- series_id: faostat.et.7020.7271
+  item: '7020'
+  element: '7271'
+  source_unit: °C
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.temperature.change]
+  upstream: ['ACE:temperature_change']
+  note: Meteorological year, December to November (item label). Baseline 1951–1980 from FAO's catalogue entry
+    for ET (read 2026-12-12). Flags E, O, and L only.
+  release:
+    label: {en: 'Temperature change on land, meteorological year (against 1951–1980)', fr: 'Variation de température
+        sur les terres, année météorologique (par rapport à 1951–1980)'}

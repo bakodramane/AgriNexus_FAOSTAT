@@ -164,6 +164,62 @@ def test_fetch_and_load_french_labels(tmp_path: Path, source) -> None:
         labels.load_french(tmp_path / "data", "QCL")
 
 
+ET_FR_URL = "https://bulks-faostat.fao.org/production/Environnement_variation_temperature_F_Toutes_les_Donn%C3%A9es_(Normalis%C3%A9).zip"
+
+
+def _et_french_zip(tmp: Path, *, rows: list[str]) -> bytes:
+    """A French ET archive as FAO publishes it: no item list, months only in the data file (synthetic)."""
+    prefix = "Environnement_variation_temperature_F_"
+    members = {
+        "Codezones.csv": "Code zone,Code M49,Zone\r\n233,'854,Burkina Faso\r\n",
+        "Éléments.csv": "Code Élément,Élément\r\n7271,Variation de température\r\n",
+        "Symboles.csv": "Symbole,Description\r\nE,Valeur estimée\r\n",
+        "Toutes_les_Données_(Normalisé).csv": "Code zone,Code zone (M49),Zone,Code Mois,Mois,"
+        "Code Élément,Élément,Code année,Année,Unité,Valeur,Symbole\r\n" + "".join(r + "\r\n" for r in rows),
+    }
+    path = tmp / "et_fr.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, text in members.items():
+            zf.writestr(prefix + name, text.encode("utf-8"))
+    return path.read_bytes()
+
+
+def _et_catalogue() -> bytes:
+    cat = catalogue_json()
+    entry = dict(cat["Datasets"]["Dataset"][0], DatasetCode="ET", FileLocation=ET_FR_URL)
+    cat["Datasets"]["Dataset"].append(entry)
+    return json.dumps(cat).encode()
+
+
+def test_french_items_of_an_archive_without_an_item_list_come_from_its_data(tmp_path: Path, source) -> None:
+    row = "233,'854,Burkina Faso,{code},{label},7271,Variation de température,2023,2023,°C,1.0,E"
+    srv = RangeServer(
+        _et_french_zip(
+            tmp_path,
+            rows=[
+                row.format(code=7020, label="Année météorologique"),
+                row.format(code=7001, label="Janvier"),
+            ],
+        )
+    )
+    srv.catalogue_fr = _et_catalogue()
+    receipt, _ = labels.fetch_french(source, source.domain("ET"), tmp_path / "data", srv.http())
+    assert receipt.members["items"]["member"].endswith("_F_Toutes_les_Données_(Normalisé).csv")
+    assert receipt.members["items"]["columns"] == ["Code Mois", "Mois"]
+    _, lists = labels.load_french(tmp_path / "data", "ET")
+    assert lists["items"].labels == {"7001": "Janvier", "7020": "Année météorologique"}
+    assert lists["elements"].labels["7271"] == "Variation de température"
+
+
+def test_a_code_with_two_labels_in_the_data_file_is_refused() -> None:
+    header = ["Code Mois", "Mois"]
+    year = ["7020", "Année météorologique"]
+    with pytest.raises(labels.LabelError, match="two labels"):
+        labels.item_list_from_rows([year, ["7020", "Année"]], header, *header)
+    body = labels.item_list_from_rows([year, ["7001", "Janvier"]], header, *header)
+    assert body.decode() == "Code Mois,Mois\n7001,Janvier\n7020,Année météorologique\n"
+
+
 def test_missing_french_labels_are_reported(tmp_path: Path) -> None:
     with pytest.raises(labels.LabelError, match="--labels fr"):
         labels.load_french(tmp_path, "QCL")
