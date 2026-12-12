@@ -7,7 +7,7 @@ Derived from BUILD_BRIEF section 11 and the M0 audit. Each task is one PR. Task 
 | Needed for | Owner action |
 |---|---|
 | M1 real slice, terms check, M2 JME | Done: environment `AgriNexus_FAOSTAT` allows the FAO, UNICEF, and boundary hosts (OD-02) |
-| CHIRPS, CROPGRIDS, Crop Calendar refresh (M4/M7) | Add `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when needed |
+| CHIRPS, CROPGRIDS, Crop Calendar refresh (M7; not needed in M4) | Add `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when needed |
 | IPC/CH data | IPC API token as a GitHub Actions secret |
 | Boundaries | `raw.githubusercontent.com` is already reachable (Natural Earth v5.1.2 tag) |
 | Any public release | GitHub Pages and the `github-pages` environment enabled by the owner (rights: OD-01) |
@@ -113,7 +113,45 @@ Each task is one PR, in this order. A later task may start once the tasks it dep
 
 ## M4 — Climate and resources
 
-ET, GT, SDGB, RL water and irrigation, synchronised maps with a hard block on different baselines or scopes; CHIRPS and Crop Calendar cleared by owner decision (OD-01) but remain experimental and labelled; the allowlist test still guards anything marked experimental or synthetic. Parity rows P-CL-*.
+Goal (BUILD_BRIEF 11): verified climate and resource datasets, synchronised maps, and links between climate and crops and yields; experimental and uncleared assets quarantined with a visible status. Exit: parity rows done or documented; quarantine verified by the production allowlist test.
+
+Scope is set by:
+- the parity rows P-CL-01 to P-CL-05 and P-CL-07 (M4), and P-SH-06 (synchronised maps, M4);
+- R-STAT-03 (baselines, anomaly units, and emissions scopes kept; no comparison across them; experimental products isolated and labelled), R-STAT-05 (comparison maps), R-PROF-01 (climate in the profile), and R-GOAL-02;
+- the overlap rows OV-05 to OV-08: land, irrigation, and emissions shared with AgriWorld. Land and irrigation are already in the release from RL (M2); M4 shows them under Climate & Resources without a second copy.
+
+The AgriClimate Explorer audit (`docs/audit/agriclimate-explorer.md`, ACE at the SHA pinned in `docs/UPSTREAM_AUDIT.md`) is the source for every port. Its §3 lists the series, §9 the logic, §10 the guardrails, and §12 the golden cases.
+
+### Tasks
+
+Each task is one PR, in this order. A later task may start once the tasks it depends on are merged.
+
+| Task | Scope | Requirements and parity rows | Depends on | Exit evidence |
+|---|---|---|---|---|
+| M4-01 | **Climate sources and series register.** <ul><li>Fetch and inspect ET, GT, SDGB, and LC before first use: members, columns, dimensions (ET months, GT source, SDGB series codes and any sex, age, or location dimension), units, flags, and periods. Record them in `config/sources.yaml`; uninspected archives stay quarantined.</li><li>Read FAO's catalogue entry for each and record the evidence for L-01 and L-06 (owner action 1).</li><li>Register the series with one identity each: ET temperature change on the meteorological year (7020, 7271); GT farm-gate (6996) and agrifood-system (6518) totals, element 723113, with the source that ACE and AgriWorld filter (3050), and the IPCC agriculture and enteric rows that P-CL-02 names, once inspection shows their codes; SDGB water stress (6.4.2) and water-use efficiency (6.4.1, total and agriculture); LC (6974, 6971) as experimental.</li><li>Codes and units come from the archives, never from ACE's registry alone.</li></ul> | R-DATA-01 to R-DATA-03, R-DATA-07; P-CL-01 to P-CL-04, P-CL-07; L-01, L-06 | M3-11 | `agrinexus series --verify` against the fetched archives; inspection notes in `sources.yaml`; licence evidence recorded |
+| M4-02 | **Baselines, scopes, and the comparability block.** <ul><li>Each climate series carries a typed baseline (id, period, provider), an emissions scope (farm gate or agrifood systems), and a GWP basis (AR5). This replaces today's free-text `baseline` (contracts minor bump, additive).</li><li>A pure `src/core` rule for two series: they share one scale only with the same unit, baseline, scope, and GWP basis. Different units are allowed side by side with independent legends (R-CMP-01). A different baseline, scope, or GWP basis for the same quantity is blocked with a reason, not merely warned about.</li><li>Flag F for emissions: settle D-09 from the inspected flags (owner action 4). Proposed: keep the observation with its flag, leave it out of ranks and change maps by default, and show it in tables.</li><li>Synthetic fixtures with two baselines and two scopes.</li></ul> | R-STAT-03, R-CMP-01, R-DATA-10; P-CL-01, P-CL-02; D-09 | M4-01 | Unit tests in TypeScript and Python for the rule and the typed fields; contract fixtures, valid and invalid; `schemas:check` |
+| M4-03 | **Climate release.** <ul><li>ET, GT, SDGB, and LC in one release with the M2 and M3 content, a new release id.</li><li>The reconciliation sample is stratified across the new domains.</li><li>Themes for the Climate & Resources module: temperature, emissions, water, land and irrigation, and crops (production, area, published and recomputed yield, OV-01 to OV-04), reusing the RL and QCL series by theme, not by copy.</li><li>LC is marked experimental in the release.</li><li>Golden cases from the ACE audit §12, checked against the current archives (Germany 2021 temperature change, Egypt 2021 water stress above 100 %, Malta 2012 water-use efficiency, Brazil 2022 agrifood emissions). Where FAO has revised a value since ACE's build, the difference is recorded, never forced.</li></ul> | R-DATA-01 to R-DATA-03, R-REL-01, R-REL-04; P-CL-01 to P-CL-04, P-CL-07 | M4-02 | Release with 0 errors; reconciliation 0 mismatches in every domain; goldens recorded; `real-release` e2e |
+| M4-04 | **Climate & Resources module.** <ul><li>The shared indicator view under the climate themes, with a theme and item picker as in Agriculture.</li><li>Temperature change on a zero-centred diverging scale, with change in °C as an absolute difference.</li><li>Every view states its baseline, scope, and GWP basis. Water stress above 100 % is valid and says so; irrigation and SDG 6.4.x name their AQUASTAT origin. The two emission scopes are never added.</li><li>Experimental series carry a visible label in the picker, the view, and exports.</li><li>Crop links: from a climate view to the same area's production and yield, keeping area and period.</li></ul> | R-MOD-01, R-STAT-03, R-STAT-05, R-UX-03; P-CL-01 to P-CL-04, P-CL-07 | M4-03 | e2e with axe at 360 px and desktop on fixtures and the real release; CSV carries baseline, scope, and status |
+| M4-05 | **Synchronised comparison maps.** <ul><li>Port ACE's `sync.ts` (camera sync with a re-entrancy lock, `alignTo` on re-link) and add the unit test it lacks.</li><li>Two maps with a linked camera, year, and selection, and an explicit unlink.</li><li>One shared legend only when indicator, item, unit, baseline, and scope match. Different units get independent legends; a different baseline or scope is blocked by the M4-02 rule, which says why.</li><li>Kept in the URL. Both renderers, keyboard use, and a table alternative for each map.</li></ul> | R-STAT-03, R-STAT-05, R-CMP-01, R-UX-03; P-SH-06 | M4-04 | Unit tests for sync and the block; e2e linking, unlinking, and blocking, with axe |
+| M4-06 | **Presets and the climate–production path.** <ul><li>Port ACE's presets with their "can reveal" and "cannot reveal" notes, in EN and FR.</li><li>Temperature change beside yield for one area over their common periods, with no causal statement (a precursor of story preset 2, M5).</li></ul> | R-STAT-03, R-GOAL-02; P-CL-05 | M4-04 | Unit tests for the presets' parameters; e2e on fixtures and the real release |
+| M4-07 | **Climate in the profile and Compare.** <ul><li>The profile's climate section: temperature change, emissions by scope, water stress, irrigation, and land, each with its own period. The "coming in M4" card is removed.</li><li>Compare accepts climate series under the M4-02 block.</li></ul> | R-PROF-01, R-PROF-02, R-CMP-01; P-PR-01 | M4-03, M4-04 | Profile and Compare e2e with axe; real-release cards checked against goldens |
+| M4-08 | **Quarantine, budgets, and M4 exit.** <ul><li>The production allowlist test refuses an experimental series without its label, and any series whose licence is not cleared. CHIRPS, the Crop Calendar, and CROPGRIDS stay out of the release (P-CL-08 and P-CL-09, M7).</li><li>`npm run perf` on the M4 release with the climate module and comparison maps among the pages measured; an ADR if a budget fails.</li><li>Every ACE parity row done or documented with its user impact and target; the M4 report (BUILD_BRIEF 13).</li></ul> | R-PERF, R-GATE, R-DATA-04; P-CL-* | M4-01 to M4-07 | `check:dist` refusal tests; recorded performance report; parity table updated; CI green |
+
+### Notes and assumptions
+
+- **Archive sizes (checked 12 December 2026 by a HEAD request to the FAO bulk host):** ET 3,541,208 bytes (last modified 1 April 2026), GT 20,636,182 (6 November 2026), SDGB 4,766,156 (9 December 2026), and LC 1,559,466 (17 July 2026). RL, already fetched, is 2,970,716 (2 October 2026). None is large next to TM; row counts are recorded in M4-01, never estimated here.
+- **Already in the release:** land and irrigation (RL, OV-05 to OV-07) and crops (QCL, published and recomputed yield, OV-01 to OV-04). M4 adds them to climate themes; it does not duplicate them.
+- **Owner checkpoints:**
+  - ET, GT, and SDGB are L-01 and LC is L-06, all cleared (OD-01). Their evidence pages are read in M4-01 (owner action 1).
+  - Flag F for emissions (D-09) is decided in M4-02, with owner review (owner action 4).
+  - CHIRPS, the Crop Calendar, and CROPGRIDS (L-09 to L-11) are cleared by owner decision but are not in M4. Their hosts (owner action 3) are needed only in M7.
+  - Nothing is deployed in M4.
+- **Upstream ports:** ACE is MIT. Ported files keep its notice and state their changes, and `NOTICE` lists them. ACE's pipeline uses DuckDB and pyarrow, not polars; its logic is ported into the existing pipeline, with its tests reused.
+- **Deferred within M4's themes:**
+  - scatter with Pearson and Spearman (P-CL-06, M5, with Compare);
+  - CHIRPS precipitation, anomalies, and SPI (P-CL-08, M7);
+  - crop-season rainfall (P-CL-09, M7);
+  - raster layers and ERA5-Land (not in any upstream; M7 at the earliest).
 
 ## M5 — Integrated analysis and FAOSTAT toolkit
 
