@@ -140,18 +140,52 @@ sources:
         title: Temperature change on land
         licence: L-01
         file: Environment_Temperature_change_E_All_Data_(Normalized).zip
+        # M4-01: version 2026-04-01_1acf303d3d94, 590,512 rows, 1961-2025, 288 areas, unit °C. No item list:
+        # Months Code names the period averaged (7001-7012 months, 7016-7019 seasons, 7020 meteorological
+        # year), so it is the item column; the period is the Year. Elements 7271 (temperature change) and
+        # 6078 (standard deviation). Flags E, O, and L; no A. The French archive has no item list either.
+        item_column: Months Code
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv]
+        columns: [Area Code, Area Code (M49), Area, Months Code, Months, Element Code, Element, Year Code, Year,
+                  Unit, Value, Flag]
+        inspected: '2026-12-12'
       GT:
         title: Emissions totals
         licence: L-01
         file: Emissions_Totals_E_All_Data_(Normalized).zip
+        # M4-01: version 2026-11-06_b048ba37ed06, 2,498,428 rows, 1961-2050, 278 areas, unit kt. 45 items,
+        # nine elements (gases and CO2eq by gas, AR5). Two sources: 3050 FAO TIER 1 (2,409,569 rows) and
+        # 3051 UNFCCC (88,859 rows, 1990-2020). Flag F ("Forecast value", 21,144 rows) is only on the 2030
+        # and 2050 projections of ten sub-sector items such as enteric fermentation (5058); the farm-gate
+        # (6996) and agrifood-system (6518) totals carry E only, 1990-2024.
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv, Sources.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year,
+                  Source Code, Source, Unit, Value, Flag, Note]
+        inspected: '2026-12-12'
       SDGB:
         title: SDG indicators
         licence: L-01
         file: SDG_BulkDownloads_E_All_Data_(Normalized).zip
+        # M4-01: version 2027-02-28_84fd5e0f30cd (FAO's catalogue dates this edition 28 February 2027; the
+        # file was last modified 9 December 2026), 483,155 rows, 1974-2026, 305 areas. Item codes carry the
+        # disaggregation (24027-_T water stress, no breakdown; 24028-A water-use efficiency, agriculture);
+        # Item Code (SDG) gives the UN series code. Flags A, E, I, M, O, Q, and U. The area list includes 15
+        # FAO Major Fishing Areas with five-digit FAO codes (99018-99032) in the M49 column (SDG 14.4.1).
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item Code (SDG), Item, Element Code, Element,
+                  Year Code, Year, Unit, Value, Flag, Note]
+        inspected: '2026-12-12'
       LC:
         title: Land cover
         licence: L-06
         file: Environment_LandCover_E_All_Data_(Normalized).zip
+        # M4-01: version 2026-07-17_c0e248125939, 213,582 rows, 1992-2024, 272 areas, unit 1000 ha. 14 land
+        # cover classes; four elements, one per product: 5007 MODIS (2001-2024), 5008 CCI_LC (1992-2022),
+        # 5006 CGLS (2015-2019), 5013 WorldCover (2020-2021). Flags E, O, and L.
+        members: [All_Data_(Normalized).csv, AreaCodes.csv, Elements.csv, Flags.csv, ItemCodes.csv]
+        columns: [Area Code, Area Code (M49), Area, Item Code, Item, Element Code, Element, Year Code, Year,
+                  Unit, Value, Flag]
+        inspected: '2026-12-12'
 
   unicef_jme:
     publisher: UNICEF, WHO, and World Bank (Joint Malnutrition Estimates)

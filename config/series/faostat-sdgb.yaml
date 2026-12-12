@@ -1,0 +1,65 @@
+# Series register (R-DATA-08, R-DATA-09, M4-01): FAOSTAT SDGB, SDG indicators (FAO custodianship).
+# One entry per canonical series. SDGB item codes carry the disaggregation (24027-_T: no breakdown;
+# 24028-A: agriculture); `Item Code (SDG)` gives the UN series code, noted per entry. Water stress
+# (SDG 6.4.2) and water-use efficiency (SDG 6.4.1) come from FAO's AQUASTAT programme. Codes, units, and
+# periods were checked against the bulk archive on 2026-12-12 (docs/registry/). `upstream` lists the
+# AgriClimate Explorer (ACE) identifier each replaces, read at the SHA in config/upstreams.yaml. No figure
+# is written here.
+source_id: faostat
+domain: SDGB
+definition_template: {en: 'FAOSTAT SDG indicator "{item_label}" ({item}), element "{element_label}" ({element}), as
+    published by FAO, custodian agency, in the SDG indicators domain, from its AQUASTAT programme. Regional and
+    world totals are FAO''s own aggregates.', fr: 'Indicateur ODD FAOSTAT « {item_label} » ({item}), élément
+    « {element_label} » ({element}), tel que publié par la FAO, organisme responsable, dans le domaine Indicateurs
+    ODD, à partir de son programme AQUASTAT. Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: stable
+series:
+- series_id: faostat.sdgb.24027-_T.6121
+  item: '24027-_T'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.water.stress]
+  upstream: ['ACE:water_stress']
+  note: UN series ER_H2O_STRESS_TOT. Freshwater withdrawal as a share of available freshwater resources; values
+    above 100 % are valid (withdrawal beyond renewable resources). 2000-2023.
+  release:
+    label: {en: 'Level of water stress (SDG 6.4.2)', fr: 'Niveau de stress hydrique (ODD 6.4.2)'}
+- series_id: faostat.sdgb.24028-_T.6178
+  item: '24028-_T'
+  element: '6178'
+  source_unit: USD/m3
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.water.use_efficiency]
+  upstream: ['ACE:water_use_efficiency']
+  note: UN series ER_H2O_WUEYST_TOT. 2000-2023.
+  release:
+    label: {en: 'Water-use efficiency, all sectors (SDG 6.4.1)', fr: 'Efficacité de l’utilisation de l’eau, tous
+        secteurs (ODD 6.4.1)'}
+- series_id: faostat.sdgb.24028-A.6178
+  item: '24028-A'
+  element: '6178'
+  source_unit: USD/m3
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.water.use_efficiency_agriculture]
+  upstream: ['ACE:water_use_efficiency_agriculture']
+  note: UN series ER_H2O_WUEYST_AGR (ISIC 4 A01, A0210, A0322). 2000-2023.
+  release:
+    label: {en: 'Water-use efficiency, agriculture (SDG 6.4.1)', fr: 'Efficacité de l’utilisation de l’eau, agriculture
+        (ODD 6.4.1)'}

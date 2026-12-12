@@ -53,7 +53,9 @@ def test_member_names_follow_the_archive_prefix() -> None:
     assert qcl.data_member == "Production_Crops_Livestock_E_All_Data_(Normalized).csv"
     assert qcl.expected_members is not None
     assert "Production_Crops_Livestock_E_Flags.csv" in qcl.expected_members
-    assert qcl.reviewed and not registry.faostat().domain("ET").reviewed  # ET is not yet inspected
+    et = registry.faostat().domain("ET")
+    assert qcl.reviewed and qcl.item_column is None
+    assert et.reviewed and et.item_column == "Months Code"  # ET has no item list (M4-01)
 
 
 def test_every_licence_id_exists_in_the_licence_register() -> None:

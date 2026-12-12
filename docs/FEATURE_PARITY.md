@@ -93,13 +93,13 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-CL-01 | Temperature change (ET, 1951–1980 baseline) | ACE | refactor | climate | P0 | T-CL-01 | M4 | planned | Baseline carried per series (R-STAT-03) |
-| P-CL-02 | Emissions: farm-gate and agrifood-system totals; IPCC agriculture; enteric | ACE, AW | refactor | climate | P0 | T-CL-02 | M4 | planned | OV-08; never add scopes; resolve flag F precedence |
-| P-CL-03 | Water stress (SDG 6.4.2) and water-use efficiency (6.4.1) | ACE | refactor | climate | P0 | T-CL-03 | M4 | planned | Values above 100 % are valid |
+| P-CL-01 | Temperature change (ET, 1951–1980 baseline) | ACE | refactor | climate | P0 | T-CL-01 | M4 | planned | Baseline carried per series (R-STAT-03); Series registered and verified (M4-01): ET 7020/7271, 1961–2025 |
+| P-CL-02 | Emissions: farm-gate and agrifood-system totals; IPCC agriculture; enteric | ACE, AW | refactor | climate | P0 | T-CL-02 | M4 | planned | OV-08; never add scopes; resolve flag F precedence; Series registered and verified (M4-01): GT 6996, 6518, 1711, 5058 (source 3050); flag F only on 2030/2050 rows |
+| P-CL-03 | Water stress (SDG 6.4.2) and water-use efficiency (6.4.1) | ACE | refactor | climate | P0 | T-CL-03 | M4 | planned | Values above 100 % are valid; Series registered and verified (M4-01): SDGB 24027-_T, 24028-_T, 24028-A, 2000–2023 |
 | P-CL-04 | Irrigation equipped and actually irrigated | ACE, AW | refactor | climate | P0 | T-CL-04 | M4 | planned | OV-07; AQUASTAT origin noted |
 | P-CL-05 | Presets with "can/cannot reveal" notes | ACE | refactor | climate | P0 | T-CL-05 | M4 | planned | |
 | P-CL-06 | Scatter with Pearson/Spearman, n ≥ 10, non-causal note | ACE, ZHE | refactor | compare | P0 | T-CMP-02 | M5 | planned | R-CMP-03; show excluded observations |
-| P-CL-07 | MODIS land cover (LC) | ACE | defer | climate | P1 | T-CL-06 | M4 | planned | Experimental; labelled |
+| P-CL-07 | MODIS land cover (LC) | ACE | defer | climate | P1 | T-CL-06 | M4 | planned | Experimental; labelled; Series registered and verified (M4-01): LC 6974, 6971 (MODIS), experimental |
 | P-CL-08 | CHIRPS precipitation, anomalies, SPI | ACE | defer | climate | P1 | T-CL-07 | M7 | planned | Rights cleared by owner decision (L-09); still experimental and labelled |
 | P-CL-09 | Crop-season rainfall (Crop Calendar, CROPGRIDS) | ACE | defer | climate | P1 | T-CL-08 | M7 | planned | Rights cleared by owner decision (L-10, L-11); experimental |
 | P-CL-10 | Yield outlier flag (for example Azerbaijan 2024 millet) | none (gap) | reimplement | pipeline | P0 | T-QA-05 | M2 | done (M2-06: `yield_outlier` warning in the validation report, robust z of log yield above 7, Azerbaijan 2024 millet z = 8.9; D-51) | QA warning only; never alters published values |

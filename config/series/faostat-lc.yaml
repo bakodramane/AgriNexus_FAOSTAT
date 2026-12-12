@@ -1,0 +1,53 @@
+# Series register (R-DATA-08, R-DATA-09, M4-01): FAOSTAT LC, Land cover (experimental, P-CL-07).
+# One entry per canonical series. LC gives one element per land-cover product; only MODIS (5007, 2001-2024)
+# is registered, as in AgriClimate Explorer. The products differ in method and resolution, so their areas are
+# not comparable with one another or with the RL land-use series. Codes, units, and periods were checked
+# against the bulk archive on 2026-12-12 (docs/registry/). `upstream` lists the ACE identifier each replaces,
+# read at the SHA in config/upstreams.yaml. No figure is written here.
+source_id: faostat
+domain: LC
+definition_template: {en: 'FAOSTAT land-cover class "{item_label}" ({item}), element "{element_label}" ({element}),
+    as published by FAO in the Land Cover domain, from the MODIS land-cover product. Experimental: an
+    earth-observation estimate, not comparable with land-use statistics. Regional and world totals are FAO''s own
+    aggregates.', fr: 'Classe d’occupation du sol FAOSTAT « {item_label} » ({item}), élément « {element_label} »
+    ({element}), telle que publiée par la FAO dans le domaine Occupation du sol, à partir du produit MODIS.
+    Expérimental : une estimation par observation de la Terre, non comparable aux statistiques d’utilisation des
+    terres. Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: false
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
+series:
+- series_id: faostat.lc.6974.5007
+  item: '6974'
+  element: '5007'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.land_cover.tree_covered_modis]
+  upstream: ['ACE:landcover_tree_modis']
+  note: Tree-covered areas, MODIS. 2001-2024.
+  release:
+    label: {en: 'Tree-covered area, MODIS (experimental)', fr: 'Surface couverte d’arbres, MODIS (expérimental)'}
+- series_id: faostat.lc.6971.5007
+  item: '6971'
+  element: '5007'
+  source_unit: 1000 ha
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.land_cover.herbaceous_crops_modis]
+  upstream: ['ACE:landcover_cropland_modis']
+  note: Herbaceous crops, MODIS. 2001-2024.
+  release:
+    label: {en: 'Herbaceous crops area, MODIS (experimental)', fr: 'Surface de cultures herbacées, MODIS
+        (expérimental)'}

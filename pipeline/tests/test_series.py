@@ -44,7 +44,7 @@ def _entry(data: dict, series_id: str) -> dict:
 def test_register_has_zero_duplicate_identities() -> None:
     reg = series.load()
     ids = [e.series_id for e in reg.entries]
-    assert len(ids) == len(set(ids)) == 216  # 121, 50 TCL series from M3-03, and 45 FBS from M3-09
+    assert len(ids) == len(set(ids)) == 226  # 121, 50 TCL (M3-03), 45 FBS (M3-09), and 10 climate (M4-01)
     assert len({e.identity for e in reg.entries}) == len(ids)
     aliases = [a for e in reg.entries for a in e.aliases]
     assert len(aliases) == len(set(aliases)) and not set(aliases) & set(ids)
@@ -481,6 +481,23 @@ def test_verify_reports_a_wrong_unit_period_or_missing_code(tmp_path: Path) -> N
     assert any("faostat.fs.210041.6121" in p and "do not read as annual" in p for p in problems)
 
 
+def test_verify_reads_the_items_of_an_archive_without_an_item_list(tmp_path: Path) -> None:
+    """ET has no ItemCodes.csv: Months Code is the item and its labels come from the data file (M4-01)."""
+    data_dir = _fixture_data(tmp_path, "ET")
+    reg = _register(
+        tmp_path,
+        {"ET": [_e("ET", "7020", "7271", "°C", "annual"), _e("ET", "7099", "7271", "°C", "annual")]},
+    )
+    report = series.verify(reg, data_dir)
+    year = next(s for s in report["series"] if s["series_id"] == "faostat.et.7020.7271")
+    assert year["item_label"] == "Meteorological year" and year["rows"] == 2
+    assert (year["first_period"], year["last_period"]) == ("2023", "2024")
+    assert report["problems"] == [
+        "faostat.et.7099.7271: item 7099 is not in the Months Code code list",
+        "faostat.et.7099.7271: no rows in the data file",
+    ]
+
+
 def test_verify_needs_a_fetched_archive(tmp_path: Path) -> None:
     reg = _register(tmp_path, {"QCL": [_e("QCL", "56", "5510", "t", "annual")]})
     with pytest.raises(series.SeriesRegisterError, match="agrinexus fetch faostat --domain QCL"):
@@ -504,7 +521,7 @@ def test_committed_verification_report_matches_the_register() -> None:
 def test_cli_series_checks_the_register(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["series"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["status"] == "ok" and out["counts"]["series"] == 216
+    assert out["status"] == "ok" and out["counts"]["series"] == 226
 
 
 def test_cli_series_verify_without_archives_is_a_source_problem(
