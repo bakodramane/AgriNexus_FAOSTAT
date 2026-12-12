@@ -1,0 +1,163 @@
+{
+ "archives": {
+  "ET": {
+   "version": "2026-04-01_1acf303d3d94",
+   "catalogue_date_update": "2026-04-01T00:00:00",
+   "sha256": "1acf303d3d9463e498231b74fe82c2a13ef26547d37880e10b4e5a6a25870991",
+   "rows": 590512
+  },
+  "GT": {
+   "version": "2026-11-06_b048ba37ed06",
+   "catalogue_date_update": "2026-11-06T00:00:00",
+   "sha256": "b048ba37ed06d5f78543a458645a30882473af91c387ec5378e76d92c8f79233",
+   "rows": 2498428
+  },
+  "LC": {
+   "version": "2026-07-17_c0e248125939",
+   "catalogue_date_update": "2026-07-17T00:00:00",
+   "sha256": "c0e248125939841b59bf97051a7caa835a9a4d96f72083e07eda1da4ee9182b9",
+   "rows": 213582
+  },
+  "SDGB": {
+   "version": "2027-02-28_84fd5e0f30cd",
+   "catalogue_date_update": "2027-02-28T00:00:00",
+   "sha256": "84fd5e0f30cd3a2577c8e1c22e85c7de4852554bd2eb428dfa8016d4692682f0",
+   "rows": 483155
+  }
+ },
+ "series": [
+  {
+   "series_id": "faostat.et.7020.7271",
+   "item_label": "Meteorological year",
+   "element_label": "Temperature change",
+   "rows": 17368,
+   "units": [
+    "°C"
+   ],
+   "first_period": "1961",
+   "last_period": "2025",
+   "distinct_periods": 65
+  },
+  {
+   "series_id": "faostat.gt.6996.723113.source-3050",
+   "item_label": "Farm gate",
+   "element_label": "Emissions (CO2eq) (AR5)",
+   "rows": 9320,
+   "units": [
+    "kt"
+   ],
+   "first_period": "1990",
+   "last_period": "2024",
+   "distinct_periods": 35,
+   "dimensions": {
+    "source": "3050"
+   }
+  },
+  {
+   "series_id": "faostat.gt.6518.723113.source-3050",
+   "item_label": "Agrifood systems",
+   "element_label": "Emissions (CO2eq) (AR5)",
+   "rows": 9355,
+   "units": [
+    "kt"
+   ],
+   "first_period": "1990",
+   "last_period": "2024",
+   "distinct_periods": 35,
+   "dimensions": {
+    "source": "3050"
+   }
+  },
+  {
+   "series_id": "faostat.gt.1711.723113.source-3050",
+   "item_label": "IPCC Agriculture",
+   "element_label": "Emissions (CO2eq) (AR5)",
+   "rows": 16019,
+   "units": [
+    "kt"
+   ],
+   "first_period": "1961",
+   "last_period": "2024",
+   "distinct_periods": 64,
+   "dimensions": {
+    "source": "3050"
+   }
+  },
+  {
+   "series_id": "faostat.gt.5058.723113.source-3050",
+   "item_label": "Enteric Fermentation",
+   "element_label": "Emissions (CO2eq) (AR5)",
+   "rows": 15287,
+   "units": [
+    "kt"
+   ],
+   "first_period": "1961",
+   "last_period": "2050",
+   "distinct_periods": 66,
+   "dimensions": {
+    "source": "3050"
+   }
+  },
+  {
+   "series_id": "faostat.lc.6974.5007",
+   "item_label": "Tree-covered areas",
+   "element_label": "Area from MODIS",
+   "rows": 6392,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "2001",
+   "last_period": "2024",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.lc.6971.5007",
+   "item_label": "Herbaceous crops",
+   "element_label": "Area from MODIS",
+   "rows": 6392,
+   "units": [
+    "1000 ha"
+   ],
+   "first_period": "2001",
+   "last_period": "2024",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.sdgb.24027-_T.6121",
+   "item_label": "6.4.2 Level of water stress (No breakdown)",
+   "element_label": "Value",
+   "rows": 5064,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000",
+   "last_period": "2023",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.sdgb.24028-_T.6178",
+   "item_label": "6.4.1 Water Use Efficiency (No breakdown)",
+   "element_label": "Value",
+   "rows": 4776,
+   "units": [
+    "USD/m3"
+   ],
+   "first_period": "2000",
+   "last_period": "2023",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.sdgb.24028-A.6178",
+   "item_label": "6.4.1 Water Use Efficiency (Agriculture (ISIC4 A01 A0210 A0322))",
+   "element_label": "Value",
+   "rows": 4872,
+   "units": [
+    "USD/m3"
+   ],
+   "first_period": "2000",
+   "last_period": "2023",
+   "distinct_periods": 24
+  }
+ ],
+ "problems": []
+}

@@ -37,3 +37,8 @@ units:
   'Int$ (PPP) per person per day': {label: {en: international dollars (PPP) per person per day, fr: dollars internationaux (PPA) par personne et par jour}, base: Int$ (PPP) per person per day, multiplier: 1, kind: rate, display_precision: 2}
   'USD': {label: {en: US dollars, fr: dollars des États-Unis}, base: USD, multiplier: 1, kind: currency, display_precision: 0}
   '1000 USD': {label: {en: thousand US dollars, fr: milliers de dollars des États-Unis}, base: USD, multiplier: 1000, kind: currency, display_precision: 0}
+  # M4-01. Emissions (GT): FAOSTAT publishes "kt" with the gas or CO2-equivalent basis in the element label.
+  'kt': {label: {en: kilotonnes, fr: kilotonnes}, base: t, multiplier: 1000, kind: quantity, display_precision: 0}
+  # A temperature change against a baseline (ET) is never summed or averaged across countries: kind index.
+  '°C': {label: {en: degrees Celsius, fr: degrés Celsius}, base: '°C', multiplier: 1, kind: index, display_precision: 2}
+  'USD/m3': {label: {en: US dollars per cubic metre, fr: dollars des États-Unis par mètre cube}, base: USD/m3, multiplier: 1, kind: rate, display_precision: 2}

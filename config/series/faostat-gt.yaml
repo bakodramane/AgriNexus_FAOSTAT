@@ -1,0 +1,88 @@
+# Series register (R-DATA-08, R-DATA-09, M4-01): FAOSTAT GT, Emissions totals.
+# One entry per canonical series. Identity is the source, domain, item, element, and the source dimension:
+# every series here is FAO's Tier 1 estimate (Source Code 3050), never the UNFCCC-reported rows (3051).
+# The two scopes, farm gate (6996) and agrifood systems (6518), overlap and are never added (OV-08,
+# R-STAT-03). Codes, units, and periods were checked against the bulk archive on 2026-12-12 (docs/registry/).
+# `upstream` lists the AgriWorld (AW) and AgriClimate Explorer (ACE) identifiers each replaces, read at the
+# SHAs in config/upstreams.yaml. No figure is written here.
+source_id: faostat
+domain: GT
+definition_template: {en: 'FAOSTAT item "{item_label}" ({item}), element "{element_label}" ({element}), FAO Tier 1
+    estimates (source 3050), as published by FAO in the Emissions totals domain. CO2 equivalents use the 100-year
+    global warming potentials of the IPCC Fifth Assessment Report (AR5). Regional and world totals are FAO''s own
+    aggregates.', fr: 'Produit FAOSTAT « {item_label} » ({item}), élément « {element_label} » ({element}),
+    estimations de niveau 1 de la FAO (source 3050), tel que publié par la FAO dans le domaine Émissions totales.
+    Les équivalents CO2 utilisent les potentiels de réchauffement global à 100 ans du cinquième rapport
+    d’évaluation du GIEC (AR5). Les totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: stable
+series:
+- series_id: faostat.gt.6996.723113.source-3050
+  item: '6996'
+  element: '723113'
+  dimensions: {source: '3050'}
+  source_unit: kt
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.emissions.farm_gate]
+  upstream: ['AW:GT.6996.723113', 'ACE:emissions_farm_gate']
+  overlap: OV-08
+  note: Farm-gate scope. 1990-2024, flag E only (archive of 2026-11-06).
+  release:
+    label: {en: 'Farm-gate emissions (CO2 equivalent, AR5)', fr: 'Émissions à la ferme (équivalent CO2, AR5)'}
+- series_id: faostat.gt.6518.723113.source-3050
+  item: '6518'
+  element: '723113'
+  dimensions: {source: '3050'}
+  source_unit: kt
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.emissions.agrifood_systems]
+  upstream: ['AW:GT.6518.723113', 'ACE:emissions_agrifood']
+  overlap: OV-08
+  note: Agrifood-systems scope, which includes the farm gate, land-use change, and pre- and post-production; never
+    added to the farm-gate series. 1990-2024, flag E only.
+  release:
+    label: {en: 'Agrifood-system emissions (CO2 equivalent, AR5)', fr: 'Émissions des systèmes agroalimentaires
+        (équivalent CO2, AR5)'}
+- series_id: faostat.gt.1711.723113.source-3050
+  item: '1711'
+  element: '723113'
+  dimensions: {source: '3050'}
+  source_unit: kt
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.emissions.ipcc_agriculture]
+  upstream: []
+  note: IPCC "Agriculture" sector (P-CL-02), a third scope, never added to the two above. 1961-2024, flag E only.
+  release:
+    label: {en: 'Emissions from agriculture, IPCC sector (CO2 equivalent, AR5)', fr: 'Émissions de l’agriculture,
+        secteur du GIEC (équivalent CO2, AR5)'}
+- series_id: faostat.gt.5058.723113.source-3050
+  item: '5058'
+  element: '723113'
+  dimensions: {source: '3050'}
+  source_unit: kt
+  period_frequency: annual
+  modules: [climate]
+  aliases: [climate.emissions.enteric_fermentation]
+  upstream: []
+  note: Enteric fermentation (P-CL-02). The archive adds FAO projections for 2030 and 2050 with flag F, "Forecast
+    value"; they are not observations and are cut (period_limit). The flag F rule for display is D-09 (M4-02).
+  period_limit: {last_year: 2024, verified: true, basis: 'GT archive of 2026-11-06: the Flags list defines F as
+      "Forecast value", and F is on exactly the 2030 and 2050 rows; every row to 2024 is flagged E'}
+  release:
+    label: {en: 'Emissions from enteric fermentation (CO2 equivalent, AR5)', fr: 'Émissions dues à la fermentation
+        entérique (équivalent CO2, AR5)'}

@@ -58,6 +58,11 @@
       "type": "string",
       "pattern": "^[0-9]+[A-Z]*$"
     },
+    "item_code": {
+      "description": "A FAOSTAT item code; SDGB codes carry their disaggregation after a hyphen (24027-_T, 24028-A; M4-01).",
+      "type": "string",
+      "pattern": "^([0-9]+[A-Z]*|[0-9]+(-[A-Z0-9_]+)+)$"
+    },
     "entry": {
       "type": "object",
       "properties": {
@@ -66,8 +71,9 @@
           "pattern": "^[a-z][a-z0-9_]*(\\.[A-Za-z0-9_@-]+)+$"
         },
         "item": {
+          "description": "SDGB item codes carry their disaggregation after a hyphen (24027-_T, 24028-A; M4-01).",
           "type": "string",
-          "pattern": "^([0-9]+[A-Z]*|[A-Z][A-Z0-9_]*)$"
+          "pattern": "^([0-9]+[A-Z]*|[0-9]+(-[A-Z0-9_]+)+|[A-Z][A-Z0-9_]*)$"
         },
         "element": {
           "type": "string",
@@ -329,7 +335,7 @@
             "items": {
               "properties": {
                 "item": {
-                  "$ref": "#/$defs/code"
+                  "$ref": "#/$defs/item_code"
                 },
                 "element": {
                   "$ref": "#/$defs/code"

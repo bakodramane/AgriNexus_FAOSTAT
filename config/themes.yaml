@@ -68,3 +68,17 @@ themes:
   - id: trade.food_balance_ratios
     label: {en: Import dependency and self-sufficiency (food balances), fr: Dépendance aux importations et autosuffisance (bilans alimentaires)}
     prefixes: [trade.food_balance_ratios]
+  # M4-01: climate themes for the series registered so far. M4-03 adds the land, irrigation, and crop
+  # themes that reuse the RL and QCL series.
+  - id: climate.temperature
+    label: {en: Temperature change, fr: Variation de température}
+    prefixes: [climate.temperature]
+  - id: climate.emissions
+    label: {en: Emissions, fr: Émissions}
+    prefixes: [climate.emissions]
+  - id: climate.water
+    label: {en: Water, fr: Eau}
+    prefixes: [climate.water]
+  - id: climate.land_cover
+    label: {en: Land cover (experimental), fr: Occupation du sol (expérimental)}
+    prefixes: [climate.land_cover]

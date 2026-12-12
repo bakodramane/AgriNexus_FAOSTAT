@@ -49,7 +49,11 @@
           "uniqueItems": true
         },
         "columns": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true },
-        "inspected": { "type": "string", "format": "date" }
+        "inspected": { "type": "string", "format": "date" },
+        "item_column": {
+          "enum": ["Months Code"],
+          "description": "For an archive without an item list (ET): the column that names what a series measures; its labels are read from the data files (M4-01)."
+        }
       },
       "required": ["title", "licence", "file"],
       "dependentRequired": { "columns": ["members", "inspected"], "members": ["columns"] },

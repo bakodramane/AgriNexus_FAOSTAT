@@ -39,7 +39,7 @@ from agrinexus import faostat, harmonise, registry
 from agrinexus import themes as themes_register
 from agrinexus import units as units_register
 from agrinexus.archive import open_member
-from agrinexus.labels import display_label
+from agrinexus.labels import DATA_ITEM_COLUMNS, display_label
 
 SERIES_DIR = registry.CONFIG_DIR / "series"
 UNITS_PATH = units_register.UNITS_PATH
@@ -444,10 +444,19 @@ def verify(register: Register, data_dir: Path, domains: Iterable[str] | None = N
             continue
         receipt, archive, df = _domain_frame(source, domain, data_dir)
         limits = faostat.archive_limits(source)
-        prefix = source.domain(domain).prefix
-        item_col = next(c for c in ITEM_COLUMNS if c in df.columns)
+        dom = source.domain(domain)
+        prefix = dom.prefix
         period_col = "Census Year" if "Census Year" in df.columns else "Year"
-        items = _code_list(archive, prefix + ITEM_COLUMNS[item_col], limits)
+        if dom.item_column:  # no item list in the archive (ET, M4-01): labels from the data file
+            item_col = dom.item_column
+            label_col = DATA_ITEM_COLUMNS[item_col]["en"][1]
+            items = {
+                str(c).strip(): display_label(str(lab).strip())
+                for c, lab in df.select(item_col, label_col).unique().iter_rows()
+            }
+        else:
+            item_col = next(c for c in ITEM_COLUMNS if c in df.columns)
+            items = _code_list(archive, prefix + ITEM_COLUMNS[item_col], limits)
         elements = _code_list(archive, prefix + "Elements.csv", limits)
         report["archives"][domain] = {
             "version": receipt.version,
