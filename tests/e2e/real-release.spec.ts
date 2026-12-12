@@ -163,7 +163,7 @@ test.describe('Food Security on a real release', () => {
     await expect(pou.getByTestId('card-period')).toHaveText(/^\d{4}–\d{4}$/);
     await expect(pou.getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
     await expect(page.getByTestId('profile-section-nutrition').getByTestId('card-unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT').getByTestId('card-flag')).toHaveText('Modelled');
-    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 30_000 });
+    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile/, { timeout: 30_000 });
     await expectNoAxeViolations(page);
   });
   test('Food prices: monthly food price inflation and the derived annual index, under Food prices (P-FS-08)', async ({ page }) => {
@@ -416,7 +416,7 @@ test.describe('Food Security on a real release', () => {
       if (/\/data\/[^/]+\/shards\//.test(r.url())) shards.push(r.url());
     });
     await page.goto('./#/profile/m49:854?v=1&lite=1');
-    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 30_000 });
+    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile/, { timeout: 30_000 });
     await expect(page.getByTestId('profile-held')).toHaveCount(0);
     await expect(page.getByTestId('profile-section-crops').getByRole('article')).toHaveCount(6);
     expect(shards).toEqual([]);
@@ -435,7 +435,7 @@ test.describe('A real release loaded from its complete manifest (pre-1.9.0 point
     await expect(page.getByTestId('profile-coverage')).toHaveText('Coverage is counted once the earlier years are loaded.');
     await expect(page.getByTestId('profile-section-crops').getByRole('article')).toHaveCount(6);
     await held.getByTestId('load-earlier').click();
-    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile/, { timeout: 60_000 });
+    await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile/, { timeout: 60_000 });
     await expectNoAxeViolations(page);
   });
 });

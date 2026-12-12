@@ -530,7 +530,7 @@ export const fr: Messages = {
       },
     },
     coverageHeading: 'Couverture des données',
-    coverage: 'Sur les {{total}} indicateurs de ce profil, {{withNumber}} ont un nombre pour {{area}}, {{withoutNumber}} ont une valeur sans nombre (sous un seuil, manquante ou supprimée) et {{none}} n’ont aucune valeur dans cette édition.',
+    coverage: 'Sur les {{total}} indicateurs d’agriculture et de sécurité alimentaire de ce profil, {{withNumber}} ont un nombre pour {{area}}, {{withoutNumber}} ont une valeur sans nombre (sous un seuil, manquante ou supprimée) et {{none}} n’ont aucune valeur dans cette édition.',
   },
   compare: {
     intro: 'Comparez un indicateur entre {{min}} et {{max}} zones. La comparaison est conservée dans le lien et dans les autres modules.',

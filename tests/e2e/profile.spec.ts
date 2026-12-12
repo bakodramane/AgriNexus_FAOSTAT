@@ -21,7 +21,7 @@ test('one area across themes: each card with its own period, unit, status, and s
   await expect(page.getByTestId('coming-trade')).toHaveCount(0);
   await expect(page.getByTestId('coming-climate')).toContainText('M4');
   await expect(page.getByTestId('coming-climate')).toContainText('M4');
-  await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile, \d+ have a number for Burkina Faso/);
+  await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile, \d+ have a number for Burkina Faso/);
   await expect(page.getByTestId('synthetic-module-warning')).toBeVisible();
   await expectNoAxeViolations(page);
 });

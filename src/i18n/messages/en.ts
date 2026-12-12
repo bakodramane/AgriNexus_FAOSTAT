@@ -530,7 +530,7 @@ export const en = {
       },
     },
     coverageHeading: 'Data coverage',
-    coverage: 'Of the {{total}} indicators on this profile, {{withNumber}} have a number for {{area}}, {{withoutNumber}} have a value without a number (below a threshold, missing, or suppressed), and {{none}} have no value for it in this release.',
+    coverage: 'Of the {{total}} agriculture and food security indicators on this profile, {{withNumber}} have a number for {{area}}, {{withoutNumber}} have a value without a number (below a threshold, missing, or suppressed), and {{none}} have no value for it in this release.',
   },
   compare: {
     intro: 'Compare one indicator across {{min}} to {{max}} areas. The comparison is kept in the link, and in the other modules.',
