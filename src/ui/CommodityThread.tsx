@@ -3,6 +3,7 @@
 // release's reviewed `trade[].production` (contracts 1.13.0): the same FAOSTAT item, or a different
 // commodity read beside it with a note saying how they differ. Where there is nothing to follow, it says so.
 import { productionForTrade, type Series, tradeForProduction, type ViewState } from '@/core';
+import { memo } from 'react';
 import type { LoadedRelease } from '@/data';
 import { useLang } from '@/i18n';
 
@@ -25,7 +26,9 @@ export function tradeSeriesOf(release: LoadedRelease, item: string): Series | nu
   );
 }
 
-export function CommodityThread({ release, series, from, update }: CommodityThreadProps) {
+// Memoised: the props change only with the release, the series, or the module, so moving the period does
+// not re-render the thread (a period change measured p95 354 ms with re-renders against 169 ms without, M3-10).
+export const CommodityThread = memo(function CommodityThread({ release, series, from, update }: CommodityThreadProps) {
   const { t, lang } = useLang();
   const trade = release.manifest.trade;
   // Releases before 1.13.0 carry no links: nothing is shown rather than a guess.
@@ -89,4 +92,4 @@ export function CommodityThread({ release, series, from, update }: CommodityThre
       {reviewed && <p data-testid="thread-note">{reviewed}</p>}
     </section>
   );
-}
+});
