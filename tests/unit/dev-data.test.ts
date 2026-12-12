@@ -7,6 +7,7 @@ import { devData, resolveDataPath } from '../../scripts/vite/dev-data';
 
 let base: string;
 let root: string;
+let hasSymlink = false;
 
 beforeAll(() => {
   base = mkdtempSync(join(tmpdir(), 'agrinexus-devdata-'));
@@ -17,7 +18,12 @@ beforeAll(() => {
   writeFileSync(join(root, 'fixture-0001', 'shards', 's.a', '2020-2029.json'), '{}');
   writeFileSync(join(base, 'secret.json'), '{}');
   writeFileSync(join(root, 'notes.txt'), 'x');
-  symlinkSync(join(base, 'secret.json'), join(root, 'link.json'));
+  try {
+    symlinkSync(join(base, 'secret.json'), join(root, 'link.json'));
+    hasSymlink = true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
+  }
 });
 
 afterAll(() => rmSync(base, { recursive: true, force: true }));
@@ -34,13 +40,17 @@ describe('dev data serving', () => {
     '/../secret.json',
     '/%2e%2e/secret.json',
     '/fixture-0001/../../secret.json',
-    '/link.json',
     '/notes.txt',
     '/missing.json',
     '/.staging-x/manifest.json',
     '/',
   ])('refuses %s', (url) => {
     expect(resolveDataPath(root, url)).toBeNull();
+  });
+
+  it('refuses /link.json (symlink outside releases/)', (ctx) => {
+    if (!hasSymlink) ctx.skip();
+    expect(resolveDataPath(root, '/link.json')).toBeNull();
   });
 
   it('applies to the dev server only, never to builds', () => {

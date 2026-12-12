@@ -123,6 +123,22 @@ const fallback = process.env.PW_CHROMIUM_PATH ?? '/opt/pw-browsers/chromium';
 const executablePath = process.env.PW_USE_BUNDLED ? undefined : existsSync(fallback) ? fallback : undefined;
 const browser = await chromium.launch(executablePath ? { executablePath } : {});
 
+/** Detect the WebGL renderer string (hardware GPU vs SwiftShader software rendering). */
+async function detectWebglRenderer() {
+  const ctx = await browser.newContext();
+  const p = await ctx.newPage();
+  const renderer = await p.evaluate(() => {
+    const c = document.createElement('canvas');
+    const g = c.getContext('webgl2') || c.getContext('webgl');
+    if (!g) return null;
+    const ext = g.getExtension('WEBGL_debug_renderer_info');
+    return ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER);
+  });
+  await ctx.close();
+  return typeof renderer === 'string' ? renderer : null;
+}
+const webglRenderer = await detectWebglRenderer();
+
 const ROUTE = args.route;
 if (!ROUTE.startsWith('/#/')) fail('--route must be an app route starting with /#/.');
 
@@ -266,10 +282,79 @@ async function profileRun(name, profile, index) {
  */
 const geographies = JSON.parse(readFileSync(join(RELEASES, args.release, 'catalogue', 'geographies.json'), 'utf8'));
 const geoList = Array.isArray(geographies) ? geographies : (geographies.geographies ?? []);
+const seriesCat = JSON.parse(readFileSync(join(RELEASES, args.release, 'catalogue', 'series.json'), 'utf8'));
+const seriesIds = new Set((Array.isArray(seriesCat) ? seriesCat : (seriesCat.series ?? [])).map((s) => s.series_id));
 const profileGeo = geoList.some((g) => g.geo_id === 'm49:854') ? 'm49:854' : (geoList.find((g) => g.geo_type === 'country')?.geo_id ?? null);
 // The flow map needs bilateral wheat rows (a release from 1.10.0 with trade) and the wheat import series.
 const hasWheatTrade = (manifest.trade ?? []).some((t) => t.item_code === '15');
 const tradeGeo = hasWheatTrade ? (geoList.some((g) => g.geo_id === 'm49:818') ? 'm49:818' : 'm49:854') : null;
+
+/**
+ * Find the densest bilateral trade flow in the release (M3-11, R-PERF): the reporter and commodity
+ * whose latest-decade trade shard has the most rows, and within that shard the latest year and
+ * flow/measure with the most distinct partners.
+ */
+function findDensestTrade() {
+  let bestShard = null;
+  for (const t of manifest.trade ?? []) {
+    const idxPath = join(RELEASES, args.release, t.index);
+    if (!existsSync(idxPath)) continue;
+    const idx = JSON.parse(readFileSync(idxPath, 'utf8'));
+    const files = idx.files ?? [];
+    if (!files.length) continue;
+    const latestStart = files.reduce((max, f) => (f.period_start > max ? f.period_start : max), '');
+    for (const f of files) {
+      if (f.period_start !== latestStart) continue;
+      if (!bestShard || f.rows > bestShard.rows) bestShard = { item_code: t.item_code, ...f };
+    }
+  }
+  if (!bestShard) return null;
+  const shardPath = join(RELEASES, args.release, bestShard.path);
+  if (!existsSync(shardPath)) return null;
+  const shardDoc = JSON.parse(readFileSync(shardPath, 'utf8'));
+  const rows = shardDoc.rows ?? [];
+  const counts = new Map();
+  let maxYear = '';
+  for (const r of rows) {
+    const yr = String(r[2] ?? '');
+    if (yr > maxYear) maxYear = yr;
+  }
+  for (const r of rows) {
+    const yr = String(r[2] ?? '');
+    if (yr !== maxYear) continue;
+    const el = String(r[3] ?? '');
+    const sid = `faostat.tcl.${bestShard.item_code}.${el}`;
+    if (!seriesIds.has(sid)) continue;
+    counts.set(el, (counts.get(el) ?? 0) + 1);
+  }
+  let bestEl = null;
+  let bestCount = -1;
+  for (const [el, c] of counts) {
+    if (c > bestCount) {
+      bestCount = c;
+      bestEl = el;
+    }
+  }
+  if (!bestEl) return null;
+  return {
+    item_code: bestShard.item_code,
+    reporter_geo_id: bestShard.reporter_geo_id,
+    element: bestEl,
+    year: maxYear,
+    partnerCount: bestCount,
+    shardRows: bestShard.rows,
+    shardBytes: bestShard.bytes,
+    route: `/#/trade/${bestShard.reporter_geo_id}?v=1&i=faostat.tcl.${bestShard.item_code}.${bestEl}&p=${maxYear}`,
+  };
+}
+
+const denseTrade = findDensestTrade();
+const worldTradeSeries = seriesIds.has('faostat.tcl.1882.5622')
+  ? 'faostat.tcl.1882.5622'
+  : seriesIds.has('faostat.tcl.1944.5610')
+    ? 'faostat.tcl.1944.5610'
+    : null;
+
 const PAGES = [
   { key: 'overview', route: '/#/overview?v=1', ready: '[data-testid="headlines"][aria-busy="false"]' },
   ...(profileGeo
@@ -289,7 +374,174 @@ const PAGES = [
         },
       ]
     : []),
+  // M3-11: the densest trade reporter in the release (when distinct from trade-flows) and a World-level item.
+  ...(denseTrade && !(denseTrade.reporter_geo_id === tradeGeo && denseTrade.item_code === '15' && denseTrade.element === '5610')
+    ? [
+        {
+          key: 'trade-dense',
+          route: denseTrade.route,
+          ready: '[data-testid="trade-partners"] [data-testid="gl-map"][data-flows-drawn]',
+        },
+      ]
+    : []),
+  ...(worldTradeSeries
+    ? [
+        {
+          key: 'trade-world',
+          route: `/#/trade/fao:5000?v=1&i=${worldTradeSeries}`,
+          ready: null,
+        },
+      ]
+    : []),
 ];
+
+async function collectGc(cdp) {
+  try {
+    await cdp.send('HeapProfiler.enable');
+    await cdp.send('HeapProfiler.collectGarbage');
+  } catch {
+    // Best-effort only: some Chromium builds omit HeapProfiler.
+  }
+}
+
+/**
+ * Dense-flow stress pass (M3-11; R-PERF, BUILD_BRIEF 9.1): opens the densest trade reporter,
+ * switches top-N caps (5/10/20), expands the full partner table, performs rapid period and
+ * flow/measure filter changes, and records JS heap before, after, and after garbage collection.
+ */
+async function tradeStressRun(profile, target) {
+  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB' });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await throttle(cdp, profile);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  await page.goto(`${origin}${target.route}`);
+  await page.waitForFunction(
+    `Boolean(document.querySelector('[data-testid="trade-partners"] [data-testid="gl-map"][data-flows-drawn]') || document.querySelector('[data-testid="trade-partners"] [data-testid="flow-layer"]'))`,
+    null,
+    { polling: 'raf', timeout: 120_000 },
+  );
+  await collectGc(cdp);
+  const heapBeforeBytes = (await metrics(cdp)).heapUsedBytes;
+
+  // 1. Switch top-N flow caps rapidly: 5 -> 20 -> 10 -> 20 -> 5 -> 10.
+  const topSwitchMs = [];
+  for (const n of [5, 20, 10, 20, 5, 10]) {
+    const ms = await page.evaluate(async (cap) => {
+      const radio = document.querySelector(`[data-testid="trade-top-${cap}"]`);
+      if (!radio) return null;
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const start = performance.now();
+      radio.click();
+      for (;;) {
+        if (radio.checked) break;
+        if (performance.now() - start > 10_000) return -1;
+        await frame();
+      }
+      await frame();
+      await frame();
+      return Math.round(performance.now() - start);
+    }, n);
+    if (ms !== null && ms >= 0) topSwitchMs.push(ms);
+  }
+
+  // 2. Expand "Show all partners" (all partner rows in the DOM) and collapse back.
+  let showAllMs = null;
+  let partnerRows = await page.locator('[data-testid="partner-table"] tbody tr[data-partner]').count();
+  const showAllBtn = page.locator('[data-testid="partners-show-all"]');
+  if ((await showAllBtn.count()) > 0) {
+    showAllMs = await page.evaluate(async () => {
+      const btn = document.querySelector('[data-testid="partners-show-all"]');
+      if (!btn) return null;
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const start = performance.now();
+      btn.click();
+      for (;;) {
+        const table = document.querySelector('[data-testid="partner-table"]');
+        if (table?.getAttribute('data-mode') === 'all') break;
+        if (performance.now() - start > 10_000) return -1;
+        await frame();
+      }
+      await frame();
+      return Math.round(performance.now() - start);
+    });
+    partnerRows = await page.locator('[data-testid="partner-table"] tbody tr[data-partner]').count();
+    await showAllBtn.click();
+    await page.waitForSelector('[data-testid="partner-table"][data-mode="top"]');
+  }
+
+  // 3. Rapid filter changes: step through available partner years and toggle flow/measure.
+  const rapidFilterMs = [];
+  const yearChoices = await page.evaluate(() => {
+    const sel = document.querySelector('[data-testid="partners-year"]');
+    if (!sel) return [];
+    return Array.from(sel.options, (o) => o.value).slice(-6);
+  });
+  for (const yr of [...yearChoices].reverse()) {
+    const ms = await page.evaluate(async (year) => {
+      const sel = document.querySelector('[data-testid="partners-year"]');
+      if (!sel || sel.value === year) return null;
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const start = performance.now();
+      sel.value = year;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      for (;;) {
+        const dir = document.querySelector('[data-testid="partners-direction"]')?.textContent ?? '';
+        if (dir.includes(year)) break;
+        if (performance.now() - start > 10_000) return -1;
+        await frame();
+      }
+      await frame();
+      return Math.round(performance.now() - start);
+    }, yr);
+    if (ms !== null && ms >= 0) rapidFilterMs.push(ms);
+  }
+  for (const testId of ['trade-measure-value', 'trade-measure-quantity', 'trade-measure-value', 'trade-measure-quantity']) {
+    const ms = await page.evaluate(async (id) => {
+      const radio = document.querySelector(`[data-testid="${id}"]`);
+      if (!radio || radio.disabled || radio.checked) return null;
+      const expectNominal = id === 'trade-measure-value';
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const start = performance.now();
+      radio.click();
+      for (;;) {
+        const current = document.querySelector(`[data-testid="${id}"]`);
+        const hasNominal = Boolean(document.querySelector('[data-testid="trade-nominal"]'));
+        if (current?.checked && hasNominal === expectNominal && document.querySelector('[data-testid="partner-table"]')) break;
+        if (performance.now() - start > 15_000) return -1;
+        await frame();
+      }
+      await frame();
+      return Math.round(performance.now() - start);
+    }, testId);
+    if (ms !== null && ms >= 0) rapidFilterMs.push(ms);
+  }
+
+  const heapAfterBytes = (await metrics(cdp)).heapUsedBytes;
+  await collectGc(cdp);
+  const heapAfterGcBytes = (await metrics(cdp)).heapUsedBytes;
+  await context.close();
+  if (errors.length) console.warn(`perf: trade stress page errors: ${errors.join('; ')}`);
+  return {
+    route: target.route,
+    item_code: target.item_code,
+    reporter_geo_id: target.reporter_geo_id,
+    year: target.year,
+    partnerCount: target.partnerCount,
+    shardRows: target.shardRows,
+    shardBytes: target.shardBytes,
+    partnerRowsRendered: partnerRows,
+    topSwitchMs: summarise(topSwitchMs),
+    showAllMs,
+    rapidFilterMs: summarise(rapidFilterMs),
+    heapBeforeBytes,
+    heapAfterBytes,
+    heapAfterGcBytes,
+    pageErrors: errors,
+  };
+}
 
 async function pageRun(profile, page) {
   const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB' });
@@ -344,6 +596,7 @@ try {
       pages[page.key] = { route: page.route, coldMs: summarise(list.map((r) => r.ms)), coldBytes: list[0].bytes };
     }
     results[name].pages = pages;
+    if (denseTrade) results[name].tradeStress = await tradeStressRun(profile, denseTrade);
   }
 } finally {
   await browser.close();
@@ -365,7 +618,7 @@ const report = {
   synthetic: manifest.synthetic,
   route: ROUTE,
   entry: withEntry,
-  host: { platform: platform(), os: osRelease(), cpu: cpus()[0]?.model ?? 'unknown', cores: cpus().length, memoryGiB: Math.round(totalmem() / 2 ** 30) },
+  host: { platform: platform(), os: osRelease(), cpu: cpus()[0]?.model ?? 'unknown', cores: cpus().length, memoryGiB: Math.round(totalmem() / 2 ** 30), webglRenderer },
   browser: browser.version?.() ?? null,
   budgets: BUDGETS,
   verdicts: checks,
@@ -391,6 +644,12 @@ for (const [name, r] of Object.entries(results)) {
   console.log(`  JS heap after usable map p50 ${kib(r.heapAfterUsableBytes.p50)}, after filter changes p50 ${kib(r.heapAfterFiltersBytes.p50)}`);
   for (const [key, p] of Object.entries(r.pages)) {
     console.log(`  ${key} (${p.route}): cold p50 ${p.coldMs.p50} ms, p95 ${p.coldMs.p95} ms; data ${kib(p.coldBytes.data)}, geometry ${kib(p.coldBytes.geometry)}, lazy code ${kib(p.coldBytes.code)}`);
+  }
+  if (r.tradeStress) {
+    const s = r.tradeStress;
+    console.log(
+      `  trade stress (${s.route}, ${s.partnerRowsRendered} partners): top-N p50 ${s.topSwitchMs?.p50 ?? 'n/a'} ms / p95 ${s.topSwitchMs?.p95 ?? 'n/a'} ms; show-all ${s.showAllMs ?? 'n/a'} ms; rapid filters p50 ${s.rapidFilterMs?.p50 ?? 'n/a'} ms / p95 ${s.rapidFilterMs?.p95 ?? 'n/a'} ms; heap ${kib(s.heapBeforeBytes)} -> ${kib(s.heapAfterBytes)} (GC ${kib(s.heapAfterGcBytes)})`,
+    );
   }
 }
 console.log('\nBudgets (BUILD_BRIEF 9.1):');
