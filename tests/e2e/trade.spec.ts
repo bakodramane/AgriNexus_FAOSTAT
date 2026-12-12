@@ -115,10 +115,87 @@ test('partners: a self-pair is kept apart and nothing is mapped without an ident
   await expect(page.getByTestId('partners-direction')).toContainText('each line runs from Burkina Faso to a partner');
   await expect(page.getByTestId('partners-unidentified')).toContainText('no identified partner with a value above zero');
   await expect(page.getByTestId('partners-notes')).toContainText('trade with itself as partner (re-imports or re-exports): 10 t');
-  await expect(page.getByTestId('partner-table')).toHaveCount(0);
+  // With no ranked partner the table lists every row (M3-08): the self-pair, counted apart, with no share.
+  const table = page.getByTestId('partner-table');
+  await expect(table).toHaveAttribute('data-mode', 'all');
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+  await expect(table.locator('tr[data-role="self_pair"]')).toContainText('The reporter itself');
+  await expect(table.locator('tr[data-role="self_pair"]')).toContainText('10');
+  await expect(page.getByTestId('partners-show-all')).toHaveCount(0);
+  await expect(page.getByTestId('concentration-withheld')).toHaveAttribute('data-reason', 'no_identified_partners');
   await expectNoAxeViolations(page);
 
   // A balance has no partners: the section is not shown.
   await page.getByTestId('trade-flow-balance').check();
   await expect(page.getByTestId('trade-partners')).toHaveCount(0);
+});
+
+// M3-08: coverage, concentration, the full table, mirror declarations, regional shares, and the partner CSV.
+// Burkina Faso's reported wheat import total is 1,500 t in 2024 (TCL), and its identified partner,
+// Côte d'Ivoire, 1,350 t (TM): coverage 90.0 %, so concentration is shown (one partner: HHI 1). Côte
+// d'Ivoire declares 1,000 t of exports to Burkina Faso: a mirror gap of 350 t, -29.8 % of their mean. The
+// Africa row of the regional sums adds Côte d'Ivoire's 850 t from Burkina Faso: 2,200 t within the region,
+// against national totals of 1,500 + 900 t (91.7 %).
+test('partners: coverage, concentration, mirror, regions, and the CSV, with no axe violations', async ({ page }) => {
+  await page.goto('./#/trade/m49:854?v=1&i=faostat.tcl.15.5610&p=2024');
+  const coverage = page.getByTestId('partners-coverage');
+  await expect(coverage.getByTestId('coverage-total')).toContainText('1,500 t');
+  await expect(coverage.getByTestId('coverage-total')).toContainText('Observed (A)');
+  await expect(coverage.getByTestId('coverage-identified')).toContainText('Identified partners (1)');
+  await expect(coverage.getByTestId('coverage-identified')).toContainText('1,350 t');
+  await expect(coverage.getByTestId('coverage-share')).toContainText('90.0%');
+  await expect(coverage.getByTestId('coverage-unallocated')).toContainText('150 t');
+  await expect(coverage.getByTestId('concentration-hhi')).toContainText('1.000');
+  await expect(coverage.getByTestId('concentration-top3')).toContainText('90.0%');
+  await expect(coverage.getByTestId('concentration-withheld')).toHaveCount(0);
+  const table = page.getByTestId('partner-table');
+  await expect(table.getByRole('row', { name: /Côte d'Ivoire/ })).toContainText('90.0%');
+
+  // Mirror declarations need a partner.
+  const mirror = page.getByTestId('partners-mirror');
+  await expect(mirror).toContainText('Pick a partner');
+  await table.getByRole('button', { name: "Côte d'Ivoire" }).click();
+  await expect(mirror.getByTestId('mirror-imports')).toContainText('1,350');
+  await expect(mirror.getByTestId('mirror-exports')).toContainText('1,000');
+  await expect(mirror.getByTestId('mirror-relative')).toContainText('-29.8%');
+  await expect(mirror).toContainText('the map and the tables keep Burkina Faso’s declaration');
+  // The reporter's own value is unchanged.
+  await expect(table.getByRole('row', { name: /Côte d'Ivoire/ })).toContainText('1,350');
+
+  // Regional sums load when opened.
+  const regions = page.getByTestId('partners-regions');
+  await regions.getByText('Regional trade by UN M49 region').click();
+  const africa = regions.getByTestId('regions-table').locator('tr[data-region="002"]');
+  await expect(africa).toContainText('2,200');
+  await expect(africa).toContainText('100.0%');
+  await expect(africa).toContainText('91.7%');
+  await expect(regions.getByTestId('regions-excluded')).toContainText('trade with the reporter itself, 1;');
+  await expectNoAxeViolations(page);
+
+  // The CSV has every partner row, with its value fields, the source citation, and the perspective note.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-partners').click()]);
+  expect(download.suggestedFilename()).toBe('agrinexus_fixture-0001_trade_15_m49_854_import_quantity_2024_SYNTHETIC.csv');
+  const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'));
+  const lines = text.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+  expect(lines[0]).toContain('partner_geo_id,partner_label,partner_type,partner_role');
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toContain('m49:384');
+  expect(lines[1]).toContain(',1350.000000,1350,observed,');
+  expect(lines[1]).toContain('Synthetic test data');
+  expect(lines[1]).toContain('a partner’s own declaration may differ');
+});
+
+test('partners: the full table lists every row, and the partner analysis reads in French', async ({ page }) => {
+  await page.goto('./#/trade/m49:854?v=1&i=faostat.tcl.15.5622&p=2024&lang=fr');
+  const coverage = page.getByTestId('partners-coverage');
+  // 500 of 520: 96,2 %.
+  await expect(coverage.getByTestId('coverage-share')).toContainText('96,2\u202f%');
+  await expect(coverage.getByRole('heading', { name: 'Couverture et concentration' })).toBeVisible();
+  await page.getByTestId('partner-table').getByRole('button', { name: "Côte d'Ivoire" }).click();
+  // Côte d'Ivoire declares a zero export value: the gap is the whole of the import.
+  const mirror = page.getByTestId('partners-mirror');
+  await expect(mirror.getByTestId('mirror-exports')).toContainText('0');
+  await expect(mirror.getByTestId('mirror-relative')).toContainText('-200,0\u202f%');
+  await expect(mirror).toContainText('CAF');
+  await expectNoAxeViolations(page);
 });

@@ -350,6 +350,7 @@ export interface AgriNexusContracts {
   SeriesIndex?: SeriesIndex;
   LatestIndex?: LatestIndex;
   TradeIndex?: TradeIndex;
+  TradeRegions?: TradeRegions;
   Shard?: Shard;
   AreaLatest?: AreaLatest;
   TradeShard?: TradeShard;
@@ -603,6 +604,10 @@ export interface ReleaseManifest {
     reporters: number;
     partitions: number;
     rows: number;
+    /**
+     * 1.11.0 (M3-08): the commodity's regional sums (TradeRegions), pinned in `files` like the index. Absent when the release has none.
+     */
+    regions?: string;
   }[];
 }
 /**
@@ -634,7 +639,8 @@ export interface Items {
     | "latest-index"
     | "area-latest"
     | "trade-shard"
-    | "trade-index";
+    | "trade-index"
+    | "trade-regions";
   sha256: Sha256;
   bytes: number;
 }
@@ -948,6 +954,76 @@ export interface TradeIndex {
       bytes: number;
     }[]
   ];
+}
+/**
+ * index/trade/<item code>-regions.json (1.11.0, M3-08): one commodity's bilateral trade summed by the five main UN M49 regions, from the reporter's perspective only (P-TR-09). Each flow row sums the numeric values that reporters in one region declare with partners in another (or the same) region; self-pairs, missing values, historical partners, and areas with no region are left out and counted. Each total row sums the reported national totals (TCL) of the region's countries. Descriptive: no figure here replaces a reported value.
+ */
+export interface TradeRegions {
+  schema_family_version: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  commodity_id: string;
+  item_code: string;
+  source_release_id: SourceReleaseId;
+  /**
+   * The release of the national totals (TCL); null when the release has none.
+   */
+  totals_source_release_id: SourceReleaseId | null;
+  method: string;
+  /**
+   * @minItems 1
+   */
+  regions: [
+    {
+      code: string;
+      label: LocalisedText;
+    },
+    ...{
+      code: string;
+      label: LocalisedText;
+    }[]
+  ];
+  flows: {
+    period_id: PeriodId;
+    direction: "import" | "export";
+    measure: "quantity" | "value";
+    reporter_region: string;
+    partner_region: string;
+    value: number;
+    /**
+     * Reporters in the reporter region with at least one row in this sum.
+     */
+    reporters: number;
+    /**
+     * Rows in this sum with a negative value; shares are not meaningful when any is.
+     */
+    negative_rows: number;
+  }[];
+  totals: {
+    period_id: PeriodId;
+    direction: "import" | "export";
+    measure: "quantity" | "value";
+    region: string;
+    /**
+     * Sum of the numeric national totals of the region's countries; null when none has one (or the release has no totals).
+     */
+    value: number | null;
+    /**
+     * Countries whose numeric national total is in the sum.
+     */
+    reporters: number;
+    /**
+     * Reporters in the region with at least one row in this year's flow sums (any partner region).
+     */
+    matrix_reporters: number;
+  }[];
+  excluded: {
+    self_pair_rows: number;
+    missing_value_rows: number;
+    historical_partner_rows: number;
+    no_region_rows: number;
+    no_region_geo_ids: GeoId[];
+  };
 }
 /**
  * Observations of one series in one period range (R-REL-04), in compact row form. Each row expands to one Observation (observation.schema.json) using the series_id and the column names.

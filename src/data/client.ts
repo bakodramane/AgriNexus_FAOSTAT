@@ -2,12 +2,12 @@
 // and loads series observations through one bounded shard cache. Framework-free; React bindings are
 // in ./react.tsx.
 import { loadChecks, type ReleaseChecks } from './checks';
-import type { Observation, TradeIndex, TradeObservation } from '@/core';
+import type { Observation, TradeIndex, TradeObservation, TradeRegions } from '@/core';
 import { type LoadedGeometry, loadGeometry } from './geometry';
 import { type AreaFile, hasLatestIndex, loadAreaLatest, loadLatestIndex } from './indexes';
 import { type LoadedRelease, loadRelease } from './release';
 import { DEFAULT_LIMITS, type ShardCacheLimits, ShardCache, shardsFor } from './shards';
-import { loadTradeIndex, loadTradeShard, reporterFiles, type TradeFile } from './trade';
+import { loadTradeIndex, loadTradeRegions, loadTradeShard, reporterFiles, type TradeFile } from './trade';
 import { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
 
 export type ReleaseState =
@@ -47,6 +47,7 @@ export class DataClient {
   /** Trade indexes and shards of the current release, most recent last; bounded (M3-07). */
   private tradeIndexes = new Map<string, Promise<TradeIndex>>();
   private tradeShards = new Map<string, Promise<TradeObservation[]>>();
+  private tradeRegionDocs = new Map<string, Promise<TradeRegions>>();
   private static readonly MAX_TRADE_SHARDS = 16;
 
   constructor(
@@ -93,6 +94,7 @@ export class DataClient {
         this.areaLatest = new Map();
         this.tradeIndexes = new Map();
         this.tradeShards = new Map();
+        this.tradeRegionDocs = new Map();
       }
       this.set({ status: 'ready', release, error: null });
     } catch (err) {
@@ -258,6 +260,25 @@ export class DataClient {
     this.tradeShards.set(file.path, rows);
     while (this.tradeShards.size > DataClient.MAX_TRADE_SHARDS) this.tradeShards.delete(this.tradeShards.keys().next().value as string);
     return { files, file, rows: await withSignal(rows, signal, `trade rows of ${file.path}`) };
+  }
+
+  /**
+   * One commodity's bilateral trade summed by M49 region (contracts 1.11.0, M3-08), read once per release.
+   * Rejects with 'not_in_release' when the release has no regional sums for it.
+   */
+  async tradeRegions(itemCode: string, signal?: AbortSignal): Promise<TradeRegions> {
+    const { release } = this.state;
+    if (!release) throw new DataError('not_in_release', 'no release is loaded');
+    let doc = this.tradeRegionDocs.get(itemCode);
+    if (!doc) {
+      const loading = loadTradeRegions(release, this.fetcher, itemCode).catch((err: unknown) => {
+        if (this.tradeRegionDocs.get(itemCode) === loading) this.tradeRegionDocs.delete(itemCode);
+        throw err;
+      });
+      doc = loading;
+      this.tradeRegionDocs.set(itemCode, doc);
+    }
+    return withSignal(doc, signal, `regional trade of ${itemCode}`);
   }
 
   /** Shard requests sent so far (diagnostics and tests). */

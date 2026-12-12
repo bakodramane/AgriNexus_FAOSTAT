@@ -6,6 +6,7 @@ hashes::
 
     trade/<item code>/<namespace>-<code>/<YYYY>-<YYYY>.json   TradeShard (shard.schema.json#/$defs/TradeShard)
     index/trade/<item code>.json                            TradeIndex (release-manifest.schema.json)
+    index/trade/<item code>-regions.json                    TradeRegions (1.11.0, M3-08)
 
 Rules:
 
@@ -27,6 +28,11 @@ The coverage report follows Food Trade Navigator's ``pipeline/reconcile.py`` (at
 the values reported for identified (country) partners over the total. A total is never replaced by a
 partner sum; the report is descriptive.
 
+The regional sums (M3-08, P-TR-09) follow Food Trade Navigator's ``pipeline/regions.py``: one reporting
+perspective, the five main UN M49 regions of ``config/trade.yaml``, self-pairs and missing values left
+out, and the TCL national totals of each region's countries beside them. Historical partners and areas
+with no region are left out too, and every row left out is counted in the file.
+
 The TM data file is 8.5 GB, so it is read row by row, never whole.
 """
 
@@ -45,7 +51,7 @@ from agrinexus import contracts
 from agrinexus.archive import ArchiveLimits, open_member
 from agrinexus.harmonise import Issues
 from agrinexus.parse import ParseError, clean_code, parse_period, value_fields
-from agrinexus.partners import Scope
+from agrinexus.partners import Regions, Scope
 
 COMMODITY_NAMESPACE = "faostat_item"
 TRADE_DIR = "trade"
@@ -98,6 +104,10 @@ def decade_start(year: int) -> int:
 def shard_path(item: str, reporter_geo_id: str, start: int) -> str:
     namespace, code = reporter_geo_id.split(":", 1)
     return f"{TRADE_DIR}/{item}/{namespace}-{code.lower()}/{start}-{start + 9}.json"
+
+
+def regions_path(item: str) -> str:
+    return f"{INDEX_DIR}/{item}-regions.json"
 
 
 def index_path(item: str) -> str:
@@ -498,6 +508,154 @@ def shard_files(
     return files, entries
 
 
+# -- regional sums (M3-08) --------------------------------------------------------------------------------
+
+REGIONS_METHOD = (
+    "Food Trade Navigator's regional sums (pipeline/regions.py): for each year, flow, and pair of UN M49 "
+    "regions, the numeric values that reporters in the first region declare with partners in the second, "
+    "from the reporters' perspective only. Self-pairs, missing values, historical partners, and areas with "
+    "no region are left out and counted. Totals sum the numeric national totals (TCL) of each region's "
+    "countries, whether or not they report partners. Descriptive: no figure replaces a reported value."
+)
+_DIRECTION, _MEASURE, _NUMERIC = (
+    contracts.TRADE_SHARD_COLUMNS.index(c) for c in ("direction", "measure", "numeric_value")
+)
+_KEY_ROLE = {key: role for role, key in FLOW_KEYS.items()}
+_EXCLUDED = ("self_pair_rows", "missing_value_rows", "historical_partner_rows", "no_region_rows")
+
+
+def regional_files(
+    grain: Grain,
+    totals: Iterable[Mapping[str, Any]],
+    regions: Regions,
+    *,
+    release_id: str,
+    synthetic: bool,
+    totals_source_release_id: str | None,
+    first_year: int | None,
+    issues: Issues,
+    dumps: Callable[[Any], bytes],
+) -> tuple[Files, dict[str, str]]:
+    """One TradeRegions file per commodity; returns the files and the manifest path by item.
+
+    ``totals`` are the published TCL observations of the scope's items and elements, with ``_item`` and
+    ``_key`` (flow key) attached, as for :func:`coverage`.
+    """
+    region_of: dict[str, str | None] = {
+        gid: regions.of(g.get("m49")) for gid, g in grain.geographies.items() if g["geo_type"] == "country"
+    }
+    flows: dict[str, dict[tuple[str, str, str, str, str], list[Any]]] = {}
+    reporters: dict[tuple[str, str, str, str, str, str], set[str]] = {}
+    in_matrix: dict[tuple[str, str, str, str, str], set[str]] = {}  # item, period, flow, reporter region
+    excluded: dict[str, Counter[str]] = {}
+    no_region: dict[str, set[str]] = {}
+    for (item, reporter, _start), rows in grain.partitions.items():
+        rgeo = grain.reporters[reporter]["geo_id"]
+        out = flows.setdefault(item, {})
+        ex = excluded.setdefault(item, Counter())
+        missing_regions = no_region.setdefault(item, set())
+        for r in rows:
+            partner = r[_PARTNER]
+            if partner == rgeo:
+                ex["self_pair_rows"] += 1
+                continue
+            if r[_NUMERIC] is None:
+                ex["missing_value_rows"] += 1
+                continue
+            if partner not in region_of:
+                ex["historical_partner_rows"] += 1
+                continue
+            rreg, preg = region_of.get(rgeo), region_of[partner]
+            if rreg is None or preg is None:
+                ex["no_region_rows"] += 1
+                missing_regions.update(g for g, reg in ((rgeo, rreg), (partner, preg)) if reg is None)
+                continue
+            key = (r[_PERIOD], r[_DIRECTION], r[_MEASURE], rreg, preg)
+            cell = out.setdefault(key, [0.0, 0])
+            cell[0] += r[_NUMERIC]
+            if r[_NUMERIC] < 0:
+                cell[1] += 1
+            reporters.setdefault((item, *key), set()).add(rgeo)
+            in_matrix.setdefault((item, *key[:4]), set()).add(rgeo)
+    national: dict[str, dict[tuple[str, str, str, str], list[Any]]] = {}
+    for o in totals:
+        year = int(str(o["period_id"])[:4])
+        if first_year is not None and year < first_year:
+            continue
+        reg = regions.of(o.get("_m49")) if o.get("_geo_type") == "country" else None
+        if reg is None:
+            continue
+        direction, measure = _KEY_ROLE[o["_key"]]
+        cell = national.setdefault(o["_item"], {}).setdefault(
+            (str(o["period_id"]), direction, measure, reg), [None, 0]
+        )
+        if o["numeric_value"] is not None:
+            cell[0] = (cell[0] or 0.0) + o["numeric_value"]
+            cell[1] += 1
+    labels = [{"code": c, "label": dict(regions.labels[c])} for c in sorted(regions.labels)]
+    files: Files = {}
+    paths: dict[str, str] = {}
+    for item in sorted(flows, key=int):
+        doc = {
+            "schema_family_version": contracts.SCHEMA_FAMILY_VERSION,
+            "release_id": release_id,
+            "synthetic": synthetic,
+            "commodity_id": commodity_id(item),
+            "item_code": item,
+            "source_release_id": grain.source_release_id,
+            "totals_source_release_id": totals_source_release_id,
+            "method": REGIONS_METHOD,
+            "regions": labels,
+            "flows": [
+                {
+                    "period_id": k[0],
+                    "direction": k[1],
+                    "measure": k[2],
+                    "reporter_region": k[3],
+                    "partner_region": k[4],
+                    "value": v[0],
+                    "reporters": len(reporters[(item, *k)]),
+                    "negative_rows": v[1],
+                }
+                for k, v in sorted(flows[item].items())
+            ],
+            "totals": [
+                {
+                    "period_id": k[0],
+                    "direction": k[1],
+                    "measure": k[2],
+                    "region": k[3],
+                    "value": national.get(item, {}).get(k, [None, 0])[0],
+                    "reporters": national.get(item, {}).get(k, [None, 0])[1],
+                    "matrix_reporters": len(in_matrix.get((item, *k), ())),
+                }
+                for k in sorted(
+                    national.get(item, {}).keys() | {key[1:] for key in in_matrix if key[0] == item}
+                )
+            ],
+            "excluded": {
+                **{k: excluded[item][k] for k in _EXCLUDED},
+                "no_region_geo_ids": sorted(no_region[item]),
+            },
+        }
+        path = regions_path(item)
+        problems = contracts.errors("trade-regions", doc)
+        if problems:
+            issues.error(
+                "contract_violation", "A record does not satisfy its contract.", f"{path}: {problems[0]}"
+            )
+        files[path] = ("index", "trade-regions", dumps(doc))
+        paths[item] = path
+    if any(no_region.values()):
+        issues.warning(
+            "trade_area_without_region",
+            "Trade areas with no M49 region (config/trade.yaml) are left out of the regional sums.",
+            ", ".join(sorted(set().union(*no_region.values())))[:500],
+            sum(len(v) for v in no_region.values()),
+        )
+    return files, paths
+
+
 # -- coverage ---------------------------------------------------------------------------------------------
 
 
@@ -635,13 +793,18 @@ def release_step(
     totals_source_release_id: str | None,
     seed: int,
     per_stratum: int,
+    regions: Regions | None = None,
 ) -> Any:
-    """The release builder's trade step (:data:`agrinexus.release.TradeStep`) for one TM archive."""
+    """The release builder's trade step (:data:`agrinexus.release.TradeStep`) for one TM archive.
+
+    With ``regions``, each commodity also gets its regional sums (M3-08).
+    """
     from agrinexus import reconcile
     from agrinexus.release import TradeOutput, dumps, sha256_bytes
 
     geo_types = {g["geo_id"]: g["geo_type"] for g in geographies.values()}
     geo_codes = {g["geo_id"]: code for code, g in geographies.items()}
+    geo_m49 = {g["geo_id"]: g.get("m49") for g in geographies.values()}
 
     def run(h: Any, issues: Issues) -> TradeOutput:
         grain = build_grain(
@@ -661,16 +824,38 @@ def release_step(
             dumps=dumps,
             sha256_bytes=sha256_bytes,
         )
-        cov = None
-        if totals_source_release_id is not None and scope.matrix_from_year is not None:
-            published = (
+
+        def published() -> Iterable[dict[str, Any]]:
+            return (
                 {**o, "_item": totals[o["series_id"]][0], "_key": totals[o["series_id"]][1]}
                 for o in h.observations
                 if o["series_id"] in totals
             )
+
+        if regions is not None:
+            region_files, region_paths = regional_files(
+                grain,
+                (
+                    {**o, "_m49": geo_m49.get(o["geo_id"]), "_geo_type": geo_types.get(o["geo_id"])}
+                    for o in published()
+                ),
+                regions,
+                release_id=release_id,
+                synthetic=synthetic,
+                totals_source_release_id=totals_source_release_id,
+                first_year=scope.matrix_from_year,
+                issues=issues,
+                dumps=dumps,
+            )
+            files.update(region_files)
+            for e in entries:
+                if e["item_code"] in region_paths:
+                    e["regions"] = region_paths[e["item_code"]]
+        cov = None
+        if totals_source_release_id is not None and scope.matrix_from_year is not None:
             cov = coverage(
                 grain,
-                published,
+                published(),
                 totals_source_release_id=totals_source_release_id,
                 first_year=scope.matrix_from_year,
                 geo_types=geo_types,

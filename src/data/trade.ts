@@ -2,8 +2,8 @@
 // commodity (index/trade/<item>.json); the index pins each shard of one reporter and one decade with its
 // hash and size, and every shard is hash-checked against it before it is parsed (R-REL-01, ADR 0006).
 // Rows stay in the reporter's perspective, with their status, flags, and source (R-DATA-10).
-import { expandTradeRow, ShardRowError, type TradeIndex, type TradeObservation } from '@/core';
-import { checkTradeIndex, checkTradeShard } from './guards';
+import { expandTradeRow, ShardRowError, type TradeIndex, type TradeObservation, type TradeRegions } from '@/core';
+import { checkTradeIndex, checkTradeRegions, checkTradeShard } from './guards';
 import { expectedFor, type LoadedRelease } from './release';
 import { DataError, type Fetcher, fetchJson, joinPath } from './verified';
 
@@ -17,6 +17,21 @@ export async function loadTradeIndex(release: LoadedRelease, fetcher: Fetcher, i
   if (!path) throw new DataError('not_in_release', `no trade files for item ${itemCode}`);
   const { json } = await fetchJson(fetcher, joinPath(release.root, path), expectedFor(release.fileByPath, path), signal);
   return checkTradeIndex(json, release.pointer, itemCode);
+}
+
+/** The commodities with regional sums (1.11.0, M3-08), by item code: path pinned in the release files. */
+export function regionItems(release: LoadedRelease): ReadonlyMap<string, string> {
+  return new Map((release.manifest.trade ?? []).flatMap((t) => (t.regions ? [[t.item_code, t.regions] as const] : [])));
+}
+
+/** One commodity's bilateral trade summed by M49 region, hash-checked against the release files. */
+export async function loadTradeRegions(release: LoadedRelease, fetcher: Fetcher, itemCode: string, signal?: AbortSignal): Promise<TradeRegions> {
+  const path = regionItems(release).get(itemCode);
+  if (!path) throw new DataError('not_in_release', `no regional sums for item ${itemCode}`);
+  const { json } = await fetchJson(fetcher, joinPath(release.root, path), expectedFor(release.fileByPath, path), signal);
+  const doc = checkTradeRegions(json, release.pointer, itemCode);
+  if (!release.sourceById.has(doc.source_release_id)) throw new DataError('mixed_release', `${path}: unknown source ${doc.source_release_id}`);
+  return doc;
 }
 
 export type TradeFile = TradeIndex['files'][number];

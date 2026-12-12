@@ -337,6 +337,7 @@ def trade_step(
         totals_source_release_id=tcl["source_release_id"] if tcl else None,
         seed=seed,
         per_stratum=per_stratum,
+        regions=trade_cfg.regions,
     )
 
 

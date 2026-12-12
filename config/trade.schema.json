@@ -4,7 +4,7 @@
   "title": "Trade scope and partner crosswalk (config/trade.yaml)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "scope", "partners"],
+  "required": ["version", "scope", "partners", "regions"],
   "properties": {
     "version": {"const": 1},
     "scope": {
@@ -55,6 +55,31 @@
               "note": {"type": "string", "minLength": 1}
             }
           }
+        }
+      }
+    },
+    "regions": {
+      "description": "The five main UN M49 regions for regional shares (M3-08, P-TR-09): their labels, and each country's region by M49 code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["labels", "members"],
+      "properties": {
+        "labels": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"pattern": "^[0-9]{3}$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["en", "fr"],
+            "properties": {"en": {"type": "string", "minLength": 1}, "fr": {"type": "string", "minLength": 1}}
+          }
+        },
+        "members": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"pattern": "^[0-9]{3}$"},
+          "additionalProperties": {"type": "string", "pattern": "^[0-9]{3}$"}
         }
       }
     }

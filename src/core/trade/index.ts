@@ -13,3 +13,4 @@ export {
 } from './metrics';
 export type { SeriesGrowth, Concentration, FoodRatios } from './metrics';
 export * from './partners';
+export * from './regions';

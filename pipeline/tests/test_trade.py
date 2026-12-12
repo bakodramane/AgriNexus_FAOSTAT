@@ -400,3 +400,139 @@ def test_fixture_release_pins_trade_shards_through_the_index(built: Path) -> Non
 def test_fixture_release_keeps_the_tcl_note(built: Path) -> None:
     shard = json.loads((built / "shards/faostat.tcl.15.5910/2020-2029.json").read_text(encoding="utf-8"))
     assert shard["notes"] == [[1, "Estimated data using trading partners database"]]
+
+
+# -- regional sums (M3-08, P-TR-09) ------------------------------------------------------------------------
+
+REGION_GEOS = {
+    "233": {"geo_id": "m49:854", "geo_type": "country", "m49": "854"},  # Africa
+    "107": {"geo_id": "m49:384", "geo_type": "country", "m49": "384"},  # Africa
+    "68": {"geo_id": "m49:250", "geo_type": "country", "m49": "250"},  # Europe
+    "259": {"geo_id": "m49:830", "geo_type": "country", "m49": "830"},  # no region in the config
+    "206": {"geo_id": "fao:206", "geo_type": "historical", "m49": None},
+}
+REGION_TYPES = {code: g["geo_type"] for code, g in REGION_GEOS.items()}
+REGIONS = partners.load().regions
+
+
+def regional(rows: list[dict[str, str]], totals: list[dict[str, Any]]) -> tuple[dict[str, Any], Issues]:
+    issues = Issues()
+    g = trade.build_grain(
+        rows,
+        source_release_id="faostat:TM:2025-12-23",
+        scope=SCOPE,
+        partner_types=REGION_TYPES,
+        geographies=REGION_GEOS,
+        units=UNITS,
+        issues=issues,
+    )
+    files, paths = trade.regional_files(
+        g,
+        totals,
+        REGIONS,
+        release_id="fixture-0001",
+        synthetic=True,
+        totals_source_release_id="faostat:TCL:2025-12-23",
+        first_year=SCOPE.matrix_from_year,
+        issues=issues,
+        dumps=lambda d: json.dumps(d).encode(),
+    )
+    assert paths == {"15": "index/trade/15-regions.json"}
+    kind, schema, body = files[paths["15"]]
+    assert (kind, schema) == ("index", "trade-regions")
+    return json.loads(body), issues
+
+
+def total(geo: str, m49: str | None, key: str, year: str, value: float | None) -> dict[str, Any]:
+    return {
+        "geo_id": geo,
+        "_m49": m49,
+        "_geo_type": "country",
+        "_item": "15",
+        "_key": key,
+        "period_id": year,
+        "numeric_value": value,
+    }
+
+
+def test_the_config_names_five_regions_and_ftns_countries() -> None:
+    assert sorted(REGIONS.labels) == ["002", "009", "019", "142", "150"]
+    assert REGIONS.of("818") == "002" and REGIONS.of("250") == "150" and REGIONS.of("158") == "142"
+    assert REGIONS.of("830") is None and REGIONS.of(None) is None
+
+
+def test_regional_sums_keep_one_perspective_and_count_what_they_leave_out() -> None:
+    rows = [
+        row("233", "107", "5610", "2024", "1350"),  # Africa <- Africa
+        row("107", "233", "5610", "2024", "50"),  # Africa <- Africa, a second reporter
+        row("233", "68", "5610", "2024", "200"),  # Africa <- Europe
+        row("68", "233", "5910", "2024", "180"),  # Europe -> Africa: its own perspective, a separate flow
+        row("233", "233", "5610", "2024", "10"),  # self-pair: left out
+        row("233", "107", "5622", "2024", ""),  # missing: left out, never zero
+        row("107", "206", "5610", "2011", "4"),  # historical partner: left out
+        row("233", "259", "5610", "2024", "7"),  # a partner with no region: left out, named
+    ]
+    totals = [
+        total("m49:854", "854", "iq", "2024", 1600.0),
+        total("m49:384", "384", "iq", "2024", None),  # no numeric total: not in the sum, not counted
+        total("m49:250", "250", "eq", "2024", 900.0),
+        total("m49:854", "854", "iq", "2005", 1.0),  # before the matrix scope
+    ]
+    doc, issues = regional(rows, totals)
+    assert not contracts.errors("trade-regions", doc)
+    flows = {
+        (f["period_id"], f["direction"], f["reporter_region"], f["partner_region"]): f for f in doc["flows"]
+    }
+    assert flows[("2024", "import", "002", "002")]["value"] == 1400
+    assert flows[("2024", "import", "002", "002")]["reporters"] == 2
+    assert flows[("2024", "import", "002", "150")]["value"] == 200
+    assert flows[("2024", "export", "150", "002")]["value"] == 180
+    assert len(doc["flows"]) == 3
+    assert doc["totals"] == [
+        {
+            "period_id": "2024",
+            "direction": "export",
+            "measure": "quantity",
+            "region": "150",
+            "value": 900.0,
+            "reporters": 1,
+            "matrix_reporters": 1,
+        },
+        {
+            "period_id": "2024",
+            "direction": "import",
+            "measure": "quantity",
+            "region": "002",
+            "value": 1600.0,
+            "reporters": 1,  # Côte d'Ivoire has no numeric total: not in the sum, not counted
+            "matrix_reporters": 2,  # both report partners
+        },
+    ]
+    assert doc["excluded"] == {
+        "self_pair_rows": 1,
+        "missing_value_rows": 1,
+        "historical_partner_rows": 1,
+        "no_region_rows": 1,
+        "no_region_geo_ids": ["m49:830"],
+    }
+    warned = {w["code"] for w in issues.report("fixture-0001", True)["warnings"]}
+    assert "trade_area_without_region" in warned
+
+
+def test_negative_values_are_summed_and_counted_so_shares_can_be_withheld() -> None:
+    rows = [row("233", "107", "5610", "2024", "-5"), row("233", "68", "5610", "2024", "20")]
+    doc, _ = regional(rows, [])
+    neg = {f["partner_region"]: f["negative_rows"] for f in doc["flows"]}
+    assert neg == {"002": 1, "150": 0}
+    # A region with partner rows and no national total still gets a row, with the total missing, not zero.
+    assert doc["totals"] == [
+        {
+            "period_id": "2024",
+            "direction": "import",
+            "measure": "quantity",
+            "region": "002",
+            "value": None,
+            "reporters": 0,
+            "matrix_reporters": 1,
+        }
+    ]

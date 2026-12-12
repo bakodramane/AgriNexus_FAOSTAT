@@ -11,7 +11,19 @@ import { type LoadedRelease, tradeItems, useGeometry, useTradeRows } from '@/dat
 import { areaAnchors, type FlowOverlay, flowLines, GeoMap, type LonLat, type MapFill, useColourScheme } from '@/geo';
 import { formatNumber, formatObservationValue, useLang } from '@/i18n';
 import { saveDataRequested } from '@/ui';
-import { type Direction, type FlowMeasure, flowRows, flowYears, partnerValues, shareText, TOP_CHOICES, type TopChoice, yearOf } from './partners';
+import { CoveragePanel, MirrorPanel, PartnerDownload, RegionsPanel, useReportedTotal } from './Analysis';
+import {
+  type Direction,
+  type FlowMeasure,
+  flowRows,
+  flowYears,
+  partnerRows,
+  partnerValues,
+  shareText,
+  TOP_CHOICES,
+  type TopChoice,
+  yearOf,
+} from './partners';
 
 export interface PartnersProps {
   release: LoadedRelease;
@@ -63,7 +75,9 @@ export function Partners({ release, series, item, direction, measure, view, upda
           year={year}
           years={flowYears(rows, direction, measure)}
           rows={shown}
+          item={item}
           direction={direction}
+          measure={measure}
           top={top}
           setTop={setTop}
           view={view}
@@ -88,25 +102,31 @@ interface FlowsProps {
   year: number;
   years: number[];
   rows: TradeObservation[];
+  item: string;
   direction: Direction;
+  measure: FlowMeasure;
   top: TopChoice;
   setTop: (n: TopChoice) => void;
   view: ViewState;
   update: PartnersProps['update'];
 }
 
-function PartnerFlows({ release, series, reporter, year, years, rows, direction, top, setTop, view, update }: FlowsProps) {
+function PartnerFlows({ release, series, reporter, year, years, rows, item, direction, measure, top, setTop, view, update }: FlowsProps) {
   const { t, lang } = useLang();
+  const [showAllChosen, setShowAll] = useState(false);
+  const total = useReportedTotal(series, reporter, year);
+  const totalValue = total.status === 'ready' ? (total.observation?.numeric_value ?? null) : null;
   const scheme = useColourScheme();
   const geometry = useGeometry();
   const name = (geoId: string) => release.geoById.get(geoId)?.label[lang] ?? geoId;
   const values = useMemo(() => partnerValues(rows, release.geoById), [rows, release]);
   const ranked = useMemo(() => topPartners(reporter, values, top), [reporter, values, top]);
   const byPartner = useMemo(() => new Map(rows.map((r) => [r.partner_geo_id ?? '', r])), [rows]);
-  const rankOf = useMemo(() => {
-    const all = topPartners(reporter, values, Number.MAX_SAFE_INTEGER).top;
-    return new Map(all.map((p) => [p.partner_geo_id, p.rank]));
-  }, [reporter, values]);
+  const allRows = useMemo(() => partnerRows(reporter, rows, release.geoById, totalValue), [reporter, rows, release, totalValue]);
+  const rankOf = useMemo(() => new Map(allRows.flatMap((r) => (r.rank === null ? [] : [[r.observation.partner_geo_id, r.rank] as const]))), [allRows]);
+  // With no ranked partner, every row is shown: the table is then the only account of the flow.
+  const showAll = showAllChosen || ranked.top.length === 0;
+  const rowOf = useMemo(() => new Map(allRows.map((r) => [r.observation.partner_geo_id, r])), [allRows]);
   const unit = rows[0]?.unit.code ?? series.unit.code;
   const valueText = (o: TradeObservation | undefined) => formatObservationValue(o, lang, unit, { digits: 0 });
   const selected = view.partner;
@@ -243,63 +263,105 @@ function PartnerFlows({ release, series, reporter, year, years, rows, direction,
         {missing > 0 && <li>{t('trade.partners.missing', { count: missing })}</li>}
         {excluded > 0 && <li>{t('trade.partners.excluded', { count: excluded })}</li>}
       </ul>
-      {ranked.top.length > 0 && (
-        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="trade-partner-caption">
-          <table data-testid="partner-table">
-            <caption id="trade-partner-caption">
-              {t('trade.partners.caption', {
-                flow: flowName,
-                reporter: name(reporter),
-                year,
-              })}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{t('trade.partners.rank')}</th>
-                <th scope="col">{t('trade.partners.partner')}</th>
-                <th scope="col">{t('trade.partners.value', { unit })}</th>
-                <th scope="col">{t('trade.partners.share')}</th>
-                <th scope="col">{t('trade.partners.status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ranked.top.map((p) => {
-                const o = byPartner.get(p.partner_geo_id);
-                const isSelected = p.partner_geo_id === selected;
-                return (
-                  <tr key={p.partner_geo_id} aria-current={isSelected ? 'true' : undefined} data-partner={p.partner_geo_id}>
-                    <td>{p.rank}</td>
-                    <th scope="row">
-                      <button type="button" className="link-button" onClick={() => update({ partner: p.partner_geo_id })} aria-pressed={isSelected}>
-                        {name(p.partner_geo_id)}
-                      </button>
-                    </th>
-                    <td className="num">{formatObservationValue(o, lang, '', { digits: 0 })}</td>
-                    <td className="num">{shareText(ranked.identified ? (100 * p.value) / ranked.identified : null, lang)}</td>
-                    <td>
-                      {o ? t(`status.${o.status}`) : ''}
-                      {o && o.flags.length > 0 && ` (${o.flags.join(', ')})`}
-                    </td>
-                  </tr>
-                );
-              })}
-              {ranked.omittedPartners > 0 && (
-                <tr data-testid="partners-other">
-                  <td />
-                  <th scope="row">
-                    {t('trade.partners.other', {
-                      count: ranked.omittedPartners,
-                    })}
-                  </th>
-                  <td className="num">{formatNumber(ranked.omitted, lang, { digits: 0 })}</td>
-                  <td className="num">{shareText(ranked.omittedShare, lang)}</td>
-                  <td>{t('trade.partners.sum')}</td>
+      {allRows.length > 0 && (
+        <>
+          {ranked.top.length > 0 && allRows.length > ranked.top.length && (
+            <button type="button" className="link-button" aria-expanded={showAll} aria-controls="trade-partner-table" onClick={() => setShowAll(!showAll)} data-testid="partners-show-all">
+              {showAll ? t('trade.partners.showTop') : t('trade.partners.showAll', { count: allRows.length })}
+            </button>
+          )}
+          <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="trade-partner-caption" id="trade-partner-table">
+            <table data-testid="partner-table" data-mode={showAll ? 'all' : 'top'}>
+              <caption id="trade-partner-caption">
+                {t(showAll ? 'trade.partners.allCaption' : 'trade.partners.caption', {
+                  flow: flowName,
+                  reporter: name(reporter),
+                  year,
+                })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('trade.partners.rank')}</th>
+                  <th scope="col">{t('trade.partners.partner')}</th>
+                  {showAll && <th scope="col">{t('trade.partners.role')}</th>}
+                  <th scope="col">{t('trade.partners.value', { unit })}</th>
+                  <th scope="col">{t('trade.partners.share')}</th>
+                  <th scope="col">{t('trade.partners.shareTotal')}</th>
+                  <th scope="col">{t('trade.partners.status')}</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {(showAll ? allRows : ranked.top.flatMap((p) => rowOf.get(p.partner_geo_id) ?? [])).map((r) => {
+                  const o = r.observation;
+                  const geoId = o.partner_geo_id;
+                  const isSelected = geoId === selected;
+                  const pickable = r.role === 'identified';
+                  return (
+                    <tr key={geoId} aria-current={isSelected ? 'true' : undefined} data-partner={geoId} data-role={r.role}>
+                      <td>{r.rank ?? ''}</td>
+                      <th scope="row">
+                        {pickable ? (
+                          <button type="button" className="link-button" onClick={() => update({ partner: geoId })} aria-pressed={isSelected}>
+                            {name(geoId)}
+                          </button>
+                        ) : (
+                          name(geoId)
+                        )}
+                      </th>
+                      {showAll && <td>{t(`trade.partners.roles.${r.role}`)}</td>}
+                      <td className="num">{formatObservationValue(o, lang, '', { digits: 0 })}</td>
+                      <td className="num">{shareText(r.shareOfIdentified, lang)}</td>
+                      <td className="num">{shareText(r.shareOfTotal, lang)}</td>
+                      <td>
+                        {t(`status.${o.status}`)}
+                        {o.flags.length > 0 && ` (${o.flags.join(', ')})`}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!showAll && ranked.omittedPartners > 0 && (
+                  <tr data-testid="partners-other">
+                    <td />
+                    <th scope="row">
+                      {t('trade.partners.other', {
+                        count: ranked.omittedPartners,
+                      })}
+                    </th>
+                    <td className="num">{formatNumber(ranked.omitted, lang, { digits: 0 })}</td>
+                    <td className="num">{shareText(ranked.omittedShare, lang)}</td>
+                    <td className="num">{shareText(totalValue !== null && totalValue > 0 ? (100 * ranked.omitted) / totalValue : null, lang)}</td>
+                    <td>{t('trade.partners.sum')}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <PartnerDownload
+            release={release}
+            series={series}
+            reporter={reporter}
+            year={year}
+            direction={direction}
+            measure={measure}
+            rows={allRows}
+            total={totalValue}
+          />
+        </>
       )}
+      <CoveragePanel reporter={reporter} reporterName={name(reporter)} year={year} values={values} total={total} unit={unit} />
+      <MirrorPanel
+        release={release}
+        item={item}
+        itemLabel={series.item.label[lang]}
+        reporter={reporter}
+        partner={selected}
+        year={year}
+        direction={direction}
+        measure={measure}
+        own={selected ? (byPartner.get(selected) ?? null) : null}
+        unit={unit}
+      />
+      <RegionsPanel release={release} item={item} year={year} direction={direction} measure={measure} flowName={flowName} unit={unit} />
       {source && (
         <p className="indicator__note" data-testid="partners-source">
           {t('trade.partners.source', {

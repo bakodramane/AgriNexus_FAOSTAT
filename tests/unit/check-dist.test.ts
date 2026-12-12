@@ -154,7 +154,7 @@ describe('check:dist', () => {
     expect(r.err).toContain('points at a missing entry');
   });
 
-  it('accepts trade shards and their index listed in the manifest (contracts 1.10.0)', () => {
+  it('accepts trade shards, their index, and the regional sums listed in the manifest (contracts 1.10.0, 1.11.0)', () => {
     release('2026-12');
     const manifest = JSON.parse(readFileSync(join(dist, 'data/2026-12/manifest.json'), 'utf8')) as {
       files: { path: string; kind: string; schema: string; sha256: string; bytes: number }[];
@@ -164,6 +164,7 @@ describe('check:dist', () => {
     for (const [path, body, kind, schema] of [
       ['trade/15/fao-59/2020-2029.json', tradeShard, 'shard', 'trade-shard'],
       ['index/trade/15.json', tradeIndex, 'index', 'trade-index'],
+      ['index/trade/15-regions.json', JSON.stringify({ release_id: '2026-12', synthetic: false, flows: [] }), 'index', 'trade-regions'],
     ] as const) {
       put(`data/2026-12/${path}`, body);
       manifest.files.push({ path, kind, schema, sha256: sha(body), bytes: Buffer.byteLength(body) });

@@ -2,7 +2,7 @@
 // src/data, never src/app). A changed request aborts the previous one (R-UX-05), and results are
 // tied to the release they came from, so a reload never shows a mix of two releases (R-REL-03).
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { latestObservation, type Observation } from '@/core';
+import { latestObservation, type Observation, type TradeRegions } from '@/core';
 import type { DataClient, ReleaseState, TradeRowsResult } from './client';
 import type { ReleaseChecks } from './checks';
 import type { LoadedGeometry } from './geometry';
@@ -285,4 +285,38 @@ export function useTradeRows(itemCode: string | null, reporterGeoId: string | nu
 
   if (!key) return TRADE_IDLE;
   return result.key === key ? result.value : TRADE_LOADING;
+}
+
+export type TradeRegionsResult =
+  | { status: 'idle' | 'loading'; regions: null; error: null }
+  | { status: 'ready'; regions: TradeRegions; error: null }
+  | { status: 'error'; regions: null; error: DataErrorCode };
+
+const REGIONS_IDLE: TradeRegionsResult = { status: 'idle', regions: null, error: null };
+const REGIONS_LOADING: TradeRegionsResult = { status: 'loading', regions: null, error: null };
+
+/** One commodity's bilateral trade summed by M49 region (M3-08); null item means nothing is requested. */
+export function useTradeRegions(itemCode: string | null): TradeRegionsResult {
+  const client = useDataClient();
+  const { release } = useReleaseState();
+  const releaseKey = release?.pointer.manifest_sha256 ?? null;
+  const key = itemCode && releaseKey ? `${releaseKey}|${itemCode}` : null;
+  const [result, setResult] = useState<{ key: string | null; value: TradeRegionsResult }>({ key: null, value: REGIONS_IDLE });
+
+  useEffect(() => {
+    if (!key || !itemCode) return;
+    const controller = new AbortController();
+    client.tradeRegions(itemCode, controller.signal).then(
+      (regions) => setResult({ key, value: { status: 'ready', regions, error: null } }),
+      (err: unknown) => {
+        if (isAbort(err)) return;
+        const code: DataErrorCode = err instanceof DataError ? err.code : 'invalid';
+        setResult({ key, value: { status: 'error', regions: null, error: code } });
+      },
+    );
+    return () => controller.abort();
+  }, [client, key, itemCode]);
+
+  if (!key) return REGIONS_IDLE;
+  return result.key === key ? result.value : REGIONS_LOADING;
 }

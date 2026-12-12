@@ -1,5 +1,14 @@
 # Schema changelog
 
+## 1.11.0 — 11 December 2026 (M3-08)
+
+Additive:
+
+- `TradeRegions` (in `release-manifest.schema.json`, `index/trade/<item code>-regions.json`): one commodity's bilateral trade summed by the five main UN M49 regions, from the reporters' perspective only. `flows` gives, for each year, direction, measure, and pair of regions, the sum of numeric values, the number of reporters in it, and the number of negative rows; `totals` gives the sum of the reported national totals (TCL) of each region's countries and how many there are; `excluded` counts the self-pair, missing-value, historical-partner, and no-region rows left out, and names the areas with no region. Regions are named by their M49 codes, with labels in both languages.
+- `ReleaseManifest`: file schema name `trade-regions`; each `trade` entry gains the optional `regions` path, pinned in `files` like the index (kind `index`, so the entry keeps it).
+
+1.10.0 instances stay valid.
+
 ## 1.10.0 — 11 December 2026 (M3-04)
 
 Additive:

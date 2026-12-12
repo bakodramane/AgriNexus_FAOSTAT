@@ -18,6 +18,7 @@ import {
   type SourceRelease,
   TRADE_SHARD_COLUMNS,
   type TradeIndex,
+  type TradeRegions,
   type TradeShard,
 } from '@/core';
 import { DataError } from './verified';
@@ -170,6 +171,43 @@ export function checkTradeIndex(v: unknown, pointer: ReleasePointer, itemCode: s
     if (typeof f.period_start !== 'string' || typeof f.period_end !== 'string') fail(what, 'bad trade file period');
   }
   return v as unknown as TradeIndex;
+}
+
+const REGION_CODE = /^[0-9]{3}$/;
+
+/** index/trade/<item>-regions.json (1.11.0, M3-08): one commodity's bilateral trade summed by M49 region. */
+export function checkTradeRegions(v: unknown, pointer: ReleasePointer, itemCode: string): TradeRegions {
+  const what = `regional trade of item ${itemCode}`;
+  checkIndexIdentity(v, what, pointer);
+  if (v.item_code !== itemCode) fail(what, 'item differs from the one asked for');
+  if (typeof v.source_release_id !== 'string') fail(what, 'source release missing');
+  if (!Array.isArray(v.regions) || !Array.isArray(v.flows) || !Array.isArray(v.totals) || !isRecord(v.excluded)) fail(what, 'parts missing');
+  const codes = new Set<string>();
+  for (const r of v.regions as Rec[]) {
+    if (typeof r.code !== 'string' || !REGION_CODE.test(r.code) || !isRecord(r.label)) fail(what, 'bad region');
+    codes.add(r.code);
+  }
+  const flowOk = (f: Rec) =>
+    typeof f.period_id === 'string' &&
+    (f.direction === 'import' || f.direction === 'export') &&
+    (f.measure === 'quantity' || f.measure === 'value') &&
+    codes.has(f.reporter_region as string) &&
+    codes.has(f.partner_region as string) &&
+    typeof f.value === 'number' &&
+    Number.isFinite(f.value) &&
+    Number.isInteger(f.reporters) &&
+    Number.isInteger(f.negative_rows);
+  if (!(v.flows as unknown[]).every((f) => isRecord(f) && flowOk(f))) fail(what, 'bad regional flow');
+  const totalOk = (t: Rec) =>
+    typeof t.period_id === 'string' &&
+    (t.direction === 'import' || t.direction === 'export') &&
+    (t.measure === 'quantity' || t.measure === 'value') &&
+    codes.has(t.region as string) &&
+    (t.value === null || (typeof t.value === 'number' && Number.isFinite(t.value))) &&
+    Number.isInteger(t.reporters) &&
+    Number.isInteger(t.matrix_reporters);
+  if (!(v.totals as unknown[]).every((t) => isRecord(t) && totalOk(t))) fail(what, 'bad regional total');
+  return v as unknown as TradeRegions;
 }
 
 /** trade/<item>/<reporter>/<decade>.json (1.10.0): bilateral rows of one commodity, reporter, and decade. */

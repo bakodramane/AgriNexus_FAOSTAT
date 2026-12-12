@@ -232,6 +232,63 @@ test.describe('Food Security on a real release', () => {
     await expect(partners.getByTestId('flow-layer')).toHaveAttribute('data-lines', /^\d+$/);
     await expectNoAxeViolations(page);
   });
+
+  test('Trade & Markets: FTN’s golden cases for coverage, concentration, mirrors, regions, and the partner CSV (M3-08)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      trade?: { item_code: string; regions?: string }[];
+    };
+    test.skip(!(manifest.trade ?? []).some((t) => t.item_code === '15' && t.regions), 'this release has no regional trade sums (1.11.0, M3-08)');
+    // Egypt's wheat import value, 2024: the TCL total and the identified partner sum are both 4,442,761
+    // (1000 USD), as FTN's validation found ("equal in both series"). Concentration is shown: HHI 0.499;
+    // the largest three (Russian Federation 3,057,344, Ukraine 595,132, Romania 278,224) are 88.5 % of the
+    // total. Figures computed from the release's own rows, outside the app.
+    await page.goto('./#/trade/m49:818?v=1&i=faostat.tcl.15.5622&p=2024');
+    const coverage = page.getByTestId('partners-coverage');
+    await expect(coverage.getByTestId('coverage-total')).toContainText('4,442,761', { timeout: 30_000 });
+    await expect(coverage.getByTestId('coverage-identified')).toContainText('Identified partners (15)');
+    await expect(coverage.getByTestId('coverage-share')).toContainText('100.0%');
+    await expect(coverage.getByTestId('concentration-hhi')).toContainText('0.499');
+    await expect(coverage.getByTestId('concentration-top3')).toContainText('88.5%');
+    const russia = page.getByTestId('partner-table').getByRole('row', { name: /Russian Federation/ });
+    await expect(russia).toContainText('3,057,344');
+    await expect(russia).toContainText('Observed (A)');
+    await expectNoAxeViolations(page);
+
+    // FTN's CSV row for the same partner (tests/explorer.spec.ts), here with its citation and note.
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-partners').click()]);
+    const text = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+    const lines = text.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+    expect(lines).toHaveLength(1 + 15);
+    const row = lines.find((l) => l.includes('m49:643')) ?? '';
+    expect(row).toContain(',3057344.000000,3057344,observed,');
+    for (const line of lines.slice(1)) expect(line).toContain('Includes data that FAO obtained from UNSD (UN Comtrade) and Eurostat.');
+
+    // Partial coverage: Seychelles' cocoa bean import value, 2024: identified partners 2 of a total of 3
+    // (66.7 %), so concentration is withheld (FTN's reconcile sample, key 2024/661/196/iv).
+    await page.goto('./#/trade/m49:690?v=1&i=faostat.tcl.661.5622&p=2024');
+    const seychelles = page.getByTestId('partners-coverage');
+    await expect(seychelles.getByTestId('coverage-share')).toContainText('66.7%', { timeout: 30_000 });
+    await expect(seychelles.getByTestId('concentration-withheld')).toHaveAttribute('data-reason', 'coverage_below_threshold');
+    await expect(seychelles.getByTestId('concentration-hhi')).toHaveCount(0);
+
+    // Mirror (FTN's France ← Germany case): France declares wheat imports of 20,064 from Germany, Germany
+    // exports of 31,285 to France (1000 USD, 2024): +43.7 % of their mean. France's value is kept.
+    await page.goto('./#/trade/m49:250?v=1&i=faostat.tcl.15.5622&p=2024&pt=m49:276');
+    const mirror = page.getByTestId('partners-mirror');
+    await expect(mirror.getByTestId('mirror-imports')).toContainText('20,064', { timeout: 30_000 });
+    await expect(mirror.getByTestId('mirror-exports')).toContainText('31,285');
+    await expect(mirror.getByTestId('mirror-relative')).toContainText('+43.7%');
+    await expect(mirror).toContainText('Germany to France');
+    await expect(page.getByTestId('partner-table').getByRole('row', { name: /Germany/ })).toContainText('20,064');
+
+    // Regional shares, from the reporters' perspective (FTN: "Africa" in the regional table).
+    const regions = page.getByTestId('partners-regions');
+    await regions.getByText('Regional trade by UN M49 region').click();
+    const table = regions.getByTestId('regions-table');
+    await expect(table.locator('tr[data-region="002"]')).toContainText('Africa', { timeout: 30_000 });
+    await expect(table.locator('tbody tr')).toHaveCount(5);
+    await expectNoAxeViolations(page);
+  });
   test('Low-bandwidth mode: the map draws from the newest decade, and earlier years load on request (P-SH-16)', async ({ page }) => {
     await page.goto('./#/agriculture?v=1&lite=1');
     await expect(page.locator('.geo-frame')).toHaveAttribute('data-renderer', 'simple', { timeout: 30_000 });
