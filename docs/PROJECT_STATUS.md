@@ -1,16 +1,48 @@
 # Project status
 
-Updated: 12 December 2026, M3-08 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 12 December 2026, M3-09 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M3 — Trade.** M3-08 (partners, coverage, concentration, and mirrors) is done on branch `claude/m3-08-partner-analytics`: the full partner table, coverage of the reported total, concentration withheld outside 90–100 % coverage, the mirror panel, regional shares from a new per-commodity file (contracts 1.11.0), and a partner CSV with the FAO citation and the TM note; FTN's golden cases pass on release `2026-12-agri-fs-11`. M3-07 (bilateral flow map) is merged (PR 35): the selected area's partners for an import or export total are drawn from its own rows on both maps, with the top 5, 10, or 20 partners, the share left out, and a partner table; Food Trade Navigator's label placement is ported with its tests. M3-06 (Trade & Markets module, national totals) is merged (PR 34). M3-05 (trade metrics in `src/core`) is merged (PR 33). M3-04 (trade grain and partitions in the release) is merged (PR 32): a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
+**M3 — Trade.** M3-09 (food-balance dependency) is done on branch `claude/m3-09-fbs-dependency`: FBS production, imports, exports, domestic supply, and stock variation for the nine groups mapped from FTN's items, import dependency and self-sufficiency as derived series, and a food-balance panel under Trade, kept apart from FAOSTAT's cereal import dependency ratio; FTN's Egypt 2024 wheat case (63.60 % and 44.69 %) is reproduced on release `2026-12-agri-fs-12`. M3-08 (partners, coverage, concentration, and mirrors) is merged (PR 36): the full partner table, coverage of the reported total, concentration withheld outside 90–100 % coverage, the mirror panel, regional shares from a new per-commodity file (contracts 1.11.0), and a partner CSV with the FAO citation and the TM note; FTN's golden cases pass on release `2026-12-agri-fs-11`. M3-07 (bilateral flow map) is merged (PR 35): the selected area's partners for an import or export total are drawn from its own rows on both maps, with the top 5, 10, or 20 partners, the share left out, and a partner table; Food Trade Navigator's label placement is ported with its tests. M3-06 (Trade & Markets module, national totals) is merged (PR 34). M3-05 (trade metrics in `src/core`) is merged (PR 33). M3-04 (trade grain and partitions in the release) is merged (PR 32): a real release carries 1,157,284 bilateral trade rows in 3,720 partitioned files, both reconciliation samples show 0 mismatches, and the coverage report reproduces every Food Trade Navigator golden count. M3-03 is merged (PR 31). M3-02 (release entry and latest-value index, ADR 0006) and M3-01 (fixed-scale classes) are merged (PRs 30 and 29). M2 is closed: M2-01 to M2-12 are merged to `main` (PRs 16 to 27). The M3 plan is eleven tasks, M3-01 to M3-11, in `docs/IMPLEMENTATION_PLAN.md` (branch `claude/m3-plan`). It starts with the ADR 0005 performance remedies, then trade sources, the trade grain, the ported FTN metrics, the Trade & Markets module, flows, partners and mirrors, food-balance dependency, cross-theme links, and the M3 exit.
 
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M3-08 Partners, coverage, concentration, and mirrors (done)
+## M3-09 Food-balance dependency (done)
+
+Requirements R-STAT-02, R-DATA-07; P-TR-07; OV-14, OV-20. Decisions D-102 and D-103. Release `2026-12-agri-fs-12` (config `config/releases/2026-12-agri-fs-12.yaml`; -11 plus FBS and 18 derived ratio series).
+
+- **FBS series (OV-20):** 45 series in `config/series/faostat-fbs.yaml`, production (5511), imports (5611), exports (5911), domestic supply (5301), and stock variation (5072) for groups 2511 wheat, 2514 maize, 2807 rice, 2555 soya beans, 2542 sugar (raw equivalent), 2577 palm oil, 2633 cocoa, 2630 coffee, and 2731 bovine meat, all in thousand tonnes. `agrinexus series --verify --domain FBS` finds all 45 in the 2026-11-23 archive with no problems (`docs/registry/2026-12-12-verification-fbs.json`). French labels were fetched with `--labels fr`.
+- **Product mapping (`config/trade.yaml` `food_balances`):** FTN's items to FBS groups. Rice 27 and 31 share 2807, which is listed under `shared_groups`; the build fails on a shared group without review, a stale review, an item both mapped and unmapped, or an item outside the trade scope. Butter (886) is listed under `unmapped` with a reader note.
+- **Ratios (D-102):** import dependency M/(P+M−X) and self-sufficiency P/(P+M−X) (FTN `foodRatios`), `derived.<method>.fbs.<group>`, for countries, territories, and former areas only; aggregates, missing or unusable inputs, negative inputs, and a zero or negative denominator are skipped and counted. Values above 100 % are kept and explained. The independent derived check recomputes them from the published inputs.
+- **Contracts 1.12.0 (D-103):** `trade[].food_balance` links each commodity to its group, the items sharing it, its published series by role, and a note. The FS theme is renamed "Cereal import dependency ratio (food security)"; the FBS ratios have their own theme; a pipeline test fails if OV-14 and OV-20 ever resolve to the same series.
+- **Panel:** under the Trade indicator view, for the selected area and year: the group (and the items sharing it), the five quantities with value, status, and flags, the two ratios marked "derived" with their definition, a note that FAOSTAT's cereal ratio is defined differently, and buttons that open each ratio on the map. A missing value reads "Not published for this year"; a missing ratio is said, never shown as zero.
+- **Golden cases (read independently from the raw FBS zip, checked on -12):** Egypt 2024 wheat P 9,437, M 13,430, X 1,749, stock variation 2,547, domestic supply 18,571 thousand tonnes (all I, S E), import dependency 63.6 %, self-sufficiency 44.7 %, as FTN; France 2024 wheat self-sufficiency 208.9 % (kept above 100); Thailand 2024 rice through item 31, shared group 2807, 172.3 %; Burkina Faso 2024 wheat, no production row, imports 454, no ratio; butter, no group.
+
+| Check (Linux sandbox, Node 22.23) | Result |
+|---|---|
+| `uv run --project pipeline pytest pipeline` | 662 passed, including food-balance derivation (7), mapping review (4), and manifest links (2) |
+| ruff check and format | pass |
+| `agrinexus series` | 216 series, ok |
+| `npm test` | 627 passed (56 files), including the food-balance link helpers (4) |
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | pass |
+| `npm run build`, `npm run size`, `npm run check:dist` | pass; initial shell 128.2 KiB gzip; 29 files on the allowlist |
+| `npm run e2e` (fixture) | 106 passed, 36 skipped (real-release specs), desktop and 360 px with axe; the food-balance panel, above 100 % kept, a missing ratio said, and French |
+| `agrinexus release --config config/releases/2026-12-agri-fs-12.yaml` | written, 0 errors; warnings as -11 (label_from_data_file, area_label_differs, yield_identity, yield_outlier); 324 series, 2,728,835 observations; QCL reconciliation 0 of 1,484 mismatched; derived check 111 series, 0 of 927,211 mismatched; trade reconciliation 0 of 703; aggregates skipped for the ratios counted under `derived_area_type`; 5,074 s; 573 MB |
+| `npm run e2e -- real-release` on `-12` | 36 passed, including the M3-09 golden cases above on desktop and 360 px, with axe |
+| `npm run perf` on `-12` (3 runs) | running; results to follow in this branch |
+
+Not run here:
+
+- `npm audit` and `pip-audit`: no dependency changed.
+- Screenshots of the panel: the e2e checks cover its content and axe; none were taken.
+
+## M3-08 Partners, coverage, concentration, and mirrors (done, merged)
+
+PR 36.
+
 
 Requirements P-TR-03, P-TR-04, P-TR-05, P-TR-06, P-TR-09; D-15. Decisions D-100 and D-101. Release `2026-12-agri-fs-11` (config `config/releases/2026-12-agri-fs-11.yaml`; -10 plus the regional files).
 
@@ -1260,6 +1292,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M3-09, Food-balance dependency** (`docs/IMPLEMENTATION_PLAN.md`): FBS production, imports, exports, supply, and stock variation for the mapped groups with FTN's product mapping and reviewed shared groups; import dependency and self-sufficiency as derived series, above 100 % kept; kept apart from the FS cereal import dependency.
+**M3-10, Cross-theme: trade in the profile and the production–trade path** (`docs/IMPLEMENTATION_PLAN.md`): a profile trade section (imports, exports, balance, main suppliers with shares of the official total, and FBS dependency, each with its own period); links from a crop in Agriculture to the same commodity's trade and back, keeping area and period, saying where the commodities are not equivalent; Compare accepts trade totals.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows, regional shares, and partner CSVs are built and checked in local releases only, and none is published before it is resolved. The interactive map's filter response (ADR 0005) awaits a GPU measurement (owner action 11).
