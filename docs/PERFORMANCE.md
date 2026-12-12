@@ -2,6 +2,15 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, and D-81; ADR 0004 and ADR 0005.
 
+## Partner analysis (M3-08)
+
+Measured on 12 December 2026 (M3-08) with `2026-12-agri-fs-11` (-10 plus 11 regional files), three cold loads per profile. The raw report is [`docs/perf/2026-12-12-m3-08.json`](perf/2026-12-12-m3-08.json).
+
+- **Budgets** all pass (mid-tier): shell 127.8 KiB; first map 478.2 KiB; cold usable map p95 3,827 ms; filter response p95 156 ms.
+- **Trade page of Egypt:** flow map drawn at 8,506 ms cold p50 mid-tier and 1,535 ms desktop (M3-07: 8,729 and 1,837). The coverage, concentration, and mirror panels use rows the page already holds; the trade lazy code grows from 500.2 to 504.0 KiB.
+- **Regional files** load only when their panel opens: 241–280 KB each, 17–21 KB compressed.
+- **Release build:** 3,820 s and 547 MB on disk for -11, which adds the regional sums to -10's content.
+
 ## Flow map (M3-07)
 
 Measured on 11 December 2026 (M3-07) with `2026-12-agri-fs-10` (M3-06's release; 261 series, 1,157,284 trade rows), three cold loads per profile. The raw report is [`docs/perf/2026-12-11-m3-07.json`](perf/2026-12-11-m3-07.json). `npm run perf` now also opens the Trade page of Egypt (`#/trade/m49:818?v=1&i=faostat.tcl.15.5610`, wheat import quantity) and stops when the interactive flow map is idle with its lines drawn (`data-flows-drawn`). BUILD_BRIEF 9.1 has no budget for this page; the numbers are recorded so later changes can be compared.
