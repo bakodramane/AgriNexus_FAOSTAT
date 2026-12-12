@@ -14,7 +14,7 @@ M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); 
 
 ## M3-11 Dense flows, budgets, and M3 exit (done)
 
-Requirements R-PERF, R-GATE; P-TR-*. Decisions D-106 and D-107. Release `2026-12-agri-fs-13` rebuilt locally outside the repository (`C:\Users\BAKO\agrinexus-releases\2026-12-agri-fs-13`) from freshly fetched inputs (`C:\Users\BAKO\agrinexus-data`); no release content changed, so the release id stays `-13`.
+Requirements R-PERF, R-GATE; P-TR-*. Decisions D-106 and D-107. Release `2026-12-agri-fs-13` rebuilt locally in a release directory outside the repository from freshly fetched inputs, also kept outside it; no release content changed, so the release id stays `-13`.
 
 - **Stress tests (`tests/unit/features/trade-stress.test.ts`, `tests/e2e/trade.spec.ts`, `tests/e2e/real-release.spec.ts`):**
   - *Reporter with every partner:* 206 synthetic identified partners (+ missing, self-pair, historical, aggregate = 220 rows) in unit tests and 200 synthetic partners (+ self-pair and aggregate) in fixture e2e, plus the real release's densest bilateral flow (Belgium green coffee exports, 108 partners in 2024, 1,864 rows in `trade/656/m49-056/2020-2029.json`) in real-release e2e. Drawn flows stay capped at 5, 10, or 20 with exact omitted counts/shares; expanding "Show all partners" renders every row; CSV export writes every row without truncation, keeping citations and the TM third-party note.
