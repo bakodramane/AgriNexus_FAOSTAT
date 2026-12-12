@@ -461,6 +461,7 @@ DERIVED_METHOD = (
 )
 _USABLE = ("observed", "provisional", "estimated", "imputed")
 _MONTH = re.compile(r"^(\d{4})-(\d{2})$")
+_FOOD_RATIO_AREAS = ("country", "territory", "historical")
 
 
 def reconcile_derived(
@@ -471,6 +472,7 @@ def reconcile_derived(
 ) -> dict[str, Any]:
     """The ``derived_check`` block of the validation report. ``mismatches`` > 0 means failure."""
     world = (geographies.get("5000") or {}).get("geo_id")
+    area_type = {g["geo_id"]: g.get("geo_type") for g in geographies.values()}
     inputs = {i["series_id"] for ind in indicators for i in ind["inputs"]}
     values: dict[str, dict[tuple[str, str], float]] = {sid: {} for sid in inputs}
     for o in published:
@@ -507,6 +509,17 @@ def reconcile_derived(
             for key in val.keys() & qty.keys():
                 if qty[key] > 0 and val[key] >= 0:
                     expected[(out, *key)] = 1000.0 * val[key] / qty[key]
+        elif method in ("import_dependency", "self_sufficiency"):
+            # Food Trade Navigator foodRatios: supply = P + M - X > 0 with P, M, X >= 0, for areas that
+            # are not aggregates; 100 * M / supply or 100 * P / supply, above 100 kept.
+            prod, imp, exp = values[role["production"]], values[role["imports"]], values[role["exports"]]
+            for key in prod.keys() & imp.keys() & exp.keys():
+                if area_type.get(key[0]) not in _FOOD_RATIO_AREAS:
+                    continue
+                p_, m_, x_ = prod[key], imp[key], exp[key]
+                supply = p_ + m_ - x_
+                if min(p_, m_, x_) >= 0 and supply > 0:
+                    expected[(out, *key)] = 100.0 * (m_ if method == "import_dependency" else p_) / supply
         elif method == "annual_mean_of_months":
             months: dict[tuple[str, str], list[float]] = {}
             for (geo, period), x in values[role["monthly"]].items():

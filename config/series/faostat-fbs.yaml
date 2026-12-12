@@ -1,0 +1,754 @@
+# Series register (R-DATA-08, R-DATA-09, M3-09): FAOSTAT FBS, Food balances (2010-).
+# One entry per canonical series: Food Trade Navigator's nine food-balance groups (OV-20) and the five
+# elements it reads (pipeline/food_balances.py at bc39137): production, import quantity, export quantity,
+# domestic supply quantity, and stock variation, all in thousand tonnes. Codes, units, and periods were
+# checked against the bulk archive (version 2026-11-23_0543004bacfc) on 2026-12-12 with
+# `agrinexus series --verify --domain FBS`. No figure is written here.
+#
+# A food-balance group is not a traded item: "Wheat and products" covers wheat and its products in grain
+# equivalent, and "Rice and products" covers paddy (TCL 27) and milled rice (TCL 31) alike. The traded items
+# each group stands for are in config/trade.yaml (`food_balances`). Butter (TCL 886) has no group.
+# The import dependency in these files (derived, config/derived.yaml) is not FAOSTAT's cereal import
+# dependency ratio (FS 21035, OV-14), which has another definition; the two are never merged.
+source_id: faostat
+domain: FBS
+definition_template: {en: 'FAOSTAT food-balance group "{item_label}" ({item}), element "{element_label}" ({element}), as
+    published by FAO in the Food balances (2010-) domain, in thousand tonnes. Regional and world totals are FAO''s
+    own aggregates.', fr: 'Groupe des bilans alimentaires FAOSTAT « {item_label} » ({item}), élément « {element_label} »
+    ({element}), tel que publié par la FAO dans le domaine Bilans alimentaires (2010-), en milliers de tonnes. Les
+    totaux régionaux et mondiaux sont les agrégats de la FAO.'}
+release_defaults:
+  provenance_class: faostat
+  source_id: faostat
+  denominator: null
+  dimensions: []
+  allowed_geo_types: [country, aggregate, historical]
+  aggregation_rule: publisher_aggregates_only
+  map_eligible: true
+  rank_eligible: true
+  comparable_series_ids: []
+  uncertainty_type: null
+  baseline: null
+  derived_method_id: null
+  status: experimental
+series:
+- series_id: faostat.fbs.2511.5511
+  item: '2511'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.wheat]
+  upstream: ['FTN:food-balances/2511/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, wheat and products (food balance)', fr: 'Production : blé et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2511.5611
+  item: '2511'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.wheat]
+  upstream: ['FTN:food-balances/2511/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, wheat and products (food balance)', fr: 'Quantité importée : blé et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2511.5911
+  item: '2511'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.wheat]
+  upstream: ['FTN:food-balances/2511/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, wheat and products (food balance)', fr: 'Quantité exportée : blé et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2511.5301
+  item: '2511'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.wheat]
+  upstream: ['FTN:food-balances/2511/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, wheat and products (food balance)', fr: 'Disponibilité intérieure : blé et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2511.5072
+  item: '2511'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.wheat]
+  upstream: ['FTN:food-balances/2511/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, wheat and products (food balance)', fr: 'Variation des stocks : blé et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2514.5511
+  item: '2514'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.maize]
+  upstream: ['FTN:food-balances/2514/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, maize and products (food balance)', fr: 'Production : maïs et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2514.5611
+  item: '2514'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.maize]
+  upstream: ['FTN:food-balances/2514/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, maize and products (food balance)', fr: 'Quantité importée : maïs et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2514.5911
+  item: '2514'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.maize]
+  upstream: ['FTN:food-balances/2514/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, maize and products (food balance)', fr: 'Quantité exportée : maïs et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2514.5301
+  item: '2514'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.maize]
+  upstream: ['FTN:food-balances/2514/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, maize and products (food balance)', fr: 'Disponibilité intérieure : maïs et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2514.5072
+  item: '2514'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.maize]
+  upstream: ['FTN:food-balances/2514/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, maize and products (food balance)', fr: 'Variation des stocks : maïs et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2807.5511
+  item: '2807'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.rice]
+  upstream: ['FTN:food-balances/2807/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, rice and products (food balance)', fr: 'Production : riz et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2807.5611
+  item: '2807'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.rice]
+  upstream: ['FTN:food-balances/2807/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, rice and products (food balance)', fr: 'Quantité importée : riz et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2807.5911
+  item: '2807'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.rice]
+  upstream: ['FTN:food-balances/2807/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, rice and products (food balance)', fr: 'Quantité exportée : riz et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2807.5301
+  item: '2807'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.rice]
+  upstream: ['FTN:food-balances/2807/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, rice and products (food balance)', fr: 'Disponibilité intérieure : riz et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2807.5072
+  item: '2807'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.rice]
+  upstream: ['FTN:food-balances/2807/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, rice and products (food balance)', fr: 'Variation des stocks : riz et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2555.5511
+  item: '2555'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.soya_beans]
+  upstream: ['FTN:food-balances/2555/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, soya beans (food balance)', fr: 'Production : soja (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2555.5611
+  item: '2555'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.soya_beans]
+  upstream: ['FTN:food-balances/2555/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, soya beans (food balance)', fr: 'Quantité importée : soja (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2555.5911
+  item: '2555'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.soya_beans]
+  upstream: ['FTN:food-balances/2555/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, soya beans (food balance)', fr: 'Quantité exportée : soja (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2555.5301
+  item: '2555'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.soya_beans]
+  upstream: ['FTN:food-balances/2555/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, soya beans (food balance)', fr: 'Disponibilité intérieure : soja (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2555.5072
+  item: '2555'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.soya_beans]
+  upstream: ['FTN:food-balances/2555/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, soya beans (food balance)', fr: 'Variation des stocks : soja (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2542.5511
+  item: '2542'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.sugar]
+  upstream: ['FTN:food-balances/2542/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, sugar (raw equivalent) (food balance)', fr: 'Production : sucre (équivalent brut) (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2542.5611
+  item: '2542'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.sugar]
+  upstream: ['FTN:food-balances/2542/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, sugar (raw equivalent) (food balance)', fr: 'Quantité importée : sucre (équivalent brut) (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2542.5911
+  item: '2542'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.sugar]
+  upstream: ['FTN:food-balances/2542/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, sugar (raw equivalent) (food balance)', fr: 'Quantité exportée : sucre (équivalent brut) (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2542.5301
+  item: '2542'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.sugar]
+  upstream: ['FTN:food-balances/2542/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, sugar (raw equivalent) (food balance)', fr: 'Disponibilité intérieure : sucre (équivalent brut) (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2542.5072
+  item: '2542'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.sugar]
+  upstream: ['FTN:food-balances/2542/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, sugar (raw equivalent) (food balance)', fr: 'Variation des stocks : sucre (équivalent brut) (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2577.5511
+  item: '2577'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.palm_oil]
+  upstream: ['FTN:food-balances/2577/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, palm oil (food balance)', fr: 'Production : huile de palme (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2577.5611
+  item: '2577'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.palm_oil]
+  upstream: ['FTN:food-balances/2577/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, palm oil (food balance)', fr: 'Quantité importée : huile de palme (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2577.5911
+  item: '2577'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.palm_oil]
+  upstream: ['FTN:food-balances/2577/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, palm oil (food balance)', fr: 'Quantité exportée : huile de palme (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2577.5301
+  item: '2577'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.palm_oil]
+  upstream: ['FTN:food-balances/2577/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, palm oil (food balance)', fr: 'Disponibilité intérieure : huile de palme (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2577.5072
+  item: '2577'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.palm_oil]
+  upstream: ['FTN:food-balances/2577/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, palm oil (food balance)', fr: 'Variation des stocks : huile de palme (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2633.5511
+  item: '2633'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.cocoa]
+  upstream: ['FTN:food-balances/2633/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, cocoa beans and products (food balance)', fr: 'Production : fèves de cacao et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2633.5611
+  item: '2633'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.cocoa]
+  upstream: ['FTN:food-balances/2633/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, cocoa beans and products (food balance)', fr: 'Quantité importée : fèves de cacao et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2633.5911
+  item: '2633'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.cocoa]
+  upstream: ['FTN:food-balances/2633/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, cocoa beans and products (food balance)', fr: 'Quantité exportée : fèves de cacao et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2633.5301
+  item: '2633'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.cocoa]
+  upstream: ['FTN:food-balances/2633/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, cocoa beans and products (food balance)', fr: 'Disponibilité intérieure : fèves de cacao et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2633.5072
+  item: '2633'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.cocoa]
+  upstream: ['FTN:food-balances/2633/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, cocoa beans and products (food balance)', fr: 'Variation des stocks : fèves de cacao et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2630.5511
+  item: '2630'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.coffee]
+  upstream: ['FTN:food-balances/2630/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, coffee and products (food balance)', fr: 'Production : café et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2630.5611
+  item: '2630'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.coffee]
+  upstream: ['FTN:food-balances/2630/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, coffee and products (food balance)', fr: 'Quantité importée : café et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2630.5911
+  item: '2630'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.coffee]
+  upstream: ['FTN:food-balances/2630/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, coffee and products (food balance)', fr: 'Quantité exportée : café et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2630.5301
+  item: '2630'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.coffee]
+  upstream: ['FTN:food-balances/2630/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, coffee and products (food balance)', fr: 'Disponibilité intérieure : café et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2630.5072
+  item: '2630'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.coffee]
+  upstream: ['FTN:food-balances/2630/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, coffee and products (food balance)', fr: 'Variation des stocks : café et produits (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2731.5511
+  item: '2731'
+  element: '5511'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.production.bovine_meat]
+  upstream: ['FTN:food-balances/2731/P']
+  overlap: OV-20
+  release:
+    label: {en: 'Production, bovine meat (food balance)', fr: 'Production : viande de bovins (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2731.5611
+  item: '2731'
+  element: '5611'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.imports.bovine_meat]
+  upstream: ['FTN:food-balances/2731/M']
+  overlap: OV-20
+  release:
+    label: {en: 'Import quantity, bovine meat (food balance)', fr: 'Quantité importée : viande de bovins (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2731.5911
+  item: '2731'
+  element: '5911'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.exports.bovine_meat]
+  upstream: ['FTN:food-balances/2731/X']
+  overlap: OV-20
+  release:
+    label: {en: 'Export quantity, bovine meat (food balance)', fr: 'Quantité exportée : viande de bovins (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2731.5301
+  item: '2731'
+  element: '5301'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.domestic_supply.bovine_meat]
+  upstream: ['FTN:food-balances/2731/S']
+  overlap: OV-20
+  release:
+    label: {en: 'Domestic supply quantity, bovine meat (food balance)', fr: 'Disponibilité intérieure : viande de bovins (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0
+- series_id: faostat.fbs.2731.5072
+  item: '2731'
+  element: '5072'
+  source_unit: 1000 t
+  period_frequency: annual
+  modules: [trade]
+  aliases: [trade.food_balance.stock_variation.bovine_meat]
+  upstream: ['FTN:food-balances/2731/V']
+  overlap: OV-20
+  release:
+    label: {en: 'Stock variation, bovine meat (food balance)', fr: 'Variation des stocks : viande de bovins (bilan alimentaire)'}
+    unit:
+      code: 1000 t
+      label: {en: thousand tonnes, fr: milliers de tonnes}
+      multiplier: 1000
+    display_precision: 0

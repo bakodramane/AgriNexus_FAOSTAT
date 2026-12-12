@@ -338,6 +338,7 @@ def trade_step(
         seed=seed,
         per_stratum=per_stratum,
         regions=trade_cfg.regions,
+        food_balances=trade_cfg.food_balances,
     )
 
 

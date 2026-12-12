@@ -608,6 +608,17 @@ export interface ReleaseManifest {
      * 1.11.0 (M3-08): the commodity's regional sums (TradeRegions), pinned in `files` like the index. Absent when the release has none.
      */
     regions?: string;
+    /**
+     * 1.12.0 (M3-09): the FAOSTAT food-balance group (FBS) the traded item stands for, the traded items that share it, and the series of the release that describe it (P-TR-07, OV-20). For an item with no group, `group_code` is null and `note` says why. Absent when the release has no food-balance series.
+     */
+    food_balance?: {
+      group_code: string | null;
+      items: string[];
+      series: {
+        [k: string]: string | undefined;
+      };
+      note: LocalisedText | null;
+    };
   }[];
 }
 /**

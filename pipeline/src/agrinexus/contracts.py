@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.11.0"
+SCHEMA_FAMILY_VERSION = "1.12.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -502,8 +502,18 @@ class _TradeCommodityRequired(TypedDict):
     rows: int
 
 
+class FoodBalanceLink(TypedDict):
+    """1.12.0 (M3-09): the food-balance group (FBS) a traded item stands for, and its series."""
+
+    group_code: str | None
+    items: list[str]  # the traded items that share the group
+    series: dict[str, str]  # role -> series id, only the series the release publishes
+    note: LocalisedText | None  # why an item has no group
+
+
 class TradeCommodity(_TradeCommodityRequired, total=False):
     regions: str  # 1.11.0 (M3-08): index/trade/<item code>-regions.json
+    food_balance: FoodBalanceLink  # 1.12.0 (M3-09)
 
 
 class ReleaseManifest(_ReleaseManifestRequired, total=False):

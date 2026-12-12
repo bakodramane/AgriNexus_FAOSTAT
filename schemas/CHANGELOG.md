@@ -1,5 +1,13 @@
 # Schema changelog
 
+## 1.12.0 — 12 December 2026 (M3-09)
+
+Additive:
+
+- `ReleaseManifest`: each `trade` entry gains the optional `food_balance`: the FAOSTAT food-balance group (FBS item code) the traded item stands for, the traded items that share it (paddy and milled rice share "Rice and products"), and the role → series id of the release's series for that group (production, imports, exports, domestic supply, stock variation, and the derived import dependency and self-sufficiency). An item with no group has `group_code: null` and a `note` in both languages. Absent when the release has no food-balance series.
+
+1.11.0 instances stay valid.
+
 ## 1.11.0 — 11 December 2026 (M3-08)
 
 Additive:

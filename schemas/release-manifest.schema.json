@@ -415,6 +415,22 @@
             "type": "string",
             "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._/-]*\\.json$",
             "description": "1.11.0 (M3-08): the commodity's regional sums (TradeRegions), pinned in `files` like the index. Absent when the release has none."
+          },
+          "food_balance": {
+            "description": "1.12.0 (M3-09): the FAOSTAT food-balance group (FBS) the traded item stands for, the traded items that share it, and the series of the release that describe it (P-TR-07, OV-20). For an item with no group, `group_code` is null and `note` says why. Absent when the release has no food-balance series.",
+            "type": "object",
+            "properties": {
+              "group_code": {"type": ["string", "null"], "pattern": "^[0-9]+$"},
+              "items": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[0-9]+$"}},
+              "series": {
+                "type": "object",
+                "propertyNames": {"enum": ["production", "imports", "exports", "domestic_supply", "stock_variation", "import_dependency", "self_sufficiency"]},
+                "additionalProperties": {"type": "string", "minLength": 1}
+              },
+              "note": {"oneOf": [{"$ref": "common.schema.json#/$defs/LocalisedText"}, {"type": "null"}]}
+            },
+            "required": ["group_code", "items", "series", "note"],
+            "additionalProperties": false
           }
         },
         "required": [

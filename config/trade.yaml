@@ -311,3 +311,31 @@ regions:
     '882': '009'
     '887': '142'
     '894': '002'
+
+food_balances:
+  # The food-balance group (FAOSTAT FBS) each traded item stands for, for import dependency and
+  # self-sufficiency (P-TR-07, OV-20, M3-09). Ported from Food Trade Navigator pipeline/food_balances.py at
+  # bc39137 (PRODUCTS and SHARED_GROUPS). A group is wider than a traded item (wheat and its products in grain
+  # equivalent, raw sugar equivalent, all bovine meat), so a group's ratios describe the group, never the
+  # traded item; the app says so.
+  products:
+    '15': '2511'
+    '56': '2514'
+    '27': '2807'
+    '31': '2807'
+    '236': '2555'
+    '162': '2542'
+    '257': '2577'
+    '661': '2633'
+    '656': '2630'
+    '870': '2731'
+  # Groups mapped from more than one traded item. Each entry is a reviewed decision; a group shared by items
+  # not listed here exactly stops the build. Paddy (27) and milled (31) rice both belong to "Rice and
+  # products": their trade quantities are never combined, and each shows the whole group's ratios.
+  shared_groups:
+    '2807': ['27', '31']
+  # Scope items with no food-balance group, and why. Food Trade Navigator has no mapping for butter.
+  unmapped:
+    '886':
+      en: Butter has no food-balance group of its own in FAOSTAT's food balances, so no dependency is shown.
+      fr: Le beurre n’a pas de groupe propre dans les bilans alimentaires de FAOSTAT ; aucune dépendance n’est donc affichée.

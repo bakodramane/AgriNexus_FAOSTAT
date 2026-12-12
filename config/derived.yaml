@@ -14,7 +14,9 @@
 # monthly index from Zero Hunger Explorer (pipelines/transformation/prepare.py, prepare_food_cpi), which
 # required 6 months; here every month must be present. Trade balance and unit value (M3-05, M3-06) are Food
 # Trade Navigator's (src/metrics.ts, balance and unitValue), one series per item and variant, with ids
-# `derived.<method>.tcl.<item>.<variant>`. No figure is written here.
+# `derived.<method>.tcl.<item>.<variant>`. Import dependency and self-sufficiency (M3-09) are Food Trade
+# Navigator's foodRatios on FAOSTAT food balances (FBS), one series per food-balance group, with ids
+# `derived.<method>.fbs.<group>`, for countries, territories, and historical areas only. No figure is written here.
 version: 1
 
 methods:
@@ -160,6 +162,62 @@ methods:
     display_precision: 0
     status: experimental
 
+  import_dependency:
+    version: 1.0.0
+    upstream: FTN:src/metrics.ts#foodRatios
+    roles: [production, imports, exports]
+    theme: trade.food_balance_ratios
+    input_domain: fbs
+    elements: {production: '5511', imports: '5611', exports: '5911'}
+    geo_types: [country, territory, historical]
+    label: {en: "Import dependency: imports over production plus imports minus exports", fr: "Dépendance aux importations : importations rapportées à la production plus les importations moins les exportations"}
+    formula: import_dependency = 100 × imports[area, period] / (production + imports − exports)[area, period], all three from the same FBS group, in thousand tonnes
+    unit: '%'
+    unit_conversions: []
+    input_units: {production: 1000 t, imports: 1000 t, exports: 1000 t}
+    denominator: {en: "Production plus imports minus exports of the same food-balance group, area, and year (FAOSTAT FBS); stock variation is left out", fr: "Production plus importations moins exportations du même groupe des bilans alimentaires, de la même zone et de la même année (FAOSTAT FBS) ; la variation des stocks n’est pas prise en compte"}
+    validity_checks:
+      - every input value is numeric with status observed, provisional, estimated, or imputed
+      - production, imports, and exports exist for the same group, area, and period, and none is negative
+      - production plus imports minus exports is greater than 0
+      - the area is a country, territory, or historical area (never a regional or world aggregate)
+    assumptions:
+      - {en: "Food Trade Navigator’s definition. It is not FAOSTAT’s cereal import dependency ratio (food security indicator 21035), which covers all cereals, takes stock variation into account, and is a three-year average; the two are kept apart.", fr: "Définition de Food Trade Navigator. Ce n’est pas le taux de dépendance des importations céréalières de FAOSTAT (indicateur de sécurité alimentaire 21035), qui couvre toutes les céréales, tient compte de la variation des stocks et est une moyenne sur trois ans ; les deux sont tenus séparés."}
+      - {en: "A value above 100 % is kept: it occurs when exports exceed production, for example where imports are re-exported.", fr: "Une valeur supérieure à 100 % est conservée : elle apparaît lorsque les exportations dépassent la production, par exemple lorsque des importations sont réexportées."}
+      - {en: "A food-balance group covers more than one traded item (for example wheat and its products in grain equivalent); the ratio describes the group.", fr: "Un groupe des bilans alimentaires couvre plus d’un produit échangé (par exemple le blé et ses produits en équivalent grain) ; le ratio décrit le groupe."}
+    item_label: {en: 'Import dependency (food balance), {name}', fr: 'Dépendance aux importations (bilan alimentaire) : {name}'}
+    item_definition: {en: 'AgriNexus calculation (Food Trade Navigator’s definition): import quantity of the food-balance group {name} divided by its production plus imports minus exports, for the same area and year, in per cent; all three are FAOSTAT food-balance quantities (FBS). Values above 100 % are kept. This is not FAOSTAT’s cereal import dependency ratio (food security indicator 21035).', fr: 'Calcul d’AgriNexus (définition de Food Trade Navigator) : quantité importée du groupe des bilans alimentaires {name} divisée par sa production plus les importations moins les exportations, pour la même zone et la même année, en pourcentage ; les trois sont des quantités des bilans alimentaires de FAOSTAT (FBS). Les valeurs supérieures à 100 % sont conservées. Ce n’est pas le taux de dépendance des importations céréalières de FAOSTAT (indicateur de sécurité alimentaire 21035).'}
+    display_precision: 1
+    status: experimental
+
+  self_sufficiency:
+    version: 1.0.0
+    upstream: FTN:src/metrics.ts#foodRatios
+    roles: [production, imports, exports]
+    theme: trade.food_balance_ratios
+    input_domain: fbs
+    elements: {production: '5511', imports: '5611', exports: '5911'}
+    geo_types: [country, territory, historical]
+    label: {en: "Self-sufficiency: production over production plus imports minus exports", fr: "Autosuffisance : production rapportée à la production plus les importations moins les exportations"}
+    formula: self_sufficiency = 100 × production[area, period] / (production + imports − exports)[area, period], all three from the same FBS group, in thousand tonnes
+    unit: '%'
+    unit_conversions: []
+    input_units: {production: 1000 t, imports: 1000 t, exports: 1000 t}
+    denominator: {en: "Production plus imports minus exports of the same food-balance group, area, and year (FAOSTAT FBS); stock variation is left out", fr: "Production plus importations moins exportations du même groupe des bilans alimentaires, de la même zone et de la même année (FAOSTAT FBS) ; la variation des stocks n’est pas prise en compte"}
+    validity_checks:
+      - every input value is numeric with status observed, provisional, estimated, or imputed
+      - production, imports, and exports exist for the same group, area, and period, and none is negative
+      - production plus imports minus exports is greater than 0
+      - the area is a country, territory, or historical area (never a regional or world aggregate)
+    assumptions:
+      - {en: "Food Trade Navigator’s definition; stock variation is left out of the denominator.", fr: "Définition de Food Trade Navigator ; la variation des stocks n’est pas prise en compte au dénominateur."}
+      - {en: "A value above 100 % is kept: it occurs when exports exceed imports (a net exporter).", fr: "Une valeur supérieure à 100 % est conservée : elle apparaît lorsque les exportations dépassent les importations (exportateur net)."}
+      - {en: "A food-balance group covers more than one traded item; the ratio describes the group.", fr: "Un groupe des bilans alimentaires couvre plus d’un produit échangé ; le ratio décrit le groupe."}
+    item_label: {en: 'Self-sufficiency (food balance), {name}', fr: 'Autosuffisance (bilan alimentaire) : {name}'}
+    item_definition: {en: 'AgriNexus calculation (Food Trade Navigator’s definition): production of the food-balance group {name} divided by its production plus imports minus exports, for the same area and year, in per cent; all three are FAOSTAT food-balance quantities (FBS). Values above 100 % are kept.', fr: 'Calcul d’AgriNexus (définition de Food Trade Navigator) : production du groupe des bilans alimentaires {name} divisée par sa production plus les importations moins les exportations, pour la même zone et la même année, en pourcentage ; les trois sont des quantités des bilans alimentaires de FAOSTAT (FBS). Les valeurs supérieures à 100 % sont conservées.'}
+    display_precision: 1
+    status: experimental
+
 # Quality checks on published values (R-STAT-04, P-CL-10). They raise warnings in validation.json and never
 # change, hide, or drop a published value.
 qa:
@@ -260,3 +318,24 @@ series:
     - {item: '661', name: {en: 'cocoa beans', fr: 'fèves de cacao'}}
     - {item: '870', name: {en: 'boneless cattle meat, fresh or chilled', fr: 'viande de bovins désossée, fraîche ou réfrigérée'}}
     - {item: '886', name: {en: 'butter of cow milk', fr: 'beurre de lait de vache'}}
+  import_dependency:
+  # Food Trade Navigator's nine food-balance groups (OV-20; config/trade.yaml `food_balances`).
+    - {item: '2511', name: {en: 'wheat and products', fr: 'blé et produits'}}
+    - {item: '2514', name: {en: 'maize and products', fr: 'maïs et produits'}}
+    - {item: '2807', name: {en: 'rice and products', fr: 'riz et produits'}}
+    - {item: '2555', name: {en: 'soya beans', fr: 'soja'}}
+    - {item: '2542', name: {en: 'sugar (raw equivalent)', fr: 'sucre (équivalent brut)'}}
+    - {item: '2577', name: {en: 'palm oil', fr: 'huile de palme'}}
+    - {item: '2633', name: {en: 'cocoa beans and products', fr: 'fèves de cacao et produits'}}
+    - {item: '2630', name: {en: 'coffee and products', fr: 'café et produits'}}
+    - {item: '2731', name: {en: 'bovine meat', fr: 'viande de bovins'}}
+  self_sufficiency:
+    - {item: '2511', name: {en: 'wheat and products', fr: 'blé et produits'}}
+    - {item: '2514', name: {en: 'maize and products', fr: 'maïs et produits'}}
+    - {item: '2807', name: {en: 'rice and products', fr: 'riz et produits'}}
+    - {item: '2555', name: {en: 'soya beans', fr: 'soja'}}
+    - {item: '2542', name: {en: 'sugar (raw equivalent)', fr: 'sucre (équivalent brut)'}}
+    - {item: '2577', name: {en: 'palm oil', fr: 'huile de palme'}}
+    - {item: '2633', name: {en: 'cocoa beans and products', fr: 'fèves de cacao et produits'}}
+    - {item: '2630', name: {en: 'coffee and products', fr: 'café et produits'}}
+    - {item: '2731', name: {en: 'bovine meat', fr: 'viande de bovins'}}

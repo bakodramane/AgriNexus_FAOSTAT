@@ -51,7 +51,7 @@ from agrinexus import contracts
 from agrinexus.archive import ArchiveLimits, open_member
 from agrinexus.harmonise import Issues
 from agrinexus.parse import ParseError, clean_code, parse_period, value_fields
-from agrinexus.partners import Regions, Scope
+from agrinexus.partners import FoodBalances, Regions, Scope
 
 COMMODITY_NAMESPACE = "faostat_item"
 TRADE_DIR = "trade"
@@ -777,6 +777,55 @@ def totals_series(series_records: Iterable[Mapping[str, Any]], scope: Scope) -> 
     return out
 
 
+# FAOSTAT food-balance (FBS) elements read for a group, by role (Food Trade Navigator
+# pipeline/food_balances.py ELEMENTS at bc39137), and the derived ratios on them (M3-09).
+FBS_ROLES = {
+    "5511": "production",
+    "5611": "imports",
+    "5911": "exports",
+    "5301": "domestic_supply",
+    "5072": "stock_variation",
+}
+FBS_RATIOS = ("import_dependency", "self_sufficiency")
+
+
+def food_balance_links(
+    entries: Sequence[dict[str, Any]], food_balances: FoodBalances, series_ids: Iterable[str]
+) -> int:
+    """Add ``food_balance`` (contracts 1.12.0) to each trade entry, in place, from the reviewed mapping
+    and the series the release publishes. Nothing is added when the release has no FBS series. Returns
+    the number of entries linked to a group with at least one series."""
+    published = set(series_ids)
+    if not any(s.startswith("faostat.fbs.") for s in published):
+        return 0
+    linked = 0
+    for e in entries:
+        item = e["item_code"]
+        group = food_balances.products.get(item)
+        if group is None:
+            note = food_balances.unmapped.get(item)
+            e["food_balance"] = {
+                "group_code": None, "items": [], "series": {}, "note": dict(note) if note else None,
+            }  # fmt: skip
+            continue
+        series = {
+            role: sid
+            for element, role in FBS_ROLES.items()
+            if (sid := f"faostat.fbs.{group}.{element}") in published
+        }
+        series.update({m: sid for m in FBS_RATIOS if (sid := f"derived.{m}.fbs.{group}") in published})
+        e["food_balance"] = {
+            "group_code": group, "items": list(food_balances.items_of(group)), "series": series, "note": None,
+        }  # fmt: skip
+        linked += bool(series)
+    return linked
+
+
+def _derived_ids(h: Any) -> set[str]:
+    """Derived series ids in the harmonised observations (the derived step runs before trade)."""
+    return {o["series_id"] for o in h.observations if o["series_id"].startswith("derived.")}
+
+
 def release_step(
     *,
     archive: Path,
@@ -794,6 +843,7 @@ def release_step(
     seed: int,
     per_stratum: int,
     regions: Regions | None = None,
+    food_balances: FoodBalances | None = None,
 ) -> Any:
     """The release builder's trade step (:data:`agrinexus.release.TradeStep`) for one TM archive.
 
@@ -851,6 +901,8 @@ def release_step(
             for e in entries:
                 if e["item_code"] in region_paths:
                     e["regions"] = region_paths[e["item_code"]]
+        if food_balances is not None:
+            food_balance_links(entries, food_balances, {*h.series, *_derived_ids(h)})
         cov = None
         if totals_source_release_id is not None and scope.matrix_from_year is not None:
             cov = coverage(
