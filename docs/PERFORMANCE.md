@@ -1,6 +1,72 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, and D-81; ADR 0004 and ADR 0005.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, and D-107; ADR 0004, ADR 0005, and ADR 0006.
+
+## Dense flows, stress pass, and M3 exit (M3-11)
+
+Measured on 12 December 2026 (M3-11) on `2026-12-agri-fs-13` (324 series, 336 geographies, 634 periods, 2,728,835 observations, 1,157,284 bilateral trade observations; 551.1 MiB on disk). **Host change:** these runs were taken on a Windows 11 laptop (Intel Core Ultra 5 125U, 12 cores / 14 logical processors, 32 GiB RAM, Intel Graphics driver `32.0.101.6651`), not the 4-core cloud Xeon used in M1-11 to M3-10, so they are not compared run-for-run with the earlier figures. Ten cold and ten warm runs per profile; sixty filter changes per map.
+
+Raw reports:
+
+- Playwright bundled Chromium `159.0.8154.6` (`chromium_headless_shell`, SwiftShader software WebGL — same headless shell family as CI): [`docs/perf/2026-12-12-m3-11-swiftshader.json`](perf/2026-12-12-m3-11-swiftshader.json) (mid-tier, 10 runs) and [`docs/perf/2026-12-12-m3-11-swiftshader-desktop.json`](perf/2026-12-12-m3-11-swiftshader-desktop.json) (desktop, 10 runs).
+- Local Google Chrome `159.0.8154.58` (`ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)` hardware GPU): [`docs/perf/2026-12-12-m3-11-gpu.json`](perf/2026-12-12-m3-11-gpu.json) (mid-tier and desktop, 10 runs each).
+
+### Budgets (mid-tier, 10 runs, Playwright bundled Chromium)
+
+Every BUILD_BRIEF 9.1 budget passes on this host; no budget is changed.
+
+| Budget | Target | Result (mid-tier, 10 runs) | Verdict |
+|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 130.4 KiB | pass |
+| First representative map: data + geometry, compressed | ≤ 3 MiB | 490.5 KiB (data 314.0, geometry 176.5) | pass |
+| Time to usable map, mid-tier, cold p95 | ≤ 5 s | p50 3,950 ms, **p95 4,073 ms** | pass |
+| Filter response on cached slices, p95 | < 300 ms | **187 ms interactive** (p50 105 ms), 107 ms simple (p50 85 ms) | pass |
+| Deployed artefact | < 750 MB | 9.88 MiB `dist/` + 551.1 MiB release (~561 MiB / 588 MB) | pass |
+
+### Both profiles and trade pages (Playwright bundled Chromium, 10 runs)
+
+| Measure (agriculture map) | Mid-tier p50 | Mid-tier p95 | Desktop p50 | Desktop p95 |
+|---|---|---|---|---|
+| Cold: time to a usable map | 3,950 ms | 4,073 ms | 308 ms | 371 ms |
+| Warm: time to a usable map | 875 ms | 1,094 ms | 173 ms | 219 ms |
+| Cold: interactive map drawn | 6,630 ms | 6,901 ms | 563 ms | 641 ms |
+| Warm: interactive map drawn | 1,588 ms | 2,060 ms | 418 ms | 475 ms |
+| Filter response, interactive map (60 changes) | 105 ms | 187 ms | 30 ms | 44 ms |
+| Filter response, simple map (60 changes) | 85 ms | 107 ms | 21 ms | 29 ms |
+| Cold CPU, all main-thread tasks | 2,144 ms | 2,394 ms | 539 ms | 618 ms |
+| Cold CPU, script | 833 ms | 1,010 ms | 218 ms | 255 ms |
+| JS heap after usable map / after filters (p50) | 40.4 / 43.6 MiB | | 53.5 / 67.2 MiB | |
+
+| Page, cold (no budget of its own) | Mid-tier p50 | Mid-tier p95 | Desktop p50 | Desktop p95 | Data | Geometry | Lazy code |
+|---|---|---|---|---|---|---|---|
+| Overview (`#/overview?v=1`) | 3,283 ms | 3,360 ms | 484 ms | 512 ms | 148.2 KiB | 0.0 KiB | 29.1 KiB |
+| Country profile, Burkina Faso (`#/profile/m49:854?v=1`) | 2,934 ms | 3,107 ms | 217 ms | 238 ms | 148.6 KiB | 0.0 KiB | 33.1 KiB |
+| Country profile, low-bandwidth (`…&lite=1`) | 3,023 ms | 3,057 ms | 234 ms | 254 ms | 148.6 KiB | 0.0 KiB | 33.1 KiB |
+| Agriculture map, low-bandwidth (`#/agriculture?v=1&lite=1`) | 3,931 ms | 4,105 ms | 317 ms | 347 ms | 146.9 KiB | 176.5 KiB | 28.7 KiB |
+| Trade flows, Egypt wheat imports (`#/trade/m49:818?v=1&i=faostat.tcl.15.5610`) | 8,646 ms | 8,758 ms | 1,511 ms | 1,566 ms | 350.6 KiB | 176.5 KiB | 506.6 KiB |
+| Trade dense flows, Belgium green coffee exports (`#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024`; 108 partners in 2024, densest 2020s shard: 1,864 rows, 192.4 KB) | 8,488 ms | 8,536 ms | 1,461 ms | 1,616 ms | 324.4 KiB | 176.5 KiB | 506.6 KiB |
+| Trade World-level item, Agricultural Products (`#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622`) | 3,955 ms | 4,096 ms | 328 ms | 366 ms | 151.3 KiB | 176.5 KiB | 48.9 KiB (mid-tier) / 340.2 KiB (desktop) |
+
+### Dense-flow stress pass and memory (Belgium green coffee, 108 partners)
+
+`scripts/perf.mjs` opens the densest bilateral flow in the release, switches top-N flow caps (`5 / 20 / 10 / 20 / 5 / 10`), expands "Show all partners" to render all 108 rows and collapses back, runs rapid year and quantity/value filter changes, and records `JSHeapUsedSize` before, immediately after, and after CDP garbage collection (`HeapProfiler.collectGarbage`):
+
+| Stress measure (Playwright Chromium) | Mid-tier | Desktop |
+|---|---|---|
+| Top-N switches (5/10/20, n = 6) | p50 31 ms, p95 47 ms | p50 31 ms, p95 32 ms |
+| Expand all 108 partners ("Show all partners") | 68 ms | 25 ms |
+| Rapid year and measure switches (n = 8) | p50 149 ms, p95 265 ms | p50 43 ms, p95 73 ms |
+| JS heap: before → after → after GC | 27.4 → 63.9 → **19.2 MiB** | 20.2 → 42.9 → **22.2 MiB** |
+| Page errors | 0 | 0 |
+
+### Hardware GPU measurement (owner action 11 — recorded, left open for owner)
+
+Measured on the same laptop and release using local Chrome `159.0.8154.58` with hardware WebGL (`ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)`, [`docs/perf/2026-12-12-m3-11-gpu.json`](perf/2026-12-12-m3-11-gpu.json)):
+
+- **Desktop (unthrottled, 10 runs, n = 60):** interactive map filter response **p50 31 ms, p95 80 ms** (min 16 ms, max 95 ms), matching the simple SVG map (**p50 30 ms, p95 90 ms**, min 12 ms, max 98 ms). Trade flow pages are slightly faster than SwiftShader: Egypt wheat cold p50 **1,331 ms** (p95 1,374 ms) and Belgium coffee cold p50 **1,321 ms** (p95 1,387 ms). Dense-flow stress pass on desktop: top-N p50 31 ms / p95 32 ms; show-all 68 ms; rapid filters p50 83 ms / p95 138 ms; heap 20.5 → 45.6 → 22.5 MiB after GC.
+- **Mid-tier (4× CPU throttling in Chrome `--headless=new` on Windows):** cold usable map passes at p50 4,186 ms / p95 4,299 ms, but the filter step stalls periodically on **both** maps — interactive p50 385 ms / p95 976 ms and simple SVG p50 310 ms / p95 776 ms (against 187 ms and 107 ms on the exact same machine in Playwright's `chromium_headless_shell`). Because the pure-SVG map with no WebGL shows the same 7× jump under Chrome `--headless=new` + 4× CDP throttling on Windows, those stalls are frame-pacing overhead in headless full Chrome rather than WebGL drawing cost. Owner action 11 stays open for the owner to review.
+
+- **Release build on this laptop:** 6,825.9 s (1 h 54 min) and 551.1 MiB on disk for `2026-12-agri-fs-13` (6,212 files).
 
 ## Crop thread and profile trade (M3-10)
 
@@ -230,10 +296,10 @@ CI runs the profiler once, unthrottled, on the synthetic fixture release after t
 
 ### Limits of these numbers
 
-- **Host.** A 4-core Intel Xeon at 2.10 GHz in a cloud container (Chromium 158). "Four times slower" is relative to that CPU, so this approximates a mid-tier phone without being one. Run-to-run spread here was about ±0.5 s on the cold mid-tier load across sessions (p50 4.0 s to 4.6 s on the same code).
-- **No GPU.** The container renders WebGL in software, which makes the interactive map's drawing slower than on a device with a GPU. The interactive-map figures are therefore pessimistic.
+- **Hosts.** M1-11 to M3-10 ran on a 4-core Intel Xeon at 2.10 GHz in a cloud container (Chromium 158, software WebGL). M3-11 ran on a Windows 11 laptop (Intel Core Ultra 5 125U, 12 cores / 14 logical processors, 32 GiB RAM, Intel Graphics GPU; Chromium 159 headless shell with SwiftShader and local Chrome 159 with D3D11 GPU). "Four times slower" is relative to each host's CPU, so figures from different hosts are never compared run-for-run.
+- **GPU vs software WebGL.** Container measurements render WebGL in software (SwiftShader). On this laptop's Intel Graphics GPU, unthrottled interactive-map filter response is 31 ms p50 / 80 ms p95; full Chrome `--headless=new` on Windows exhibits periodic frame-pacing stalls under 4× CDP CPU throttling even on the pure-SVG map.
 - **HTTP/1.1.** The test server speaks HTTP/1.1, where Chromium opens at most six connections to one host. GitHub Pages serves HTTP/2, which has no such limit. The loading waterfall here may be slightly slower than on Pages.
-- **Not yet measured:** peak memory (only snapshots), offline connections, dense trade flows (M3), a device with a GPU, and a physical phone.
+- **Not yet measured:** peak memory (snapshots before, after, and after GC are now recorded), offline connections, a physical phone, and the deployed GitHub Pages site.
 
 ## What changed in M1-11 to meet the budgets
 
@@ -254,7 +320,8 @@ Two loading orders were tried and changed:
 
 ## Next
 
-- **Early M3 (ADR 0005):** fixed-scale breaks from the pipeline (M3-01) and the release entry with the latest-value index (M3-02) are done, above. The interactive map's filter response is the remaining miss.
-- Measure the interactive map's filter response on a device with a GPU, and against the deployed GitHub Pages site (HTTP/2), once it exists.
-- Re-measure when trade flows arrive (M3) and when climate layers arrive (M4).
-- Earlier checks (M2-02: `2026-12-agri-fs-1` cold p95 5.27 s in 3 runs; M2-03: `-2` p95 4.79 s in 3 runs) are superseded by the M2-12 measurement above. Their filter figures (241 ms and 171 ms) were real; the step stopped measuring at M2-07 (D-78).
+- **M3 complete (M3-11):** fixed-scale classes (M3-01), release entry and latest-value index (M3-02), memoised crop thread (M3-10), and dense-flow / World-item / rapid-filter / memory profiling (M3-11) are done; all four budgets pass on 10 mid-tier runs.
+- **Owner action 11:** laptop GPU measurements are recorded above; awaits owner review and closure (or an interactive physical-device check).
+- **M4 and M6:** re-measure when climate layers and synchronised comparison maps arrive (M4), and against the deployed GitHub Pages site (HTTP/2) once deployed (M6).
+- **Candidate optimisation for later:** on the Trade page, two MapLibre GL maps mount at once (the TCL choropleth and the bilateral flow map below it), putting cold mid-tier flow-map draw at ~8.5–8.8 s; starting the flow map as the simple renderer until requested, or mounting its interactive renderer when scrolled into view, remains a clean option if needed.
+- Earlier checks (M2-02: `2026-12-agri-fs-1` cold p95 5.27 s in 3 runs; M2-03: `-2` p95 4.79 s in 3 runs) are superseded by the M2-12, M3-01, M3-02, M3-10, and M3-11 measurements above. Their filter figures (241 ms and 171 ms) were real; the step stopped measuring at M2-07 (D-78).
