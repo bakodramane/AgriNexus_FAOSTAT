@@ -25,7 +25,7 @@ release_defaults:
   rank_eligible: true
   comparable_series_ids: []
   uncertainty_type: null
-  baseline: 1951–1980 (NASA GISS GISTEMP, as published by FAOSTAT)
+  baseline: {id: nasa-giss-gistemp-1951-1980, period: 1951-1980, provider: NASA GISS GISTEMP}
   derived_method_id: null
   status: stable
 series:

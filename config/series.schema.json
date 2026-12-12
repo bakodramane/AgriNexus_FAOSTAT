@@ -22,6 +22,24 @@
     "release_defaults": {
       "description": "Series contract fields shared by every entry of this file when a release selects it. Identity fields come from the entry and may not be set here.",
       "type": "object",
+      "properties": {
+        "baseline": {
+          "oneOf": [
+            {
+              "$ref": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/series.schema.json#/$defs/ClimateBaseline"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "emissions_scope": {
+          "$ref": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/series.schema.json#/$defs/EmissionsScope"
+        },
+        "gwp_basis": {
+          "$ref": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/series.schema.json#/$defs/GwpBasis"
+        }
+      },
       "propertyNames": {
         "not": {
           "enum": [
@@ -241,6 +259,22 @@
             },
             "rank_eligible": {
               "type": "boolean"
+            },
+            "baseline": {
+              "oneOf": [
+                {
+                  "$ref": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/series.schema.json#/$defs/ClimateBaseline"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "emissions_scope": {
+              "$ref": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/series.schema.json#/$defs/EmissionsScope"
+            },
+            "gwp_basis": {
+              "$ref": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/series.schema.json#/$defs/GwpBasis"
             },
             "item_label": {
               "description": "SDMX sources only: the indicator's name in both languages where the codelist lacks one. The English text must equal the codelist's name (checked at build time).",

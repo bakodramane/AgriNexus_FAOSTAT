@@ -6,6 +6,7 @@ export * from './statistics/change';
 export * from './statistics/rank';
 export * from './statistics/breaks';
 export * from './statistics/correlation';
+export * from './statistics/comparability';
 export * from './statistics/series';
 export * from './statistics/periods';
 export * from './statistics/aggregate';

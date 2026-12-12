@@ -24,7 +24,6 @@ release_defaults:
   rank_eligible: false
   comparable_series_ids: []
   uncertainty_type: null
-  baseline: null
   derived_method_id: null
   status: experimental
 series:

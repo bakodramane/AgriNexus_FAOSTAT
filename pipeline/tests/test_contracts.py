@@ -79,8 +79,8 @@ def test_formats_are_checked() -> None:
 
 
 def _resolve(schema: dict[str, Any], base: str) -> tuple[dict[str, Any], str]:
-    """Follow $ref (relative to base), allOf composition, and nullable oneOf to an object schema."""
-    registry = contracts._registry()
+    """Follow $ref and oneOf with a single structured branch and scalar alternatives."""
+    registry = contracts.schema_registry()
     while "$ref" in schema:
         ref = schema["$ref"]
         url, _, pointer = ref.partition("#")
@@ -90,9 +90,14 @@ def _resolve(schema: dict[str, Any], base: str) -> tuple[dict[str, Any], str]:
             resolved = resolved[part]
         schema, base = resolved, doc_url
     if "oneOf" in schema:
-        non_null = [s for s in schema["oneOf"] if s.get("type") != "null"]
-        if len(non_null) == 1:
-            return _resolve(non_null[0], base)
+        structured = [
+            (s, url)
+            for part in schema["oneOf"]
+            for s, url in [_resolve(part, base)]
+            if "properties" in s or "allOf" in s or s.get("type") == "array"
+        ]
+        if len(structured) == 1:
+            return structured[0]
     return schema, base
 
 
@@ -110,11 +115,11 @@ def _object_shape(schema: dict[str, Any], base: str) -> tuple[set[str], set[str]
 
 
 def _unwrap(tp: Any) -> Any:
-    """Strip Optional and list[] to reach a TypedDict, if any."""
+    """Find a TypedDict inside a list or a union with scalar alternatives."""
     origin = get_origin(tp)
     if origin in (typing.Union, types.UnionType):
-        args = [a for a in get_args(tp) if a is not type(None)]
-        return _unwrap(args[0]) if len(args) == 1 else tp
+        records = [inner for arg in get_args(tp) if is_typeddict(inner := _unwrap(arg))]
+        return records[0] if len(records) == 1 else tp
     if origin is list:
         return _unwrap(get_args(tp)[0])
     return tp
@@ -150,7 +155,7 @@ def _compare(td: type, schema: dict[str, Any], base: str, path: str, problems: l
 @pytest.mark.parametrize("schema", [*contracts.ENTITY_SCHEMAS, *contracts.DEF_SCHEMAS])
 def test_typeddict_matches_schema(schema: str) -> None:
     url = contracts.schema_url(schema)
-    contents = contracts._registry().resolver().lookup(url).contents
+    contents = contracts.schema_registry().resolver().lookup(url).contents
     problems: list[str] = []
     _compare(contracts.RECORD_TYPES[schema], contents, url.split("#")[0], schema, problems)
     assert problems == []

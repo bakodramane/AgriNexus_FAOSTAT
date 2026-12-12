@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.13.0"
+SCHEMA_FAMILY_VERSION = "1.14.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -61,7 +61,8 @@ class ContractError(ValueError):
 
 
 @cache
-def _registry() -> Registry:
+def schema_registry() -> Registry:
+    """Local schema resources, including definitions reused by config schemas."""
     resources = []
     for path in sorted(SCHEMA_DIR.glob("*.schema.json")):
         contents = json.loads(path.read_text(encoding="utf-8"))
@@ -73,8 +74,8 @@ def _registry() -> Registry:
 def validator(schema: str) -> Draft202012Validator:
     """Return a format-checking validator for ``schemas/<schema>.schema.json``."""
     url = schema_url(schema)
-    contents = {"$ref": url} if schema in DEF_SCHEMAS else _registry().contents(url)
-    return Draft202012Validator(contents, registry=_registry(), format_checker=FormatChecker())
+    contents = {"$ref": url} if schema in DEF_SCHEMAS else schema_registry().contents(url)
+    return Draft202012Validator(contents, registry=schema_registry(), format_checker=FormatChecker())
 
 
 def errors(schema: str, record: Any) -> list[str]:
@@ -230,6 +231,16 @@ class DisplayUnit(TypedDict):
     factor: float
 
 
+class ClimateBaseline(TypedDict):
+    id: str
+    period: str
+    provider: str
+
+
+EmissionsScope = Literal["farm_gate", "agrifood_systems"]
+GwpBasis = Literal["AR4", "AR5", "AR6"]
+
+
 class _SeriesRequired(TypedDict):
     series_id: str
     provenance_class: ProvenanceClass
@@ -249,7 +260,6 @@ class _SeriesRequired(TypedDict):
     rank_eligible: bool
     comparable_series_ids: list[str]
     uncertainty_type: UncertaintyType | None
-    baseline: str | None
     display_precision: int
     citation: str
     licence_id: str
@@ -279,6 +289,9 @@ class Series(_SeriesRequired, total=False):
     display_units: list[DisplayUnit]  # 1.4.0, display only (M2-03)
     themes: list[Theme]  # 1.7.0, groups of the indicator picker (M2-07)
     fixed_classes: FixedClasses  # 1.8.0, fixed-scale legend classes (M3-01)
+    baseline: ClimateBaseline | str | None  # text/null accepted from older releases
+    emissions_scope: EmissionsScope
+    gwp_basis: GwpBasis
 
 
 class Uncertainty(TypedDict):

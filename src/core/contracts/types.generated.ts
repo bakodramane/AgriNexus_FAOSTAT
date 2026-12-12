@@ -150,9 +150,11 @@ export type Series = {
   comparable_series_ids: SeriesId[];
   uncertainty_type: UncertaintyType | null;
   /**
-   * Baseline or scope that limits comparison, for example 1951-1980 (R-STAT-03).
+   * Source reference climatology (R-STAT-03). String and null values remain readable for older releases.
    */
-  baseline: string | null;
+  baseline?: ClimateBaseline | string | null;
+  emissions_scope?: EmissionsScope;
+  gwp_basis?: GwpBasis;
   display_precision: number;
   citation: string;
   licence_id: LicenceId;
@@ -214,6 +216,14 @@ export type ProvenanceClass = "faostat" | "supplementary" | "derived";
  * Confidence intervals and model uncertainty bounds are not interchangeable (R-STAT-01).
  */
 export type UncertaintyType = "confidence_interval" | "model_bounds" | "standard_error" | "coefficient_of_variation";
+/**
+ * Documented boundary of a farm-gate or agrifood-system emissions total.
+ */
+export type EmissionsScope = "farm_gate" | "agrifood_systems";
+/**
+ * IPCC assessment basis of the global warming potentials used to report CO2 equivalents.
+ */
+export type GwpBasis = "AR4" | "AR5" | "AR6";
 /**
  * One value of one series (R-DATA-05, R-DATA-10).
  */
@@ -402,6 +412,14 @@ export interface Unit {
   code: string;
   label: LocalisedText;
   multiplier: number;
+}
+/**
+ * Identity, inclusive year range, and provider of the source reference climatology.
+ */
+export interface ClimateBaseline {
+  id: string;
+  period: string;
+  provider: string;
 }
 /**
  * Censoring qualifier: the published string <2.5 becomes comparator < and bound 2.5.

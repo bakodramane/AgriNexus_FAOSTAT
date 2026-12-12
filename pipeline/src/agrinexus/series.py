@@ -35,7 +35,7 @@ import polars as pl
 import yaml
 from jsonschema import Draft202012Validator
 
-from agrinexus import faostat, harmonise, registry
+from agrinexus import contracts, faostat, harmonise, registry
 from agrinexus import themes as themes_register
 from agrinexus import units as units_register
 from agrinexus.archive import open_member
@@ -141,7 +141,8 @@ class Register:
 
 def _schema_errors(data: Any, where: str) -> list[str]:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    errors = sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: list(e.absolute_path))
+    validator = Draft202012Validator(schema, registry=contracts.schema_registry())
+    errors = sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path))
     return [f"{where}: {'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}" for e in errors]
 
 

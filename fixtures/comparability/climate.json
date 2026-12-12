@@ -1,0 +1,92 @@
+{
+  "synthetic": true,
+  "cases": [
+    {
+      "name": "matching typed baselines share a scale",
+      "left": "climate-baseline",
+      "right": "climate-baseline",
+      "overrides": {"series_id": "faostat.et.7019.7271"},
+      "expected": {"kind": "shared_scale"}
+    },
+    {
+      "name": "different baseline periods block the comparison",
+      "left": "climate-baseline",
+      "right": "climate-other-baseline",
+      "expected": {"kind": "blocked", "reason": "baseline_mismatch"}
+    },
+    {
+      "name": "an equal baseline id does not override different provider metadata",
+      "left": "climate-baseline",
+      "right": "climate-baseline",
+      "overrides": {"baseline": {"id": "synthetic-1951-1980", "period": "1951-1980", "provider": "Another synthetic provider"}},
+      "expected": {"kind": "blocked", "reason": "baseline_mismatch"}
+    },
+    {
+      "name": "a legacy string cannot certify equivalence to a typed baseline",
+      "left": "climate-baseline",
+      "right": "climate-legacy-baseline",
+      "expected": {"kind": "blocked", "reason": "baseline_mismatch"}
+    },
+    {
+      "name": "an unknown baseline cannot certify equivalence to a typed baseline",
+      "left": "climate-baseline",
+      "right": "climate-baseline",
+      "overrides": {"baseline": null},
+      "expected": {"kind": "blocked", "reason": "baseline_mismatch"}
+    },
+    {
+      "name": "different quantities can use independent legends",
+      "left": "climate-baseline",
+      "right": "climate-farm-gate",
+      "expected": {"kind": "independent_legends"}
+    },
+    {
+      "name": "matching emissions metadata shares a scale",
+      "left": "climate-farm-gate",
+      "right": "climate-farm-gate",
+      "expected": {"kind": "shared_scale"}
+    },
+    {
+      "name": "farm-gate and agrifood scopes block the comparison",
+      "left": "climate-farm-gate",
+      "right": "climate-agrifood-systems",
+      "expected": {"kind": "blocked", "reason": "emissions_scope_mismatch"}
+    },
+    {
+      "name": "rescaling cannot make different emissions scopes comparable",
+      "left": "climate-farm-gate",
+      "right": "climate-agrifood-systems",
+      "overrides": {"unit": {"code": "t", "multiplier": 1, "label": {"en": "tonnes", "fr": "tonnes"}}},
+      "expected": {"kind": "blocked", "reason": "emissions_scope_mismatch"}
+    },
+    {
+      "name": "different GWP bases block the comparison",
+      "left": "climate-farm-gate",
+      "right": "climate-farm-gate",
+      "overrides": {"gwp_basis": "AR6"},
+      "expected": {"kind": "blocked", "reason": "gwp_basis_mismatch"}
+    },
+    {
+      "name": "different unit multipliers require independent legends",
+      "left": "climate-farm-gate",
+      "right": "climate-farm-gate",
+      "overrides": {"unit": {"code": "kt", "multiplier": 1, "label": {"en": "synthetic unit", "fr": "unité synthétique"}}},
+      "expected": {"kind": "independent_legends"}
+    },
+    {
+      "name": "distinct unclassified emissions series cannot share a scale",
+      "left": "climate-farm-gate",
+      "right": "climate-farm-gate",
+      "omitScope": true,
+      "overrides": {"series_id": "faostat.gt.1711.723113"},
+      "expected": {"kind": "blocked", "reason": "emissions_scope_unknown"}
+    },
+    {
+      "name": "an unclassified emissions series can be compared with itself",
+      "left": "climate-farm-gate",
+      "right": "climate-farm-gate",
+      "omitScope": true,
+      "expected": {"kind": "shared_scale"}
+    }
+  ]
+}
