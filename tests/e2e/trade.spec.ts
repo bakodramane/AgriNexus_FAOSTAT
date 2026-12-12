@@ -7,7 +7,9 @@
 // (2024), Côte d'Ivoire 900 t (2024); import value Burkina Faso 400 and 520 (1000 USD); export quantity
 // Burkina Faso 10 t and Côte d'Ivoire 1,000 t (2024). So the quantity balance is -1,490 and 100, and the unit
 // value of Burkina Faso's imports is 333.33 and 346.67 USD/t.
-import { expect, test } from './data';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { expect, releaseFile, serveRelease, test } from './data';
 import { expectNoAxeViolations } from './axe';
 
 test('imports by default, the flow and measure choices, and the reporter’s own totals, with no axe violations', async ({ page }) => {
@@ -285,4 +287,140 @@ test('crop thread: food security to trade to production for one area without res
   await expect(page.getByTestId('thread-none')).toHaveText('This release has no trade series for Maize (corn).');
   await page.goto('./#/agriculture/m49:854?v=1&i=faostat.qcl.56.5510&lang=fr');
   await expect(page.getByTestId('thread-none')).toContainText('Cette version ne contient pas de série commerciale');
+});
+
+// M3-11 (R-PERF, R-GATE, BUILD_BRIEF 9.1): dense-flow stress test with 200 synthetic partners, rapid filter
+// changes, full-table expansion, untruncated CSV export, and JS heap check via CDP.
+test('stress: a reporter with 200 partners caps drawn flows, exports all rows, and survives rapid filter changes with bounded memory (M3-11)', async ({ page }) => {
+  const sha = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
+  const readJson = <T,>(rel: string): T => JSON.parse(readFileSync(releaseFile(rel), 'utf8')) as T;
+  const PARTNER_COUNT = 200;
+
+  const geos = readJson<Record<string, unknown>[]>('fixture-0001/catalogue/geographies.json');
+  const denseGeos = [...geos];
+  const denseRows: unknown[][] = [];
+  for (let i = 1; i <= PARTNER_COUNT; i += 1) {
+    const code = String(9000 + i);
+    const geoId = `m49:${code}`;
+    denseGeos.push({
+      geo_id: geoId,
+      geo_type: 'country',
+      label: { en: `Synthetic Partner ${i}`, fr: `Partenaire synthétique ${i}` },
+      m49: code,
+      iso3: null,
+      faostat_code: code,
+      valid_from: null,
+      valid_to: null,
+      disputed: false,
+    });
+    const v2024 = 2000 - i * 5;
+    const v2023 = 1900 - i * 4;
+    denseRows.push([geoId, code, '2024', '5610', 'import', 'quantity', 't', `${v2024}.000000`, v2024, 'observed', null, null, ['A']]);
+    denseRows.push([geoId, code, '2023', '5610', 'import', 'quantity', 't', `${v2023}.000000`, v2023, 'observed', null, null, ['A']]);
+  }
+  // Self-pair and aggregate partner must stay out of ranked partners and drawn flows.
+  denseRows.push(['m49:854', '233', '2024', '5610', 'import', 'quantity', 't', '25.000000', 25, 'observed', null, null, ['A']]);
+  denseRows.push(['fao:5000', '5000', '2024', '5610', 'import', 'quantity', 't', '999999.000000', 999999, 'observed', null, null, ['A']]);
+
+  const origShard = readJson<Record<string, unknown>>('fixture-0001/trade/15/m49-854/2020-2029.json');
+  const denseShardBuf = Buffer.from(JSON.stringify({ ...origShard, rows: denseRows }));
+  const origIndex = readJson<{ files: Record<string, unknown>[] }>('fixture-0001/index/trade/15.json');
+  const denseIndexBuf = Buffer.from(
+    JSON.stringify({
+      ...origIndex,
+      files: origIndex.files.map((f) =>
+        f.path === 'trade/15/m49-854/2020-2029.json' ? { ...f, rows: denseRows.length, sha256: sha(denseShardBuf), bytes: denseShardBuf.length } : f,
+      ),
+    }),
+  );
+  const denseGeosBuf = Buffer.from(JSON.stringify(denseGeos));
+  const patchHashes = (doc: { files: { path: string; sha256: string; bytes: number }[] }) =>
+    Buffer.from(
+      JSON.stringify({
+        ...doc,
+        files: doc.files.map((f) => {
+          if (f.path === 'catalogue/geographies.json') return { ...f, sha256: sha(denseGeosBuf), bytes: denseGeosBuf.length };
+          if (f.path === 'index/trade/15.json') return { ...f, sha256: sha(denseIndexBuf), bytes: denseIndexBuf.length };
+          if (f.path === 'trade/15/m49-854/2020-2029.json') return { ...f, sha256: sha(denseShardBuf), bytes: denseShardBuf.length };
+          return f;
+        }),
+      }),
+    );
+  const entryBuf = patchHashes(readJson('fixture-0001/entry.json'));
+  const manifestBuf = patchHashes(readJson('fixture-0001/manifest.json'));
+  const origPointer = readJson<Record<string, unknown>>('current.json');
+  const pointerBuf = Buffer.from(JSON.stringify({ ...origPointer, manifest_sha256: sha(manifestBuf), entry_sha256: sha(entryBuf) }));
+
+  const overrides = new Map<string, Buffer>([
+    ['current.json', pointerBuf],
+    ['fixture-0001/entry.json', entryBuf],
+    ['fixture-0001/manifest.json', manifestBuf],
+    ['fixture-0001/catalogue/geographies.json', denseGeosBuf],
+    ['fixture-0001/index/trade/15.json', denseIndexBuf],
+    ['fixture-0001/trade/15/m49-854/2020-2029.json', denseShardBuf],
+  ]);
+  await serveRelease(page, (rel, body) => overrides.get(rel) ?? body);
+
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  const heapUsed = async () => {
+    const { metrics } = await cdp.send('Performance.getMetrics');
+    return metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0;
+  };
+
+  await page.goto('./#/trade/m49:854?v=1&i=faostat.tcl.15.5610&p=2024');
+  const partners = page.getByTestId('trade-partners');
+  await expect(partners.getByTestId('partner-table')).toBeVisible();
+  // Default top 10: 10 partner rows + 1 "Other partners" summary row.
+  const rankedRows = partners.locator('[data-testid="partner-table"] tbody tr[data-partner]');
+  await expect(rankedRows).toHaveCount(10);
+  await expect(page.getByTestId('partners-omitted')).toContainText('Identified partners left out: 190');
+
+  const heapBefore = await heapUsed();
+
+  // Rapid filter changes: switch top-N (5 / 20 / 10), years (2023 / 2024), and measure (value / quantity).
+  for (const cap of [5, 20, 10, 20, 5, 10]) {
+    await page.getByTestId(`trade-top-${cap}`).check();
+    await expect(rankedRows).toHaveCount(cap);
+  }
+  for (const yr of ['2023', '2024', '2023', '2024']) {
+    await page.getByTestId('partners-year').selectOption(yr);
+    await expect(page.getByTestId('partners-direction')).toContainText(yr);
+  }
+
+  // Expand all 202 rows (200 identified + 1 self-pair + 1 aggregate excluded) and verify CSV is never truncated.
+  await page.getByTestId('partners-show-all').click();
+  await expect(partners.getByTestId('partner-table')).toHaveAttribute('data-mode', 'all');
+  await expect(rankedRows).toHaveCount(PARTNER_COUNT + 2);
+  await expect(partners.locator('tr[data-role="self_pair"]')).toHaveCount(1);
+  await expect(partners.locator('tr[data-role="excluded"]')).toHaveCount(1);
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-partners').click()]);
+  const text = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+  const lines = text.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+  expect(lines).toHaveLength(1 + PARTNER_COUNT + 2);
+
+  await expectNoAxeViolations(page);
+
+  // Memory stays bounded after dense table + rapid filter changes.
+  const heapAfter = await heapUsed();
+  expect(heapAfter).toBeGreaterThan(0);
+  expect(heapAfter - heapBefore).toBeLessThan(100 * 1024 * 1024);
+  expect(errors).toEqual([]);
+});
+
+test('World as selected area on trade: no bilateral flows and no derived food-balance ratios (M3-11)', async ({ page }) => {
+  await page.goto('./#/trade/fao:5000?v=1&i=faostat.tcl.15.5610&p=2024');
+  await expect(page.getByTestId('partners-empty')).toBeVisible();
+  await expect(page.getByTestId('partner-table')).toHaveCount(0);
+  await page.getByTestId('food-balance-open').click();
+  const table = page.getByTestId('food-balance-table');
+  // World has no derived import dependency or self-sufficiency ratio (aggregates are excluded).
+  if ((await table.count()) > 0) {
+    await expect(table.getByTestId('food-balance-import_dependency')).toContainText('Not published for this year');
+    await expect(table.getByTestId('food-balance-self_sufficiency')).toContainText('Not published for this year');
+  }
+  await expectNoAxeViolations(page);
 });

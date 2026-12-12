@@ -422,6 +422,119 @@ test.describe('Food Security on a real release', () => {
     expect(shards).toEqual([]);
     await expectNoAxeViolations(page);
   });
+
+  test('Trade & Markets stress (M3-11): densest reporter, top-N caps, all partners, untruncated CSV, rapid filters, and bounded memory', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      trade?: { item_code: string; index: string }[];
+    };
+    test.skip(!manifest.trade?.length, 'this release has no bilateral trade files (M3-04)');
+    // Pick the reporter and commodity with the largest latest-decade trade shard in this release.
+    let best: { item_code: string; path: string; reporter_geo_id: string; rows: number } | null = null;
+    for (const t of manifest.trade ?? []) {
+      const idx = JSON.parse(readFileSync(resolve(RELEASE as string, t.index), 'utf8')) as {
+        files: { path: string; reporter_geo_id: string; period_start: string; rows: number }[];
+      };
+      const latestStart = idx.files.reduce((m, f) => (f.period_start > m ? f.period_start : m), '');
+      for (const f of idx.files) {
+        if (f.period_start === latestStart && (!best || f.rows > best.rows)) best = { item_code: t.item_code, path: f.path, reporter_geo_id: f.reporter_geo_id, rows: f.rows };
+      }
+    }
+    expect(best).not.toBeNull();
+    const shard = JSON.parse(readFileSync(resolve(RELEASE as string, (best as NonNullable<typeof best>).path), 'utf8')) as {
+      rows: unknown[][];
+    };
+    const latestYear = shard.rows.reduce((m, r) => (String(r[2]) > m ? String(r[2]) : m), '');
+    const counts = new Map<string, number>();
+    for (const r of shard.rows) {
+      if (String(r[2]) !== latestYear) continue;
+      const el = String(r[3]);
+      counts.set(el, (counts.get(el) ?? 0) + 1);
+    }
+    const [bestEl, expectedRows] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] as [string, number];
+    expect(expectedRows).toBeGreaterThan(20);
+
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Performance.enable');
+    const heapUsed = async () => {
+      const { metrics } = await cdp.send('Performance.getMetrics');
+      return metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0;
+    };
+
+    const target = best as NonNullable<typeof best>;
+    await page.goto(`./#/trade/${target.reporter_geo_id}?v=1&i=faostat.tcl.${target.item_code}.${bestEl}&p=${latestYear}`);
+    const partners = page.getByTestId('trade-partners');
+    const rankedRows = partners.locator('[data-testid="partner-table"] tbody tr[data-partner]');
+    await expect(rankedRows).toHaveCount(10, { timeout: 30_000 });
+    const heapBefore = await heapUsed();
+
+    // Switch top-N caps (5 / 20 / 10) rapidly without errors.
+    for (const cap of [5, 20, 10]) {
+      await page.getByTestId(`trade-top-${cap}`).check();
+      await expect(rankedRows).toHaveCount(cap);
+    }
+
+    // Expand all partner rows and confirm CSV exports every row without truncation.
+    await page.getByTestId('partners-show-all').click();
+    await expect(partners.getByTestId('partner-table')).toHaveAttribute('data-mode', 'all');
+    await expect(rankedRows).toHaveCount(expectedRows);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-partners').click()]);
+    const text = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+    const lines = text.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+    expect(lines).toHaveLength(1 + expectedRows);
+    for (const line of lines.slice(1)) expect(line).toContain('Includes data that FAO obtained from UNSD (UN Comtrade) and Eurostat.');
+
+    // Rapid year changes in the same decade.
+    const years = await page.getByTestId('partners-year').locator('option').evaluateAll((opts) => opts.map((o) => (o as HTMLOptionElement).value));
+    for (const yr of years.slice(-4).reverse()) {
+      await page.getByTestId('partners-year').selectOption(yr);
+      await expect(page.getByTestId('partners-direction')).toContainText(yr);
+    }
+
+    await expectNoAxeViolations(page);
+    const heapAfter = await heapUsed();
+    expect(heapAfter).toBeGreaterThan(0);
+    expect(heapAfter - heapBefore).toBeLessThan(150 * 1024 * 1024);
+    expect(errors).toEqual([]);
+  });
+
+  test('Trade & Markets World-level items (M3-11): aggregate items (1882, 1944) and World area keep aggregates apart', async ({ page }) => {
+    const series = JSON.parse(readFileSync(resolve(RELEASE as string, 'catalogue/series.json'), 'utf8')) as { series_id: string }[];
+    test.skip(!series.some((s) => s.series_id === 'faostat.tcl.1882.5622'), 'this release lacks TCL aggregate items (M3-04)');
+    // Agricultural Products (1882): value totals only, no bilateral flows, no balance/unit value, no FBS, no crop thread.
+    await page.goto('./#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622');
+    await expect(page.getByTestId('values-table')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('trade-nominal')).toBeVisible();
+    await expect(page.getByTestId('trade-flow-balance')).toBeDisabled();
+    await expect(page.getByTestId('trade-measure-quantity')).toBeDisabled();
+    await expect(page.getByTestId('trade-measure-unit_value')).toBeDisabled();
+    await expect(page.getByTestId('partners-none')).toBeVisible();
+    await expect(page.getByTestId('food-balance')).toHaveCount(0);
+    await expectNoAxeViolations(page);
+
+    // Cereals aggregate (1944): quantity and value totals, no derived balance or unit value, no bilateral flows.
+    await page.goto('./#/trade/fao:5000?v=1&i=faostat.tcl.1944.5610');
+    await expect(page.getByTestId('values-table')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('trade-flow-balance')).toBeDisabled();
+    await expect(page.getByTestId('trade-measure-unit_value')).toBeDisabled();
+    await expect(page.getByTestId('partners-none')).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    // World (fao:5000) on a traded item (wheat): no bilateral files, FBS quantities without derived ratios.
+    await page.goto('./#/trade/fao:5000?v=1&i=faostat.tcl.15.5610&p=2024');
+    await expect(page.getByTestId('partners-empty')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('partner-table')).toHaveCount(0);
+    const fbOpen = page.getByTestId('food-balance-open');
+    if ((await fbOpen.count()) > 0) {
+      if ((await fbOpen.getAttribute('aria-expanded')) !== 'true') await fbOpen.click();
+      const fbTable = page.getByTestId('food-balance-table');
+      await expect(fbTable).toBeVisible({ timeout: 30_000 });
+      await expect(fbTable.getByTestId('food-balance-import_dependency')).toContainText('Not published for this year');
+      await expect(fbTable.getByTestId('food-balance-self_sufficiency')).toContainText('Not published for this year');
+    }
+    await expectNoAxeViolations(page);
+  });
 });
 
 test.describe('A real release loaded from its complete manifest (pre-1.9.0 pointer)', () => {

@@ -4,8 +4,8 @@
 // pickers; each choice selects another series of the same commodity, so the URL keeps one indicator. The
 // trend states compound annual growth with its missing years, and values in dollars are said to be nominal.
 // Below the indicator view, the selected area's partners for an import or export total: a flow map and a table
-// (M3-07, ./Partners.tsx). Then the food balance of the commodity's FAOSTAT group, with import dependency and
-// self-sufficiency (M3-09, ./FoodBalance.tsx), also shown when a food-balance series is selected, and the link
+// (M3-07, ./PartnersSection.tsx). Then the food balance of the commodity's FAOSTAT group, with import dependency and
+// self-sufficiency (M3-09, ./FoodBalancePanel.tsx), also shown when a food-balance series is selected, and the link
 // to the same commodity's production (crop thread, M3-10). The view state comes from the shell as props (D-18).
 import { useMemo } from 'react';
 import type { Series, ViewState } from '@/core';
@@ -13,9 +13,9 @@ import { type LoadedRelease, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
 import { chooseSeries, CommodityThread, IndicatorView, moduleSeries } from '@/ui';
 import './trade.css';
-import { FoodBalancePanel } from './FoodBalance';
+import { FoodBalancePanel } from './FoodBalancePanel';
 import { linkFor } from './foodBalance';
-import { Partners } from './Partners';
+import { Partners } from './PartnersSection';
 import { combines, FLOWS, inDollars, type Measure, MEASURES, sibling, switchTo, tradeKey, type TradeKey } from './model';
 
 export interface TradeProps {

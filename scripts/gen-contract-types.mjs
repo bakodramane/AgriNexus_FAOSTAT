@@ -127,7 +127,7 @@ if (process.argv.includes('--check')) {
   } catch {
     // treated as stale below
   }
-  if (current !== ts) {
+  if (current.replace(/\r\n/g, '\n') !== ts.replace(/\r\n/g, '\n')) {
     console.error(`${OUT} is stale. Run \`npm run schemas:types\`.`);
     process.exit(1);
   }

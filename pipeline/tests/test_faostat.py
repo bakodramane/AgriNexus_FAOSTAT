@@ -233,7 +233,12 @@ def test_offline_import_refuses_symlinks_and_missing_files(tmp_path: Path, sourc
     with pytest.raises(FileNotFoundError):
         faostat.import_local(source, "FS", inbox, tmp_path / "data")
     real = fixture_zip(tmp_path, "FS")
-    (inbox / real.name).symlink_to(real)
+    try:
+        (inbox / real.name).symlink_to(real)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows symlink privilege unavailable")
+        raise
     with pytest.raises(FileNotFoundError):
         faostat.import_local(source, "FS", inbox, tmp_path / "data")
 
