@@ -431,6 +431,17 @@
             },
             "required": ["group_code", "items", "series", "note"],
             "additionalProperties": false
+          },
+          "production": {
+            "description": "1.13.0 (M3-10): how the traded item relates to production (QCL element 5510) for the crop thread (R-PROF-03). `same`: the release publishes production under the item's own FAOSTAT code (`items` holds it). `related`: reviewed production items of other commodities the release carries, with a `note` on how they differ. `none`: no production series to read beside it; `note` says why when the gap was reviewed.",
+            "type": "object",
+            "properties": {
+              "relation": {"enum": ["same", "related", "none"]},
+              "items": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[0-9]+$"}},
+              "note": {"oneOf": [{"$ref": "common.schema.json#/$defs/LocalisedText"}, {"type": "null"}]}
+            },
+            "required": ["relation", "items", "note"],
+            "additionalProperties": false
           }
         },
         "required": [

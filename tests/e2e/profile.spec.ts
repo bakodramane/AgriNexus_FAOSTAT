@@ -18,9 +18,10 @@ test('one area across themes: each card with its own period, unit, status, and s
   await expect(fs.getByTestId('card-faostat.fs.210041.6121').getByTestId('card-value')).toHaveText('<2.5%');
   // Sections the release cannot fill say so; trade and climate say when they arrive.
   await expect(page.getByTestId('profile-section-diet').getByTestId('profile-section-status')).toHaveText('This release has no indicator for this section.');
-  await expect(page.getByTestId('coming-trade')).toContainText('M3');
+  await expect(page.getByTestId('coming-trade')).toHaveCount(0);
   await expect(page.getByTestId('coming-climate')).toContainText('M4');
-  await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ indicators on this profile, \d+ have a number for Burkina Faso/);
+  await expect(page.getByTestId('coming-climate')).toContainText('M4');
+  await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile, \d+ have a number for Burkina Faso/);
   await expect(page.getByTestId('synthetic-module-warning')).toBeVisible();
   await expectNoAxeViolations(page);
 });
@@ -44,4 +45,37 @@ test('French profile, and an aggregate says its values are published aggregates'
   await expect(page.getByText('ses valeurs sont les agrégats publiés par la source')).toBeVisible();
   await expect(page.getByTestId('profile-coverage')).toContainText('Sur les');
   await expectNoAxeViolations(page);
+});
+
+test('trade in the profile: one commodity’s cards, each with its own year, and its main suppliers with shares of the reported total (M3-10)', async ({ page }) => {
+  await page.goto('./#/profile/m49:854?v=1');
+  const trade = page.getByTestId('profile-section-trade');
+  await expect(trade.getByRole('heading', { name: 'Trade', exact: true })).toBeVisible();
+  // Wheat is the only commodity of the synthetic release, so it is shown first.
+  await expect(trade.getByTestId('profile-trade-item')).toHaveValue('15');
+  await expect(trade.getByText('the commodity with the largest latest import value for Burkina Faso')).toBeVisible();
+  const cards = trade.locator('.value-card');
+  // Import and export quantity and value from TCL, then wheat's food-balance ratios (the value balance is not
+  // in the synthetic release, so it has no card).
+  await expect(cards).toHaveCount(6);
+  await expect(cards.nth(0)).toContainText('1,500');
+  await expect(cards.nth(1)).toContainText('520');
+  await expect(cards.nth(1)).toContainText('2024');
+  // An empty source value stays missing, never zero.
+  await expect(cards.nth(3)).not.toContainText(/\b0 thousand/);
+  await expect(cards.nth(4)).toContainText('75.0%');
+  await expect(trade.getByText('wider than the traded item')).toBeVisible();
+
+  // Côte d'Ivoire is the only identified supplier: 500 of the 520 Burkina Faso reports for 2024 (96.2 %).
+  const suppliers = trade.getByTestId('profile-suppliers-table');
+  await expect(suppliers).toHaveAttribute('data-year', '2024');
+  await expect(suppliers.getByTestId('profile-supplier-m49:384')).toContainText("Côte d'Ivoire");
+  await expect(suppliers.getByTestId('profile-supplier-m49:384')).toContainText('500');
+  await expect(suppliers.getByTestId('profile-supplier-m49:384')).toContainText('96.2%');
+  await expect(trade.getByTestId('profile-suppliers-note')).toContainText('Identified partners account for 96.2% of that total.');
+  await expectNoAxeViolations(page);
+
+  // A card opens its series in Trade for the same area.
+  await cards.nth(1).getByRole('button', { name: 'Open in Trade' }).click();
+  await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&i=faostat\.tcl\.15\.5622/);
 });

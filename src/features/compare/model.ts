@@ -32,10 +32,10 @@ export const plotted = (o: Observation | undefined): number | null => (o && hasN
 /** Picked areas with no observation at all in the series. */
 export const withoutValues = (grid: CompareGrid): string[] => [...grid.cells].filter(([, m]) => m.size === 0).map(([g]) => g);
 
-/** Series a comparison can show: those of the indicator modules, each once. */
+/** Series a comparison can show: those of the indicator modules, each once (trade totals from M3-10). */
 export function compareSeries(series: readonly Series[]): { module: IndicatorModule; series: Series[] }[] {
   const seen = new Set<string>();
-  return (['agriculture', 'food_security'] as const).map((module) => ({
+  return (['agriculture', 'food_security', 'trade'] as const).map((module) => ({
     module,
     series: moduleSeries(series, module).filter((s) => !seen.has(s.series_id) && seen.add(s.series_id)),
   }));

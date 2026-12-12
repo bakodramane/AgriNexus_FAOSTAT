@@ -4,7 +4,7 @@
   "title": "Trade scope and partner crosswalk (config/trade.yaml)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "scope", "partners", "regions", "food_balances"],
+  "required": ["version", "scope", "partners", "regions", "food_balances", "production_links"],
   "properties": {
     "version": {"const": 1},
     "scope": {
@@ -80,6 +80,28 @@
           "minProperties": 1,
           "propertyNames": {"pattern": "^[0-9]{3}$"},
           "additionalProperties": {"type": "string", "pattern": "^[0-9]{3}$"}
+        }
+      }
+    },
+    "production_links": {
+      "description": "Reviewed relation of traded items whose own code has no production series to the production items they may be read beside (M3-10, R-PROF-03).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["related"],
+      "properties": {
+        "related": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[0-9]{1,6}$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["items", "en", "fr"],
+            "properties": {
+              "items": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[0-9]{1,6}$"}},
+              "en": {"type": "string", "minLength": 1},
+              "fr": {"type": "string", "minLength": 1}
+            }
+          }
         }
       }
     },

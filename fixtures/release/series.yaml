@@ -33,6 +33,17 @@ series:
     period_frequency: annual
     aggregation_rule: sum
     display_precision: 0
+  - series_id: faostat.qcl.15.5510
+    themes: [agriculture.production]
+    domain: QCL
+    item: {code: '15', label: {en: Wheat, fr: Blé}, taxonomy: faostat_item}
+    element: {code: '5510', label: {en: Production, fr: Production}}
+    label: {en: Wheat production, fr: Production de blé}
+    source_unit: t
+    unit: {code: t, label: {en: tonnes, fr: tonnes}, multiplier: 1}
+    period_frequency: annual
+    aggregation_rule: sum
+    display_precision: 0
   - series_id: faostat.qcl.56.5312
     themes: [agriculture.area]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL

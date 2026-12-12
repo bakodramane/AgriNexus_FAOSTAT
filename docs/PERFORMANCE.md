@@ -2,6 +2,15 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, and D-81; ADR 0004 and ADR 0005.
 
+## Crop thread and profile trade (M3-10)
+
+Measured on 12 December 2026 (M3-10) with `2026-12-agri-fs-13` (-12 plus the reviewed production links, contracts 1.13.0), ten cold loads on the mid-tier profile. The raw report is [`docs/perf/2026-12-12-m3-10.json`](perf/2026-12-12-m3-10.json); the failing measurement before the fix is [`docs/perf/2026-12-12-m3-10-before-fix.json`](perf/2026-12-12-m3-10-before-fix.json).
+
+- **Budgets** all pass (mid-tier): shell 130.4 KiB; first map 490.6 KiB; cold usable map p95 4,213 ms; filter response p95 201 ms (p50 138 ms; simple map p95 160 ms, p50 115 ms; 60 changes each).
+- **What was fixed.** The first ten-run measurement failed the filter budget: p95 354 ms, p50 160 ms (a three-run measurement gave 344 and 140). The same release, with the crop thread taken out of the Agriculture view in a build that was not committed, gave p95 169 ms and p50 132 ms, so the thread was the cause. It re-rendered on every period change although nothing it shows depends on the period; it is now memoised (D-105) and moving the period leaves it alone.
+- **Other pages** (measured before the fix, which does not touch them): Trade page of Egypt, flow map drawn at 8,813 ms cold p50 mid-tier and 1,700 ms desktop (M3-09: 8,763 and 1,733); profile of Burkina Faso, with its new trade section, p50 2,951 ms and p95 3,012 ms mid-tier, 186 ms desktop p50. Desktop filter response p95 49 ms.
+- **Release build:** 5,035 s and 573 MB on disk for -13 (-12: 5,074 s and 573 MB); the production links add nothing measurable.
+
 ## Food-balance panel (M3-09)
 
 Measured on 12 December 2026 (M3-09) with `2026-12-agri-fs-12` (-11 plus 45 FBS series and 18 derived ratios), three cold loads per profile. The raw report is [`docs/perf/2026-12-12-m3-09.json`](perf/2026-12-12-m3-09.json).

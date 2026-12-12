@@ -1,5 +1,13 @@
 # Schema changelog
 
+## 1.13.0 — 12 December 2026 (M3-10)
+
+Additive:
+
+- `ReleaseManifest`: each `trade` entry gains the optional `production`: how the traded item relates to production (QCL element 5510). `relation` is `same` when the release publishes production under the item's own FAOSTAT code, `related` when reviewed production items of other commodities are carried (milled rice beside paddy, raw sugar beside sugar cane), and `none` otherwise; `items` lists the production item codes and `note` says, in both languages, how the commodities differ or why there is none.
+
+1.12.0 instances stay valid.
+
 ## 1.12.0 — 12 December 2026 (M3-09)
 
 Additive:

@@ -2,13 +2,15 @@
 // agriculture and food security without reselecting it: production and yield, key crops, livestock, land
 // and inputs, farm structure, food security, diet cost, nutrition, and how much of the profile the release
 // covers for the area. Each card is one series' latest value with its own period, unit, status, flags, and
-// source; nothing is combined into a score. Trade and climate say when they arrive.
+// source; nothing is combined into a score. Trade (M3-10, ./ProfileTrade.tsx) shows one commodity at a time
+// with its main suppliers; climate says when it arrives.
 import { useMemo, useState } from 'react';
 import { lowBandwidthOn, type Observation, type Series, type ViewState } from '@/core';
 import { type LatestValue, type LoadedRelease, useLatestValues, useReleaseState } from '@/data';
 import { compareNames, useLang } from '@/i18n';
 import { isAreaType, saveDataRequested, ValueCard } from '@/ui';
 import { coverage, keyCrops, profileCards, profileSections, type SectionKey } from './model';
+import { ProfileTrade } from './ProfileTrade';
 
 export interface ProfileProps {
   view: ViewState;
@@ -21,8 +23,12 @@ export default function ProfileModule({ view, update }: ProfileProps) {
   return <Profile release={release} view={view} update={update} />;
 }
 
-/** The module that maps a series: Food Security for its themes, else Agriculture. */
-const moduleOf = (s: Series) => ((s.themes ?? []).some((t) => t.id.startsWith('food_security.')) ? 'food-security' : 'agriculture');
+/** The module that maps a series: Food Security or Trade for their themes, else Agriculture. */
+const moduleOf = (s: Series) => {
+  const themes = s.themes ?? [];
+  if (themes.some((t) => t.id.startsWith('food_security.'))) return 'food-security';
+  return themes.some((t) => t.id.startsWith('trade.')) ? 'trade' : 'agriculture';
+};
 
 function Profile({ release, view, update }: ProfileProps & { release: LoadedRelease }) {
   const { t, lang } = useLang();
@@ -112,10 +118,11 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
           update={update}
         />
       ))}
+      <ProfileTrade release={release} geoId={geoId} areaName={geography.label[lang]} holdOlder={holdOlder} update={update} />
       <section aria-labelledby="profile-coming" data-testid="profile-coming">
         <h2 id="profile-coming">{t('profile.comingHeading')}</h2>
         <ul className="value-cards">
-          {(['trade', 'climate'] as const).map((m) => (
+          {(['climate'] as const).map((m) => (
             <li key={m}>
               <article className="value-card" data-testid={`coming-${m}`}>
                 <h3 className="value-card__title">{t(`modules.${m}`)}</h3>

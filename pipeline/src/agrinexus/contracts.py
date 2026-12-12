@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.12.0"
+SCHEMA_FAMILY_VERSION = "1.13.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -511,9 +511,18 @@ class FoodBalanceLink(TypedDict):
     note: LocalisedText | None  # why an item has no group
 
 
+class ProductionLink(TypedDict):
+    """1.13.0 (M3-10): how the traded item relates to production (QCL element 5510) in the release."""
+
+    relation: str  # same | related | none
+    items: list[str]  # production item codes the release carries: the item itself, or reviewed related items
+    note: LocalisedText | None  # why the commodities differ, or why there is no production series
+
+
 class TradeCommodity(_TradeCommodityRequired, total=False):
     regions: str  # 1.11.0 (M3-08): index/trade/<item code>-regions.json
     food_balance: FoodBalanceLink  # 1.12.0 (M3-09)
+    production: ProductionLink  # 1.13.0 (M3-10)
 
 
 class ReleaseManifest(_ReleaseManifestRequired, total=False):

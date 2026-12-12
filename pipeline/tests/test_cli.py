@@ -68,7 +68,7 @@ def test_release_fixtures_builds_and_rebuilds(tmp_path, capsys: pytest.CaptureFi
     out = tmp_path / "releases"
     assert main(["release", "--fixtures", "--out", str(out)]) == 0
     first = json.loads(capsys.readouterr().out)
-    assert first["status"] == "written" and first["counts"]["observations"] == 68
+    assert first["status"] == "written" and first["counts"]["observations"] == 70
     assert (out / "current.json").is_file()
     assert main(["release", "--fixtures", "--out", str(out)]) == 0
     assert json.loads(capsys.readouterr().out)["status"] == "unchanged"

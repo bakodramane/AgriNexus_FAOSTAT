@@ -83,3 +83,12 @@ test('World headline cards say what the release lacks, and never fill a value (P
   await page.getByTestId('headline-pou').getByTestId('headline-open').click();
   await expect(page).toHaveURL(/#\/food-security\?v=1&i=faostat\.fs\.210041\.6121$/);
 });
+
+test('Compare accepts trade totals (M3-10)', async ({ page }) => {
+  await page.goto('./#/compare/m49:854?v=1&cmp=m49:854,m49:384&i=faostat.tcl.15.5610');
+  const table = page.getByTestId('compare-table');
+  await expect(table.getByRole('columnheader')).toHaveText(['Period', 'Burkina Faso', "Côte d'Ivoire"]);
+  await expect(page.getByTestId('compare-series')).toHaveValue('faostat.tcl.15.5610');
+  await expect(table).toContainText('1,500');
+  await expectNoAxeViolations(page);
+});

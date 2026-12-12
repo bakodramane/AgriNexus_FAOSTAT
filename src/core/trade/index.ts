@@ -14,3 +14,4 @@ export {
 export type { SeriesGrowth, Concentration, FoodRatios } from './metrics';
 export * from './partners';
 export * from './regions';
+export * from './thread';

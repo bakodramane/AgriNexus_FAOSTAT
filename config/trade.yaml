@@ -339,3 +339,33 @@ food_balances:
     '886':
       en: Butter has no food-balance group of its own in FAOSTAT's food balances, so no dependency is shown.
       fr: Le beurre n’a pas de groupe propre dans les bilans alimentaires de FAOSTAT ; aucune dépendance n’est donc affichée.
+
+production_links:
+  # How each traded item relates to production (QCL) for the crop thread (M3-10, R-PROF-03). FAOSTAT uses one
+  # item list across domains, so a production series with the traded item's own code is the same item; the
+  # release builder finds those itself. Listed here are reviewed items whose own code has no production
+  # series in this project's releases, each with the production items it may be read beside (`items`, shown
+  # only when the release carries them) and why the two are not the same commodity. An entry for an item the
+  # release does publish under its own code stops the build, so a note never outlives the gap it explains.
+  # Codes checked against the QCL and TCL code lists (QCL 2025-12-31, TCL 2026-07-24).
+  related:
+    '31':
+      items: ['27']
+      en: Milled rice has no production series in FAOSTAT. Rice production is reported as paddy (item 27), a different commodity, so the two quantities are not comparable.
+      fr: Le riz usiné n’a pas de série de production dans FAOSTAT. La production de riz est publiée en paddy (produit 27), un autre produit ; les deux quantités ne sont donc pas comparables.
+    '162':
+      items: ['156']
+      en: FAOSTAT's raw sugar production (item 162) is not in this release. Raw sugar is made from sugar cane and sugar beet; sugar cane (item 156) is a different commodity, so the two quantities are not comparable.
+      fr: La production de sucre brut de FAOSTAT (produit 162) ne figure pas dans cette version. Le sucre brut est tiré de la canne et de la betterave ; la canne à sucre (produit 156) est un autre produit, et les deux quantités ne sont donc pas comparables.
+    '257':
+      items: ['254']
+      en: FAOSTAT's palm oil production (item 257) is not in this release. Palm oil is extracted from oil palm fruit (item 254), a different commodity, so the two quantities are not comparable.
+      fr: La production d’huile de palme de FAOSTAT (produit 257) ne figure pas dans cette version. L’huile de palme est extraite des fruits du palmier à huile (produit 254), un autre produit ; les deux quantités ne sont donc pas comparables.
+    '870':
+      items: ['867']
+      en: Boneless cattle meat has no production series in FAOSTAT. Cattle meat production is reported with the bone (item 867), a different commodity.
+      fr: La viande bovine désossée n’a pas de série de production dans FAOSTAT. La production de viande bovine est publiée avec os (produit 867), un autre produit.
+    '886':
+      items: []
+      en: FAOSTAT's butter production (item 886) is not in this release.
+      fr: La production de beurre de FAOSTAT (produit 886) ne figure pas dans cette version.

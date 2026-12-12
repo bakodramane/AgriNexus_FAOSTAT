@@ -256,3 +256,33 @@ test('food balance: above 100 % is kept, a missing ratio is said, and it reads i
   await expect(page.getByTestId('food-balance').getByRole('heading', { name: 'Bilan alimentaire : Blé et produits' })).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+test('crop thread: food security to trade to production for one area without reselecting it, and back (M3-10, R-GOAL-02)', async ({ page }) => {
+  await page.goto('./#/food-security/m49:854?v=1&p=2024');
+  await page.getByRole('link', { name: 'Trade' }).click();
+  await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&p=2024/);
+  await expect(page.getByTestId('values-table')).toBeVisible();
+  const thread = page.getByTestId('thread');
+  await expect(thread.getByRole('heading', { name: 'Wheat in other modules' })).toBeVisible();
+  await expect(thread.getByTestId('thread-link-15')).toHaveAttribute('data-relation', 'same');
+  await expect(thread.getByTestId('thread-link-15')).toContainText('The same FAOSTAT item.');
+  await expectNoAxeViolations(page);
+
+  // To production: the area and the year stay.
+  await thread.getByRole('button', { name: 'Production of Wheat' }).click();
+  await expect(page).toHaveURL(/#\/agriculture\/m49:854\?v=1&p=2024&i=faostat\.qcl\.15\.5510/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agriculture');
+  await expect(page.getByTestId('values-table')).toContainText('Burkina Faso');
+  await expect(page.getByTestId('switch-notice')).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  // And back to trade.
+  await page.getByTestId('thread').getByRole('button', { name: 'Trade of Wheat' }).click();
+  await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&p=2024&i=faostat\.tcl\.15\.5610/);
+
+  // A crop with no trade series says so; nothing is linked by guess.
+  await page.goto('./#/agriculture/m49:854?v=1&i=faostat.qcl.56.5510');
+  await expect(page.getByTestId('thread-none')).toHaveText('This release has no trade series for Maize (corn).');
+  await page.goto('./#/agriculture/m49:854?v=1&i=faostat.qcl.56.5510&lang=fr');
+  await expect(page.getByTestId('thread-none')).toContainText('Cette version ne contient pas de série commerciale');
+});
