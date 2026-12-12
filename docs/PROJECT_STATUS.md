@@ -31,7 +31,7 @@ Requirements R-GOAL-02, R-PROF-01, R-PROF-03, R-UX-03; P-PR-01. Decisions D-104 
 | `npm run e2e` (fixture) | 110 passed, 40 skipped (real-release specs), 2 failed on the agriculture picker's item count (the fixture gained synthetic wheat production); after the fix `agriculture` 28 passed, `profile` 8 passed. New: food security → trade → production for one area without reselection, the profile trade section, Compare with a trade series, with axe at desktop and 360 px |
 | `agrinexus release --config config/releases/2026-12-agri-fs-13.yaml` | written, 0 errors; warnings as -12; QCL reconciliation 0 of 1,484; derived check 0 of 927,211; trade reconciliation 0 of 703; production links as reviewed (6 same, 3 related, 2 none); 5,035 s; 573 MB |
 | `npm run e2e -- real-release` on `-13` | 40 passed, none skipped, including both M3-10 tests on desktop and 360 px with axe |
-| `npm run perf` on `-13` | 3 runs: shell, first map, and cold usable map pass; filter response p95 344 ms (mid-tier, interactive map) against 300 ms, p50 140 ms (M3-09: 136 and 259). A 10-run measurement is in progress; results to follow in this branch |
+| `npm run perf` on `-13` | Mid-tier, 10 runs: every budget passes; filter response p95 201 ms, p50 138 ms (n = 60; simple map 160 and 115); cold usable map p95 4,213 ms. The first 10-run measurement failed at p95 354 ms, because the crop thread re-rendered on every period change; with the thread removed (a build not committed) p95 was 169 ms, and the thread is now memoised. Both reports are in `docs/perf/` (D-105) |
 
 Not run here:
 
