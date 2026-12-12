@@ -413,6 +413,8 @@ export const en = {
       noGroup: '{{item}} has no group in FAOSTAT’s food balances, so no dependency is shown.',
       notInRelease: 'This release has no food-balance series for this group.',
       choose: 'Choose an area on the map or in the table to see its food balance.',
+      open: 'Show the food balance of {{area}}',
+      close: 'Hide the food balance of {{area}}',
       loading: 'Loading the food balance…',
       error: 'The food balance could not be loaded.',
       empty: 'No food-balance value for {{area}} in “{{group}}”.',

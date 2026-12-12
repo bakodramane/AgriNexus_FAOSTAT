@@ -201,10 +201,21 @@ test('partners: the full table lists every row, and the partner analysis reads i
 });
 
 test('food balance: the commodity’s FBS group, its import dependency and self-sufficiency, with no axe violations', async ({ page }) => {
+  // The table's series load only when the reader opens it, so the flow map above is not delayed.
+  const fbsRequests: string[] = [];
+  page.on('request', (r) => {
+    if (/fbs/.test(r.url())) fbsRequests.push(r.url());
+  });
   await page.goto('./#/trade/m49:854?v=1&i=faostat.tcl.15.5610&p=2024');
   const panel = page.getByTestId('food-balance');
   await expect(panel.getByRole('heading', { name: 'Food balance: Wheat and products' })).toBeVisible();
   await expect(panel.getByTestId('food-balance-group')).toContainText('wider than the traded item');
+  const open = panel.getByTestId('food-balance-open');
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel.getByTestId('food-balance-table')).toHaveCount(0);
+  expect(fbsRequests).toEqual([]);
+  await open.click();
+  await expect(open).toHaveAttribute('aria-expanded', 'true');
   const table = panel.getByTestId('food-balance-table');
   await expect(table).toHaveAttribute('data-year', '2024');
   await expect(table.getByTestId('food-balance-production')).toContainText('20 thousand tonnes');
@@ -231,11 +242,14 @@ test('food balance: the commodity’s FBS group, its import dependency and self-
 test('food balance: above 100 % is kept, a missing ratio is said, and it reads in French', async ({ page }) => {
   // Côte d'Ivoire 2023: 40 / (5 + 40 - 10) = 114.3 %, kept.
   await page.goto('./#/trade/m49:384?v=1&i=faostat.tcl.15.5610&p=2023');
+  await page.getByTestId('food-balance-open').click();
   const table = page.getByTestId('food-balance-table');
   await expect(table.getByTestId('food-balance-import_dependency')).toContainText('114.3%');
   await expect(page.getByTestId('food-balance-no-ratio')).toHaveCount(0);
   // 2024: exports above production plus imports, so neither ratio has a value.
   await page.goto('./#/trade/m49:384?v=1&i=faostat.tcl.15.5610&p=2024&lang=fr');
+  // Same page, another year and language: the table stays open as the reader left it.
+  await expect(page.getByTestId('food-balance-open')).toHaveAttribute('aria-expanded', 'true');
   const fr = page.getByTestId('food-balance-table');
   await expect(fr.getByTestId('food-balance-import_dependency')).toContainText('Non publié pour cette année');
   await expect(page.getByTestId('food-balance-no-ratio')).toContainText('n’est pas supérieure à zéro');

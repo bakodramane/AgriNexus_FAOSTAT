@@ -4,6 +4,8 @@
 // Navigator's definitions). Values above 100 % are kept. The panel states that the ratios describe the
 // group, which items share it, and that they are not FAOSTAT's cereal import dependency ratio (OV-14). A
 // commodity with no group says why. Missing is not zero: an empty value reads as missing, with its status.
+// The table's seven series load only when the reader opens it, so the flow map above is not delayed.
+import { useState } from 'react';
 import type { Observation, Series, ViewState } from '@/core';
 import { type LoadedRelease, useSeries } from '@/data';
 import { formatObservationValue, useLang } from '@/i18n';
@@ -37,11 +39,12 @@ function itemName(release: LoadedRelease, item: string, lang: 'en' | 'fr'): stri
 
 export function FoodBalancePanel({ release, linked, view, update }: FoodBalanceProps) {
   const { t, lang } = useLang();
+  const [open, setOpen] = useState(false);
   const { item, link } = linked;
   const roles = rolesOf(link);
-  const loaded = useRoleSeries(link.series as Partial<Record<FoodBalanceRole, string>>);
   const area = view.geography;
   const headingId = 'trade-food-balance-heading';
+  const tableId = 'trade-food-balance-body';
   const anySeries = roles[0] ? release.seriesById.get(roles[0].seriesId) : undefined;
   const groupName = anySeries?.item.label?.[lang] ?? link.group_code ?? '';
   const name = itemName(release, item, lang);
@@ -53,68 +56,18 @@ export function FoodBalancePanel({ release, linked, view, update }: FoodBalanceP
     body = <p data-testid="food-balance-not-in-release">{t('trade.foodBalance.notInRelease')}</p>;
   } else if (!area) {
     body = <p data-testid="food-balance-choose">{t('trade.foodBalance.choose')}</p>;
-  } else if (loaded.some((l) => l.result.status === 'error')) {
-    body = <p role="status">{t('trade.foodBalance.error')}</p>;
-  } else if (loaded.some((l) => l.result.status === 'loading')) {
-    body = <p role="status">{t('trade.foodBalance.loading')}</p>;
   } else {
-    const byRole = new Map<FoodBalanceRole, Map<number, Observation>>();
-    const years = new Set<number>();
-    for (const { role, result } of loaded) {
-      const m = new Map<number, Observation>();
-      for (const o of result.observations ?? []) {
-        const y = o.geo_id === area ? yearOf(o.period_id) : null;
-        if (y === null) continue;
-        m.set(y, o);
-        years.add(y);
-      }
-      byRole.set(role, m);
-    }
-    const asked = yearOf(view.period);
-    const year = pickYear([...years], asked);
     const areaName = release.geoById.get(area)?.label[lang] ?? area;
-    if (year === null) {
-      body = <p data-testid="food-balance-empty">{t('trade.foodBalance.empty', { area: areaName, group: groupName })}</p>;
-    } else {
-      body = (
-        <>
-          {asked !== null && asked !== year && (
-            <p data-testid="food-balance-other-year">{t('trade.foodBalance.otherYear', { asked, year })}</p>
-          )}
-          <table data-testid="food-balance-table" data-year={year}>
-            <caption>{t('trade.foodBalance.caption', { area: areaName, group: groupName, year })}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t('trade.foodBalance.element')}</th>
-                <th scope="col">{t('trade.foodBalance.value')}</th>
-                <th scope="col">{t('trade.foodBalance.status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {roles.map(({ role, seriesId }) => {
-                const s = release.seriesById.get(seriesId) as Series | undefined;
-                const o = byRole.get(role)?.get(year) ?? null;
-                const unit = s ? (s.unit.code === '%' ? '%' : s.unit.label[lang]) : '';
-                return (
-                  <tr key={role} data-role={role} data-testid={`food-balance-${role}`}>
-                    <th scope="row">{t(`trade.foodBalance.roles.${role}`)}</th>
-                    <td className="num">{o ? formatObservationValue(o, lang, unit, { digits: isRatio(role) ? 1 : 0 }) : t('trade.foodBalance.noValue')}</td>
-                    <td>
-                      {o ? t(`status.${o.status}`) : t('trade.foodBalance.notPublished')}
-                      {o && o.flags.length > 0 && ` (${o.flags.join(', ')})`}
-                      {o && isRatio(role) && ` ${t('trade.foodBalance.derived')}`}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {RATIO_ROLES.some((r) => link.series[r] && !byRole.get(r)?.get(year)) && (
-            <p data-testid="food-balance-no-ratio">{t('trade.foodBalance.noRatio')}</p>
-          )}
-        </>
-      );
-    }
+    body = (
+      <>
+        <p>
+          <button type="button" className="link-button" aria-expanded={open} aria-controls={tableId} onClick={() => setOpen(!open)} data-testid="food-balance-open">
+            {t(open ? 'trade.foodBalance.close' : 'trade.foodBalance.open', { area: areaName })}
+          </button>
+        </p>
+        <div id={tableId}>{open && <FoodBalanceTable release={release} link={link} area={area} areaName={areaName} groupName={groupName} period={view.period} />}</div>
+      </>
+    );
   }
 
   const others = link.items.filter((i) => i !== item).map((i) => itemName(release, i, lang));
@@ -145,5 +98,71 @@ export function FoodBalancePanel({ release, linked, view, update }: FoodBalanceP
         </>
       )}
     </section>
+  );
+}
+
+interface TableProps {
+  release: LoadedRelease;
+  link: LinkFor['link'];
+  area: string;
+  areaName: string;
+  groupName: string;
+  period: ViewState['period'];
+}
+
+function FoodBalanceTable({ release, link, area, areaName, groupName, period }: TableProps) {
+  const { t, lang } = useLang();
+  const roles = rolesOf(link);
+  const loaded = useRoleSeries(link.series as Partial<Record<FoodBalanceRole, string>>);
+  if (loaded.some((l) => l.result.status === 'error')) return <p role="status">{t('trade.foodBalance.error')}</p>;
+  if (loaded.some((l) => l.result.status === 'loading')) return <p role="status">{t('trade.foodBalance.loading')}</p>;
+  const byRole = new Map<FoodBalanceRole, Map<number, Observation>>();
+  const years = new Set<number>();
+  for (const { role, result } of loaded) {
+    const m = new Map<number, Observation>();
+    for (const o of result.observations ?? []) {
+      const y = o.geo_id === area ? yearOf(o.period_id) : null;
+      if (y === null) continue;
+      m.set(y, o);
+      years.add(y);
+    }
+    byRole.set(role, m);
+  }
+  const asked = yearOf(period);
+  const year = pickYear([...years], asked);
+  if (year === null) return <p data-testid="food-balance-empty">{t('trade.foodBalance.empty', { area: areaName, group: groupName })}</p>;
+  return (
+    <>
+      {asked !== null && asked !== year && <p data-testid="food-balance-other-year">{t('trade.foodBalance.otherYear', { asked, year })}</p>}
+      <table data-testid="food-balance-table" data-year={year}>
+        <caption>{t('trade.foodBalance.caption', { area: areaName, group: groupName, year })}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('trade.foodBalance.element')}</th>
+            <th scope="col">{t('trade.foodBalance.value')}</th>
+            <th scope="col">{t('trade.foodBalance.status')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {roles.map(({ role, seriesId }) => {
+            const s = release.seriesById.get(seriesId) as Series | undefined;
+            const o = byRole.get(role)?.get(year) ?? null;
+            const unit = s ? (s.unit.code === '%' ? '%' : s.unit.label[lang]) : '';
+            return (
+              <tr key={role} data-role={role} data-testid={`food-balance-${role}`}>
+                <th scope="row">{t(`trade.foodBalance.roles.${role}`)}</th>
+                <td className="num">{o ? formatObservationValue(o, lang, unit, { digits: isRatio(role) ? 1 : 0 }) : t('trade.foodBalance.noValue')}</td>
+                <td>
+                  {o ? t(`status.${o.status}`) : t('trade.foodBalance.notPublished')}
+                  {o && o.flags.length > 0 && ` (${o.flags.join(', ')})`}
+                  {o && isRatio(role) && ` ${t('trade.foodBalance.derived')}`}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {RATIO_ROLES.some((r) => link.series[r] && !byRole.get(r)?.get(year)) && <p data-testid="food-balance-no-ratio">{t('trade.foodBalance.noRatio')}</p>}
+    </>
   );
 }

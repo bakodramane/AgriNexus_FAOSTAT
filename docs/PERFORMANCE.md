@@ -2,6 +2,14 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, and D-81; ADR 0004 and ADR 0005.
 
+## Food-balance panel (M3-09)
+
+Measured on 12 December 2026 (M3-09) with `2026-12-agri-fs-12` (-11 plus 45 FBS series and 18 derived ratios), three cold loads per profile. The raw report is [`docs/perf/2026-12-12-m3-09.json`](perf/2026-12-12-m3-09.json).
+
+- **Budgets** all pass (mid-tier): shell 129.6 KiB; first map 490.0 KiB; cold usable map p95 4,056 ms; filter response p95 259 ms.
+- **Trade page of Egypt:** flow map drawn at 8,763 ms cold p50 mid-tier and 1,733 ms desktop (M3-08: 8,506 and 1,535), data 350.1 KiB (M3-08: 338.3). A first run, with the food-balance table loading its seven series at once, gave 10,310 and 1,942 ms with 574.6 KiB of data, so the table now loads only when the reader opens it (D-103).
+- **Release build:** 5,074 s and 573 MB on disk for -12 (-11: 3,820 s and 547 MB); it adds the FBS archive (5.4 million rows) and 63 series to what -11 reads and writes; the time of each step was not measured.
+
 ## Partner analysis (M3-08)
 
 Measured on 12 December 2026 (M3-08) with `2026-12-agri-fs-11` (-10 plus 11 regional files), three cold loads per profile. The raw report is [`docs/perf/2026-12-12-m3-08.json`](perf/2026-12-12-m3-08.json).

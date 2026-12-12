@@ -413,6 +413,8 @@ export const fr: Messages = {
       noGroup: '{{item}} n’a pas de groupe dans les bilans alimentaires de FAOSTAT ; aucune dépendance n’est donc affichée.',
       notInRelease: 'Cette version ne contient pas de série des bilans alimentaires pour ce groupe.',
       choose: 'Choisissez une zone sur la carte ou dans le tableau pour voir son bilan alimentaire.',
+      open: 'Afficher le bilan alimentaire\u00a0: {{area}}',
+      close: 'Masquer le bilan alimentaire\u00a0: {{area}}',
       loading: 'Chargement du bilan alimentaire…',
       error: 'Le bilan alimentaire n’a pas pu être chargé.',
       empty: 'Aucune valeur du bilan alimentaire pour {{area}} dans « {{group}} ».',
