@@ -32,12 +32,13 @@ describe('comparison grid (P-AG-08)', () => {
     expect(withoutValues(compareGrid(data, ['a', 'z'], periods))).toEqual(['z']);
   });
 
-  it('offers each series of the indicator modules once', () => {
+  it('offers each series of the indicator modules once, trade totals included (M3-10)', () => {
     const s = (id: string, themes: string[]) => ({ series_id: id, map_eligible: true, themes: themes.map((t) => ({ id: t, label: { en: t, fr: t } })) }) as unknown as Series;
     const groups = compareSeries([s('x', ['agriculture.context', 'food_security.diet_cost']), s('y', ['food_security.prices']), s('z', ['trade.flows'])]);
     expect(groups.map((g) => [g.module, g.series.map((x) => x.series_id)])).toEqual([
       ['agriculture', ['x']],
       ['food_security', ['y']],
+      ['trade', ['z']],
     ]);
   });
 });

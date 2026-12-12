@@ -345,6 +345,59 @@ test.describe('Food Security on a real release', () => {
     await expect(page.getByTestId('food-balance-none')).toContainText('Butter has no food-balance group', { timeout: 30_000 });
     await expectNoAxeViolations(page);
   });
+  test('Profile: Egypt’s trade, wheat first, with its main suppliers as shares of the reported total (M3-10)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as { trade?: unknown[] };
+    test.skip(!manifest.trade?.length, 'this release has no trade (1.10.0, M3-04)');
+    // Read outside the app: Egypt's 2024 import value of wheat is 4,442,761 (1000 USD, TCL), the largest of the
+    // eleven commodities; the raw TM archive gives its five largest suppliers (Russian Federation 3,057,344,
+    // Ukraine 595,132, Romania 278,224, Bulgaria 176,600, France 175,645), so 68.8, 13.4, 6.3, 4.0, and 4.0 %.
+    await page.goto('./#/profile/m49:818?v=1');
+    const trade = page.getByTestId('profile-section-trade');
+    await expect(trade.getByTestId('profile-trade-item')).toHaveValue('15', { timeout: 30_000 });
+    const cards = trade.locator('.value-card');
+    await expect(cards).toHaveCount(7, { timeout: 30_000 });
+    await expect(cards.nth(1)).toContainText('4,442,761');
+    await expect(cards.nth(4)).toContainText('-4,440,467');
+    await expect(cards.nth(5)).toContainText('63.6%');
+    const table = trade.getByTestId('profile-suppliers-table');
+    await expect(table).toHaveAttribute('data-year', '2024', { timeout: 30_000 });
+    const rows = table.locator('tbody tr');
+    await expect(rows).toHaveCount(5);
+    await expect(rows.nth(0)).toContainText('Russian Federation');
+    await expect(rows.nth(0)).toContainText('3,057,344');
+    await expect(rows.nth(0)).toContainText('68.8%');
+    await expect(rows.nth(1)).toContainText('Ukraine');
+    await expect(rows.nth(1)).toContainText('13.4%');
+    await expect(rows.nth(2)).toContainText('6.3%');
+    await expect(rows.nth(4)).toContainText('France');
+    await expect(rows.nth(4)).toContainText('4.0%');
+    await expect(trade.getByTestId('profile-suppliers-note')).toContainText('100.0%');
+    await expectNoAxeViolations(page);
+  });
+  test('Crop thread: production and trade of the same item, and different commodities said to differ (M3-10)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      trade?: { item_code: string; production?: { relation: string } }[];
+    };
+    test.skip(!manifest.trade?.some((e) => e.production), 'this release has no production links (1.13.0, M3-10)');
+    // Rice (27, paddy) is produced and traded under one code; milled rice (31) is traded only.
+    await page.goto('./#/agriculture/m49:818?v=1&p=2024&i=faostat.qcl.27.5510');
+    const thread = page.getByTestId('thread');
+    await expect(thread.getByTestId('thread-link-27')).toHaveAttribute('data-relation', 'same', { timeout: 30_000 });
+    await expect(thread.getByTestId('thread-link-31')).toHaveAttribute('data-relation', 'related');
+    await expect(thread.getByTestId('thread-link-31')).toContainText('not comparable');
+    await thread.getByTestId('thread-link-31').getByRole('button').click();
+    await expect(page).toHaveURL(/#\/trade\/m49:818\?v=1&p=2024&i=faostat\.tcl\.31\.5610/);
+    await expect(page.getByTestId('thread').getByTestId('thread-link-27')).toContainText('paddy');
+    // Butter: FAOSTAT publishes its production, this release does not carry it.
+    await page.goto('./#/trade/m49:818?v=1&i=faostat.tcl.886.5610');
+    await expect(page.getByTestId('thread-none')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('thread-note')).toContainText('butter production (item 886) is not in this release');
+    // Wheat back to production, area and year kept.
+    await page.goto('./#/trade/m49:818?v=1&p=2023&i=faostat.tcl.15.5610');
+    await page.getByTestId('thread').getByRole('button', { name: 'Production of Wheat' }).click({ timeout: 30_000 });
+    await expect(page).toHaveURL(/#\/agriculture\/m49:818\?v=1&p=2023&i=faostat\.qcl\.15\.5510/);
+    await expectNoAxeViolations(page);
+  });
   test('Low-bandwidth mode: the map draws from the newest decade, and earlier years load on request (P-SH-16)', async ({ page }) => {
     await page.goto('./#/agriculture?v=1&lite=1');
     await expect(page.locator('.geo-frame')).toHaveAttribute('data-renderer', 'simple', { timeout: 30_000 });

@@ -51,7 +51,7 @@ from agrinexus import contracts
 from agrinexus.archive import ArchiveLimits, open_member
 from agrinexus.harmonise import Issues
 from agrinexus.parse import ParseError, clean_code, parse_period, value_fields
-from agrinexus.partners import FoodBalances, Regions, Scope
+from agrinexus.partners import FoodBalances, ProductionLinks, Regions, Scope
 
 COMMODITY_NAMESPACE = "faostat_item"
 TRADE_DIR = "trade"
@@ -821,6 +821,45 @@ def food_balance_links(
     return linked
 
 
+# Production of an item (QCL element 5510): the series the crop thread links a traded item to (M3-10).
+PRODUCTION = "faostat.qcl.{item}.5510"
+
+
+def production_links(
+    entries: Sequence[dict[str, Any]],
+    links: ProductionLinks,
+    series_ids: Iterable[str],
+    issues: Issues,
+) -> None:
+    """Add ``production`` (contracts 1.13.0) to each trade entry, in place (M3-10, R-PROF-03).
+
+    ``same`` when the release publishes production under the traded item's own code (FAOSTAT uses one item
+    list across domains); ``related`` when a reviewed entry names production items the release carries,
+    with its note; ``none`` otherwise, with the reviewed note if there is one. A reviewed entry for an item
+    the release publishes under its own code is an error: the note would describe a gap that is not there.
+    """
+    published = set(series_ids)
+    for e in entries:
+        item = e["item_code"]
+        reviewed = links.related.get(item)
+        if PRODUCTION.format(item=item) in published:
+            if reviewed is not None:
+                issues.error(
+                    "production_link_stale",
+                    "A reviewed production link (config/trade.yaml production_links) names an item the "
+                    "release publishes under its own code; remove or revise the entry.",
+                    f"item {item}",
+                )
+            e["production"] = {"relation": "same", "items": [item], "note": None}
+            continue
+        if reviewed is None:
+            e["production"] = {"relation": "none", "items": [], "note": None}
+            continue
+        items, note = reviewed
+        present = [i for i in items if PRODUCTION.format(item=i) in published]
+        e["production"] = {"relation": "related" if present else "none", "items": present, "note": dict(note)}
+
+
 def _derived_ids(h: Any) -> set[str]:
     """Derived series ids in the harmonised observations (the derived step runs before trade)."""
     return {o["series_id"] for o in h.observations if o["series_id"].startswith("derived.")}
@@ -844,6 +883,7 @@ def release_step(
     per_stratum: int,
     regions: Regions | None = None,
     food_balances: FoodBalances | None = None,
+    production: ProductionLinks | None = None,
 ) -> Any:
     """The release builder's trade step (:data:`agrinexus.release.TradeStep`) for one TM archive.
 
@@ -903,6 +943,8 @@ def release_step(
                     e["regions"] = region_paths[e["item_code"]]
         if food_balances is not None:
             food_balance_links(entries, food_balances, {*h.series, *_derived_ids(h)})
+        if production is not None:
+            production_links(entries, production, h.series, issues)
         cov = None
         if totals_source_release_id is not None and scope.matrix_from_year is not None:
             cov = coverage(

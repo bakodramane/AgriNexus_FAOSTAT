@@ -333,3 +333,40 @@ def test_cli_trade_scope_without_archives_is_a_source_problem(
 ) -> None:
     assert main(["trade-scope", "--data-dir", str(tmp_path)]) == 3
     assert "agrinexus fetch faostat --domain TM" in json.loads(capsys.readouterr().out)["reason"]
+
+
+# -- production links (M3-10, R-PROF-03) --------------------------------------------------------------
+
+
+def _with_production_links(tmp_path: Path, change: Any) -> Path:
+    raw = yaml.safe_load(partners.TRADE_PATH.read_text(encoding="utf-8"))
+    change(raw["production_links"]["related"])
+    p = tmp_path / "trade.yaml"
+    p.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    return p
+
+
+def test_production_links_review_the_items_whose_own_code_has_no_production_series() -> None:
+    related = partners.load().production_links.related
+    # Checked against the QCL and TCL code lists: milled rice and boneless cattle meat have no QCL item;
+    # raw sugar, palm oil, and butter do, but the release carries none of them.
+    assert sorted(related, key=int) == ["31", "162", "257", "870", "886"]
+    assert {k: v[0] for k, v in related.items()} == {
+        "31": ("27",), "162": ("156",), "257": ("254",), "870": ("867",), "886": (),
+    }  # fmt: skip
+    assert all(note["en"] and note["fr"] for _, note in related.values())
+    assert "not comparable" in related["31"][1]["en"]
+
+
+def test_a_production_link_outside_the_scope_or_to_itself_stops_the_build(tmp_path: Path) -> None:
+    def outside(r: dict[str, Any]) -> None:
+        r["999"] = {"items": [], "en": "x", "fr": "x"}
+
+    with pytest.raises(partners.TradeConfigError, match="outside the scope"):
+        partners.load(_with_production_links(tmp_path, outside))
+
+    def itself(r: dict[str, Any]) -> None:
+        r["31"]["items"] = ["31"]
+
+    with pytest.raises(partners.TradeConfigError, match="lists itself"):
+        partners.load(_with_production_links(tmp_path, itself))

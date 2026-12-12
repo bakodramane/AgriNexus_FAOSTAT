@@ -1,11 +1,12 @@
 // Agriculture module (R-MOD-01; P-AG-01 to P-AG-07): crops, livestock, land use, inputs, farm
 // structure, and their derived series, shown with the shared indicator view (M2-07). The module chooses
-// its series by theme; the view does the rest. The view state comes from the shell as props (D-18).
+// its series by theme; the view does the rest. Below it, a production series links to the same commodity's
+// trade (crop thread, M3-10). The view state comes from the shell as props (D-18).
 import { useMemo } from 'react';
 import type { ViewState } from '@/core';
 import { type LoadedRelease, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
-import { chooseSeries, IndicatorView, moduleSeries } from '@/ui';
+import { chooseSeries, CommodityThread, IndicatorView, moduleSeries } from '@/ui';
 
 export interface AgricultureProps {
   view: ViewState;
@@ -27,6 +28,7 @@ function Agriculture({ release, view, update }: AgricultureProps & { release: Lo
     <div className="indicator" data-testid="agriculture">
       <p>{t('agriculture.intro')}</p>
       <IndicatorView module="agriculture" release={release} series={series} options={options} view={view} update={update} />
+      {series.series_id.includes('.qcl.') && <CommodityThread release={release} series={series} from="agriculture" update={update} />}
     </div>
   );
 }

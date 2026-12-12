@@ -10,3 +10,4 @@ export { assignSlots, COMPARE_COLOURS } from './compare';
 export { latestObservation, WORLD_GEO_IDS, worldGeoId } from './world';
 export { sourceText, ValueCard, type ValueCardProps } from './ValueCard';
 export { saveDataRequested } from './bandwidth';
+export { CommodityThread, type CommodityThreadProps, tradeSeriesOf } from './CommodityThread';

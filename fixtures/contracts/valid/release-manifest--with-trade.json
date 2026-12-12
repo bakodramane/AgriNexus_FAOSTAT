@@ -121,6 +121,13 @@
             "import_dependency": "derived.import_dependency.fbs.2511"
           },
           "note": null
+        },
+        "production": {
+          "relation": "same",
+          "items": [
+            "15"
+          ],
+          "note": null
         }
       },
       {
@@ -137,6 +144,14 @@
           "note": {
             "en": "Synthetic note: no group.",
             "fr": "Note synthétique : aucun groupe."
+          }
+        },
+        "production": {
+          "relation": "none",
+          "items": [],
+          "note": {
+            "en": "Synthetic note: no production series.",
+            "fr": "Note synthétique : aucune série de production."
           }
         }
       }

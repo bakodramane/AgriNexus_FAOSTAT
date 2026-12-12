@@ -119,6 +119,14 @@ class FoodBalances:
         return tuple(sorted((i for i, g in self.products.items() if g == group), key=int))
 
 
+@dataclass(frozen=True)
+class ProductionLinks:
+    """Reviewed relation of traded items whose own code has no production series (M3-10, R-PROF-03):
+    traded item -> (production items it may be read beside, note in each language)."""
+
+    related: Mapping[str, tuple[tuple[str, ...], Mapping[str, str]]]
+
+
 def unreviewed_shared_groups(
     products: Mapping[str, str], reviewed: Mapping[str, Sequence[str]]
 ) -> dict[str, tuple[str, ...]]:
@@ -142,6 +150,7 @@ class TradeConfig:
     special: Mapping[str, Special]
     regions: Regions = field(default_factory=lambda: Regions({}, {}))
     food_balances: FoodBalances = field(default_factory=lambda: FoodBalances({}, {}, {}))
+    production_links: ProductionLinks = field(default_factory=lambda: ProductionLinks({}))
 
 
 def load(path: Path | None = None) -> TradeConfig:
@@ -178,7 +187,12 @@ def load(path: Path | None = None) -> TradeConfig:
     if unknown:
         raise TradeConfigError(f"config/trade.yaml: regions without a label: {unknown}")
     return TradeConfig(
-        scope, tuple(p["area_lists"]), special, Regions(labels, members), _food_balances(raw, scope)
+        scope,
+        tuple(p["area_lists"]),
+        special,
+        Regions(labels, members),
+        _food_balances(raw, scope),
+        _production_links(raw, scope),
     )
 
 
@@ -203,6 +217,21 @@ def _food_balances(raw: Mapping[str, Any], scope: Scope) -> FoodBalances:
     if missing:
         raise TradeConfigError(f"config/trade.yaml: scope items with no food-balance entry: {missing}")
     return FoodBalances(products, shared, unmapped)
+
+
+def _production_links(raw: Mapping[str, Any], scope: Scope) -> ProductionLinks:
+    related: dict[str, tuple[tuple[str, ...], Mapping[str, str]]] = {}
+    for k, v in raw["production_links"]["related"].items():
+        items = tuple(str(i) for i in v["items"])
+        if str(k) in items:
+            raise TradeConfigError(f"config/trade.yaml: production_links item {k} lists itself")
+        related[str(k)] = (items, {"en": str(v["en"]), "fr": str(v["fr"])})
+    outside = sorted(set(related) - set(scope.items), key=int)
+    if outside:
+        raise TradeConfigError(
+            f"config/trade.yaml: production_links names items outside the scope: {outside}"
+        )
+    return ProductionLinks(related)
 
 
 # -- partner typing ---------------------------------------------------------------------------------

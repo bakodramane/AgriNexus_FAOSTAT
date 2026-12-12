@@ -567,3 +567,33 @@ def test_no_food_balance_link_without_fbs_series() -> None:
     entries = [{"item_code": "15"}]
     assert trade.food_balance_links(entries, partners.load().food_balances, {"faostat.tcl.15.5610"}) == 0
     assert "food_balance" not in entries[0]
+
+
+def test_production_links_same_item_related_items_and_none() -> None:
+    links = partners.load().production_links
+    entries = [{"item_code": i} for i in ("15", "31", "257", "870", "886", "656")]
+    published = {"faostat.qcl.15.5510", "faostat.qcl.27.5510", "faostat.qcl.15.5312", "faostat.tcl.15.5610"}
+    issues = Issues()
+    trade.production_links(entries, links, published, issues)
+    assert not issues.errors
+    by = {e["item_code"]: e["production"] for e in entries}
+    assert by["15"] == {"relation": "same", "items": ["15"], "note": None}
+    assert (
+        by["31"]["relation"] == "related"
+        and by["31"]["items"] == ["27"]
+        and "paddy" in by["31"]["note"]["en"]
+    )
+    # Oil palm fruit (254) is not published here, so palm oil has no production to read beside it.
+    assert by["257"]["relation"] == "none" and by["257"]["items"] == [] and by["257"]["note"] is not None
+    assert by["870"]["relation"] == "none" and "with the bone" in by["870"]["note"]["en"]
+    assert by["886"] == {"relation": "none", "items": [], "note": by["886"]["note"]} and by["886"]["note"]
+    # Not reviewed and not published: no production, and no note.
+    assert by["656"] == {"relation": "none", "items": [], "note": None}
+
+
+def test_a_reviewed_production_link_for_an_item_published_under_its_own_code_is_an_error() -> None:
+    entries = [{"item_code": "886"}]
+    issues = Issues()
+    trade.production_links(entries, partners.load().production_links, {"faostat.qcl.886.5510"}, issues)
+    assert list(issues.errors) == ["production_link_stale"]
+    assert entries[0]["production"]["relation"] == "same"

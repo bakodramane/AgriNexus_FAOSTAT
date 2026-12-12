@@ -183,7 +183,8 @@ test('the picker groups indicators by theme and item, and switching theme picks 
   await expect(theme.locator('option')).toHaveText(['Production', 'Area harvested', 'Yield', 'Population and food security context']);
   await expect(theme).toHaveValue('agriculture.production');
   const series = page.getByTestId('series-select');
-  await expect(series.locator('optgroup')).toHaveCount(2);
+  // Maize, millet, and wheat (synthetic wheat production from M3-10), by name.
+  await expect(series.locator('optgroup')).toHaveCount(3);
   await expect(series.locator('optgroup').first()).toHaveAttribute('label', 'Maize (corn)');
   // Within maize: the published series first, then the derived one.
   await expect(series.locator('optgroup').first().locator('option')).toHaveText([

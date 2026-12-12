@@ -5,7 +5,7 @@
 // Sections follow AgriWorld ee36c4a `src/components/CountryProfile.tsx` (key crops by production, main
 // livestock, land) and Zero Hunger Explorer 57f67c3 `src/features/profile/CountryProfileDrawer.tsx`
 // (PoU, FIES, diet cost, JME), on the series this release carries.
-import { hasNumber, numericOrNull, type Observation, type Series } from '@/core';
+import { hasNumber, numericOrNull, type Observation, type ReleaseManifest, type Series } from '@/core';
 
 export type SectionKey = 'production' | 'crops' | 'livestock' | 'land' | 'farms' | 'foodSecurity' | 'diet' | 'nutrition';
 
@@ -114,4 +114,46 @@ export interface ProfileCard {
  */
 export function profileCards(seriesIds: readonly string[], latest: ReadonlyMap<string, Observation | null>): ProfileCard[] {
   return seriesIds.map((seriesId) => ({ seriesId, observation: latest.get(seriesId) ?? null }));
+}
+
+// -- Trade (M3-10; R-PROF-01, P-PR-01) --------------------------------------------------------------------
+
+type TradeEntry = NonNullable<ReleaseManifest['trade']>[number];
+
+/** The series behind an import value card (TCL element 5622), used to rank commodities. */
+export const importValueId = (item: string) => `faostat.tcl.${item}.5622`;
+
+/**
+ * The trade cards of one commodity, in display order, each one series with its own period: import and export
+ * quantity and value (TCL), the value balance (derived), and the food-balance ratios of the commodity's group
+ * (FBS, derived). Series the release lacks are dropped.
+ */
+export function tradeCardIds(entry: TradeEntry, has: (id: string) => boolean): string[] {
+  const item = entry.item_code;
+  const fb = entry.food_balance?.series ?? {};
+  return [
+    `faostat.tcl.${item}.5610`,
+    importValueId(item),
+    `faostat.tcl.${item}.5910`,
+    `faostat.tcl.${item}.5922`,
+    `derived.trade_balance.tcl.${item}.value`,
+    fb.import_dependency ?? '',
+    fb.self_sufficiency ?? '',
+  ].filter((id) => id !== '' && has(id));
+}
+
+/**
+ * The commodity the trade section shows first: the one with the largest latest import value for the area,
+ * each value in its own year (as key crops are ranked), ties by name; the release's first commodity when none
+ * has a positive number. Null when the release has no trade commodity.
+ */
+export function defaultTradeItem(items: readonly string[], latest: ReadonlyMap<string, Observation | null>, labelOf: (item: string) => string): string | null {
+  const ranked = items
+    .flatMap((item) => {
+      const o = latest.get(importValueId(item));
+      const v = o && hasNumber(o) ? numericOrNull(o) : null;
+      return v !== null && v > 0 ? [{ item, v }] : [];
+    })
+    .sort((a, b) => b.v - a.v || labelOf(a.item).localeCompare(labelOf(b.item)));
+  return ranked[0]?.item ?? items[0] ?? null;
 }

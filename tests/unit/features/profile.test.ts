@@ -1,7 +1,18 @@
 // Country profile model (M2-11; R-PROF-01, R-PROF-02). Synthetic values only.
 import { describe, expect, it } from 'vitest';
 import type { Observation, ObservationStatus, Series } from '@/core';
-import { coverage, cropCandidates, KEY_CROPS, keyCrops, livestockSeries, profileCards, profileSections } from '@/features/profile/model';
+import {
+  coverage,
+  cropCandidates,
+  defaultTradeItem,
+  importValueId,
+  KEY_CROPS,
+  keyCrops,
+  livestockSeries,
+  profileCards,
+  profileSections,
+  tradeCardIds,
+} from '@/features/profile/model';
 
 const obs = (p: string, value: number | null, status: ObservationStatus = 'observed'): Observation =>
   ({ geo_id: 'm49:854', period_id: p, numeric_value: value, raw_value: value === null ? null : String(value), status, flags: [], qualifier: null, dimensions: {} }) as unknown as Observation;
@@ -88,5 +99,40 @@ describe('profile coverage', () => {
       ['b', obs('2024', null, 'censored')],
     ]);
     expect(coverage(['a', 'b', 'c'], latest)).toEqual({ withNumber: 1, withoutNumber: 1, none: 1, total: 3 });
+  });
+});
+
+describe('profile trade (M3-10, R-PROF-01)', () => {
+  const entry = {
+    commodity_id: 'faostat_item:15',
+    item_code: '15',
+    index: 'index/trade/15.json',
+    reporters: 1,
+    partitions: 1,
+    rows: 1,
+    food_balance: { group_code: '2511', items: ['15'], series: { import_dependency: 'derived.import_dependency.fbs.2511' }, note: null },
+  };
+  it('lists the commodity’s trade cards in order, dropping series the release lacks', () => {
+    const has = (id: string) => id !== 'faostat.tcl.15.5910';
+    expect(tradeCardIds(entry, has)).toEqual([
+      'faostat.tcl.15.5610',
+      'faostat.tcl.15.5622',
+      'faostat.tcl.15.5922',
+      'derived.trade_balance.tcl.15.value',
+      'derived.import_dependency.fbs.2511',
+    ]);
+  });
+  it('shows first the commodity with the largest latest import value, each in its own year', () => {
+    const latest = new Map([
+      [importValueId('15'), obs('2024', 300)],
+      [importValueId('27'), obs('2021', 500)],
+      [importValueId('56'), obs('2024', null, 'missing')],
+    ]);
+    expect(defaultTradeItem(['15', '27', '56'], latest, (i) => i)).toBe('27');
+  });
+  it('falls back to the first commodity when none has a positive import value, and is null without trade', () => {
+    const latest = new Map([[importValueId('15'), obs('2024', 0)]]);
+    expect(defaultTradeItem(['56', '15'], latest, (i) => i)).toBe('56');
+    expect(defaultTradeItem([], latest, (i) => i)).toBeNull();
   });
 });

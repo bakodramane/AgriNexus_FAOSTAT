@@ -619,6 +619,14 @@ export interface ReleaseManifest {
       };
       note: LocalisedText | null;
     };
+    /**
+     * 1.13.0 (M3-10): how the traded item relates to production (QCL element 5510) for the crop thread (R-PROF-03). `same`: the release publishes production under the item's own FAOSTAT code (`items` holds it). `related`: reviewed production items of other commodities the release carries, with a `note` on how they differ. `none`: no production series to read beside it; `note` says why when the gap was reviewed.
+     */
+    production?: {
+      relation: "same" | "related" | "none";
+      items: string[];
+      note: LocalisedText | null;
+    };
   }[];
 }
 /**
