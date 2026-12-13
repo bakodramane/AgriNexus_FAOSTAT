@@ -29,14 +29,14 @@ test('deep links survive a refresh, and back and forward move between modules (R
   await expect(page.getByRole('heading', { level: 1, name: 'Commerce' })).toBeVisible();
   await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&lang=fr&p=2023$/);
 
-  await page.getByRole('link', { name: 'Climat et environnement' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Climat et environnement' })).toBeFocused();
+  await page.getByRole('link', { name: 'Climat et ressources' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Climat et ressources' })).toBeFocused();
   await expect(page).toHaveURL(/#\/climate\/m49:854\?v=1&lang=fr&p=2023$/);
 
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1, name: 'Commerce' })).toBeVisible();
   await page.goForward();
-  await expect(page.getByRole('heading', { level: 1, name: 'Climat et environnement' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Climat et ressources' })).toBeVisible();
 });
 
 test('a malformed link is cleaned, explained, and accessible (R-UX-04)', async ({ page }) => {

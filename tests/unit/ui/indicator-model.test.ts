@@ -223,6 +223,15 @@ describe('classes and fills (R-STAT-05)', () => {
     expect(fills.has('w')).toBe(false); // aggregates are never mapped
   });
 
+  it('centres both scales on zero for a temperature anomaly with only positive values', () => {
+    const readings = [obs('a', '2023', 1), obs('b', '2024', 3)];
+    for (const scale of ['fixed', 'quantile'] as const) {
+      const classes = mapClasses(readings, readings.slice(1), scale, geos, 5, true);
+      expect(classes.diverging).toBe(true);
+      expect(classes.breaks.slice(0, 2).map((b) => -b)).toEqual(classes.breaks.slice(2).reverse());
+    }
+  });
+
   it('suppressed and censored values are reported, never coloured, and censored ones are counted', () => {
     const odd = [obs('a', '2023', null, 'suppressed'), obs('b', '2023', null, 'censored'), obs('w', '2023', null, 'censored')];
     const fills = mapFills(odd, mapClasses(odd, odd, 'quantile', geos, 5), geos);

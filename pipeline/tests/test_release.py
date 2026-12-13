@@ -143,16 +143,18 @@ def test_manifest_content(built: Path) -> None:
     # value (M2-04), so 15 published observations; plus 3 derived shares of world maize production (M2-06);
     # plus 10 of the 11 synthetic TCL rows (M3-04; maize has no series definition); plus 2 wheat trade
     # balances (quantity) and 2 unit values of wheat imports (M3-06); plus the 30 synthetic FBS rows of
-    # wheat's food-balance group and 3 import dependencies and 3 self-sufficiencies (M3-09).
-    assert m["counts"]["observations"] == 70
-    assert sum(m["counts"]["by_status"].values()) == 70
-    assert sum(s["rows"] for s in m["shards"]) == 70
-    assert sum(c["observations"] for c in m["coverage"]) == 70
+    # wheat's food-balance group and 3 import dependencies and 3 self-sufficiencies (M3-09), plus
+    # 3 meteorological-year temperature anomalies (M4-04).
+    assert m["counts"]["observations"] == 73
+    assert sum(m["counts"]["by_status"].values()) == 73
+    assert sum(s["rows"] for s in m["shards"]) == 73
+    assert sum(c["observations"] for c in m["coverage"]) == 73
     # Nine bilateral rows in scope of eleven synthetic TM rows (one before 2010, one item outside).
     assert m["counts"]["trade_observations"] == 9
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
     skipped = {s["code"]: s["examples"] for s in report["skipped"]}
-    assert report["errors"] == [] and skipped["no_series_definition"] == ["FS:21047:6125", "TCL:56:5610"]
+    assert report["errors"] == []
+    assert skipped["no_series_definition"] == ["FS:21047:6125", "TCL:56:5610", "ET:7001:7271", "ET:7020:6078"]
     assert skipped["boundary_feature_without_area"] == ["ZZA (Synthetic area without data, M49 None)"]
     catalogue = built / "fixture-0001" / "catalogue/geometries.json"
     geometry = json.loads(catalogue.read_text(encoding="utf-8"))[0]
@@ -169,7 +171,7 @@ def test_shard_rows_expand_to_valid_observations(built: Path) -> None:
             assert contracts.errors("observation", obs) == []
             assert shard_rows([obs]) == [row]
             seen += 1
-    assert seen == 70
+    assert seen == 73
 
 
 def test_censored_and_zero_values_in_the_release(built: Path) -> None:
@@ -238,7 +240,7 @@ def test_et_release_keeps_its_own_calendar_and_reconciles_source_rows(tmp_path: 
     imported = faostat.import_local(source, "ET", archive.parent, tmp_path / "data")
     limits = faostat.archive_limits(source)
     selected = faostat.read_data_for_items(imported.archive, domain, {"7020"}, limits)
-    assert selected.rows_read == 4 and selected.rows_dropped == 1
+    assert selected.rows_read == 5 and selected.rows_dropped == 1
     en = labels.english_code_lists(
         imported.archive, imported.receipt.members, limits, data_items=selected.label_pairs["items"]
     )
@@ -283,7 +285,7 @@ def test_et_release_keeps_its_own_calendar_and_reconciles_source_rows(tmp_path: 
     assert result.ok and result.path is not None, result.report
     report = result.report["reconciliation"]
     assert report["mismatches"] == 0
-    assert {s["stratum"]: s["sampled"] for s in report["strata"]}["domain_et"] == 2
+    assert {s["stratum"]: s["sampled"] for s in report["strata"]}["domain_et"] == 3
     periods = json.loads((result.path / "catalogue/periods.json").read_text(encoding="utf-8"))
     by_id = {p["period_id"]: p for p in periods}
     period = by_id["met-2023"]
@@ -293,6 +295,7 @@ def test_et_release_keeps_its_own_calendar_and_reconciles_source_rows(tmp_path: 
     shard = json.loads((result.path / f"shards/{sid}/2020-2029.json").read_text(encoding="utf-8"))
     rows = expand_shard(shard)
     assert [(r["period_id"], r["numeric_value"], r["flags"], r["source_row_ref"]) for r in rows] == [
+        ("met-2022", 0.75, ["E"], "ET:233:7020:7271:2022"),
         ("met-2023", 1.25, ["E"], "ET:233:7020:7271:2023"),
         ("met-2024", None, ["O"], "ET:233:7020:7271:2024"),
     ]

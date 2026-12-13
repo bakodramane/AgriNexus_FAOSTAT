@@ -408,7 +408,11 @@ def build_release(
     for rec in series_records:
         if not rec.get("map_eligible"):
             continue
-        classes = breaks_rule.fixed_classes(by_series.get(rec["series_id"], ()), geo_types)
+        classes = breaks_rule.fixed_classes(
+            by_series.get(rec["series_id"], ()),
+            geo_types,
+            zero_centred=rec["domain"] == "ET" and rec["unit"]["code"] == "°C",
+        )
         if classes is not None:
             rec["fixed_classes"] = classes
     period_records = sorted(h.periods.values(), key=lambda p: (p["start"], p["end"], p["period_id"]))

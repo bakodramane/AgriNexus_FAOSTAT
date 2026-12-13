@@ -95,12 +95,12 @@ def diverging_breaks(values: Iterable[float], arm_classes: int = 3) -> list[floa
 
 
 def fixed_classes(
-    observations: Iterable[Mapping[str, Any]], geo_types: Mapping[str, str]
+    observations: Iterable[Mapping[str, Any]], geo_types: Mapping[str, str], *, zero_centred: bool = False
 ) -> dict[str, Any] | None:
     """The fixed-scale classes of one series over every period, or None when nothing has a number.
 
     Values are the numbers of observations whose status yields one and whose geography is drawn on the
-    map; aggregates never set the scale. Values on both sides of zero give a diverging scale.
+    map; aggregates never set the scale. Mixed signs and temperature anomalies use a diverging scale.
     """
     values = [
         float(o["numeric_value"])
@@ -114,7 +114,7 @@ def fixed_classes(
     if not values:
         return None
     lo, hi = min(values), max(values)
-    diverging = lo < 0 < hi
+    diverging = zero_centred or lo < 0 < hi
     breaks = (
         diverging_breaks(values, DIVERGING_ARM_CLASSES)
         if diverging

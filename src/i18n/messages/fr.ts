@@ -24,7 +24,7 @@ export const fr: Messages = {
     agriculture: 'Agriculture',
     'food-security': 'Sécurité alimentaire',
     trade: 'Commerce',
-    climate: 'Climat et environnement',
+    climate: 'Climat et ressources',
     compare: 'Comparer',
     profile: 'Profil de pays',
     catalogue: 'Catalogue des données',
@@ -145,6 +145,7 @@ export const fr: Messages = {
     latestPerArea: 'Chaque zone affiche sa dernière enquête\u202f; il n’y a donc pas de période unique à choisir.',
     periodUnavailable: 'Le lien demande {{period}}, qui n’a pas de valeur pour cet indicateur. Affichage de {{shown}}.',
     periodKind: {
+      meteorologicalYear: 'Année météorologique',
       annual: 'Année civile',
       monthly: 'Mois',
       multi_year: 'Moyenne sur {{years}} ans',
@@ -456,6 +457,21 @@ export const fr: Messages = {
     intro: 'Cultures, élevage, utilisation des terres, intrants et structure des exploitations par pays, d’après FAOSTAT. Choisissez un thème, puis un indicateur.',
     noSeries: 'Cette version ne contient aucune série agricole.',
   },
+  climate: {
+    noSeries: 'Cette version ne contient aucune série sur le climat ou les ressources.',
+    experimental: 'Indicateur expérimental',
+    experimentalSuffix: '(expérimental)',
+    baseline: 'Période de référence\u202f: {{period}} ({{provider}}).',
+    baselineText: 'Période de référence\u202f: {{baseline}}.',
+    emissionsScope: 'Périmètre des émissions\u202f: {{scope}}.',
+    scopes: { farm_gate: 'À la ferme', agrifood_systems: 'Systèmes agroalimentaires' },
+    gwpBasis: 'Potentiel de réchauffement global\u202f: {{basis}}.',
+    overlappingScopes: 'Le total des systèmes agroalimentaires inclut les émissions à la ferme. Additionner les deux totaux reviendrait à compter ces émissions deux fois.',
+    aquastat: 'Source\u202f: AQUASTAT (FAO), via FAOSTAT.',
+    waterStress: 'Source\u202f: AQUASTAT (FAO), via FAOSTAT. Le stress hydrique peut dépasser 100\u00a0% lorsque les prélèvements d’eau douce dépassent les ressources renouvelables disponibles.',
+    openProduction: 'Voir la production de cette culture dans Agriculture',
+    openYield: 'Voir le rendement publié de cette culture dans Agriculture',
+  },
   valueCard: {
     area: 'Zone',
     period: 'Période',
@@ -506,7 +522,7 @@ export const fr: Messages = {
     open: 'Ouvrir dans {{module}}',
     comingHeading: 'Climat',
     coming: {
-      climate: 'Les terres, l’eau, la température et les émissions arrivent avec le module Climat et environnement (jalon M4).',
+      climate: 'Les données sur les terres, l’eau, la température et les émissions sont disponibles dans Climat et ressources. Les fiches du profil seront ajoutées ultérieurement.',
     },
     trade: {
       heading: 'Commerce',

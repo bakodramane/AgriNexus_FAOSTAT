@@ -9,6 +9,8 @@ import {
   type Observation,
   type Period,
   type Series,
+  SERIES_METADATA_CSV_COLUMNS,
+  seriesMetadataCells,
   toCsv,
   type ViewState,
 } from "@/core";
@@ -193,6 +195,7 @@ export function ChangeSection(props: ChangeSectionProps) {
         "change_rule",
         "reason",
         "release_id",
+        ...SERIES_METADATA_CSV_COLUMNS,
       ],
       rows.map((r) => [
         { text: r.geography.geo_id },
@@ -215,6 +218,7 @@ export function ChangeSection(props: ChangeSectionProps) {
         { text: rule },
         { text: r.reason },
         { text: release.manifest.release_id },
+        ...seriesMetadataCells(series),
       ]),
     );
 

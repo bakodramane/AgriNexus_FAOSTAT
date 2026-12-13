@@ -24,7 +24,7 @@ export const en = {
     agriculture: 'Agriculture',
     'food-security': 'Food security',
     trade: 'Trade',
-    climate: 'Climate and environment',
+    climate: 'Climate & Resources',
     compare: 'Compare',
     profile: 'Country profile',
     catalogue: 'Data catalogue',
@@ -146,6 +146,7 @@ export const en = {
     periodUnavailable: 'The link asks for {{period}}, which has no values for this indicator. Showing {{shown}}.',
     periodKind: {
       annual: 'Calendar year',
+      meteorologicalYear: 'Meteorological year',
       monthly: 'Month',
       multi_year: '{{years}}-year average',
       census_round: 'Agricultural census round',
@@ -456,6 +457,21 @@ export const en = {
     intro: 'Crops, livestock, land use, inputs, and farm structure by country, from FAOSTAT. Choose a theme, then an indicator.',
     noSeries: 'This release has no agriculture series.',
   },
+  climate: {
+    noSeries: 'This release has no climate or resource series.',
+    experimental: 'Experimental indicator',
+    experimentalSuffix: '(experimental)',
+    baseline: 'Baseline: {{period}} ({{provider}}).',
+    baselineText: 'Baseline: {{baseline}}.',
+    emissionsScope: 'Emissions scope: {{scope}}.',
+    scopes: { farm_gate: 'Farm gate', agrifood_systems: 'Agrifood systems' },
+    gwpBasis: 'Global warming potential: {{basis}}.',
+    overlappingScopes: 'The agrifood-systems total includes farm-gate emissions. Adding the two totals would count those emissions twice.',
+    aquastat: 'Source: FAO AQUASTAT via FAOSTAT.',
+    waterStress: 'Source: FAO AQUASTAT via FAOSTAT. Water stress can exceed 100% when freshwater withdrawals exceed available renewable freshwater resources.',
+    openProduction: 'View crop production in Agriculture',
+    openYield: 'View published crop yield in Agriculture',
+  },
   valueCard: {
     area: 'Area',
     period: 'Period',
@@ -506,7 +522,7 @@ export const en = {
     open: 'Open in {{module}}',
     comingHeading: 'Climate',
     coming: {
-      climate: 'Land, water, temperature, and emissions arrive with the Climate and environment module (milestone M4).',
+      climate: 'Land, water, temperature, and emissions are available in Climate & Resources. Profile cards will follow.',
     },
     trade: {
       heading: 'Trade',

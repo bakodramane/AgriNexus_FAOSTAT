@@ -14,15 +14,16 @@ import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 const Agriculture = lazy(() => import('@/features/agriculture'));
 const FoodSecurity = lazy(() => import('@/features/food-security'));
 const Trade = lazy(() => import('@/features/trade'));
+const Climate = lazy(() => import('@/features/climate'));
 const Compare = lazy(() => import('@/features/compare'));
 const Overview = lazy(() => import('@/features/overview'));
 const Profile = lazy(() => import('@/features/profile'));
 
 /** Modules with a view; the others say they are not built yet. */
-const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'trade', 'compare', 'profile']);
+const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'trade', 'climate', 'compare', 'profile']);
 
 /** Modules that pick indicators by theme; the others keep any indicator (R-UX-03). */
-const INDICATOR_MODULES: Partial<Record<ModuleId, IndicatorModule>> = { agriculture: 'agriculture', 'food-security': 'food_security', trade: 'trade' };
+const INDICATOR_MODULES: Partial<Record<ModuleId, IndicatorModule>> = { agriculture: 'agriculture', 'food-security': 'food_security', trade: 'trade', climate: 'climate' };
 
 interface SwitchNotice {
   to: ModuleId;
@@ -193,6 +194,11 @@ export function App() {
         {view.module === 'trade' && (
           <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
             <Trade view={view} update={update} />
+          </Suspense>
+        )}
+        {view.module === 'climate' && (
+          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+            <Climate view={view} update={update} />
           </Suspense>
         )}
         {view.module === 'compare' && (

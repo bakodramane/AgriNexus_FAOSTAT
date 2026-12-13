@@ -543,8 +543,8 @@ def test_verify_reads_the_items_of_an_archive_without_an_item_list(tmp_path: Pat
     )
     report = series.verify(reg, data_dir)
     year = next(s for s in report["series"] if s["series_id"] == "faostat.et.7020.7271")
-    assert year["item_label"] == "Meteorological year" and year["rows"] == 2
-    assert (year["first_period"], year["last_period"]) == ("2023", "2024")
+    assert year["item_label"] == "Meteorological year" and year["rows"] == 3
+    assert (year["first_period"], year["last_period"]) == ("2022", "2024")
     assert report["problems"] == [
         "faostat.et.7099.7271: item 7099 is not in the Months Code code list",
         "faostat.et.7099.7271: no rows in the data file",
