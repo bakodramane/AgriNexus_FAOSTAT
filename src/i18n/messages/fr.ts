@@ -469,6 +469,7 @@ export const fr: Messages = {
     gwpBasis: 'Potentiel de réchauffement global\u202f: {{basis}}.',
     overlappingScopes: 'Le total des systèmes agroalimentaires inclut les émissions à la ferme. Additionner les deux totaux reviendrait à compter ces émissions deux fois.',
     aquastat: 'Source\u202f: AQUASTAT (FAO), via FAOSTAT.',
+    irrigationSource: 'Les données sur l’irrigation proviennent principalement d’AQUASTAT (FAO), via FAOSTAT.',
     waterStress: 'Source\u202f: AQUASTAT (FAO), via FAOSTAT. Le stress hydrique peut dépasser 100\u00a0% lorsque les prélèvements d’eau douce dépassent les ressources renouvelables disponibles.',
     openProduction: 'Voir la production de cette culture dans Agriculture',
     openYield: 'Voir le rendement publié de cette culture dans Agriculture',

@@ -469,6 +469,7 @@ export const en = {
     gwpBasis: 'Global warming potential: {{basis}}.',
     overlappingScopes: 'The agrifood-systems total includes farm-gate emissions. Adding the two totals would count those emissions twice.',
     aquastat: 'Source: FAO AQUASTAT via FAOSTAT.',
+    irrigationSource: 'The irrigation data come primarily from FAO AQUASTAT via FAOSTAT.',
     waterStress: 'Source: FAO AQUASTAT via FAOSTAT. Water stress can exceed 100% when freshwater withdrawals exceed available renewable freshwater resources.',
     openProduction: 'View crop production in Agriculture',
     openYield: 'View published crop yield in Agriculture',

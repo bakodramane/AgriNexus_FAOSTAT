@@ -584,6 +584,8 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page.getByText(/AQUASTAT via FAOSTAT.*exceed 100%/)).toBeVisible();
     await expect(page.getByTestId('values-table').getByRole('row', { name: /Egypt/ })).toContainText('112.9', { timeout: 30_000 });
     await page.getByTestId('theme-select').selectOption('climate.land_and_irrigation');
+    await page.getByTestId('series-select').selectOption('faostat.rl.6690.5110');
+    await expect(page.getByText('The irrigation data come primarily from FAO AQUASTAT via FAOSTAT.')).toBeVisible();
     await page.getByTestId('series-select').selectOption('faostat.lc.6974.5007');
     await expect(page.getByTestId('series-select').locator('option:checked')).toContainText('(experimental)');
     await expect(page.getByTestId('climate-experimental')).toBeVisible();

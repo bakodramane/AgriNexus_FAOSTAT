@@ -53,9 +53,10 @@ function ClimateDetails({ series }: { series: Series }) {
       {scope && <p data-testid="climate-emissions-scope">{t('climate.emissionsScope', { scope: t(`climate.scopes.${scope}`) })}</p>}
       {gwp && <p data-testid="climate-gwp">{t('climate.gwpBasis', { basis: gwp })}</p>}
       {scope && <p className="indicator__note">{t('climate.overlappingScopes')}</p>}
-      {(waterStress || waterEfficiency || irrigation) && (
+      {(waterStress || waterEfficiency) && (
         <p className="indicator__note">{t(waterStress ? 'climate.waterStress' : 'climate.aquastat')}</p>
       )}
+      {irrigation && <p className="indicator__note">{t('climate.irrigationSource')}</p>}
     </>
   );
 }
