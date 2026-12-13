@@ -1,6 +1,7 @@
 // Country profile with the synthetic fixture release (M2-11; R-PROF-01, R-PROF-02, P-PR-01). Runs on
 // desktop and at 360 px (playwright.config.ts projects).
 import { expectNoAxeViolations } from './axe';
+import { OVERLAY_IDS, serveClimateOverlay } from './climate-overlay';
 import { expect, test } from './data';
 
 test('one area across themes: each card with its own period, unit, status, and source, and no axe violations', async ({ page }) => {
@@ -16,10 +17,16 @@ test('one area across themes: each card with its own period, unit, status, and s
   const fs = page.getByTestId('profile-section-foodSecurity');
   await expect(fs.getByTestId('card-faostat.fs.210041.6121').getByTestId('card-period')).toHaveText('2023–2025');
   await expect(fs.getByTestId('card-faostat.fs.210041.6121').getByTestId('card-value')).toHaveText('<2.5%');
-  // The profile lists data gaps and points to the climate module while the cards are pending.
+  // The profile lists data gaps and replaces the former coming-soon card with climate cards.
   await expect(page.getByTestId('profile-section-diet').getByTestId('profile-section-status')).toHaveText('This release has no indicator for this section.');
   await expect(page.getByTestId('coming-trade')).toHaveCount(0);
-  await expect(page.getByTestId('coming-climate')).toContainText('Profile cards will follow.');
+  await expect(page.getByTestId('coming-climate')).toHaveCount(0);
+  const climate = page.getByTestId('profile-section-climate');
+  const temp = climate.getByTestId('card-faostat.et.7020.7271');
+  await expect(temp.getByTestId('card-period')).toHaveText('2024 (Dec to Nov)');
+  await expect(temp.getByTestId('card-value')).toHaveText('No data');
+  await expect(temp.getByTestId('card-flag')).toContainText('Missing (flags: O)');
+  await expect(temp.getByTestId('climate-baseline')).toContainText('1951–1980 (Synthetic fixture)');
   await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile, \d+ have a number for Burkina Faso/);
   await expect(page.getByTestId('synthetic-module-warning')).toBeVisible();
   await expectNoAxeViolations(page);
@@ -77,4 +84,54 @@ test('trade in the profile: one commodity’s cards, each with its own year, and
   // A card opens its series in Trade for the same area.
   await cards.nth(1).getByRole('button', { name: 'Open in Trade' }).click();
   await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&i=faostat\.tcl\.15\.5622/);
+});
+
+test('climate in the profile: temperature, separate emissions scopes, water stress, irrigation, experimental land cover, and missing values (M4-07)', async ({ page }) => {
+  await serveClimateOverlay(page);
+  await page.goto('./#/profile/m49:854?v=1');
+  const climate = page.getByTestId('profile-section-climate');
+  await expect(climate.getByRole('heading', { name: 'Climate and resources', exact: true })).toBeVisible();
+
+  const temp = climate.getByTestId(`card-${OVERLAY_IDS.temperature}`);
+  await expect(temp.getByTestId('card-period')).toHaveText('2024 (Dec to Nov)');
+  await expect(temp.getByTestId('climate-baseline')).toContainText('1951–1980 (Synthetic fixture)');
+
+  const farmGate = climate.getByTestId(`card-${OVERLAY_IDS.farmGate}`);
+  await expect(farmGate.getByTestId('card-value')).toHaveText('12,346');
+  await expect(farmGate.getByTestId('card-period')).toHaveText('2024');
+  await expect(farmGate.getByTestId('card-flag')).toContainText('flags: E');
+  await expect(farmGate.getByTestId('climate-emissions-scope')).toContainText('Farm gate');
+  await expect(farmGate.getByTestId('climate-gwp')).toContainText('AR5');
+
+  const agrifood = climate.getByTestId(`card-${OVERLAY_IDS.agrifood}`);
+  await expect(agrifood.getByTestId('card-value')).toHaveText('25,432');
+  await expect(agrifood.getByTestId('climate-emissions-scope')).toContainText('Agrifood systems');
+  await expect(agrifood.getByTestId('climate-gwp')).toContainText('AR5');
+  await expect(climate.getByTestId('profile-climate-scopes')).toContainText('Adding the two totals would count those emissions twice.');
+
+  const water = climate.getByTestId(`card-${OVERLAY_IDS.waterStress}`);
+  await expect(water.getByTestId('card-value')).toHaveText('112.9%');
+  await expect(water.getByTestId('card-period')).toHaveText('2023');
+
+  const irrigation = climate.getByTestId(`card-${OVERLAY_IDS.irrigation}`);
+  await expect(irrigation.getByTestId('card-value')).toHaveText('55');
+
+  const lc = climate.getByTestId(`card-${OVERLAY_IDS.landCover}`);
+  await expect(lc.getByTestId('card-value')).toHaveText('4,200');
+  await expect(lc.getByTestId('climate-experimental')).toHaveText('Experimental indicator');
+  await expectNoAxeViolations(page);
+
+  // An area without data says so (missing is not zero), and a card opens in Climate & Resources.
+  await page.goto('./#/profile/m49:384?v=1');
+  await expect(climate.getByTestId(`card-${OVERLAY_IDS.irrigation}`).getByTestId('card-status')).toHaveText('No value for this area in this release.');
+  await expect(climate.getByTestId(`card-${OVERLAY_IDS.irrigation}`)).not.toContainText(/\b0\.0\b/);
+  await climate.getByTestId(`card-${OVERLAY_IDS.waterStress}`).getByRole('button', { name: 'Open in Climate & Resources' }).click();
+  await expect(page).toHaveURL(/#\/climate\/m49:384\?v=1&i=faostat\.sdgb\.24027-_T\.6121/);
+
+  // French profile climate labels and metadata.
+  await page.goto('./#/profile/m49:854?v=1&lang=fr');
+  await expect(climate.getByRole('heading', { name: 'Climat et ressources', exact: true })).toBeVisible();
+  await expect(climate.getByTestId(`card-${OVERLAY_IDS.landCover}`).getByTestId('climate-experimental')).toHaveText('Indicateur expérimental');
+  await expect(climate.getByTestId(`card-${OVERLAY_IDS.farmGate}`).getByTestId('climate-emissions-scope')).toContainText('À la ferme');
+  await expectNoAxeViolations(page);
 });

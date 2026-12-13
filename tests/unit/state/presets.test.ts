@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CLIMATE_PRESETS, CLIMATE_PRESET_PARAMETERS, climatePresetView, DEFAULT_VIEW, serialiseHash } from '@/core';
+import { africaIncludes, CLIMATE_PRESETS, CLIMATE_PRESET_PARAMETERS, climatePresetView, DEFAULT_VIEW, type Geography, serialiseHash } from '@/core';
+import tradeYaml from '../../../config/trade.yaml?raw';
 
 describe('climate preset parameters (M4-06)', () => {
   const view = { ...DEFAULT_VIEW, module: 'climate' as const, geography: 'm49:854', period: '2024' };
@@ -26,5 +27,13 @@ describe('climate preset parameters (M4-06)', () => {
     const target = climatePresetView(view, 'yield-temperature', view.geography, 'faostat.qcl.79.5412');
     if (!target) throw new Error('The yield comparison is unavailable');
     expect(serialiseHash(target)).toBe('#/compare/m49:854?v=1&p=2024&i=faostat.qcl.79.5412&preset=yield-temperature');
+  });
+
+  it('keeps the Africa M49 list aligned with config/trade.yaml regions (M4-07)', () => {
+    const members = [...tradeYaml.matchAll(/^\s+'(\d{3})':\s+'(\d{3})'\s*$/gm)];
+    expect(members.length).toBeGreaterThan(200);
+    for (const [, m49, region] of members) {
+      expect(africaIncludes({ m49 } as Geography)).toBe(region === '002');
+    }
   });
 });

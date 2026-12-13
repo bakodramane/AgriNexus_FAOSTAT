@@ -562,7 +562,7 @@ export const fr: Messages = {
   profile: {
     held: 'Mode économie de données\u202f: {{count}} séries n’ont pas de valeur pour {{area}} dans leur dernière décennie, et leurs années antérieures ne sont pas chargées\u202f; elles ne sont donc pas affichées ici, et les cultures principales ne sont classées que parmi celles qui ont une valeur récente.',
     coverageHeld: 'La couverture est calculée une fois les années antérieures chargées.',
-    intro: 'Une zone, de l’agriculture à la sécurité alimentaire et au commerce. Chaque carte donne la dernière valeur de l’édition pour la zone, avec sa période, son unité, son statut et sa source\u202f: les périodes diffèrent d’une carte à l’autre et rien n’est combiné en un score.',
+    intro: 'Une zone, de l’agriculture à la sécurité alimentaire, au commerce, et au climat et aux ressources. Chaque carte donne la dernière valeur de l’édition pour la zone, avec sa période, son unité, son statut et sa source\u202f: les périodes diffèrent d’une carte à l’autre et rien n’est combiné en un score.',
     areaLabel: 'Zone',
     chooseArea: 'Choisissez une zone pour voir son profil.',
     aggregate: 'Il s’agit d’une région ou d’un groupe\u202f: ses valeurs sont les agrégats publiés par la source, jamais une somme calculée ici.',
@@ -582,9 +582,10 @@ export const fr: Messages = {
     noValueFor: 'Aucune valeur pour cette zone dans cette édition\u00a0: {{names}}.',
     noCrops: 'Aucune valeur de production végétale pour cette zone dans cette édition.',
     open: 'Ouvrir dans {{module}}',
-    comingHeading: 'Climat',
-    coming: {
-      climate: 'Les données sur les terres, l’eau, la température et les émissions sont disponibles dans Climat et ressources. Les fiches du profil seront ajoutées ultérieurement.',
+    climate: {
+      heading: 'Climat et ressources',
+      intro: 'Variation de température, émissions par périmètre, stress hydrique, irrigation et terres pour cette zone. Chaque carte indique sa propre période, sa référence ou son périmètre le cas échéant, son unité, son statut et sa source\u202f; les périmètres d’émissions se chevauchent et ne sont jamais additionnés.',
+      none: 'Cette édition ne contient pas de données sur le climat ou les ressources.',
     },
     trade: {
       heading: 'Commerce',

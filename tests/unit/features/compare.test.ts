@@ -1,8 +1,8 @@
 // Compare module (M2-10, P-AG-08): aligned periods, gaps never filled, and colours that follow areas.
 // Synthetic values only.
 import { describe, expect, it } from 'vitest';
-import type { Observation, ObservationStatus, Period, Series } from '@/core';
-import { commonMapPeriods, compareGrid, compareSeries, plotted, splitMapComparison, temperatureYieldRows, withoutValues } from '@/features/compare/model';
+import { fixedDimensions, latestObservation, type Observation, type ObservationStatus, type Period, type Series } from '@/core';
+import { commonMapPeriods, compareGrid, compareGroups, plotted, splitMapComparison, temperatureYieldRows, withoutValues } from '@/features/compare/model';
 import { assignSlots, COMPARE_COLOURS } from '@/ui';
 
 const obs = (geoId: string, p: string, value: number | null, status: ObservationStatus = 'observed', dimensions: Record<string, string> = {}): Observation =>
@@ -32,13 +32,36 @@ describe('comparison grid (P-AG-08)', () => {
     expect(withoutValues(compareGrid(data, ['a', 'z'], periods))).toEqual(['z']);
   });
 
-  it('offers each series of the indicator modules once, trade totals included (M3-10)', () => {
+  it('matches fixed series dimensions (such as GT source 3050) while still excluding unfixed breakdowns (M4-07)', () => {
+    const gtSeries = { dimensions: [{ name: 'source', values: ['3050'] }] } as unknown as Series;
+    const fixed = fixedDimensions(gtSeries);
+    expect(fixed).toEqual({ source: '3050' });
+    const rows = [
+      obs('a', '2022', 100, 'estimated', { source: '3050' }),
+      obs('a', '2024', 120, 'estimated', { source: '3050' }),
+      obs('a', '2024', 999, 'estimated', { source: '3050', sex: 'F' }),
+      obs('a', '2024', 888, 'estimated', { source: '3051' }),
+    ];
+    const grid = compareGrid(rows, ['a'], periods, fixed);
+    expect(grid.periods.map((p) => p.period_id)).toEqual(['2022', '2024']);
+    expect(grid.cells.get('a')?.get('2024')?.numeric_value).toBe(120);
+    expect(latestObservation(rows, 'a', periods, fixed)?.numeric_value).toBe(120);
+    expect(latestObservation(rows, 'a', periods)).toBeNull();
+  });
+
+  it('offers each series of the indicator modules once, trade and climate included (M3-10, M4-07)', () => {
     const s = (id: string, themes: string[]) => ({ series_id: id, map_eligible: true, themes: themes.map((t) => ({ id: t, label: { en: t, fr: t } })) }) as unknown as Series;
-    const groups = compareSeries([s('x', ['agriculture.context', 'food_security.diet_cost']), s('y', ['food_security.prices']), s('z', ['trade.flows'])]);
+    const groups = compareGroups([
+      s('x', ['agriculture.context', 'food_security.diet_cost', 'climate.crops']),
+      s('y', ['food_security.prices']),
+      s('z', ['trade.flows']),
+      s('t', ['climate.temperature']),
+    ]);
     expect(groups.map((g) => [g.module, g.series.map((x) => x.series_id)])).toEqual([
       ['agriculture', ['x']],
       ['food_security', ['y']],
       ['trade', ['z']],
+      ['climate', ['t']],
     ]);
   });
 });
@@ -76,11 +99,16 @@ describe('split maps (R-CMP-01, R-STAT-03)', () => {
     expect(splitMapComparison(anomaly, emission)).toEqual({ kind: 'independent_legends' });
   });
 
-  it('blocks mismatched temperature baselines and emissions scopes', () => {
+  it('blocks mismatched temperature baselines, emissions scopes, GWP bases, and unverified scopes', () => {
     expect(splitMapComparison(anomaly, { ...anomaly, series_id: 'later-baseline', baseline: '1991–2020' }))
       .toEqual({ kind: 'blocked', reason: 'baseline_mismatch' });
     expect(splitMapComparison(emission, { ...emission, series_id: 'food-system', emissions_scope: 'agrifood_systems' }))
       .toEqual({ kind: 'blocked', reason: 'emissions_scope_mismatch' });
+    expect(splitMapComparison(emission, { ...emission, series_id: 'ar6-farm-gate', gwp_basis: 'AR6' }))
+      .toEqual({ kind: 'blocked', reason: 'gwp_basis_mismatch' });
+    const unscopedA = { series_id: 'ipcc-agri', unit: { code: 'kt', multiplier: 1 }, gwp_basis: 'AR5' } as Series;
+    const unscopedB = { series_id: 'enteric', unit: { code: 'kt', multiplier: 1 }, gwp_basis: 'AR5' } as Series;
+    expect(splitMapComparison(unscopedA, unscopedB)).toEqual({ kind: 'blocked', reason: 'emissions_scope_unknown' });
   });
 
   it('uses common period identities and keeps calendar and meteorological years distinct', () => {

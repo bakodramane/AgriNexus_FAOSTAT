@@ -4,13 +4,13 @@
 // Ported in idea from Zero Hunger Explorer 57f67c3 `src/features/compare/CompareExplorer.tsx` (trend
 // lines, table, CSV) and AgriWorld ee36c4a `src/components/Compare.tsx`; the scatter plot is not ported.
 import { type ChangeEvent, useMemo, useState } from 'react';
-import { addToCompare, CLIMATE_PRESET_PARAMETERS, climatePresetView, COMPARE_MAX, COMPARE_MIN, comparePicks, type Geography, removeFromCompare, serialiseHash, type Series, type ViewState } from '@/core';
+import { addToCompare, CLIMATE_PRESET_PARAMETERS, climatePresetView, COMPARE_MAX, COMPARE_MIN, comparePicks, fixedDimensions, type Geography, removeFromCompare, serialiseHash, type Series, type ViewState } from '@/core';
 import { type LoadedRelease, useReleaseState, useSeries } from '@/data';
 import { useColourScheme } from '@/geo';
 import { compareNames, formatNumber, formatObservationValue, useLang } from '@/i18n';
-import { assignSlots, chooseSeries, ClimatePresetNotes, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, isAreaType, themeGroups } from '@/ui';
+import { assignSlots, chooseSeries, ClimateMethod, ClimatePresetNotes, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, isAreaType, themeGroups } from '@/ui';
 import { ClimateTrends } from './ClimateTrends';
-import { compareGrid, compareSeries, plotted, withoutValues } from './model';
+import { compareGrid, compareGroups, plotted, withoutValues } from './model';
 import { mapSeriesGroups, SplitMaps } from './SplitMaps';
 
 export interface CompareProps {
@@ -87,7 +87,7 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
 function Compare({ release, view, update }: CompareProps & { release: LoadedRelease }) {
   const { t, lang } = useLang();
   const scheme = useColourScheme();
-  const groups = useMemo(() => compareSeries(release.series), [release]);
+  const groups = useMemo(() => compareGroups(release.series), [release]);
   const options = useMemo(() => groups.flatMap((g) => g.series), [groups]);
   const series = chooseSeries(view.indicator, options, 'agriculture');
   const picks = comparePicks(view);
@@ -140,11 +140,15 @@ function Compare({ release, view, update }: CompareProps & { release: LoadedRele
               themeGroups(g.series, g.module, lang, byName).map((theme) => (
                 <optgroup key={`${g.module}:${theme.theme.id}`} label={`${t(`modules.${g.module === 'food_security' ? 'food-security' : g.module}`)}: ${theme.theme.label[lang]}`}>
                   {theme.items.flatMap((item) =>
-                    item.series.map((s) => (
-                      <option key={s.series_id} value={s.series_id}>
-                        {s.label[lang]}
-                      </option>
-                    )),
+                    item.series.map((s) => {
+                      const label = s.label[lang];
+                      const suffix = t('climate.experimentalSuffix');
+                      return (
+                        <option key={s.series_id} value={s.series_id}>
+                          {g.module === 'climate' && s.status === 'experimental' && !label.endsWith(suffix) ? `${label} ${suffix}` : label}
+                        </option>
+                      );
+                    }),
                   )}
                 </optgroup>
               )),
@@ -203,7 +207,10 @@ interface CompareViewProps {
 function CompareView({ release, series, picks, colour, name, scheme }: CompareViewProps) {
   const { t, lang } = useLang();
   const { status, observations } = useSeries(series.series_id);
-  const grid = useMemo(() => (observations ? compareGrid(observations, picks, release.periodById) : null), [observations, picks, release]);
+  const grid = useMemo(
+    () => (observations ? compareGrid(observations, picks, release.periodById, fixedDimensions(series)) : null),
+    [observations, picks, release, series],
+  );
   const unitCode = series.unit.code === '%' ? '%' : '';
   const digits = series.display_precision;
   const labels = useMemo(() => grid?.periods.map((p) => p.label[lang]) ?? [], [grid, lang]);
@@ -218,10 +225,18 @@ function CompareView({ release, series, picks, colour, name, scheme }: CompareVi
   if (!grid) return <p role="status">{t('data.loading')}</p>;
   const missing = withoutValues(grid);
   const shown = observations?.filter((o) => picks.includes(o.geo_id)) ?? [];
+  const climateOnly = (series.themes ?? []).some((theme) => theme.id.startsWith('climate.')) && !(series.themes ?? []).some((theme) => theme.id.startsWith('agriculture.'));
   return (
     <>
       <section aria-labelledby="compare-heading">
         <h2 id="compare-heading">{t('compare.heading', { series: series.label[lang], unit: series.unit.label[lang] })}</h2>
+        {climateOnly && series.status === 'experimental' && (
+          <p className="indicator__note" data-testid="climate-experimental">
+            {t('climate.experimental')}
+          </p>
+        )}
+        <ClimateMethod series={series} />
+        {series.emissions_scope && <p className="indicator__note">{t('climate.overlappingScopes')}</p>}
         {grid.periods.length > 0 && (
           <CompareChart labels={labels} lines={lines} formatValue={formatValue} formatAxis={formatAxis} scheme={scheme} loading={t('data.loading')} />
         )}

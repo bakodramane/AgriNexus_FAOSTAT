@@ -157,3 +157,26 @@ export function defaultTradeItem(items: readonly string[], latest: ReadonlyMap<s
     .sort((a, b) => b.v - a.v || labelOf(a.item).localeCompare(labelOf(b.item)));
   return ranked[0]?.item ?? items[0] ?? null;
 }
+
+// -- Climate and resources (M4-07; R-PROF-01, R-PROF-02, P-PR-01) -----------------------------------------
+
+/**
+ * Climate and resource series shown in the profile's climate section, in display order: temperature change
+ * (meteorological year), farm-gate and agrifood-system emissions as separate cards (never added, OV-08),
+ * water stress, irrigation, forest land, and MODIS land cover (experimental).
+ */
+export const CLIMATE_CARD_IDS = [
+  'faostat.et.7020.7271',
+  'faostat.gt.6996.723113.source-3050',
+  'faostat.gt.6518.723113.source-3050',
+  'faostat.sdgb.24027-_T.6121',
+  'faostat.rl.6690.5110',
+  'faostat.rl.6646.5110',
+  'faostat.lc.6974.5007',
+  'faostat.lc.6971.5007',
+] as const;
+
+/** Climate cards this release carries, in display order; series the release lacks are dropped. */
+export function climateCardIds(has: (id: string) => boolean): string[] {
+  return CLIMATE_CARD_IDS.filter(has);
+}
