@@ -16,11 +16,10 @@ test('one area across themes: each card with its own period, unit, status, and s
   const fs = page.getByTestId('profile-section-foodSecurity');
   await expect(fs.getByTestId('card-faostat.fs.210041.6121').getByTestId('card-period')).toHaveText('2023–2025');
   await expect(fs.getByTestId('card-faostat.fs.210041.6121').getByTestId('card-value')).toHaveText('<2.5%');
-  // Sections the release cannot fill say so; trade and climate say when they arrive.
+  // The profile lists data gaps and points to the climate module while the cards are pending.
   await expect(page.getByTestId('profile-section-diet').getByTestId('profile-section-status')).toHaveText('This release has no indicator for this section.');
   await expect(page.getByTestId('coming-trade')).toHaveCount(0);
-  await expect(page.getByTestId('coming-climate')).toContainText('M4');
-  await expect(page.getByTestId('coming-climate')).toContainText('M4');
+  await expect(page.getByTestId('coming-climate')).toContainText('Profile cards will follow.');
   await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile, \d+ have a number for Burkina Faso/);
   await expect(page.getByTestId('synthetic-module-warning')).toBeVisible();
   await expectNoAxeViolations(page);

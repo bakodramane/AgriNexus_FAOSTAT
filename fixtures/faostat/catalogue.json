@@ -84,6 +84,20 @@
         "FileSize": "1KB",
         "FileRows": "30",
         "FileLocation": "https://bulks-faostat.fao.org/production/FoodBalanceSheets_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "ET",
+        "DatasetName": "Temperature change on land (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-04-01T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "5",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Environment_Temperature_change_E_All_Data_(Normalized).zip"
       }
     ]
   }

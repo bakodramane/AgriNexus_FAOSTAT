@@ -23,7 +23,7 @@ defaults:
 
 series:
   - series_id: faostat.qcl.56.5510
-    themes: [agriculture.production]  # theme ids (config/themes.yaml), as the register would give them
+    themes: [agriculture.production, climate.crops]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL
     item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
     element: {code: '5510', label: {en: Production, fr: Production}}
@@ -34,7 +34,7 @@ series:
     aggregation_rule: sum
     display_precision: 0
   - series_id: faostat.qcl.15.5510
-    themes: [agriculture.production]
+    themes: [agriculture.production, climate.crops]
     domain: QCL
     item: {code: '15', label: {en: Wheat, fr: Blé}, taxonomy: faostat_item}
     element: {code: '5510', label: {en: Production, fr: Production}}
@@ -45,7 +45,7 @@ series:
     aggregation_rule: sum
     display_precision: 0
   - series_id: faostat.qcl.56.5312
-    themes: [agriculture.area]  # theme ids (config/themes.yaml), as the register would give them
+    themes: [agriculture.area, climate.crops]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL
     item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
     element: {code: '5312', label: {en: Area harvested, fr: Superficie récoltée}}
@@ -56,7 +56,7 @@ series:
     aggregation_rule: sum
     display_precision: 0
   - series_id: faostat.qcl.56.5412
-    themes: [agriculture.yield]  # theme ids (config/themes.yaml), as the register would give them
+    themes: [agriculture.yield, climate.crops]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL
     item: {code: '56', label: {en: Maize (corn), fr: Maïs}, taxonomy: faostat_item}
     element: {code: '5412', label: {en: Yield, fr: Rendement}}
@@ -66,7 +66,7 @@ series:
     period_frequency: annual
     display_precision: 0
   - series_id: faostat.qcl.79.5510
-    themes: [agriculture.production]  # theme ids (config/themes.yaml), as the register would give them
+    themes: [agriculture.production, climate.crops]  # theme ids (config/themes.yaml), as the register would give them
     domain: QCL
     item: {code: '79', label: {en: Millet, fr: Mil}, taxonomy: faostat_item}
     element: {code: '5510', label: {en: Production, fr: Production}}
@@ -216,3 +216,16 @@ series:
     unit: {code: 1000 t, label: {en: thousand tonnes, fr: milliers de tonnes}, multiplier: 1000}
     period_frequency: annual
     display_precision: 0
+
+  - series_id: faostat.et.7020.7271
+    themes: [climate.temperature]
+    domain: ET
+    item: {code: '7020', label: {en: Meteorological year, fr: Année météorologique}, taxonomy: faostat_item}
+    element: {code: '7271', label: {en: Temperature change, fr: Variation de température}}
+    label: {en: Temperature change on land, fr: Variation de température sur les terres}
+    source_unit: °C
+    unit: {code: °C, label: {en: degrees Celsius, fr: degrés Celsius}, multiplier: 1}
+    period_frequency: annual
+    baseline: {id: synthetic-1951-1980, period: 1951-1980, provider: Synthetic fixture}
+    display_precision: 2
+    status: stable

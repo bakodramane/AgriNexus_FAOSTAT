@@ -49,6 +49,7 @@ import {
   derivedMethod,
   growthOf,
   hasBounds,
+  isTemperatureAnomaly,
   type IndicatorModule,
   boundsLevel,
   coverage,
@@ -78,6 +79,8 @@ export interface IndicatorViewProps {
   update: (patch: Partial<ViewState>, mode?: 'push' | 'replace') => void;
   /** Show compound annual growth with its missing years under the trend (M3-06, P-TR-08). */
   growth?: boolean;
+  seriesDetails?: ReactNode;
+  periodActions?: (period: Period) => ReactNode;
 }
 
 function methodName(series: Series, t: T): string {
@@ -87,6 +90,7 @@ function methodName(series: Series, t: T): string {
 
 /** "Calendar year", "3-year average", and so on. */
 export function periodKind(p: Period, t: T): string {
+  if (p.calendar === 'meteorological_year') return t('indicator.periodKind.meteorologicalYear');
   return t(`indicator.periodKind.${p.frequency}`, { years: p.window_years ?? '' });
 }
 
@@ -103,7 +107,7 @@ function boundsText(o: Observation, series: Series, lang: Lang, t: T): string {
   return lower === null && upper === null ? t('indicator.noBounds') : t('indicator.boundsRange', { lower: lower ?? '–', upper: upper ?? '–' });
 }
 
-export function IndicatorView({ module, release, series, options, view, update, growth = false }: IndicatorViewProps) {
+export function IndicatorView({ module, release, series, options, view, update, growth = false, seriesDetails, periodActions }: IndicatorViewProps) {
   const { t, lang } = useLang();
   const [requestedTheme, setRequestedTheme] = useState<string | null>(null);
   const groups = useMemo(() => themeGroups(options, module, lang, compareNames(lang)), [options, module, lang]);
@@ -135,11 +139,15 @@ export function IndicatorView({ module, release, series, options, view, update, 
         <select value={series.series_id} onChange={onSeries} data-testid="series-select">
           {group?.items.map((item) => (
             <optgroup key={item.key} label={item.label}>
-              {item.series.map((s) => (
-                <option key={s.series_id} value={s.series_id}>
-                  {s.provenance_class === 'derived' ? t('indicator.derivedOption', { label: s.label[lang] }) : s.label[lang]}
-                </option>
-              ))}
+              {item.series.map((s) => {
+                const label = s.provenance_class === 'derived' ? t('indicator.derivedOption', { label: s.label[lang] }) : s.label[lang];
+                const suffix = t('climate.experimentalSuffix');
+                return (
+                  <option key={s.series_id} value={s.series_id}>
+                    {module === 'climate' && s.status === 'experimental' && !label.endsWith(suffix) ? `${label} ${suffix}` : label}
+                  </option>
+                );
+              })}
             </optgroup>
           ))}
         </select>
@@ -155,7 +163,7 @@ export function IndicatorView({ module, release, series, options, view, update, 
     </>
   );
 
-  return <SeriesView key={series.series_id} release={release} series={series} picker={picker} view={view} update={update} growth={growth} />;
+  return <SeriesView key={series.series_id} release={release} series={series} picker={picker} view={view} update={update} growth={growth} seriesDetails={seriesDetails} periodActions={periodActions} />;
 }
 
 interface SeriesViewProps {
@@ -165,9 +173,11 @@ interface SeriesViewProps {
   view: ViewState;
   update: IndicatorViewProps['update'];
   growth: boolean;
+  seriesDetails?: ReactNode;
+  periodActions?: IndicatorViewProps['periodActions'];
 }
 
-function SeriesView({ release, series, picker, view, update, growth }: SeriesViewProps) {
+function SeriesView({ release, series, picker, view, update, growth, seriesDetails, periodActions }: SeriesViewProps) {
   const { t, lang, fixedT } = useLang();
   const scheme = useColourScheme();
   const geometryResult = useGeometry();
@@ -194,6 +204,7 @@ function SeriesView({ release, series, picker, view, update, growth }: SeriesVie
   const loadEarlier = () => setEarlierAskedFor(series.series_id);
   const data = useSeries(series.series_id, undefined, undefined, { newestFirst: !needsAll, holdOlder: !needsAll && (boundariesPending || held) });
   const complete = data.status === 'ready';
+  const meteorological = isTemperatureAnomaly(series);
   const geometry = geometryResult.status === 'ready' ? geometryResult.geometry : null;
   const observations = data.observations;
 
@@ -294,6 +305,7 @@ function SeriesView({ release, series, picker, view, update, growth }: SeriesVie
         </p>
       )}
 
+      {seriesDetails}
       {latestPerArea ? (
         complete && <p data-testid="latest-per-area">{t('indicator.latestPerArea')}</p>
       ) : (
@@ -333,10 +345,11 @@ function SeriesView({ release, series, picker, view, update, growth }: SeriesVie
           {t('indicator.periodUnavailable', { period: unavailable, shown: periodLabel })}
         </p>
       )}
+      {period && periodActions?.(period)}
 
       {data.status === 'error' && <p role="status">{t(`data.errors.${data.error}`)}</p>}
       {(data.status === 'loading' || data.status === 'idle' || (data.status === 'partial' && waiting)) && <p role="status">{t('indicator.loading')}</p>}
-      {data.status === 'partial' && !waiting && held && olderShards && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} />}
+      {data.status === 'partial' && !waiting && held && olderShards && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} meteorological={meteorological} />}
       {data.status === 'partial' && !waiting && !held && (
         <p role="status" data-testid="loading-earlier">
           {t('indicator.loadingEarlier')}
@@ -418,7 +431,7 @@ function SeriesView({ release, series, picker, view, update, growth }: SeriesVie
           <section aria-labelledby="ind-downloads" className="indicator__downloads">
             <h2 id="ind-downloads">{t('indicator.downloads')}</h2>
             <p>{t('indicator.downloadNote')}</p>
-            {held && olderShards && !complete && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} place="downloads" />}
+            {held && olderShards && !complete && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} place="downloads" meteorological={meteorological} />}
             <div className="indicator__buttons">
               <button
                 type="button"
@@ -464,11 +477,11 @@ function SeriesView({ release, series, picker, view, update, growth }: SeriesVie
  * Low-bandwidth mode (P-SH-16): names the years held back and loads them when asked. The years come
  * from the manifest's shard ranges, so they are known before any of them is fetched.
  */
-function EarlierHeld({ earlier, onLoad, place }: { earlier: EarlierShards; onLoad: () => void; place?: 'trend' | 'downloads' }) {
+function EarlierHeld({ earlier, onLoad, place, meteorological }: { earlier: EarlierShards; onLoad: () => void; place?: 'trend' | 'downloads'; meteorological: boolean }) {
   const { t } = useLang();
   return (
     <div className="indicator__note" data-testid={place ? `earlier-held-${place}` : 'earlier-held'}>
-      <p>{t('indicator.earlierHeld', { from: earlier.from.slice(0, 4), to: earlier.to.slice(0, 4) })}</p>
+      <p>{meteorological ? t('indicator.earlierHeldPeriods') : t('indicator.earlierHeld', { from: earlier.from.slice(0, 4), to: earlier.to.slice(0, 4) })}</p>
       <button type="button" onClick={onLoad} data-testid="load-earlier">
         {t('indicator.loadEarlier')}
       </button>
@@ -502,14 +515,15 @@ function MapSection(props: MapSectionProps) {
   const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, releasedClasses, complete, lite, view, update } = props;
   const { t, lang } = useLang();
   const symbolsOn = view.mapMode === 'symbols' && offersSymbols(series);
+  const zeroCentred = isTemperatureAnomaly(series);
   // The fixed scale's classes come from every period, so they do not change with the period shown
   // (R-PERF, filter response): taken from the release where it carries them, otherwise worked out once
   // per series, not on every move of the slider.
   const fixedClasses = useMemo(
-    () => (scale === 'fixed' ? (releasedClasses ?? mapClasses(observations, [], 'fixed', release.geoById, MAX_CLASSES)) : null),
-    [observations, scale, release, releasedClasses],
+    () => (scale === 'fixed' ? (releasedClasses ?? mapClasses(observations, [], 'fixed', release.geoById, MAX_CLASSES, zeroCentred)) : null),
+    [observations, scale, release, releasedClasses, zeroCentred],
   );
-  const periodClasses = useMemo(() => (scale === 'fixed' ? null : mapClasses(observations, shown, scale, release.geoById, MAX_CLASSES)), [observations, shown, scale, release]);
+  const periodClasses = useMemo(() => (scale === 'fixed' ? null : mapClasses(observations, shown, scale, release.geoById, MAX_CLASSES, zeroCentred)), [observations, shown, scale, release, zeroCentred]);
   const classes = (fixedClasses ?? periodClasses) as Classes;
   // Under symbols the fill only says which areas have a value; the circles carry the amount.
   const valueFills = useMemo(() => mapFills(shown, classes, release.geoById), [shown, classes, release]);
@@ -811,7 +825,7 @@ function TrendSection({ release, series, observations, complete, held, geography
         {t('indicator.clearSelection')}
       </button>
       {!complete && held ? (
-        <EarlierHeld earlier={held.earlier} onLoad={held.onLoad} place="trend" />
+        <EarlierHeld earlier={held.earlier} onLoad={held.onLoad} place="trend" meteorological={isTemperatureAnomaly(series)} />
       ) : !complete ? (
         <p role="status">{t('indicator.trendLoading')}</p>
       ) : rows.length === 0 ? (

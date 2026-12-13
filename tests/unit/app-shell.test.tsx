@@ -43,9 +43,9 @@ describe('app shell', () => {
 describe('routing and navigation (R-UX-01, ADR 0003)', () => {
   it('opens the module and geography in a deep link', () => {
     at('#/climate/m49:854?v=1');
-    expect(screen.getByRole('heading', { level: 1, name: 'Climate and environment' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Climate and environment' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText(/This module is not built yet/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Climate & Resources' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Climate & Resources' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByText(/This module is not built yet/)).toBeNull();
   });
 
   it('module links keep the current selections and lead to the module', async () => {
@@ -63,7 +63,7 @@ describe('routing and navigation (R-UX-01, ADR 0003)', () => {
     const user = userEvent.setup();
     at('#/climate?v=1');
     await user.click(screen.getByRole('link', { name: 'Skip to main content' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Climate and environment' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Climate & Resources' })).toHaveFocus();
     expect(window.location.hash).toBe('#/climate?v=1');
   });
 });

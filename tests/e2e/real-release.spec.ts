@@ -552,3 +552,44 @@ test.describe('A real release loaded from its complete manifest (pre-1.9.0 point
     await expectNoAxeViolations(page);
   });
 });
+
+test.describe('Climate & Resources on the integrated release (M4-04)', () => {
+  const hasClimate = RELEASE !== null && readFileSync(resolve(RELEASE, 'manifest.json'), 'utf8').includes('faostat.et.7020.7271');
+  test.skip(!hasClimate, 'requires a real release with the M4 climate series');
+  test.beforeEach(async ({ page }) => serveReal(page));
+
+  test('Germany temperature keeps the source baseline, year and anomaly', async ({ page }) => {
+    await page.goto('./#/climate/m49:276?v=1&p=met-2021&lite=1');
+    await expect(page.getByTestId('climate-baseline')).toContainText('1951–1980 (NASA GISS GISTEMP)');
+    await expect(page.getByTestId('period-value')).toHaveText('2021 (Dec to Nov)');
+    const germany = page.getByTestId('values-table').getByRole('row', { name: /Germany/ });
+    await expect(germany).toContainText('1.32', { timeout: 30_000 });
+    await expect(page.getByTestId('earlier-held')).toContainText('earlier meteorological years');
+    await expectNoAxeViolations(page);
+  });
+
+  test('Brazil emissions states the scope and AR5 in the view and CSV', async ({ page }) => {
+    await page.goto('./#/climate/m49:076?v=1&i=faostat.gt.6518.723113.source-3050&p=2022&lite=1');
+    await expect(page.getByTestId('climate-emissions-scope')).toContainText('Agrifood systems');
+    await expect(page.getByTestId('climate-gwp')).toContainText('AR5');
+    await expect(page.getByTestId('values-table').getByRole('row', { name: /Brazil/ })).toContainText('2,306,999', { timeout: 30_000 });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-year').click()]);
+    const csv = readFileSync(await download.path(), 'utf8');
+    expect(csv).toContain(',agrifood_systems,AR5,stable');
+    expect(csv).toContain(',2306998.6217,estimated,');
+  });
+
+  test('Egypt water stress stays above 100%, and MODIS is visibly experimental', async ({ page }) => {
+    await page.goto('./#/climate/m49:818?v=1&i=faostat.sdgb.24027-_T.6121&p=2021&lite=1');
+    await expect(page.getByText(/AQUASTAT via FAOSTAT.*exceed 100%/)).toBeVisible();
+    await expect(page.getByTestId('values-table').getByRole('row', { name: /Egypt/ })).toContainText('112.9', { timeout: 30_000 });
+    await page.getByTestId('theme-select').selectOption('climate.land_and_irrigation');
+    await page.getByTestId('series-select').selectOption('faostat.rl.6690.5110');
+    await expect(page.getByText('The irrigation data come primarily from FAO AQUASTAT via FAOSTAT.')).toBeVisible();
+    await page.getByTestId('series-select').selectOption('faostat.lc.6974.5007');
+    await expect(page.getByTestId('series-select').locator('option:checked')).toContainText('(experimental)');
+    await expect(page.getByTestId('climate-experimental')).toBeVisible();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-year').click()]);
+    expect(readFileSync(await download.path(), 'utf8')).toMatch(/,experimental\r?\n/);
+  });
+});

@@ -61,6 +61,22 @@ export interface ObservationExportRow {
   period: Period;
 }
 
+export const SERIES_METADATA_CSV_COLUMNS = ['baseline_id', 'baseline_period', 'baseline_provider', 'baseline_text', 'emissions_scope', 'gwp_basis', 'series_status'] as const;
+
+export function seriesMetadataCells(series: Series): Cell[] {
+  const baseline = series.baseline;
+  const typed = typeof baseline === 'object' ? baseline : null;
+  return [
+    { text: typed?.id },
+    { text: typed?.period },
+    { text: typed?.provider },
+    { text: typeof baseline === 'string' ? baseline : null },
+    { text: series.emissions_scope },
+    { text: series.gwp_basis },
+    { text: series.status },
+  ];
+}
+
 /** Column order of the observation CSV; stable across releases (machine-readable names). */
 export const OBSERVATION_CSV_COLUMNS = [
   'series_id',
@@ -98,6 +114,7 @@ export const OBSERVATION_CSV_COLUMNS = [
   'transformation_id',
   'source_row_ref',
   'source_note',
+  ...SERIES_METADATA_CSV_COLUMNS,
 ] as const;
 
 /**
@@ -148,6 +165,7 @@ export function observationsCsv(rows: readonly ObservationExportRow[], lang: 'en
       { text: o.transformation_id },
       { text: o.source_row_ref },
       { text: o.source_note ?? null },
+      ...seriesMetadataCells(s),
     ];
   });
   return toCsv(OBSERVATION_CSV_COLUMNS, body);

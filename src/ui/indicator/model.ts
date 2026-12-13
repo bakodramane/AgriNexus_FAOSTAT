@@ -35,6 +35,7 @@ export const DEFAULT_SERIES: Partial<Record<IndicatorModule, string>> = {
   agriculture: 'faostat.qcl.1717.5510',
   food_security: 'faostat.fs.210041.6121',
   trade: 'faostat.tcl.15.5610',
+  climate: 'faostat.et.7020.7271',
 };
 
 /** Methods of config/derived.yaml with a name in the interface (R-BRAND-06). */
@@ -197,7 +198,7 @@ export interface Classes {
   count: number;
   min: number | null;
   max: number | null;
-  /** Zero-centred classes with a neutral class around zero: the values lie on both sides of zero. */
+  /** Zero-centred classes with a neutral class around zero. */
   diverging: boolean;
 }
 
@@ -206,6 +207,8 @@ export const DIVERGING_ARM_CLASSES = 2;
 
 /** The rule of the release builder's fixed-scale classes that this app implements (pipeline breaks.py). */
 export const FIXED_CLASSES_METHOD = 'agrinexus.fixed-classes/1';
+
+export const isTemperatureAnomaly = (series: Series): boolean => series.domain === 'ET' && series.unit.code === '°C';
 
 /**
  * The fixed-scale classes the release carries for a series (M3-01, ADR 0005), or null when it carries
@@ -216,6 +219,7 @@ export const FIXED_CLASSES_METHOD = 'agrinexus.fixed-classes/1';
 export function releaseFixedClasses(series: Series, maxClasses: number): Classes | null {
   const f = series.fixed_classes;
   if (!f || f.method !== FIXED_CLASSES_METHOD || f.max_classes !== maxClasses || f.diverging_arm_classes !== DIVERGING_ARM_CLASSES) return null;
+  if (isTemperatureAnomaly(series) && !f.diverging) return null;
   return { breaks: [...f.breaks], count: f.breaks.length + 1, min: f.min, max: f.max, diverging: f.diverging };
 }
 
@@ -226,6 +230,7 @@ export function mapClasses(
   scale: Scale,
   geoById: ReadonlyMap<string, Geography>,
   maxClasses: number,
+  zeroCentred = false,
 ): Classes {
   const values: number[] = [];
   for (const o of scale === 'quantile' ? shown : observations) {
@@ -234,7 +239,7 @@ export function mapClasses(
   if (values.length === 0) return { breaks: [], count: 0, min: null, max: null, diverging: false };
   const min = Math.min(...values);
   const max = Math.max(...values);
-  if (min < 0 && max > 0) {
+  if (zeroCentred || (min < 0 && max > 0)) {
     const breaks = divergingBreaks(values, DIVERGING_ARM_CLASSES);
     return { breaks, count: breaks.length + 1, min, max, diverging: true };
   }
@@ -407,6 +412,9 @@ export function boundsLevel(shown: readonly Observation[]): number | null | 'mix
 export function growthOf(rows: readonly { observation: Observation; period: Period }[]): SeriesGrowth | null {
   if (!rows.length || rows.some((r) => r.period.frequency !== 'annual')) return null;
   return seriesGrowth(
-    rows.map((r) => ({ period: Number(r.period.start.slice(0, 4)), value: hasNumber(r.observation) ? r.observation.numeric_value : null })),
+    rows.map((r) => ({
+      period: Number((r.period.calendar === 'meteorological_year' ? r.period.end : r.period.start).slice(0, 4)),
+      value: hasNumber(r.observation) ? r.observation.numeric_value : null,
+    })),
   );
 }

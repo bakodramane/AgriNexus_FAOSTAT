@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { boundQualifiersByRow, expandShardRow, type Geography, type Observation, type Series } from '@/core';
 import { MAX_CLASSES } from '@/geo/palette';
-import { mapClasses, releaseFixedClasses } from '@/ui/indicator/model';
+import { isTemperatureAnomaly, mapClasses, releaseFixedClasses } from '@/ui/indicator/model';
 
 interface ShardEntry {
   path: string;
@@ -38,12 +38,12 @@ describe.skipIf(dir === null)('fixed-scale classes in the release', () => {
       if (s.map_eligible && s.fixed_classes === undefined) {
         // Absent only when no mapped area has a number.
         const all = observationsOf(s.series_id, manifest.shards);
-        const own = mapClasses(all, [], 'fixed', geoById, MAX_CLASSES);
+        const own = mapClasses(all, [], 'fixed', geoById, MAX_CLASSES, isTemperatureAnomaly(s));
         if (own.count !== 0) differ.push(`${s.series_id}: no classes in the release`);
         continue;
       }
       if (released === null) continue;
-      const own = mapClasses(observationsOf(s.series_id, manifest.shards), [], 'fixed', geoById, MAX_CLASSES);
+      const own = mapClasses(observationsOf(s.series_id, manifest.shards), [], 'fixed', geoById, MAX_CLASSES, isTemperatureAnomaly(s));
       if (JSON.stringify(own) !== JSON.stringify(released)) {
         differ.push(`${s.series_id}: app ${JSON.stringify(own.breaks)} release ${JSON.stringify(released.breaks)}`);
       }
