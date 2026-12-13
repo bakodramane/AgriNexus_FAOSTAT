@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 13 December 2026, M4-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 13 December 2026, M4-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is implemented on `claude/m4-02-baselines-scopes`. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
+**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). The M4-03 candidate configuration and fixture checks are ready for review. The real climate release depends on access to its source archives. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
 
 **M3 — Trade (closed, merged).** M3-11 (dense flows, budgets, and M3 exit) is merged (PR 39): stress tests for a reporter with every partner (200 synthetic + 108 real Belgium coffee), World-level items (`1882`, `1944`, `fao:5000`), rapid filter changes, bounded caches, and post-stress memory; `scripts/perf.mjs` extended with dense-flow (`trade-dense`), World-level (`trade-world`), trade stress pass, and WebGL renderer reporting; local rebuild of real release `2026-12-agri-fs-13` (0 errors, 4 warnings, 0 mismatches across all three reconciliation checks); 44/44 real-release e2e tests passing; ten-run laptop benchmarks passing all four BUILD_BRIEF 9.1 budgets on Playwright Chromium, plus Intel Graphics D3D11 hardware GPU figures recorded against owner action 11; Food Trade Navigator parity exit review in `docs/FEATURE_PARITY.md`; and the M3 report in `docs/reports/M3.md`. M3-01 to M3-10 are merged to `main` (PRs 29 to 38).
 
@@ -13,6 +13,32 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M4-03 Climate release (real validation blocked)
+
+Requirements R-DATA-01 to R-DATA-03, R-REL-01, and R-REL-04. Parity rows P-CL-01 to P-CL-04 and P-CL-07. Decision D-113.
+
+- The candidate `2026-12-agri-fs-climate-14` selects all ten climate series and preserves the M3 release's existing series, derived methods, and trade scope. The land and irrigation and crops themes reuse 63 RL and QCL series through their canonical ids. Recomputed yields appear in both Agriculture and Climate & Resources. MODIS remains experimental and excluded from ranks.
+- ET item 7020 uses the publisher's December–November reporting year, with a separate period id such as `met-2021`. The English item label is gathered from the archive data, and the independent reconciliation reader uses the published item, element, and year codes. Synthetic validation includes an estimated temperature value and a missing value with their original flags.
+- The configured real build stopped at its first missing input, the QCL archive. The cloud proxy denied the official FAOSTAT and UNICEF download hosts. Natural Earth boundaries were fetched successfully. Current archive values for the four ACE golden cases remain unverified.
+
+| Check | Result |
+|---|---|
+| `agrinexus series` | 226 canonical series, 293 aliases, 73 series tagged for climate |
+| Pipeline tests and Ruff | 685 passed, 20 skipped. The skips cover five real climate checks and 15 earlier checks that need source archives. Ruff lint and format passed |
+| `agrinexus release --fixtures` | Built with zero errors and zero warnings. The separate ET fixture also passed source-row reconciliation |
+| Frontend type checking, lint, schema generation, unit tests, build, size, and distribution allowlist | Passed, including 662 unit tests |
+
+### Real-release evidence pending
+
+With a writable data directory outside the checkout, fetch each configured FAOSTAT domain and its French labels, plus TM, UNICEF JME, and Natural Earth boundaries. Preserve the retrieval receipts. After building the candidate outside the checkout, use the same release directory for both `AGRINEXUS_CLIMATE_RELEASE` and `AGRINEXUS_E2E_RELEASE`:
+
+```bash
+uv run --project pipeline pytest -s pipeline/tests/test_goldens_climate.py
+npm run e2e -- real-release
+```
+
+The Python checks read the same archive checksums as the release, print the archive and historical ACE values for the four cases, and require a non-empty reconciliation sample in each new domain with zero mismatches. Bilateral trade in this candidate stays local under owner action 12.
 
 ## M4-02 Baselines, scopes, and the comparability block (done)
 
@@ -1419,6 +1445,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M4-03, Climate release** (`docs/IMPLEMENTATION_PLAN.md`), follows the owner’s merge of M4-02. Build a new release with ET, GT, SDGB, and LC alongside the M2 and M3 content, add the climate themes, and verify stratified reconciliation and the climate golden cases.
+**M4-03, Climate release.** Complete the real candidate build, verify the four archive goldens and the reconciliation samples, and run the real-release browser checks. M4-04 follows after M4-03 is verified and merged.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows, regional shares, and partner CSVs remain in local releases only and are not published before it is resolved. Owner action 11 (GPU measurement) has laptop figures recorded above and remains open for the owner to close.
