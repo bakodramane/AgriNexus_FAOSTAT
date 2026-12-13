@@ -15,6 +15,7 @@ import { FlowLabels, flowLabelLayout } from './FlowLabels';
 import type { LonLat } from './flows';
 import { featureColour, type FlowOverlay, isReported, type RendererProps, symbolPoints } from './types';
 import { useAreaKeyboard } from './useAreaKeyboard';
+import { comparisonCamera, MAX_SPLIT_ZOOM } from './sync';
 
 const WIDTH = 960;
 const HEIGHT = 470;
@@ -89,7 +90,7 @@ function Hatch({ id, angle, background, line }: { id: string; angle: number; bac
 }
 
 export default function SvgMap(props: RendererProps) {
-  const { collection, fills, scheme, selected, onSelect, describe, label, text } = props;
+  const { collection, fills, scheme, selected, onSelect, describe, label, text, camera } = props;
   const palette = PALETTES[scheme];
   const uid = useId().replace(/:/g, '');
   const reportedId = `${HATCH_REPORTED}-${uid}`;
@@ -101,12 +102,30 @@ export default function SvgMap(props: RendererProps) {
   const keys = useAreaKeyboard(collection, selected, onSelect);
   const helpId = `${uid}-keys`;
   const width = useWidth(box);
+  const current = camera?.view ?? { lon: 0, lat: 0, zoom: 0 };
+  const centre = camera?.view ? point(current.lon, current.lat) : null;
+  const zoomScale = 2 ** current.zoom;
+  const viewWidth = WIDTH / zoomScale;
+  const viewHeight = HEIGHT / zoomScale;
+  const viewBox = centre
+    ? `${centre[0] - viewWidth / 2} ${centre[1] - viewHeight / 2} ${viewWidth} ${viewHeight}`
+    : `0 0 ${WIDTH} ${HEIGHT}`;
+  const zoom = (step: number) => camera?.onChange(comparisonCamera(current.lon, current.lat, current.zoom + step));
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (keys.onKey(e)) {
-      e.preventDefault();
-      setTip(null);
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const pan = 30 / zoomScale;
+    const offsets: Record<string, [number, number]> = { ArrowLeft: [-pan, 0], ArrowRight: [pan, 0], ArrowUp: [0, pan], ArrowDown: [0, -pan] };
+    const offset = camera && e.shiftKey ? offsets[e.key] : undefined;
+    if (camera && offset) {
+      camera.onChange(comparisonCamera(current.lon + offset[0], current.lat + offset[1], current.zoom));
+    } else if (camera && ['+', '=', '-', '_'].includes(e.key)) {
+      zoom(e.key === '+' || e.key === '=' ? 1 : -1);
+    } else if (!keys.onKey(e)) {
+      return;
     }
+    e.preventDefault();
+    setTip(null);
   };
 
   const fillOf = (f: BoundaryFeature): string => {
@@ -143,7 +162,7 @@ export default function SvgMap(props: RendererProps) {
         onBlur={keys.clear}
         data-testid="map-keyboard"
       >
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" focusable="false" data-testid="svg-map">
+        <svg viewBox={viewBox} aria-hidden="true" focusable="false" data-testid="svg-map">
           <defs>
             <Hatch id={reportedId} angle={45} background={palette.noData} line={palette.hatch} />
             <Hatch id={disputedId} angle={135} background={palette.noData} line={palette.hatch} />
@@ -201,6 +220,12 @@ export default function SvgMap(props: RendererProps) {
           ))}
         </svg>
       </div>
+      {camera && (
+        <div className="geo-frame__switch">
+          <button type="button" aria-label={text.zoomIn} onClick={() => zoom(1)} disabled={current.zoom >= MAX_SPLIT_ZOOM}>+</button>
+          <button type="button" aria-label={text.zoomOut} onClick={() => zoom(-1)} disabled={current.zoom === 0}>−</button>
+        </div>
+      )}
       <FocusStatus helpId={helpId} help={text.help} focused={keys.focused} describe={describe} />
       <MapTooltip tip={tip} />
     </div>

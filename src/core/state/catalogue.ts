@@ -37,6 +37,23 @@ export function validateAgainstCatalogue(state: ViewState, cat: StateCatalogue):
     next.indicator = null;
     issues.push({ key: 'i', reason: 'invalid_value' });
   }
+  if (next.splitMap) {
+    const split = { ...next.splitMap };
+    if (unknown(cat.series, split.indicator)) {
+      next.splitMap = null;
+      issues.push({ key: 'i2', reason: 'invalid_value' });
+    } else {
+      if (unknown(cat.geographies, split.geography)) {
+        split.geography = null;
+        issues.push({ key: 'g2', reason: 'invalid_value' });
+      }
+      if (unknown(cat.periods, split.period)) {
+        split.period = null;
+        issues.push({ key: 'p2', reason: 'invalid_value' });
+      }
+      next.splitMap = split;
+    }
+  }
   if (unknown(cat.commodities, next.commodity)) {
     next.commodity = null;
     issues.push({ key: 'c', reason: 'invalid_value' });

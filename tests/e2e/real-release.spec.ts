@@ -579,6 +579,24 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     expect(csv).toContain(',2306998.6217,estimated,');
   });
 
+  test('split maps block different emissions scopes and recover with the same series (M4-05)', async ({ page }) => {
+    const farmGate = 'faostat.gt.6996.723113.source-3050';
+    const agrifood = 'faostat.gt.6518.723113.source-3050';
+    await page.goto(`./#/compare/m49:076?v=1&i=${agrifood}&p=2022&lite=1&i2=${farmGate}`);
+    await expect(page.getByTestId('split-blocked')).toContainText('The emissions scopes differ.');
+    await expect(page.getByTestId('svg-map')).toHaveCount(0);
+    await expectNoAxeViolations(page);
+    await page.getByTestId('split-link').click();
+    await expect(page.getByTestId('split-blocked')).toBeVisible();
+    await page.getByTestId('split-series-right').selectOption(agrifood);
+    await expect(page.getByTestId('svg-map')).toHaveCount(2);
+    await expect(page.getByTestId('map-legend')).toHaveCount(1);
+    const left = page.getByRole('region', { name: 'Left map', exact: true });
+    await left.getByText('Show values for the Left map').click();
+    await expect(left.getByTestId('values-table').getByRole('row', { name: /Brazil/ })).toContainText('2,306,999');
+    await expectNoAxeViolations(page);
+  });
+
   test('Egypt water stress stays above 100%, and MODIS is visibly experimental', async ({ page }) => {
     await page.goto('./#/climate/m49:818?v=1&i=faostat.sdgb.24027-_T.6121&p=2021&lite=1');
     await expect(page.getByText(/AQUASTAT via FAOSTAT.*exceed 100%/)).toBeVisible();

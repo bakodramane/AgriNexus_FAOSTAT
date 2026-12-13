@@ -32,7 +32,30 @@ const full: ViewState = {
   scale: 'quantile',
   lite: true,
   camera: { lon: -1.5, lat: 12.25, zoom: 4.5 },
+  splitMap: null,
 };
+
+describe('split maps in the link (M4-05)', () => {
+  it('round-trips the right pane and treats changes to either camera as replace-only', () => {
+    const hash = '#/compare/m49:854?v=1&p=2023&i=faostat.qcl.56.5510&cam=1,2,3&i2=faostat.qcl.56.5412&link=0&p2=2024&g2=m49:384&cam2=4,5,6';
+    const { state, issues } = parseHash(hash);
+    expect(issues).toEqual([]);
+    expect(serialiseHash(state)).toBe(hash);
+    const split = state.splitMap;
+    if (!split) throw new Error('The right pane was lost');
+    expect(split).toMatchObject({ linked: false, period: '2024', geography: 'm49:384', camera: { lon: 4, lat: 5, zoom: 6 } });
+    expect(onlyCameraChanged(state, { ...state, splitMap: { ...split, camera: null } })).toBe(true);
+    expect(onlyCameraChanged(state, { ...state, splitMap: { ...split, period: '2023' } })).toBe(false);
+  });
+
+  it('reports right settings that are invalid or conflict with linked mode', () => {
+    const { state, issues } = parseHash('#/compare?v=1&i2=faostat.qcl.56.5412&p2=2024&g2=nope&cam2=1,2,99');
+    expect(state.splitMap).toMatchObject({ linked: true, period: null, geography: null, camera: null });
+    expect(issues).toEqual(expect.arrayContaining([
+      { key: 'p2', reason: 'conflict' }, { key: 'g2', reason: 'invalid_value' }, { key: 'cam2', reason: 'invalid_value' },
+    ]));
+  });
+});
 
 describe('change period (P-SH-21)', () => {
   it('keeps the start of a change view in f, and refuses a malformed one', () => {

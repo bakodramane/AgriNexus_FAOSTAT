@@ -2,7 +2,7 @@
 // picked, the periods any of them reports, in order, and each area's observation in each period. Nothing
 // is filled: an area without an observation in a period has none, and a value without a number (censored,
 // missing, suppressed, not applicable) is a gap in the chart and keeps its text in the table.
-import { hasNumber, numericOrNull, type Observation, type Period, type Series } from '@/core';
+import { compareSeries as compareMetadata, hasNumber, numericOrNull, type Observation, type Period, type Series, type SeriesComparison } from '@/core';
 import { type IndicatorModule, moduleSeries } from '@/ui';
 
 export interface CompareGrid {
@@ -39,4 +39,18 @@ export function compareSeries(series: readonly Series[]): { module: IndicatorMod
     module,
     series: moduleSeries(series, module).filter((s) => !seen.has(s.series_id) && seen.add(s.series_id)),
   }));
+}
+
+export function splitMapComparison(left: Series, right: Series): SeriesComparison {
+  const result = compareMetadata(left, right);
+  if (result.kind === 'blocked') return result;
+  return left.series_id === right.series_id && result.kind === 'shared_scale'
+    ? result
+    : { kind: 'independent_legends' };
+}
+
+/** Match the actual period IDs, including the calendar and reference interval they identify. */
+export function commonMapPeriods(left: readonly Period[], right: readonly Period[]): Period[] {
+  const ids = new Set(right.map((p) => p.period_id));
+  return left.filter((p) => ids.has(p.period_id));
 }

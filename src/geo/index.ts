@@ -10,4 +10,5 @@ export { type AreaAnchor, areaAnchors, initialFocus, isMapKey, type MapKey, move
 export { webglAvailable } from './webgl';
 export { hatchImage } from './hatch';
 export { arcEnds, endBearing, type FlowDirection, type FlowLine, flowLines, type FlowPartner, type LonLat, splitAtAntimeridian } from './flows';
-export type { FlowOverlay } from './types';
+export type { FlowOverlay, MapCamera } from './types';
+export { CameraSync, type MapSide } from './sync';

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { type Period, serialiseHash, type Series, type ViewState } from '@/core';
 import { type LoadedRelease, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
-import { chooseSeries, IndicatorView, moduleSeries } from '@/ui';
+import { chooseSeries, ClimateMethod, IndicatorView, moduleSeries } from '@/ui';
 
 interface ClimateProps {
   view: ViewState;
@@ -35,7 +35,6 @@ export default function ClimateModule({ view, update }: ClimateProps) {
 
 function ClimateDetails({ series }: { series: Series }) {
   const { t } = useLang();
-  const { baseline, emissions_scope: scope, gwp_basis: gwp } = series;
   const waterStress = series.domain === 'SDGB' && series.item.code === '24027-_T';
   const waterEfficiency = series.domain === 'SDGB' && series.item.code.startsWith('24028-');
   const irrigation = series.domain === 'RL' && series.item.code === '6690';
@@ -43,16 +42,8 @@ function ClimateDetails({ series }: { series: Series }) {
   return (
     <>
       {series.status === 'experimental' && <p className="indicator__note" data-testid="climate-experimental">{t('climate.experimental')}</p>}
-      {baseline && (
-        <p data-testid="climate-baseline">
-          {typeof baseline === 'string'
-            ? t('climate.baselineText', { baseline })
-            : t('climate.baseline', { period: baseline.period.replace('-', '–'), provider: baseline.provider })}
-        </p>
-      )}
-      {scope && <p data-testid="climate-emissions-scope">{t('climate.emissionsScope', { scope: t(`climate.scopes.${scope}`) })}</p>}
-      {gwp && <p data-testid="climate-gwp">{t('climate.gwpBasis', { basis: gwp })}</p>}
-      {scope && <p className="indicator__note">{t('climate.overlappingScopes')}</p>}
+      <ClimateMethod series={series} />
+      {series.emissions_scope && <p className="indicator__note">{t('climate.overlappingScopes')}</p>}
       {(waterStress || waterEfficiency) && (
         <p className="indicator__note">{t(waterStress ? 'climate.waterStress' : 'climate.aquastat')}</p>
       )}
