@@ -419,7 +419,12 @@ test.describe('Food Security on a real release', () => {
     await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile/, { timeout: 30_000 });
     await expect(page.getByTestId('profile-held')).toHaveCount(0);
     await expect(page.getByTestId('profile-section-crops').getByRole('article')).toHaveCount(6);
-    expect(shards).toEqual([]);
+    // Every zero-dimension series comes from the per-area latest file with zero shard requests. Only
+    // fixed-dimension series omitted from the 1.9.0 latest index (GT source 3050) fall back to their
+    // newest shard (M4-07).
+    const nonGtShards = shards.filter((u) => !/\/shards\/faostat\.gt\.\d+\.723113\.source-3050\/2020-2029\.json$/.test(u));
+    expect(nonGtShards).toEqual([]);
+    expect(shards.length).toBeLessThanOrEqual(2);
     await expectNoAxeViolations(page);
   });
 
@@ -651,5 +656,92 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page.getByTestId('climate-experimental')).toBeVisible();
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-year').click()]);
     expect(readFileSync(await download.path(), 'utf8')).toMatch(/,experimental\r?\n/);
+  });
+
+  test('Profile climate cards show Germany, Egypt, and Brazil with separate emissions scopes and experimental MODIS (M4-07)', async ({ page }) => {
+    await page.goto('./#/profile/m49:276?v=1&lite=1');
+    await expect(page.getByTestId('coming-climate')).toHaveCount(0);
+    const climate = page.getByTestId('profile-section-climate');
+    await expect(climate.getByRole('heading', { name: 'Climate and resources', exact: true })).toBeVisible();
+    await expect(climate.locator('.value-card')).toHaveCount(8);
+
+    const temp = climate.getByTestId('card-faostat.et.7020.7271');
+    await expect(temp.getByTestId('card-period')).toHaveText('2025 (Dec to Nov)', { timeout: 30_000 });
+    await expect(temp.getByTestId('card-value')).toHaveText('2.11');
+    await expect(temp.getByTestId('card-flag')).toContainText('Estimated (flags: E)');
+    await expect(temp.getByTestId('climate-baseline')).toContainText('1951–1980 (NASA GISS GISTEMP)');
+
+    const farmGate = climate.getByTestId('card-faostat.gt.6996.723113.source-3050');
+    await expect(farmGate.getByTestId('card-value')).toHaveText('91,350', { timeout: 30_000 });
+    await expect(farmGate.getByTestId('card-period')).toHaveText('2024');
+    await expect(farmGate.getByTestId('card-flag')).toContainText('Estimated (flags: E)');
+    await expect(farmGate.getByTestId('climate-emissions-scope')).toContainText('Farm gate');
+    await expect(farmGate.getByTestId('climate-gwp')).toContainText('AR5');
+
+    const agrifood = climate.getByTestId('card-faostat.gt.6518.723113.source-3050');
+    await expect(agrifood.getByTestId('card-value')).toHaveText('213,554', { timeout: 30_000 });
+    await expect(agrifood.getByTestId('card-period')).toHaveText('2024');
+    await expect(agrifood.getByTestId('card-flag')).toContainText('Estimated (flags: E)');
+    await expect(agrifood.getByTestId('climate-emissions-scope')).toContainText('Agrifood systems');
+    await expect(agrifood.getByTestId('climate-gwp')).toContainText('AR5');
+    await expect(climate.getByTestId('profile-climate-scopes')).toContainText('Adding the two totals would count those emissions twice.');
+
+    await expect(climate.getByTestId('card-faostat.rl.6690.5110').getByTestId('card-value')).toHaveText('791.8');
+    await expect(climate.getByTestId('card-faostat.rl.6646.5110').getByTestId('card-value')).toHaveText('11,481');
+    const modis = climate.getByTestId('card-faostat.lc.6974.5007');
+    await expect(modis.getByTestId('card-value')).toHaveText('16,119');
+    await expect(modis.getByTestId('climate-experimental')).toHaveText('Experimental indicator');
+    await expectNoAxeViolations(page);
+
+    // Egypt profile: water stress > 100 % with flag E.
+    await page.goto('./#/profile/m49:818?v=1&lite=1');
+    const egyptWater = climate.getByTestId('card-faostat.sdgb.24027-_T.6121');
+    await expect(egyptWater.getByTestId('card-value')).toHaveText('112.9%', { timeout: 30_000 });
+    await expect(egyptWater.getByTestId('card-period')).toHaveText('2023');
+    await expect(egyptWater.getByTestId('card-flag')).toContainText('Estimated (flags: E)');
+
+    // Brazil profile: farm-gate and agrifood-system emissions kept separate with AR5 and flag E.
+    await page.goto('./#/profile/m49:076?v=1&lite=1');
+    const brazilAgrifood = climate.getByTestId('card-faostat.gt.6518.723113.source-3050');
+    await expect(brazilAgrifood.getByTestId('card-value')).toHaveText('2,344,886', { timeout: 30_000 });
+    await expect(brazilAgrifood.getByTestId('card-period')).toHaveText('2024');
+    await expect(brazilAgrifood.getByTestId('card-flag')).toContainText('Estimated (flags: E)');
+    await expect(climate.getByTestId('card-faostat.gt.6996.723113.source-3050').getByTestId('card-value')).toHaveText('616,611');
+    await expectNoAxeViolations(page);
+  });
+
+  test('Compare climate trends preserve the Germany 2021, Egypt 2021, and Brazil 2022 goldens (M4-07)', async ({ page }) => {
+    // Germany 2021 temperature: 1.319 °C, flag E.
+    await page.goto('./#/compare/m49:276?v=1&cmp=m49:276,m49:818&i=faostat.et.7020.7271');
+    await expect(page.getByTestId('climate-baseline')).toContainText('1951–1980 (NASA GISS GISTEMP)');
+    const tempRow = page.getByTestId('compare-table').getByRole('row', { name: /2021 \(Dec to Nov\)/ });
+    await expect(tempRow).toContainText('1.32', { timeout: 30_000 });
+    await expect(tempRow).toContainText('Estimated');
+    const [tempDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-compare').click()]);
+    const tempCsv = readFileSync(await tempDl.path(), 'utf8');
+    expect(tempCsv).toMatch(/,m49:276,Germany,[^,\n]*,DEU,276,[^,\n]*,met-2021,2020-12-01,2021-11-30,annual,1\.319000,1\.319,estimated,,,E,/);
+    await expectNoAxeViolations(page);
+
+    // Egypt 2021 water stress: 112.93 %, flag E.
+    await page.getByTestId('compare-series').selectOption('faostat.sdgb.24027-_T.6121');
+    const waterRow = page.getByTestId('compare-table').getByRole('row', { name: /^2021\b/ });
+    await expect(waterRow).toContainText('112.9%', { timeout: 30_000 });
+    await expect(waterRow).toContainText('Estimated');
+    const [waterDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-compare').click()]);
+    const waterCsv = readFileSync(await waterDl.path(), 'utf8');
+    expect(waterCsv).toMatch(/,m49:818,Egypt,[^,\n]*,EGY,818,[^,\n]*,2021,2021-01-01,2021-12-31,annual,112\.93,112\.93,estimated,,,E,/);
+
+    // Brazil 2022 agrifood emissions: 2,306,998.6217 kt, flag E.
+    await page.goto('./#/compare/m49:076?v=1&cmp=m49:076,m49:276&i=faostat.gt.6518.723113.source-3050');
+    await expect(page.getByTestId('climate-emissions-scope')).toContainText('Agrifood systems');
+    await expect(page.getByTestId('climate-gwp')).toContainText('AR5');
+    const gtRow = page.getByTestId('compare-table').getByRole('row', { name: /^2022\b/ });
+    await expect(gtRow).toContainText('2,306,999', { timeout: 30_000 });
+    await expect(gtRow).toContainText('Estimated');
+    const [gtDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-compare').click()]);
+    const gtCsv = readFileSync(await gtDl.path(), 'utf8');
+    expect(gtCsv).toMatch(/,m49:076,Brazil,[^,\n]*,BRA,076,[^,\n]*,2022,2022-01-01,2022-12-31,annual,2306998\.621700,2306998\.6217,estimated,,,E,/);
+    expect(gtCsv).toContain(',agrifood_systems,AR5,stable');
+    await expectNoAxeViolations(page);
   });
 });

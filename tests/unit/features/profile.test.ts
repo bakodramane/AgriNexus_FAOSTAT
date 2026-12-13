@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Observation, ObservationStatus, Series } from '@/core';
 import {
+  CLIMATE_CARD_IDS,
+  climateCardIds,
   coverage,
   cropCandidates,
   defaultTradeItem,
@@ -134,5 +136,22 @@ describe('profile trade (M3-10, R-PROF-01)', () => {
     const latest = new Map([[importValueId('15'), obs('2024', 0)]]);
     expect(defaultTradeItem(['56', '15'], latest, (i) => i)).toBe('56');
     expect(defaultTradeItem([], latest, (i) => i)).toBeNull();
+  });
+});
+
+describe('profile climate (M4-07, R-PROF-01, R-PROF-02)', () => {
+  it('lists temperature, separate emissions scopes, water stress, irrigation, and land including experimental MODIS in order', () => {
+    expect(CLIMATE_CARD_IDS).toContain('faostat.et.7020.7271');
+    expect(CLIMATE_CARD_IDS).toContain('faostat.gt.6996.723113.source-3050');
+    expect(CLIMATE_CARD_IDS).toContain('faostat.gt.6518.723113.source-3050');
+    expect(CLIMATE_CARD_IDS).toContain('faostat.sdgb.24027-_T.6121');
+    expect(CLIMATE_CARD_IDS).toContain('faostat.rl.6690.5110');
+    expect(CLIMATE_CARD_IDS).toContain('faostat.lc.6974.5007');
+    const present = new Set(['faostat.et.7020.7271', 'faostat.gt.6518.723113.source-3050', 'faostat.lc.6974.5007']);
+    expect(climateCardIds((id) => present.has(id))).toEqual([
+      'faostat.et.7020.7271',
+      'faostat.gt.6518.723113.source-3050',
+      'faostat.lc.6974.5007',
+    ]);
   });
 });

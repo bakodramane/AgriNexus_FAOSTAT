@@ -2,7 +2,7 @@
 // picked, the periods any of them reports, in order, and each area's observation in each period. Nothing
 // is filled: an area without an observation in a period has none, and a value without a number (censored,
 // missing, suppressed, not applicable) is a gap in the chart and keeps its text in the table.
-import { compareSeries as compareMetadata, hasNumber, numericOrNull, type Observation, type Period, type Series, type SeriesComparison } from '@/core';
+import { compareSeries, hasNumber, matchesFixedDimensions, numericOrNull, type Observation, type Period, type Series, type SeriesComparison } from '@/core';
 import { type IndicatorModule, moduleSeries } from '@/ui';
 
 export interface CompareGrid {
@@ -11,12 +11,17 @@ export interface CompareGrid {
   cells: Map<string, Map<string, Observation>>;
 }
 
-export function compareGrid(observations: readonly Observation[], picks: readonly string[], periodById: ReadonlyMap<string, Period>): CompareGrid {
+export function compareGrid(
+  observations: readonly Observation[],
+  picks: readonly string[],
+  periodById: ReadonlyMap<string, Period>,
+  fixed?: Readonly<Record<string, string>>,
+): CompareGrid {
   const wanted = new Set(picks);
   const cells = new Map<string, Map<string, Observation>>(picks.map((g) => [g, new Map()]));
   const periods = new Map<string, Period>();
   for (const o of observations) {
-    if (!wanted.has(o.geo_id) || Object.keys(o.dimensions ?? {}).length > 0) continue;
+    if (!wanted.has(o.geo_id) || !matchesFixedDimensions(o, fixed)) continue;
     const p = periodById.get(o.period_id);
     if (!p) continue;
     cells.get(o.geo_id)?.set(o.period_id, o);
@@ -32,17 +37,17 @@ export const plotted = (o: Observation | undefined): number | null => (o && hasN
 /** Picked areas with no observation at all in the series. */
 export const withoutValues = (grid: CompareGrid): string[] => [...grid.cells].filter(([, m]) => m.size === 0).map(([g]) => g);
 
-/** Series a comparison can show: those of the indicator modules, each once (trade totals from M3-10). */
-export function compareSeries(series: readonly Series[]): { module: IndicatorModule; series: Series[] }[] {
+/** Series a comparison can show: those of the indicator modules, each once (trade from M3-10, climate from M4-07). */
+export function compareGroups(series: readonly Series[]): { module: IndicatorModule; series: Series[] }[] {
   const seen = new Set<string>();
-  return (['agriculture', 'food_security', 'trade'] as const).map((module) => ({
+  return (['agriculture', 'food_security', 'trade', 'climate'] as const).map((module) => ({
     module,
     series: moduleSeries(series, module).filter((s) => !seen.has(s.series_id) && seen.add(s.series_id)),
   }));
 }
 
 export function splitMapComparison(left: Series, right: Series): SeriesComparison {
-  const result = compareMetadata(left, right);
+  const result = compareSeries(left, right);
   if (result.kind === 'blocked') return result;
   return left.series_id === right.series_id && result.kind === 'shared_scale'
     ? result

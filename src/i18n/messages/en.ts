@@ -562,7 +562,7 @@ export const en = {
   profile: {
     held: 'Low-bandwidth mode: {{count}} series have no value for {{area}} in their latest decade, and their earlier years are not loaded, so they are not shown here, and key crops are ranked only among crops with a recent value.',
     coverageHeld: 'Coverage is counted once the earlier years are loaded.',
-    intro: 'One area across agriculture, food security, and trade. Each card is the latest value the release has for the area, with its own period, unit, status, and source: periods differ between cards, and nothing is combined into a score.',
+    intro: 'One area across agriculture, food security, trade, and climate and resources. Each card is the latest value the release has for the area, with its own period, unit, status, and source: periods differ between cards, and nothing is combined into a score.',
     areaLabel: 'Area',
     chooseArea: 'Choose an area to see its profile.',
     aggregate: 'This is a region or group: its values are the aggregates published by the source, never a sum computed here.',
@@ -582,9 +582,10 @@ export const en = {
     noValueFor: 'No value for this area in this release: {{names}}.',
     noCrops: 'No crop production value for this area in this release.',
     open: 'Open in {{module}}',
-    comingHeading: 'Climate',
-    coming: {
-      climate: 'Land, water, temperature, and emissions are available in Climate & Resources. Profile cards will follow.',
+    climate: {
+      heading: 'Climate and resources',
+      intro: 'Temperature change, emissions by scope, water stress, irrigation, and land for this area. Each card has its own period, baseline or scope where applicable, unit, status, and source; emissions scopes overlap and are never added.',
+      none: 'This release has no climate or resource data.',
     },
     trade: {
       heading: 'Trade',

@@ -138,7 +138,15 @@ export function SplitMaps({ release, view, update, split, left, right, groups, p
         })}>
         {groups.map((group) => (
           <optgroup key={group.module} label={t(`modules.${group.module}`)}>
-            {group.series.map((s) => <option key={s.series_id} value={s.series_id}>{s.label[lang]}</option>)}
+            {group.series.map((s) => {
+              const label = s.label[lang];
+              const suffix = t('climate.experimentalSuffix');
+              return (
+                <option key={s.series_id} value={s.series_id}>
+                  {group.module === 'climate' && s.status === 'experimental' && !label.endsWith(suffix) ? `${label} ${suffix}` : label}
+                </option>
+              );
+            })}
           </optgroup>
         ))}
       </select>

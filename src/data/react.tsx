@@ -2,7 +2,7 @@
 // src/data, never src/app). A changed request aborts the previous one (R-UX-05), and results are
 // tied to the release they came from, so a reload never shows a mix of two releases (R-REL-03).
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { latestObservation, type Observation, type TradeRegions } from '@/core';
+import { fixedDimensions, latestObservation, type Observation, type TradeRegions } from '@/core';
 import type { DataClient, ReleaseState, TradeRowsResult } from './client';
 import type { ReleaseChecks } from './checks';
 import type { LoadedGeometry } from './geometry';
@@ -172,13 +172,46 @@ export function useLatestValues(seriesIds: readonly string[], geoId: string | nu
       values.set(id, v);
       setResult({ key, values: new Map(values) });
     };
+    const loadFromShards = (targetIds: readonly string[]) => {
+      for (const id of targetIds) {
+        const newest = release.manifest.shards
+          .filter((s) => s.series_id === id)
+          .reduce<string | null>((m, s) => (m === null || s.period_start > m ? s.period_start : m), null);
+        const fixed = fixedDimensions(release.seriesById.get(id));
+        const latestIn = (obs: Observation[]) => latestObservation(obs, geoId, release.periodById, fixed);
+        client
+          .series(id, { signal: controller.signal, ...(newest ? { from: newest } : {}) })
+          .then(async (first): Promise<Observation | null | 'held'> => {
+            const found = latestIn(first);
+            if (found || !newest) return found;
+            if (holdOlder && earlierShards(release, id)) return 'held';
+            return latestIn(await client.series(id, { signal: controller.signal }));
+          })
+          .then(
+            (observation) => set(id, observation === 'held' ? { status: 'held', observation: null } : { status: 'ready', observation }),
+            (err: unknown) => {
+              if (!isAbort(err)) set(id, { status: 'error', observation: null });
+            },
+          );
+      }
+    };
     if (hasLatestIndex(release)) {
-      // One small file for the area holds every series' latest value (ADR 0006): no shard is read and
-      // nothing is held back, in low-bandwidth mode too.
+      // One small file for the area holds every zero-dimension series' latest value (ADR 0006). Series
+      // whose contract fixes a dimension (such as GT emissions `source: '3050'`) are omitted from the
+      // 1.9.0 latest index, so fall back to their newest shard only when absent from the area file (M4-07).
       client.latest(geoId, controller.signal).then(
         (found) => {
-          for (const id of ids) values.set(id, { status: 'ready', observation: found?.get(id) ?? null });
+          const fallback: string[] = [];
+          for (const id of ids) {
+            const obs = found?.get(id) ?? null;
+            if (!obs && Object.keys(fixedDimensions(release.seriesById.get(id))).length > 0) {
+              fallback.push(id);
+            } else {
+              values.set(id, { status: 'ready', observation: obs });
+            }
+          }
           setResult({ key, values: new Map(values) });
+          if (fallback.length > 0) loadFromShards(fallback);
         },
         (err: unknown) => {
           if (isAbort(err)) return;
@@ -188,26 +221,7 @@ export function useLatestValues(seriesIds: readonly string[], geoId: string | nu
       );
       return () => controller.abort();
     }
-    for (const id of ids) {
-      const newest = release.manifest.shards
-        .filter((s) => s.series_id === id)
-        .reduce<string | null>((m, s) => (m === null || s.period_start > m ? s.period_start : m), null);
-      const latestIn = (obs: Observation[]) => latestObservation(obs, geoId, release.periodById);
-      client
-        .series(id, { signal: controller.signal, ...(newest ? { from: newest } : {}) })
-        .then(async (first): Promise<Observation | null | 'held'> => {
-          const found = latestIn(first);
-          if (found || !newest) return found;
-          if (holdOlder && earlierShards(release, id)) return 'held';
-          return latestIn(await client.series(id, { signal: controller.signal }));
-        })
-        .then(
-          (observation) => set(id, observation === 'held' ? { status: 'held', observation: null } : { status: 'ready', observation }),
-          (err: unknown) => {
-            if (!isAbort(err)) set(id, { status: 'error', observation: null });
-          },
-        );
-    }
+    loadFromShards(ids);
     return () => controller.abort();
     // `ids` is part of `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
