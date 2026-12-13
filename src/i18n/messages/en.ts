@@ -157,6 +157,7 @@ export const en = {
     scale: { fixed: 'Same in every period', quantile: 'This period only' },
     loading: 'Loading values…',
     earlierHeld: 'Low-bandwidth mode: the years {{from}} to {{to}} are not loaded yet. The period slider, the trend, and the full download need them.',
+    earlierHeldPeriods: 'Low-bandwidth mode: earlier meteorological years are not loaded yet. The period slider, the trend, and the full download need them.',
     loadEarlier: 'Load earlier years',
     loadingEarlier: 'Earlier periods are loading; the period slider, the trend, and the full download follow.',
     noValues: 'This indicator has no values for any country in this release.',

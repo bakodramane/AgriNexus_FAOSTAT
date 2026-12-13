@@ -157,6 +157,7 @@ export const fr: Messages = {
     scale: { fixed: 'Identiques pour chaque période', quantile: 'Cette période seulement' },
     loading: 'Chargement des valeurs…',
     earlierHeld: 'Mode économie de données\u202f: les années {{from}} à {{to}} ne sont pas encore chargées. Le curseur des périodes, l’évolution et le téléchargement complet en ont besoin.',
+    earlierHeldPeriods: 'Mode économie de données\u202f: les années météorologiques précédentes ne sont pas encore chargées. Le curseur des périodes, l’évolution et le téléchargement complet en ont besoin.',
     loadEarlier: 'Charger les années antérieures',
     loadingEarlier: 'Les périodes antérieures se chargent\u202f; le curseur des périodes, l’évolution et le téléchargement complet suivront.',
     noValues: 'Cet indicateur n’a de valeur pour aucun pays dans cette version.',

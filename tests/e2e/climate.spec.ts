@@ -21,6 +21,10 @@ test('temperature uses its reporting year, a zero-centred scale, and an absolute
   expect(csv).toContain('baseline_id,baseline_period,baseline_provider,baseline_text,emissions_scope,gwp_basis,series_status');
   expect(csv).toContain(',0.5,°C,absolute,');
   expect(csv).toContain(',synthetic-1951-1980,1951-1980,Synthetic fixture,,,,stable');
+  await page.getByTestId('lang-fr').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Climat et ressources' })).toBeVisible();
+  await expect(page.getByTestId('climate-baseline')).toContainText('Période de référence');
+  await expect(page.getByTestId('period-kind')).toContainText('Année météorologique');
 });
 
 test('the climate crop picker labels experimental series and carries area and period to Agriculture', async ({ page }) => {

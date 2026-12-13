@@ -564,6 +564,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page.getByTestId('period-value')).toHaveText('2021 (Dec to Nov)');
     const germany = page.getByTestId('values-table').getByRole('row', { name: /Germany/ });
     await expect(germany).toContainText('1.32', { timeout: 30_000 });
+    await expect(page.getByTestId('earlier-held')).toContainText('earlier meteorological years');
     await expectNoAxeViolations(page);
   });
 

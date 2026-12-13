@@ -37,7 +37,8 @@ function ClimateDetails({ series }: { series: Series }) {
   const { t } = useLang();
   const { baseline, emissions_scope: scope, gwp_basis: gwp } = series;
   const waterStress = series.domain === 'SDGB' && series.item.code === '24027-_T';
-  const aquastat = series.domain === 'SDGB' || (series.domain === 'RL' && series.item.code === '6690');
+  const waterEfficiency = series.domain === 'SDGB' && series.item.code.startsWith('24028-');
+  const irrigation = series.domain === 'RL' && series.item.code === '6690';
 
   return (
     <>
@@ -52,7 +53,9 @@ function ClimateDetails({ series }: { series: Series }) {
       {scope && <p data-testid="climate-emissions-scope">{t('climate.emissionsScope', { scope: t(`climate.scopes.${scope}`) })}</p>}
       {gwp && <p data-testid="climate-gwp">{t('climate.gwpBasis', { basis: gwp })}</p>}
       {scope && <p className="indicator__note">{t('climate.overlappingScopes')}</p>}
-      {aquastat && <p className="indicator__note">{t(waterStress ? 'climate.waterStress' : 'climate.aquastat')}</p>}
+      {(waterStress || waterEfficiency || irrigation) && (
+        <p className="indicator__note">{t(waterStress ? 'climate.waterStress' : 'climate.aquastat')}</p>
+      )}
     </>
   );
 }

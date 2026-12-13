@@ -204,6 +204,7 @@ function SeriesView({ release, series, picker, view, update, growth, seriesDetai
   const loadEarlier = () => setEarlierAskedFor(series.series_id);
   const data = useSeries(series.series_id, undefined, undefined, { newestFirst: !needsAll, holdOlder: !needsAll && (boundariesPending || held) });
   const complete = data.status === 'ready';
+  const meteorological = isTemperatureAnomaly(series);
   const geometry = geometryResult.status === 'ready' ? geometryResult.geometry : null;
   const observations = data.observations;
 
@@ -348,7 +349,7 @@ function SeriesView({ release, series, picker, view, update, growth, seriesDetai
 
       {data.status === 'error' && <p role="status">{t(`data.errors.${data.error}`)}</p>}
       {(data.status === 'loading' || data.status === 'idle' || (data.status === 'partial' && waiting)) && <p role="status">{t('indicator.loading')}</p>}
-      {data.status === 'partial' && !waiting && held && olderShards && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} />}
+      {data.status === 'partial' && !waiting && held && olderShards && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} meteorological={meteorological} />}
       {data.status === 'partial' && !waiting && !held && (
         <p role="status" data-testid="loading-earlier">
           {t('indicator.loadingEarlier')}
@@ -430,7 +431,7 @@ function SeriesView({ release, series, picker, view, update, growth, seriesDetai
           <section aria-labelledby="ind-downloads" className="indicator__downloads">
             <h2 id="ind-downloads">{t('indicator.downloads')}</h2>
             <p>{t('indicator.downloadNote')}</p>
-            {held && olderShards && !complete && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} place="downloads" />}
+            {held && olderShards && !complete && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} place="downloads" meteorological={meteorological} />}
             <div className="indicator__buttons">
               <button
                 type="button"
@@ -476,11 +477,11 @@ function SeriesView({ release, series, picker, view, update, growth, seriesDetai
  * Low-bandwidth mode (P-SH-16): names the years held back and loads them when asked. The years come
  * from the manifest's shard ranges, so they are known before any of them is fetched.
  */
-function EarlierHeld({ earlier, onLoad, place }: { earlier: EarlierShards; onLoad: () => void; place?: 'trend' | 'downloads' }) {
+function EarlierHeld({ earlier, onLoad, place, meteorological }: { earlier: EarlierShards; onLoad: () => void; place?: 'trend' | 'downloads'; meteorological: boolean }) {
   const { t } = useLang();
   return (
     <div className="indicator__note" data-testid={place ? `earlier-held-${place}` : 'earlier-held'}>
-      <p>{t('indicator.earlierHeld', { from: earlier.from.slice(0, 4), to: earlier.to.slice(0, 4) })}</p>
+      <p>{meteorological ? t('indicator.earlierHeldPeriods') : t('indicator.earlierHeld', { from: earlier.from.slice(0, 4), to: earlier.to.slice(0, 4) })}</p>
       <button type="button" onClick={onLoad} data-testid="load-earlier">
         {t('indicator.loadEarlier')}
       </button>
@@ -824,7 +825,7 @@ function TrendSection({ release, series, observations, complete, held, geography
         {t('indicator.clearSelection')}
       </button>
       {!complete && held ? (
-        <EarlierHeld earlier={held.earlier} onLoad={held.onLoad} place="trend" />
+        <EarlierHeld earlier={held.earlier} onLoad={held.onLoad} place="trend" meteorological={isTemperatureAnomaly(series)} />
       ) : !complete ? (
         <p role="status">{t('indicator.trendLoading')}</p>
       ) : rows.length === 0 ? (
