@@ -52,6 +52,13 @@ Ported in part:
   import dependency and self-sufficiency of config/derived.yaml follow src/metrics.ts
   `foodRatios`, with its vectors (pipeline/tests/test_derive_food_balance.py). Changed: YAML,
   a reason for each item without a group, and the ratios computed in the release (M3-09).
+- src/geo/sync.ts: the camera re-entrancy lock and alignTo of AgriClimate Explorer
+  frontend/src/maps/sync.ts (MIT), commit 91c798385a7ac1ad943e9e23da0d4f5b237becd8.
+  Changed: renderer adapters in place of map instances, a link switch, restore, and a
+  new unit test (M4-05).
+- src/core/state/presets.ts: the climate presets of AgriClimate Explorer
+  frontend/src/state/presets.ts (MIT) at the same commit. Changed: canonical release
+  series, native reporting periods, EN/FR notes, and the Africa scope (M4-06).
 
 Data
 ----
