@@ -1,5 +1,5 @@
 {
-  "$comment": "Production allowlist (R-REL-05). scripts/check-dist.mjs refuses any file in dist/ that no pattern matches, any synthetic or fixture artefact, and any release whose licences are not cleared in docs/LICENCE_REGISTER.md. '*' matches within one path segment; '**' matches any number of segments.",
+  "$comment": "Production allowlist (R-REL-05). scripts/check-dist.mjs refuses any file in dist/ that no pattern matches, any synthetic or fixture artefact, any release whose licences are not cleared in docs/LICENCE_REGISTER.md, and any local-only bilateral trade artefact while owner action 12 is open. '*' matches within one path segment; '**' matches any number of segments. Once owner action 12 is resolved by the owner, the single reversible change to admit bilateral trade to public releases is: (1) re-add 'data/*/index/trade/*.json' and 'data/*/trade/*/*/*.json' to 'files', and (2) clear 'local_only_licences', 'local_only_domains', and the JSON patterns in 'local_only_paths' (client-downloaded partner CSVs never belong in dist/).",
   "files": [
     "index.html",
     "assets/*.js",
@@ -17,9 +17,7 @@
     "data/*/shards/**/*.json",
     "data/*/index/series/*.json",
     "data/*/index/latest.json",
-    "data/*/index/latest/*/*.json",
-    "data/*/index/trade/*.json",
-    "data/*/trade/*/*/*.json"
+    "data/*/index/latest/*/*.json"
   ],
   "forbidden_segments": [
     "fixture",
@@ -48,6 +46,18 @@
     "chirps",
     "crop_calendar",
     "cropgrids"
+  ],
+  "local_only_licences": [
+    "L-02"
+  ],
+  "local_only_domains": [
+    "TM"
+  ],
+  "local_only_paths": [
+    "data/*/index/trade/*.json",
+    "data/*/trade/*/*/*.json",
+    "**/*trade*.csv",
+    "**/*partner*.csv"
   ],
   "experimental_domains": [
     "LC"

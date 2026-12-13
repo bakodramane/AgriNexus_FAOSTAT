@@ -17,8 +17,8 @@ function put(rel: string, body: string) {
   writeFileSync(path, body);
 }
 
-function run() {
-  const r = spawnSync(process.execPath, ['scripts/check-dist.mjs', dist], { encoding: 'utf8' });
+function run(extraArgs: string[] = []) {
+  const r = spawnSync(process.execPath, ['scripts/check-dist.mjs', dist, ...extraArgs], { encoding: 'utf8' });
   return { status: r.status, out: r.stdout, err: r.stderr };
 }
 
@@ -174,17 +174,18 @@ describe('check:dist', () => {
     expect(r.err).toContain('points at a missing entry');
   });
 
-  it('accepts trade shards, their index, and the regional sums listed in the manifest (contracts 1.10.0, 1.11.0)', () => {
+  it('refuses bilateral trade flow shards, trade indexes, and regional shares while owner action 12 is open (M5-01)', () => {
     release('2026-12');
     const manifest = JSON.parse(readFileSync(join(dist, 'data/2026-12/manifest.json'), 'utf8')) as {
       files: { path: string; kind: string; schema: string; sha256: string; bytes: number }[];
     };
     const tradeShard = JSON.stringify({ release_id: '2026-12', synthetic: false, rows: [] });
     const tradeIndex = JSON.stringify({ release_id: '2026-12', synthetic: false, files: [] });
+    const tradeRegions = JSON.stringify({ release_id: '2026-12', synthetic: false, flows: [] });
     for (const [path, body, kind, schema] of [
       ['trade/15/fao-59/2020-2029.json', tradeShard, 'shard', 'trade-shard'],
       ['index/trade/15.json', tradeIndex, 'index', 'trade-index'],
-      ['index/trade/15-regions.json', JSON.stringify({ release_id: '2026-12', synthetic: false, flows: [] }), 'index', 'trade-regions'],
+      ['index/trade/15-regions.json', tradeRegions, 'index', 'trade-regions'],
     ] as const) {
       put(`data/2026-12/${path}`, body);
       manifest.files.push({ path, kind, schema, sha256: sha(body), bytes: Buffer.byteLength(body) });
@@ -193,13 +194,121 @@ describe('check:dist', () => {
     put('data/2026-12/manifest.json', body);
     const pointer = JSON.parse(readFileSync(join(dist, 'data/current.json'), 'utf8')) as Record<string, unknown>;
     put('data/current.json', JSON.stringify({ ...pointer, manifest_sha256: sha(body) }));
-    expect(run().err).toBe('');
-    put('data/2026-12/trade/15/fao-59/2020-2029.json', '{"rows":[[1]]}');
-    put('data/2026-12/trade/15/notes.txt', 'x');
+
     const r = run();
     expect(r.status).toBe(1);
-    expect(r.err).toContain('data/2026-12/trade/15/fao-59/2020-2029.json: hash or size differs');
-    expect(r.err).toContain('data/2026-12/trade/15/notes.txt');
+    expect(r.err).toContain('not in the allowlist: data/2026-12/trade/15/fao-59/2020-2029.json');
+    expect(r.err).toContain('local-only bilateral trade artefact (owner action 12): data/2026-12/trade/15/fao-59/2020-2029.json');
+    expect(r.err).toContain('local-only bilateral trade artefact (owner action 12): data/2026-12/index/trade/15.json');
+    expect(r.err).toContain('local-only bilateral trade artefact (owner action 12): data/2026-12/index/trade/15-regions.json');
+    expect(r.err).toContain('bilateral trade file entry (trade/15/fao-59/2020-2029.json) is local-only');
+  });
+
+  it('refuses bilateral trade metadata, L-02 licence, TM domain, and partner CSVs even without trade shards (M5-01)', () => {
+    release('2026-12', {
+      licence: 'L-02',
+      entry: true,
+      sources: [{ source_release_id: 'faostat:TM:2025-12-22', source_id: 'faostat', domain: 'TM', licence_id: 'L-02' }],
+    });
+    const manifest = JSON.parse(readFileSync(join(dist, 'data/2026-12/manifest.json'), 'utf8')) as Record<string, unknown>;
+    manifest.counts = { trade_observations: 12 };
+    manifest.trade = [{ item_code: '15', index: 'index/trade/15.json', regions: 'index/trade/15-regions.json', rows: 12 }];
+    const mBody = JSON.stringify(manifest);
+    put('data/2026-12/manifest.json', mBody);
+    const pointer = JSON.parse(readFileSync(join(dist, 'data/current.json'), 'utf8')) as Record<string, unknown>;
+    put('data/current.json', JSON.stringify({ ...pointer, manifest_sha256: sha(mBody) }));
+
+    put('agrinexus_2026-12_trade_15_fao-59_import_value_2024.csv', 'reporter,partner,value\n59,185,100\n');
+    put('data/2026-12/partners.csv', 'partner,value\n185,100\n');
+
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('licence L-02 is local-only while owner action 12 is open');
+    expect(r.err).toContain('domain TM is local-only while owner action 12 is open');
+    expect(r.err).toContain('bilateral trade observations (12) are local-only while owner action 12 is open');
+    expect(r.err).toContain('bilateral trade metadata (trade[].index/regions/rows) is local-only while owner action 12 is open');
+    expect(r.err).toContain('local-only bilateral trade artefact (owner action 12): agrinexus_2026-12_trade_15_fao-59_import_value_2024.csv');
+    expect(r.err).toContain('local-only bilateral trade artefact (owner action 12): data/2026-12/partners.csv');
+  });
+
+  it('still accepts non-bilateral national trade totals (TCL) and food balances (FBS) under L-01 (M5-01)', () => {
+    release('2026-12', {
+      entry: true,
+      sources: [
+        { source_release_id: 'faostat:TCL:2026-07-24', source_id: 'faostat', domain: 'TCL', licence_id: 'L-01' },
+        { source_release_id: 'faostat:FBS:2026-11-23', source_id: 'faostat', domain: 'FBS', licence_id: 'L-01' },
+      ],
+      series: [
+        {
+          series_id: 'faostat.tcl.15.5622',
+          source_id: 'faostat',
+          domain: 'TCL',
+          licence_id: 'L-01',
+          status: 'stable',
+          rank_eligible: true,
+          themes: [{ id: 'trade.totals' }],
+          label: { en: 'Wheat import value', fr: 'Valeur des importations de blé' },
+        },
+        {
+          series_id: 'faostat.fbs.2511.5511',
+          source_id: 'faostat',
+          domain: 'FBS',
+          licence_id: 'L-01',
+          status: 'stable',
+          rank_eligible: true,
+          themes: [{ id: 'trade.food_balances' }],
+          label: { en: 'Wheat production (food balances)', fr: 'Production de blé (bilans alimentaires)' },
+        },
+      ],
+    });
+    const r = run();
+    expect(r.err).toBe('');
+    expect(r.status).toBe(0);
+  });
+
+  it('accepts untampered bilateral trade shards when an allowlist explicitly enables owner-approved publication (M5-01 reversibility)', () => {
+    release('2026-12', { licence: 'L-02' });
+    const manifest = JSON.parse(readFileSync(join(dist, 'data/2026-12/manifest.json'), 'utf8')) as {
+      files: { path: string; kind: string; schema: string; sha256: string; bytes: number }[];
+    };
+    const tradeShard = JSON.stringify({ release_id: '2026-12', synthetic: false, rows: [] });
+    const tradeIndex = JSON.stringify({ release_id: '2026-12', synthetic: false, files: [] });
+    const tradeRegions = JSON.stringify({ release_id: '2026-12', synthetic: false, flows: [] });
+    for (const [path, body, kind, schema] of [
+      ['trade/15/fao-59/2020-2029.json', tradeShard, 'shard', 'trade-shard'],
+      ['index/trade/15.json', tradeIndex, 'index', 'trade-index'],
+      ['index/trade/15-regions.json', tradeRegions, 'index', 'trade-regions'],
+    ] as const) {
+      put(`data/2026-12/${path}`, body);
+      manifest.files.push({ path, kind, schema, sha256: sha(body), bytes: Buffer.byteLength(body) });
+    }
+    const body = JSON.stringify(manifest);
+    put('data/2026-12/manifest.json', body);
+    const pointer = JSON.parse(readFileSync(join(dist, 'data/current.json'), 'utf8')) as Record<string, unknown>;
+    put('data/current.json', JSON.stringify({ ...pointer, manifest_sha256: sha(body) }));
+
+    // Simulate the single reversible change in config/publish-allowlist.json after owner action 12 closes.
+    const baseAllowlist = JSON.parse(readFileSync('config/publish-allowlist.json', 'utf8')) as Record<string, unknown>;
+    const customAllowlist = {
+      ...baseAllowlist,
+      files: [...(baseAllowlist.files as string[]), 'data/*/index/trade/*.json', 'data/*/trade/*/*/*.json'],
+      local_only_licences: [],
+      local_only_domains: [],
+      local_only_paths: ['**/*trade*.csv', '**/*partner*.csv'],
+    };
+    const allowlistPath = join(tmpdir(), `agrinexus-allowlist-${Date.now()}.json`);
+    writeFileSync(allowlistPath, JSON.stringify(customAllowlist));
+    try {
+      expect(run(['--allowlist', allowlistPath]).err).toBe('');
+      put('data/2026-12/trade/15/fao-59/2020-2029.json', '{"rows":[[1]]}');
+      put('data/2026-12/trade/15/notes.txt', 'x');
+      const r = run(['--allowlist', allowlistPath]);
+      expect(r.status).toBe(1);
+      expect(r.err).toContain('data/2026-12/trade/15/fao-59/2020-2029.json: hash or size differs');
+      expect(r.err).toContain('data/2026-12/trade/15/notes.txt');
+    } finally {
+      rmSync(allowlistPath, { force: true });
+    }
   });
 
   it('accepts properly labelled experimental MODIS land cover and refuses unlabelled or rankable experimental series (M4-08)', () => {

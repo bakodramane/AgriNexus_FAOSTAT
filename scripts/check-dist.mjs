@@ -4,11 +4,13 @@
 //   node scripts/check-dist.mjs [distDir] [--allowlist path] [--register path]
 //
 // Refuses: files no allowlist pattern matches; any path segment naming a fixture, synthetic, or quarantined
-// artefact; fixture paths or the synthetic-data marker inside text files; JSON documents marked synthetic;
-// release manifests that are synthetic, cite a licence not cleared in docs/LICENCE_REGISTER.md (or cleared
-// for tests only, or quarantined for a later milestone), cite quarantined climate/IPC sources, carry an
-// experimental series without its experimental status, non-ranking flag, and bilingual experimental labels,
-// or whose files do not match their recorded SHA-256 and size; a current.json that points anywhere else.
+// artefact; bilateral trade flows, regional shares, partner CSVs, and TM / L-02 metadata held back for
+// local releases only while owner action 12 is open; fixture paths or the synthetic-data marker inside
+// text files; JSON documents marked synthetic; release manifests that are synthetic, cite a licence not
+// cleared in docs/LICENCE_REGISTER.md (or cleared for tests only, quarantined for a later milestone, or
+// held local-only), cite quarantined climate/IPC sources, carry an experimental series without its
+// experimental status, non-ranking flag, and bilingual experimental labels, or whose files do not match
+// their recorded SHA-256 and size; a current.json that points anywhere else.
 // Hiding data in the UI does not make it publishable.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -71,11 +73,15 @@ const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 export function checkDist(dist, allowlist, register) {
   const problems = [];
   const patterns = allowlist.files.map(globToRegExp);
+  const localOnlyPatterns = (allowlist.local_only_paths ?? []).map(globToRegExp);
   const files = walk(dist).map((p) => relative(dist, p).split(sep).join('/'));
   const json = new Map();
 
   for (const rel of files) {
     if (!patterns.some((re) => re.test(rel))) problems.push(`not in the allowlist: ${rel}`);
+    if (localOnlyPatterns.some((re) => re.test(rel))) {
+      problems.push(`local-only bilateral trade artefact (owner action 12): ${rel}`);
+    }
     const segments = rel.toLowerCase().split('/');
     for (const word of allowlist.forbidden_segments) {
       if (segments.some((s) => s.includes(word))) problems.push(`fixture or synthetic path: ${rel}`);
@@ -100,6 +106,9 @@ export function checkDist(dist, allowlist, register) {
 
   const quarantinedLicences = new Set(allowlist.quarantined_licences ?? []);
   const quarantinedSources = new Set((allowlist.quarantined_sources ?? []).map((s) => String(s).toLowerCase()));
+  const localOnlyLicences = new Set(allowlist.local_only_licences ?? []);
+  const localOnlyDomains = new Set((allowlist.local_only_domains ?? []).map((s) => String(s).toUpperCase()));
+  const bilateralTradeHeldLocal = localOnlyLicences.has('L-02') || localOnlyDomains.has('TM');
   const experimentalDomains = new Set((allowlist.experimental_domains ?? []).map((s) => String(s).toUpperCase()));
   const experimentalLicences = new Set(allowlist.experimental_licences ?? []);
   const checkLicence = (where, licenceId) => {
@@ -109,6 +118,10 @@ export function checkDist(dist, allowlist, register) {
     }
     if (quarantinedLicences.has(licenceId)) {
       problems.push(`${where}: licence ${licenceId} is quarantined and may not enter a release`);
+      return;
+    }
+    if (localOnlyLicences.has(licenceId)) {
+      problems.push(`${where}: licence ${licenceId} is local-only while owner action 12 is open and may not enter a public release`);
       return;
     }
     const row = register.get(licenceId);
@@ -125,6 +138,39 @@ export function checkDist(dist, allowlist, register) {
       }
     }
   };
+  const checkDomain = (where, domain, ref) => {
+    const dom = domain ? String(domain).toUpperCase() : '';
+    if (dom && localOnlyDomains.has(dom)) {
+      problems.push(`${where}: domain ${dom} is local-only while owner action 12 is open and may not enter a public release`);
+      return;
+    }
+    if (!ref) return;
+    const norm = String(ref).toUpperCase();
+    for (const d of localOnlyDomains) {
+      if (new RegExp(`(^|:|\\.)${d}(:|\\.|$)`).test(norm)) {
+        problems.push(`${where}: domain ${d} (${ref}) is local-only while owner action 12 is open and may not enter a public release`);
+      }
+    }
+  };
+  const checkBilateralManifest = (where, doc) => {
+    if (!bilateralTradeHeldLocal || !doc || typeof doc !== 'object') return;
+    if (typeof doc.counts?.trade_observations === 'number' && doc.counts.trade_observations > 0) {
+      problems.push(`${where}: bilateral trade observations (${doc.counts.trade_observations}) are local-only while owner action 12 is open`);
+    }
+    if (Array.isArray(doc.trade)) {
+      for (const item of doc.trade) {
+        if (item?.index || item?.regions || (typeof item?.rows === 'number' && item.rows > 0)) {
+          problems.push(`${where}: bilateral trade metadata (trade[].index/regions/rows) is local-only while owner action 12 is open`);
+          break;
+        }
+      }
+    }
+    for (const f of doc.files ?? []) {
+      if (f?.schema === 'trade-shard' || f?.schema === 'trade-index' || f?.schema === 'trade-regions') {
+        problems.push(`${where}: bilateral trade file entry (${f.path}) is local-only while owner action 12 is open`);
+      }
+    }
+  };
 
   const manifests = files.filter((f) => /^data\/[^/]+\/manifest\.json$/.test(f));
   for (const path of manifests) {
@@ -138,12 +184,26 @@ export function checkDist(dist, allowlist, register) {
     for (const lic of m.licences ?? []) checkLicence(path, lic.licence_id);
     for (const src of m.sources ?? []) {
       checkSource(path, src.source_id);
+      checkDomain(path, src.domain, src.source_release_id);
       if (src.licence_id) checkLicence(`${path} (${src.source_release_id ?? src.source_id})`, src.licence_id);
+    }
+    checkBilateralManifest(path, m);
+    const entryPath = `${dir}entry.json`;
+    const entryDoc = json.get(entryPath);
+    if (entryDoc && typeof entryDoc === 'object') {
+      for (const lic of entryDoc.licences ?? []) checkLicence(entryPath, lic.licence_id);
+      for (const src of entryDoc.sources ?? []) {
+        checkSource(entryPath, src.source_id);
+        checkDomain(entryPath, src.domain, src.source_release_id);
+        if (src.licence_id) checkLicence(`${entryPath} (${src.source_release_id ?? src.source_id})`, src.licence_id);
+      }
+      checkBilateralManifest(entryPath, entryDoc);
     }
     const sourcesDoc = json.get(`${dir}catalogue/source-releases.json`);
     if (Array.isArray(sourcesDoc)) {
       for (const src of sourcesDoc) {
         checkSource(`${dir}catalogue/source-releases.json`, src.source_id);
+        checkDomain(`${dir}catalogue/source-releases.json`, src.domain, src.source_release_id);
         if (src.licence_id) checkLicence(`${dir}catalogue/source-releases.json (${src.source_release_id ?? src.source_id})`, src.licence_id);
       }
     }
@@ -155,6 +215,7 @@ export function checkDist(dist, allowlist, register) {
       checkLicence(where, s.licence_id);
       checkSource(where, s.source_id);
       checkSource(where, sid);
+      checkDomain(where, s.domain, sid);
       if (s.status !== 'stable' && s.status !== 'experimental') {
         problems.push(`${where}: series status must be "stable" or "experimental"`);
       }
