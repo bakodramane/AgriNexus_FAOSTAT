@@ -4,7 +4,7 @@ Updated: 13 December 2026, M4-03 session. Read this first in every session (`CLA
 
 ## Current milestone
 
-**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). The M4-03 candidate configuration and fixture checks are ready for review. The real climate release depends on access to its source archives. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
+**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). The M4-03 candidate configuration and fixture checks are ready for review. The source archives and French labels are available, and a climate-only build passed. Full-candidate validation is in progress. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
 
 **M3 — Trade (closed, merged).** M3-11 (dense flows, budgets, and M3 exit) is merged (PR 39): stress tests for a reporter with every partner (200 synthetic + 108 real Belgium coffee), World-level items (`1882`, `1944`, `fao:5000`), rapid filter changes, bounded caches, and post-stress memory; `scripts/perf.mjs` extended with dense-flow (`trade-dense`), World-level (`trade-world`), trade stress pass, and WebGL renderer reporting; local rebuild of real release `2026-12-agri-fs-13` (0 errors, 4 warnings, 0 mismatches across all three reconciliation checks); 44/44 real-release e2e tests passing; ten-run laptop benchmarks passing all four BUILD_BRIEF 9.1 budgets on Playwright Chromium, plus Intel Graphics D3D11 hardware GPU figures recorded against owner action 11; Food Trade Navigator parity exit review in `docs/FEATURE_PARITY.md`; and the M3 report in `docs/reports/M3.md`. M3-01 to M3-10 are merged to `main` (PRs 29 to 38).
 
@@ -14,18 +14,29 @@ M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriW
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M4-03 Climate release (real validation blocked)
+## M4-03 Climate release (full-candidate validation in progress)
 
 Requirements R-DATA-01 to R-DATA-03, R-REL-01, and R-REL-04. Parity rows P-CL-01 to P-CL-04 and P-CL-07. Decision D-113.
 
 - The candidate `2026-12-agri-fs-climate-14` selects all ten climate series and preserves the M3 release's existing series, derived methods, and trade scope. The land and irrigation and crops themes reuse 63 RL and QCL series through their canonical ids. Recomputed yields appear in both Agriculture and Climate & Resources. MODIS remains experimental and excluded from ranks.
 - ET item 7020 uses the publisher's December–November reporting year, with a separate period id such as `met-2021`. The English item label is gathered from the archive data, and the independent reconciliation reader uses the published item, element, and year codes. Synthetic validation includes an estimated temperature value and a missing value with their original flags.
-- The configured real build stopped at its first missing input, the QCL archive. The cloud proxy denied the official FAOSTAT and UNICEF download hosts. Natural Earth boundaries were fetched successfully. Current archive values for the four ACE golden cases remain unverified.
+- After source access was enabled, all required FAOSTAT archives, French labels, UNICEF JME, and Natural Earth boundaries were available. All ten climate series were re-verified against the four source archives with zero problems.
+- The first full-candidate build exposed a missing L-06 citation. The template now cites FAOSTAT’s MODIS-derived land-cover data under the existing owner decision OD-01, with the third-party terms still marked unverified under owner action 1.
+- A separate local build containing only ET, GT, SDGB, and LC wrote 94,375 observations with zero errors. Reconciliation sampled 726 observations across all four domains with zero mismatches. The full candidate retains M2 and M3 content and has its own pending validation.
+
+| ACE audit case | Value preserved from the current archive |
+|---|---|
+| Germany 2021 meteorological year | 1.319 °C, flag E |
+| Egypt 2021 water stress | 112.93%, flag E |
+| Malta 2012 water-use efficiency | 199.41 USD/m³, flag A |
+| Brazil 2022 agrifood-system emissions | 2,306,998.6217 kt CO₂eq, flag E |
+
+All four values match the ACE audit at the reported precision.
 
 | Check | Result |
 |---|---|
 | `agrinexus series` | 226 canonical series, 293 aliases, 73 series tagged for climate |
-| Pipeline tests and Ruff | 685 passed, 20 skipped. The skips cover five real climate checks and 15 earlier checks that need source archives. Ruff lint and format passed |
+| Pipeline tests and Ruff | 705 passed with the real input archives and the climate-only build. Ruff lint and format passed |
 | `agrinexus release --fixtures` | Built with zero errors and zero warnings. The separate ET fixture also passed source-row reconciliation |
 | Frontend type checking, lint, schema generation, unit tests, build, size, and distribution allowlist | Passed, including 662 unit tests |
 
