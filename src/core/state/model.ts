@@ -50,6 +50,9 @@ export interface SplitMapState {
 
 export type StateLang = 'en' | 'fr';
 
+export const CLIMATE_PRESETS = ['yield-temperature', 'sahel-millet', 'yield-rainfall', 'sorghum-spi', 'irrigation-water-stress', 'cropland-forest-change', 'production-emissions', 'same-indicator-years'] as const;
+export type ClimatePresetId = (typeof CLIMATE_PRESETS)[number];
+
 export interface ViewState {
   module: ModuleId;
   lang: StateLang | null;
@@ -74,6 +77,7 @@ export interface ViewState {
   lite: boolean | null;
   camera: Camera | null;
   splitMap: SplitMapState | null;
+  preset: ClimatePresetId | null;
 }
 
 export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
@@ -94,6 +98,7 @@ export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
   lite: null,
   camera: null,
   splitMap: null,
+  preset: null,
 });
 
 // Identifier patterns follow schemas/common.schema.json (GeoId, PeriodId, SeriesId, ReleaseId),

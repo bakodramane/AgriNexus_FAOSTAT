@@ -4,11 +4,12 @@
 // Ported in idea from Zero Hunger Explorer 57f67c3 `src/features/compare/CompareExplorer.tsx` (trend
 // lines, table, CSV) and AgriWorld ee36c4a `src/components/Compare.tsx`; the scatter plot is not ported.
 import { type ChangeEvent, useMemo, useState } from 'react';
-import { addToCompare, COMPARE_MAX, COMPARE_MIN, comparePicks, type Geography, removeFromCompare, type Series, type ViewState } from '@/core';
+import { addToCompare, CLIMATE_PRESET_PARAMETERS, climatePresetView, COMPARE_MAX, COMPARE_MIN, comparePicks, type Geography, removeFromCompare, serialiseHash, type Series, type ViewState } from '@/core';
 import { type LoadedRelease, useReleaseState, useSeries } from '@/data';
 import { useColourScheme } from '@/geo';
 import { compareNames, formatNumber, formatObservationValue, useLang } from '@/i18n';
-import { assignSlots, chooseSeries, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, isAreaType, themeGroups } from '@/ui';
+import { assignSlots, chooseSeries, ClimatePresetNotes, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, isAreaType, themeGroups } from '@/ui';
+import { ClimateTrends } from './ClimateTrends';
 import { compareGrid, compareSeries, plotted, withoutValues } from './model';
 import { mapSeriesGroups, SplitMaps } from './SplitMaps';
 
@@ -23,6 +24,7 @@ export default function CompareModule({ view, update }: CompareProps) {
   const groups = useMemo(() => release ? mapSeriesGroups(release.series) : [], [release]);
   const options = useMemo(() => groups.flatMap((group) => group.series), [groups]);
   if (!release) return null; // the shell reports loading and errors
+  if (view.preset) return <PresetView release={release} groups={groups} view={view} update={update} />;
   const first = chooseSeries(view.indicator, options, 'agriculture');
   const split = view.splitMap;
   const second = options.find((series) => series.series_id === split?.indicator);
@@ -43,6 +45,40 @@ export default function CompareModule({ view, update }: CompareProps) {
         : <Compare release={release} view={view} update={update} />}
       {split && (!first || !second) && <p role="status">{t('compare.maps.unavailable')}</p>}
     </>
+  );
+}
+
+function PresetView({ release, groups, view, update }: CompareProps & { release: LoadedRelease; groups: ReturnType<typeof mapSeriesGroups> }) {
+  const { t } = useLang();
+  const id = view.preset;
+  if (!id) return null;
+  const preset = CLIMATE_PRESET_PARAMETERS[id];
+  const yieldOverride = view.indicator ? release.seriesById.get(view.indicator) : undefined;
+  const supportedYield = id === 'yield-temperature' && yieldOverride?.domain === 'QCL' && yieldOverride.element?.code === '5412';
+  const left = preset ? release.seriesById.get(supportedYield ? yieldOverride.series_id : preset.left) : undefined;
+  const right = preset ? release.seriesById.get(preset.right) : undefined;
+  const original = climatePresetView(view, id, view.geography);
+  const split = original?.splitMap ? { ...original.splitMap, ...view.splitMap, indicator: original.splitMap.indicator } : null;
+  const mapView = view.camera || !original?.camera ? view : { ...view, camera: original.camera };
+  const offersTrends = preset?.kind === 'temperature-yield';
+  const trends = offersTrends && !view.splitMap;
+  const back = serialiseHash({ ...view, module: 'climate', preset: null, splitMap: null, changeFrom: null, indicator: null });
+  return (
+    <div className="indicator">
+      <h2>{t(`climate.presets.${id}.title`)}</h2>
+      <ClimatePresetNotes preset={id} />
+      <p><a href={back}>{t('climate.presets.back')}</a></p>
+      {preset && left && right && offersTrends && (
+        <div className="indicator__buttons">
+          <button type="button" onClick={() => update({ indicator: left.series_id, splitMap: trends ? split : null })}>
+            {t(trends ? 'climate.presets.maps' : 'climate.presets.trends')}
+          </button>
+        </div>
+      )}
+      {!preset || !left || !right || !split ? <p role="status">{t(preset ? 'climate.presets.unavailable' : 'climate.presets.quarantined')}</p>
+        : trends ? <ClimateTrends release={release} view={view} update={update} yieldSeries={left} temperature={right} africa={preset.africa === true} />
+        : <SplitMaps release={release} view={mapView} update={update} split={split} left={left} right={right} groups={groups} preset={preset} />}
+    </div>
   );
 }
 

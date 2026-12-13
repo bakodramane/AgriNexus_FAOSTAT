@@ -33,6 +33,7 @@ const full: ViewState = {
   lite: true,
   camera: { lon: -1.5, lat: 12.25, zoom: 4.5 },
   splitMap: null,
+  preset: null,
 };
 
 describe('split maps in the link (M4-05)', () => {
@@ -55,6 +56,14 @@ describe('split maps in the link (M4-05)', () => {
       { key: 'p2', reason: 'conflict' }, { key: 'g2', reason: 'invalid_value' }, { key: 'cam2', reason: 'invalid_value' },
     ]));
   });
+});
+
+it('retains a known climate preset only in Compare links', () => {
+  const hash = '#/compare/m49:854?v=1&preset=yield-temperature';
+  expect(parseHash(hash).issues).toEqual([]);
+  expect(serialiseHash(parseHash(hash).state)).toBe(hash);
+  expect(parseHash('#/compare?v=1&preset=unsafe')).toMatchObject({ state: { preset: null }, issues: [{ key: 'preset', reason: 'invalid_value' }] });
+  expect(parseHash('#/climate?v=1&preset=yield-temperature')).toMatchObject({ state: { preset: null }, issues: [{ key: 'preset', reason: 'conflict' }] });
 });
 
 describe('change period (P-SH-21)', () => {

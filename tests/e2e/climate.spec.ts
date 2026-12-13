@@ -39,3 +39,41 @@ test('the climate crop picker labels experimental series and carries area and pe
   await expect(page).toHaveURL(/#\/agriculture\/m49:854\?/);
   await expect(page.getByTestId('period-value')).toHaveText('2024');
 });
+
+test('climate presets open a bilingual comparison and explain the rainfall quarantine (M4-06)', async ({ page }) => {
+  await page.goto('./#/climate/m49:854?v=1&lite=1');
+  await page.getByText('Climate comparison presets', { exact: true }).click();
+  const rainfall = page.getByTestId('climate-preset-yield-rainfall');
+  await rainfall.locator('summary').click();
+  await expect(rainfall).toContainText('inputs are quarantined');
+  await expect(rainfall.getByRole('link')).toHaveCount(0);
+  const preset = page.getByTestId('climate-preset-yield-temperature');
+  await preset.locator('summary').click();
+  await expect(preset).toContainText('What the comparison cannot tell you');
+  await preset.getByRole('link').click();
+  await expect(page).toHaveURL(/#\/compare\/m49:854\?.*preset=yield-temperature/);
+  await expect(page.getByTestId('split-period-left')).toHaveValue('2023');
+  await expect(page.getByTestId('split-period-right')).toHaveValue('met-2023');
+  await page.getByRole('button', { name: 'Compare temperature and yield over time' }).click();
+  const table = page.getByTestId('climate-yield-table');
+  await expect(table.locator('[data-year="2023"]')).toContainText('1.25');
+  await expect(table.locator('[data-year="2024"]')).toContainText('Missing');
+  await expect(table.locator('[data-year="2022"]')).toHaveCount(0);
+  await expect(page.getByText(/cannot establish whether temperature affected yield/)).toBeVisible();
+  await expect(page.getByTestId('trend-chart')).toHaveCount(2);
+  await expectNoAxeViolations(page);
+  await page.reload();
+  await expect(table).toBeVisible();
+  await page.getByTestId('lang-fr').click();
+  await expect(page.getByRole('heading', { name: 'Rendement et anomalie de température' })).toBeVisible();
+  await expect(table.locator('[data-year="2023"]')).toContainText('1,25');
+  await expectNoAxeViolations(page);
+});
+
+test('the climate production link keeps the selected crop, area, and period when opening paired trends', async ({ page }) => {
+  await page.goto('./#/climate/m49:854?v=1&i=faostat.qcl.56.5312&p=2024&lite=1');
+  await page.getByTestId('climate-crop-links').getByRole('link', { name: 'Compare temperature and yield over time' }).click();
+  await expect(page).toHaveURL(/#\/compare\/m49:854\?v=1&p=2024&i=faostat.qcl.56.5412.*preset=yield-temperature/);
+  await expect(page.getByLabel('Country or territory')).toHaveValue('m49:854');
+  await expect(page.getByTestId('climate-yield-table')).toContainText('1,200');
+});

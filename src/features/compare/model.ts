@@ -54,3 +54,37 @@ export function commonMapPeriods(left: readonly Period[], right: readonly Period
   const ids = new Set(right.map((p) => p.period_id));
   return left.filter((p) => ids.has(p.period_id));
 }
+
+/** This explicit pairing is only for calendar-year yield beside meteorological-year ET. */
+export function temperatureYieldPeriods(yieldPeriods: readonly Period[], temperaturePeriods: readonly Period[]) {
+  const temperatureByYear = new Map(
+    temperaturePeriods.filter((p) => p.frequency === 'annual' && p.calendar === 'meteorological_year')
+      .map((p) => [p.end.slice(0, 4), p]),
+  );
+  return yieldPeriods.flatMap((yieldPeriod) => {
+    if (yieldPeriod.frequency !== 'annual' || yieldPeriod.calendar !== 'gregorian') return [];
+    const year = yieldPeriod.end.slice(0, 4);
+    const temperaturePeriod = temperatureByYear.get(year);
+    return temperaturePeriod ? [{ year, yieldPeriod, temperaturePeriod }] : [];
+  }).sort((a, b) => a.year.localeCompare(b.year));
+}
+
+export function temperatureYieldRows(
+  yieldObservations: readonly Observation[], temperatureObservations: readonly Observation[],
+  geography: string, periods: ReadonlyMap<string, Period>,
+) {
+  const observationsByPeriod = (rows: readonly Observation[]) => new Map(
+    rows.filter((o) => o.geo_id === geography).map((o) => [o.period_id, o]),
+  );
+  const y = observationsByPeriod(yieldObservations);
+  const t = observationsByPeriod(temperatureObservations);
+  const cataloguePeriods = (ids: Iterable<string>) => [...ids].flatMap((id) => {
+    const period = periods.get(id);
+    return period ? [period] : [];
+  });
+  return temperatureYieldPeriods(cataloguePeriods(y.keys()), cataloguePeriods(t.keys())).map((row) => ({
+    ...row,
+    yieldObservation: y.get(row.yieldPeriod.period_id),
+    temperatureObservation: t.get(row.temperaturePeriod.period_id),
+  }));
+}

@@ -5,6 +5,7 @@
 // src/utils/url.ts (see tests/unit/state/url.test.ts for citations and SHAs).
 import {
   type Camera,
+  CLIMATE_PRESETS,
   COMPARE_MAX,
   COMPARE_MIN,
   DEFAULT_VIEW,
@@ -23,7 +24,7 @@ export const URL_VERSION = 1;
 export const MAX_HASH_LENGTH = 2048;
 
 /** Query keys in canonical order. */
-export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam', 'i2', 'link', 'p2', 'g2', 'cam2'] as const;
+export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam', 'i2', 'link', 'p2', 'g2', 'cam2', 'preset'] as const;
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export type UrlIssueReason =
@@ -230,6 +231,12 @@ export function parseHash(hash: string): ParsedUrl {
       if (get(key) !== undefined && !issues.some((issue) => issue.key === key)) issues.push({ key, reason: 'conflict' });
     }
   }
+  const preset = get('preset');
+  if (preset !== undefined) {
+    if (!isOneOf(CLIMATE_PRESETS, preset)) bad('preset');
+    else if (state.module === 'compare') state.preset = preset;
+    else issues.push({ key: 'preset', reason: 'conflict' });
+  }
   return { state, issues };
 }
 
@@ -267,6 +274,7 @@ export function serialiseHash(state: ViewState): string {
       if (split.camera) p.set('cam2', serialiseCamera(split.camera));
     }
   }
+  if (state.module === 'compare' && state.preset) p.set('preset', state.preset);
   // Commas and colons are safe in a fragment; keep them readable.
   return `${path}?${p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':')}`;
 }

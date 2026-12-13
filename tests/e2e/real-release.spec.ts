@@ -597,6 +597,48 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expectNoAxeViolations(page);
   });
 
+  test('climate presets retain native reporting periods and archive values (M4-06)', async ({ page }) => {
+    await page.goto('./#/climate/m49:276?v=1&i=faostat.qcl.56.5412&p=2021&lite=1');
+    await page.getByTestId('climate-crop-links').getByRole('link', { name: 'Compare temperature and yield over time' }).click();
+    await expect(page).toHaveURL(/#\/compare\/m49:276\?.*p=2021.*preset=yield-temperature/);
+    const row = page.getByTestId('climate-yield-table').locator('[data-year="2021"]');
+    await expect(row.getByRole('cell').first()).toContainText('10,361');
+    await expect(row.getByRole('cell').last()).toContainText('1.32');
+    await expect(row.getByRole('cell').last()).toContainText('2021 (Dec to Nov)');
+    await expect(row.getByRole('cell').last()).toContainText('Estimated');
+    await expectNoAxeViolations(page);
+    await page.getByRole('button', { name: 'Open the comparison maps' }).click();
+    await expect(page.getByTestId('split-period-left')).toHaveValue('2021');
+    await expect(page.getByTestId('split-period-right')).toHaveValue('met-2021');
+  });
+
+  test('the change, two-year, and Africa presets retain their parameters (M4-06)', async ({ page }) => {
+    await page.goto('./#/climate/m49:276?v=1&lite=1');
+    await page.getByText('Climate comparison presets', { exact: true }).click();
+    const change = page.getByTestId('climate-preset-cropland-forest-change');
+    await change.locator('summary').click();
+    await change.getByRole('link').click();
+    await expect(page).toHaveURL(/f=2000.*preset=cropland-forest-change/);
+    await expect(page.getByTestId('change-section')).toHaveCount(2);
+    await page.getByTestId('split-period-left').selectOption('2021');
+    await expect(page.getByTestId('change-table').first().getByRole('row', { name: /Germany/ }).getByRole('cell').nth(2)).toHaveText('-1.3');
+    await expect(page.getByTestId('change-table').last().getByRole('row', { name: /Germany/ }).getByRole('cell').nth(2)).toHaveText('+1');
+    await expectNoAxeViolations(page);
+
+    await page.goto('./#/compare/m49:276?v=1&lite=1&preset=same-indicator-years');
+    await expect(page.getByTestId('split-period-right')).toHaveValue('2000');
+    await expect(page.getByTestId('map-legend')).toHaveCount(1);
+
+    await page.goto('./#/compare?v=1&lite=1&preset=sahel-millet');
+    const area = page.getByLabel('Country or territory');
+    await expect(area.locator('option[value="m49:276"]')).toHaveCount(0);
+    await area.selectOption('m49:854');
+    await expect(page.getByTestId('climate-yield-table').locator('[data-year="2021"]').getByRole('cell').first()).toContainText('722');
+    await page.getByRole('button', { name: 'Open the comparison maps' }).click();
+    await expect(page.getByTestId('svg-map').first().locator('[data-feature="ne:BFA"]')).toBeAttached();
+    await expect(page.getByTestId('svg-map').first().locator('[data-feature="ne:DEU"]')).toHaveCount(0);
+  });
+
   test('Egypt water stress stays above 100%, and MODIS is visibly experimental', async ({ page }) => {
     await page.goto('./#/climate/m49:818?v=1&i=faostat.sdgb.24027-_T.6121&p=2021&lite=1');
     await expect(page.getByText(/AQUASTAT via FAOSTAT.*exceed 100%/)).toBeVisible();
