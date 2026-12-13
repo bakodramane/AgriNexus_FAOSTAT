@@ -19,10 +19,11 @@ def test_reads_the_real_register() -> None:
 
 def test_every_named_licence_is_in_the_register() -> None:
     loaded = licences.load()
-    assert {"L-01", "L-02", "L-05", "L-12", "L-14"} <= set(loaded)
+    assert {"L-01", "L-02", "L-05", "L-06", "L-12", "L-14"} <= set(loaded)
     assert "UNSD (UN Comtrade) and Eurostat" in loaded["L-02"].citation
     assert "not yet verified" in loaded["L-02"].licence  # owner action 12
     assert loaded["L-01"].licence == "CC BY 4.0"
+    assert "MODIS" in loaded["L-06"].citation and "not yet verified" in loaded["L-06"].licence
     assert loaded["L-14"].citation == "Synthetic test data — not real statistics."
 
 
@@ -36,6 +37,7 @@ def _register(tmp_path: Path, status: str) -> Path:
         "| L-03 | Third party | FAO | CC BY 4.0 | — | `cleared` | x |\n"
         "| L-07 | JME | UNICEF | — | — | `cleared` | x |\n"
         "| L-05 | Other | FAO | CC BY 4.0 | — | `pending` | x |\n"
+        "| L-06 | Land cover | FAO | — | — | `cleared` | x |\n"
         "| L-12 | Boundaries | Natural Earth | Public domain | — | `cleared` | x |\n"
         "| L-14 | Fixtures | AgriNexus | Apache-2.0 | — | `cleared` for tests only | x |\n",
         encoding="utf-8",

@@ -7,7 +7,7 @@ import re
 import yaml
 from conftest import REPO
 
-from agrinexus import inputs, series
+from agrinexus import inputs, licences, registry, series
 
 
 def test_upstreams_match_the_audit_pins() -> None:
@@ -45,6 +45,10 @@ def test_climate_candidate_preserves_m3_series_and_adds_all_climate_domains() ->
         assert candidate[field] == previous[field]
     climates = {"ET", "GT", "SDGB", "LC"}
     assert set(candidate["domains"]) - set(previous["domains"]) == climates
+    licence_table = licences.load()
+    source = registry.faostat()
+    for domain in candidate["domains"]:
+        licences.require_publishable(licence_table, source.domain(domain).licence, synthetic=False)
     register = series.load()
     definitions = series.release_series(register, candidate["series"])["series"]
     by_id = {entry["series_id"]: entry for entry in definitions}

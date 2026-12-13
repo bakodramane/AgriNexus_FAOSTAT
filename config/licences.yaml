@@ -25,6 +25,10 @@ licences:
   L-05:
     licence: CC BY 4.0
     citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0."
+  L-06:
+    # LC selects only the MODIS-derived series. Owner action 1 tracks the third-party terms.
+    licence: Owner permission (OD-01); MODIS source terms not yet verified
+    citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. The selected estimates are compiled from MODIS land-cover maps."
   L-14:
     licence: Apache-2.0
     citation: "Synthetic test data — not real statistics."
