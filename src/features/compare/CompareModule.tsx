@@ -10,6 +10,7 @@ import { useColourScheme } from '@/geo';
 import { compareNames, formatNumber, formatObservationValue, useLang } from '@/i18n';
 import { assignSlots, chooseSeries, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, isAreaType, themeGroups } from '@/ui';
 import { compareGrid, compareSeries, plotted, withoutValues } from './model';
+import { mapSeriesGroups, SplitMaps } from './SplitMaps';
 
 export interface CompareProps {
   view: ViewState;
@@ -18,8 +19,31 @@ export interface CompareProps {
 
 export default function CompareModule({ view, update }: CompareProps) {
   const { release } = useReleaseState();
+  const { t } = useLang();
+  const groups = useMemo(() => release ? mapSeriesGroups(release.series) : [], [release]);
+  const options = useMemo(() => groups.flatMap((group) => group.series), [groups]);
   if (!release) return null; // the shell reports loading and errors
-  return <Compare release={release} view={view} update={update} />;
+  const first = chooseSeries(view.indicator, options, 'agriculture');
+  const split = view.splitMap;
+  const second = options.find((series) => series.series_id === split?.indicator);
+  return (
+    <>
+      {first && (
+        <div className="indicator__buttons">
+          <button type="button" onClick={() => update(split
+            ? { splitMap: null }
+            : { indicator: first.series_id, splitMap: { indicator: first.series_id, linked: true, period: null, geography: null, camera: null } }
+          )}>
+            {t(split ? 'compare.maps.openTrends' : 'compare.maps.open')}
+          </button>
+        </div>
+      )}
+      {split && first && second
+        ? <SplitMaps release={release} view={view} update={update} split={split} left={first} right={second} groups={groups} />
+        : <Compare release={release} view={view} update={update} />}
+      {split && (!first || !second) && <p role="status">{t('compare.maps.unavailable')}</p>}
+    </>
+  );
 }
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);

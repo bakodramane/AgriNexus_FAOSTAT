@@ -23,7 +23,7 @@ export const URL_VERSION = 1;
 export const MAX_HASH_LENGTH = 2048;
 
 /** Query keys in canonical order. */
-export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam'] as const;
+export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam', 'i2', 'link', 'p2', 'g2', 'cam2'] as const;
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export type UrlIssueReason =
@@ -61,6 +61,8 @@ const round = (x: number, digits: number) => {
   const r = Number(x.toFixed(digits));
   return Object.is(r, -0) ? 0 : r;
 };
+const serialiseCamera = ({ lon, lat, zoom }: Camera): string => `${round(lon, 4)},${round(lat, 4)},${round(zoom, 2)}`;
+const isSeriesId = (id: string): boolean => id.length <= MAX_SERIES_ID_LENGTH && PATTERNS.series.test(id);
 
 /** Parse a location hash ("#/trade/m49:854?v=1&…"). Unknown or invalid parts fall back to defaults. */
 export function parseHash(hash: string): ParsedUrl {
@@ -162,7 +164,7 @@ export function parseHash(hash: string): ParsedUrl {
   }
   const i = get('i');
   if (i !== undefined) {
-    if (i.length <= MAX_SERIES_ID_LENGTH && PATTERNS.series.test(i)) state.indicator = i;
+    if (isSeriesId(i)) state.indicator = i;
     else bad('i');
   }
   const c = get('c');
@@ -201,6 +203,33 @@ export function parseHash(hash: string): ParsedUrl {
     if (parsed) state.camera = parsed;
     else bad('cam');
   }
+  const second = get('i2');
+  if (second !== undefined && !isSeriesId(second)) bad('i2');
+  const link = get('link');
+  if (link !== undefined && link !== '0') bad('link');
+  if (second && isSeriesId(second)) {
+    const linked = link !== '0';
+    const period = get('p2');
+    const geography = get('g2');
+    const camera = get('cam2');
+    if (period !== undefined && !PATTERNS.period.test(period)) bad('p2');
+    if (geography !== undefined && !PATTERNS.geo.test(geography)) bad('g2');
+    const parsedCamera = camera === undefined ? null : parseCamera(camera);
+    if (camera !== undefined && parsedCamera === null) bad('cam2');
+    state.splitMap = {
+      indicator: second,
+      linked,
+      period: !linked && period && PATTERNS.period.test(period) ? period : null,
+      geography: !linked && geography && PATTERNS.geo.test(geography) ? geography : null,
+      camera: !linked ? parsedCamera : null,
+    };
+  }
+  if (!state.splitMap && link === '0') issues.push({ key: 'link', reason: 'conflict' });
+  if (state.splitMap?.linked !== false) {
+    for (const key of ['p2', 'g2', 'cam2'] as const) {
+      if (get(key) !== undefined && !issues.some((issue) => issue.key === key)) issues.push({ key, reason: 'conflict' });
+    }
+  }
   return { state, issues };
 }
 
@@ -227,9 +256,16 @@ export function serialiseHash(state: ViewState): string {
   if (state.mapMode !== DEFAULT_VIEW.mapMode) p.set('mm', state.mapMode);
   if (state.scale !== null) p.set('s', state.scale);
   if (state.lite !== null) p.set('lite', state.lite ? '1' : '0');
-  if (state.camera) {
-    const { lon, lat, zoom } = state.camera;
-    p.set('cam', `${round(lon, 4)},${round(lat, 4)},${round(zoom, 2)}`);
+  if (state.camera) p.set('cam', serialiseCamera(state.camera));
+  if (state.splitMap) {
+    const split = state.splitMap;
+    p.set('i2', split.indicator);
+    if (!split.linked) {
+      p.set('link', '0');
+      if (split.period) p.set('p2', split.period);
+      if (split.geography) p.set('g2', split.geography);
+      if (split.camera) p.set('cam2', serialiseCamera(split.camera));
+    }
   }
   // Commas and colons are safe in a fragment; keep them readable.
   return `${path}?${p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':')}`;
@@ -237,5 +273,10 @@ export function serialiseHash(state: ViewState): string {
 
 /** True when two states differ only in the camera (history uses replace, not push, for those). */
 export function onlyCameraChanged(a: ViewState, b: ViewState): boolean {
-  return serialiseHash({ ...a, camera: null }) === serialiseHash({ ...b, camera: null });
+  const withoutCameras = (state: ViewState) => serialiseHash({
+    ...state,
+    camera: null,
+    splitMap: state.splitMap && { ...state.splitMap, camera: null },
+  });
+  return withoutCameras(a) === withoutCameras(b);
 }

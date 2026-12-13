@@ -1,0 +1,33 @@
+.split-maps__panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1.25rem;
+}
+
+.split-maps__pane {
+  min-width: 0;
+}
+
+.split-maps__pane > label,
+.split-maps__pane > label > select {
+  display: block;
+}
+
+.split-maps__pane select {
+  max-width: 100%;
+  min-height: 2.75rem;
+}
+
+.split-maps__pane button {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.split-maps__pane .geo-map--gl .geo-map__canvas {
+  height: clamp(14rem, 32vw, 22rem);
+}
+
+.split-maps__pane summary {
+  cursor: pointer;
+  padding-block: 0.6rem;
+}

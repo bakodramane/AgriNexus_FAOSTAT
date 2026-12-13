@@ -2,7 +2,7 @@
 // Synthetic values only.
 import { describe, expect, it } from 'vitest';
 import type { Observation, ObservationStatus, Period, Series } from '@/core';
-import { compareGrid, compareSeries, plotted, withoutValues } from '@/features/compare/model';
+import { commonMapPeriods, compareGrid, compareSeries, plotted, splitMapComparison, withoutValues } from '@/features/compare/model';
 import { assignSlots, COMPARE_COLOURS } from '@/ui';
 
 const obs = (geoId: string, p: string, value: number | null, status: ObservationStatus = 'observed', dimensions: Record<string, string> = {}): Observation =>
@@ -57,5 +57,37 @@ describe('comparison colours', () => {
     expect(COMPARE_COLOURS.light).toHaveLength(5);
     expect(COMPARE_COLOURS.dark).toHaveLength(5);
     expect(assignSlots(['a', 'b', 'c', 'd', 'e'], new Map()).get('e')).toBe(4);
+  });
+});
+
+describe('split maps (R-CMP-01, R-STAT-03)', () => {
+  const anomaly = {
+    series_id: 'temperature', unit: { code: '°C', multiplier: 1 },
+    baseline: { id: '1951-1980', period: '1951-1980', provider: 'Synthetic provider' },
+  } as Series;
+  const emission = {
+    series_id: 'farm-gate', unit: { code: 'kt CO2eq', multiplier: 1 },
+    emissions_scope: 'farm_gate', gwp_basis: 'AR5',
+  } as Series;
+
+  it('shares a scale only for one series and keeps other comparable indicators on independent legends', () => {
+    expect(splitMapComparison(anomaly, anomaly)).toEqual({ kind: 'shared_scale' });
+    expect(splitMapComparison(anomaly, { ...anomaly, series_id: 'temperature-other-item' })).toEqual({ kind: 'independent_legends' });
+    expect(splitMapComparison(anomaly, emission)).toEqual({ kind: 'independent_legends' });
+  });
+
+  it('blocks mismatched temperature baselines and emissions scopes', () => {
+    expect(splitMapComparison(anomaly, { ...anomaly, series_id: 'later-baseline', baseline: '1991–2020' }))
+      .toEqual({ kind: 'blocked', reason: 'baseline_mismatch' });
+    expect(splitMapComparison(emission, { ...emission, series_id: 'food-system', emissions_scope: 'agrifood_systems' }))
+      .toEqual({ kind: 'blocked', reason: 'emissions_scope_mismatch' });
+  });
+
+  it('uses common period identities and keeps calendar and meteorological years distinct', () => {
+    const calendar = period('2021', '2021-01-01');
+    const meteorological = period('met-2021', '2020-12-01');
+    const previous = period('2020', '2020-01-01');
+    expect(commonMapPeriods([previous, calendar], [meteorological, calendar])).toEqual([calendar]);
+    expect(commonMapPeriods([calendar], [meteorological])).toEqual([]);
   });
 });

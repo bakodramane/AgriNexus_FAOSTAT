@@ -19,6 +19,7 @@ import { MapTooltip, type TooltipState } from './Tooltip';
 import { areaAnchors } from './keyboard';
 import { type FlowOverlay, type MapViewProps, type RendererProps, symbolPoints } from './types';
 import { useAreaKeyboard } from './useAreaKeyboard';
+import { comparisonCamera, MAX_SPLIT_ZOOM } from './sync';
 
 function bounds(collection: BoundaryCollection): [[number, number], [number, number]] {
   let w = 180;
@@ -429,6 +430,51 @@ export default function MapLibreMap(props: RendererProps) {
       current = false;
     };
   }, [ready, flows]);
+
+  const { side, sync, view: splitView } = props.camera ?? {};
+  const home = useRef<{ lon: number; lat: number; zoom: number } | null>(null);
+  useEffect(() => {
+    const map = loadedMap;
+    if (!map || !sync || !side) return;
+    const { lng, lat } = map.getCenter();
+    const zoom = map.getZoom();
+    const base = { lon: lng, lat, zoom };
+    home.current = base;
+    map.setMinZoom(zoom);
+    map.setMaxZoom(zoom + MAX_SPLIT_ZOOM);
+    const getCamera = () => {
+      const { lng, lat } = map.getCenter();
+      return comparisonCamera(lng, lat, map.getZoom() - base.zoom);
+    };
+    const unregister = sync.register(side, {
+      getCamera,
+      jumpTo: (camera) => map.jumpTo({ center: [camera.lon, camera.lat], zoom: base.zoom + camera.zoom }),
+      onMove: (listener) => {
+        map.on('move', listener);
+        return () => { map.off('move', listener); };
+      },
+    });
+    const settled = () => {
+      const camera = getCamera();
+      map.getCanvas().dataset.zoom = camera.zoom.toFixed(2);
+      if (!sync.aligning) latest.current.camera?.onChange(camera);
+    };
+    map.on('moveend', settled);
+    return () => {
+      unregister();
+      map.off('moveend', settled);
+      home.current = null;
+    };
+  }, [loadedMap, side, sync]);
+
+  const splitLon = splitView?.lon;
+  const splitLat = splitView?.lat;
+  const splitZoom = splitView?.zoom;
+  useEffect(() => {
+    if (!loadedMap || !side || !sync || !home.current) return;
+    const { lon, lat } = home.current;
+    sync.restore(side, comparisonCamera(splitLon ?? lon, splitLat ?? lat, splitZoom ?? 0));
+  }, [loadedMap, side, sync, splitLon, splitLat, splitZoom]);
 
   // Bring the focused area into view when it is off screen.
   const anchor = keys.focusedAnchor;

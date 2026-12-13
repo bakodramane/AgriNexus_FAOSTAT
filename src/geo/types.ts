@@ -1,6 +1,14 @@
-import type { BoundaryCollection, BoundaryFeature } from '@/core';
+import type { BoundaryCollection, BoundaryFeature, Camera } from '@/core';
 import type { FlowLine, LonLat } from './flows';
 import type { ColourScheme, MapFill } from './palette';
+import type { CameraSync, MapSide } from './sync';
+
+export interface MapCamera {
+  side: MapSide;
+  sync: CameraSync;
+  view: Camera | null;
+  onChange: (camera: Camera) => void;
+}
 
 /** What every map renderer receives. Renderers draw; they never decide classes or wording. */
 export interface MapViewProps {
@@ -16,6 +24,8 @@ export interface MapViewProps {
   describe: (feature: BoundaryFeature) => string;
   /** Accessible name of the map. */
   label: string;
+  /** Controlled camera for a pane in the split comparison. */
+  camera?: MapCamera;
   /**
    * Proportional symbols (P-SH-05): radius in CSS pixels for each geography with a circle. When set,
    * the fills carry only which areas have a value; the circles carry the amount.

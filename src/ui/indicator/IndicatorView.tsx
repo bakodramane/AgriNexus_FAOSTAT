@@ -4,7 +4,7 @@
 // flags, the trend of a selected area with its bounds band, and exports. The view state comes from the
 // shell as props (D-18): the series id and period travel in the URL; the theme follows the series.
 // Moved here from the agriculture module so that feature modules share it without importing each other.
-import { type ChangeEvent, type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useCallback, useId, useMemo, useState } from 'react';
 import {
   type BoundaryFeature,
   effectiveScale,
@@ -695,23 +695,26 @@ interface TableSectionProps {
   caption: string;
   unit: string;
   onSelect: (geoId: string) => void;
+  selected?: string | null;
+  selectLabel?: (name: string) => string;
 }
 
-function TableSection({ release, series, shown, caption, unit, onSelect }: TableSectionProps) {
+export function TableSection({ release, series, shown, caption, unit, onSelect, selected, selectLabel }: TableSectionProps) {
   const { t, lang } = useLang();
+  const id = useId();
   const [filter, setFilter] = useState<AreaFilter>('areas');
   const rows = useMemo(() => tableRows(shown, filter, release.geoById, compareNames(lang), (g) => g.label[lang]), [shown, filter, release, lang]);
   const bounds = boundsHeader(series, t);
   const ranks = useMemo(() => rankInfo(series, shown, release.geoById), [series, shown, release]);
   const showRanks = ranks !== null && filter === 'areas';
   return (
-    <section aria-labelledby="ind-table" className="indicator__table">
-      <h2 id="ind-table">{t('indicator.tableHeading')}</h2>
+    <section aria-labelledby={`${id}-heading`} className="indicator__table">
+      <h2 id={`${id}-heading`}>{t('indicator.tableHeading')}</h2>
       <fieldset className="indicator__filter">
         <legend>{t('indicator.filterLabel')}</legend>
         {(['areas', 'aggregates'] as const).map((f) => (
           <label key={f}>
-            <input type="radio" name="area-filter" value={f} checked={filter === f} onChange={() => setFilter(f)} /> {t(`indicator.filter.${f}`)}
+            <input type="radio" name={`${id}-filter`} value={f} checked={filter === f} onChange={() => setFilter(f)} /> {t(`indicator.filter.${f}`)}
           </label>
         ))}
       </fieldset>
@@ -719,9 +722,9 @@ function TableSection({ release, series, shown, caption, unit, onSelect }: Table
       {rows.length === 0 ? (
         <p>{t('indicator.noRows')}</p>
       ) : (
-        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="ind-table-caption">
+        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={`${id}-caption`}>
           <table data-testid="values-table">
-            <caption id="ind-table-caption">{caption}</caption>
+            <caption id={`${id}-caption`}>{caption}</caption>
             <thead>
               <tr>
                 {showRanks && (
@@ -755,7 +758,7 @@ function TableSection({ release, series, shown, caption, unit, onSelect }: Table
                       </td>
                     )}
                     <th scope="row">
-                      <button type="button" className="link-button" onClick={() => onSelect(g.geo_id)} aria-label={t('indicator.selectArea', { name: g.label[lang] })}>
+                      <button type="button" className="link-button" onClick={() => onSelect(g.geo_id)} aria-label={selectLabel?.(g.label[lang]) ?? t('indicator.selectArea', { name: g.label[lang] })} aria-pressed={selected === undefined ? undefined : selected === g.geo_id}>
                         {g.label[lang]}
                       </button>
                     </th>

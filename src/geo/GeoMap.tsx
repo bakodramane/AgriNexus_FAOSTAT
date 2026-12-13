@@ -43,7 +43,7 @@ export function GeoMap({ startSimple = false, ...props }: GeoMapProps) {
   const [failed, setFailed] = useState(false);
   const interactive = choice === 'interactive' && canUseGl && !failed;
   const text: MapText = {
-    help: t(interactive ? 'map.keys.interactive' : 'map.keys.simple'),
+    help: t(interactive || props.camera ? 'map.keys.interactive' : 'map.keys.simple'),
     zoomIn: t('map.zoomIn'),
     zoomOut: t('map.zoomOut'),
   };

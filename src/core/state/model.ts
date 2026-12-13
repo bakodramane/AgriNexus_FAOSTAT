@@ -39,6 +39,15 @@ export interface Camera {
   zoom: number;
 }
 
+/** The second pane in Compare. While linked, both panes use the first pane's view. */
+export interface SplitMapState {
+  indicator: string;
+  linked: boolean;
+  period: string | null;
+  geography: string | null;
+  camera: Camera | null;
+}
+
 export type StateLang = 'en' | 'fr';
 
 export interface ViewState {
@@ -64,6 +73,7 @@ export interface ViewState {
   /** Low-bandwidth mode chosen by the reader (P-SH-16); null follows the browser's Save-Data request. */
   lite: boolean | null;
   camera: Camera | null;
+  splitMap: SplitMapState | null;
 }
 
 export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
@@ -83,6 +93,7 @@ export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
   scale: null,
   lite: null,
   camera: null,
+  splitMap: null,
 });
 
 // Identifier patterns follow schemas/common.schema.json (GeoId, PeriodId, SeriesId, ReleaseId),
