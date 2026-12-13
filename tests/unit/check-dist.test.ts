@@ -23,11 +23,31 @@ function run() {
 }
 
 /** A minimal real-looking release in dist/data: shard listed with its hash, pointer with the manifest hash. */
-function release(id: string, opts: { synthetic?: boolean; licence?: string; shard?: string; entry?: boolean } = {}) {
+function release(
+  id: string,
+  opts: {
+    synthetic?: boolean;
+    licence?: string;
+    shard?: string;
+    entry?: boolean;
+    series?: Record<string, unknown>[];
+    sources?: Record<string, unknown>[];
+  } = {},
+) {
   const shard = opts.shard ?? JSON.stringify({ release_id: id, synthetic: opts.synthetic ?? false, rows: [] });
   const shardPath = 'shards/faostat.qcl.56.5510/2020-2029.json';
   put(`data/${id}/${shardPath}`, shard);
   const files = [{ path: shardPath, kind: 'shard', schema: 'shard', sha256: sha(shard), bytes: Buffer.byteLength(shard) }];
+  if (opts.series) {
+    const body = JSON.stringify(opts.series);
+    put(`data/${id}/catalogue/series.json`, body);
+    files.push({ path: 'catalogue/series.json', kind: 'catalogue', schema: 'series', sha256: sha(body), bytes: Buffer.byteLength(body) });
+  }
+  if (opts.sources) {
+    const body = JSON.stringify(opts.sources);
+    put(`data/${id}/catalogue/source-releases.json`, body);
+    files.push({ path: 'catalogue/source-releases.json', kind: 'catalogue', schema: 'source-release', sha256: sha(body), bytes: Buffer.byteLength(body) });
+  }
   const licences = [{ licence_id: opts.licence ?? 'L-01', licence: 'CC BY 4.0', permission_status: 'cleared' }];
   // The release entry (contracts 1.9.0): every file but the shards; the manifest lists it.
   const entry = JSON.stringify({ release_id: id, synthetic: opts.synthetic ?? false, scope: 'entry', licences, files: [] });
@@ -180,6 +200,111 @@ describe('check:dist', () => {
     expect(r.status).toBe(1);
     expect(r.err).toContain('data/2026-12/trade/15/fao-59/2020-2029.json: hash or size differs');
     expect(r.err).toContain('data/2026-12/trade/15/notes.txt');
+  });
+
+  it('accepts properly labelled experimental MODIS land cover and refuses unlabelled or rankable experimental series (M4-08)', () => {
+    const validModis = {
+      series_id: 'faostat.lc.6974.5007',
+      source_id: 'faostat',
+      domain: 'LC',
+      licence_id: 'L-06',
+      status: 'experimental',
+      rank_eligible: false,
+      themes: [{ id: 'climate.land_and_irrigation' }],
+      label: { en: 'Tree-covered area, MODIS (experimental)', fr: 'Surface couverte d’arbres, MODIS (expérimental)' },
+    };
+    release('2026-12', { series: [validModis] });
+    expect(run().status).toBe(0);
+
+    // Missing status: experimental on LC
+    release('2026-12', { series: [{ ...validModis, status: 'stable' }] });
+    let r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('experimental series is missing status "experimental"');
+
+    // Missing bilingual experimental label (EN or FR)
+    release('2026-12', { series: [{ ...validModis, label: { en: 'Tree-covered area, MODIS', fr: 'Surface couverte d’arbres, MODIS' } }] });
+    r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('experimental series is missing its bilingual experimental label');
+
+    // Experimental series marked rank_eligible: true
+    release('2026-12', { series: [{ ...validModis, rank_eligible: true }] });
+    r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('experimental series must have rank_eligible: false');
+
+    // Climate-only experimental series without its label
+    release('2026-12', {
+      series: [
+        {
+          series_id: 'faostat.et.7020.7271',
+          source_id: 'faostat',
+          domain: 'ET',
+          licence_id: 'L-01',
+          status: 'experimental',
+          rank_eligible: false,
+          themes: [{ id: 'climate.temperature' }],
+          label: { en: 'Temperature change', fr: 'Variation de température' },
+        },
+      ],
+    });
+    r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('experimental series is missing its bilingual experimental label');
+  });
+
+  it('refuses any series with an uncleared, unknown, or tests-only licence in catalogue/series.json (M4-08, R-DATA-04)', () => {
+    const baseSeries = {
+      series_id: 'faostat.et.7020.7271',
+      source_id: 'faostat',
+      domain: 'ET',
+      status: 'stable',
+      rank_eligible: true,
+      themes: [{ id: 'climate.temperature' }],
+      label: { en: 'Temperature change', fr: 'Variation de température' },
+    };
+    for (const badLicence of ['L-14', 'L-99', undefined]) {
+      release('2026-12', { series: [{ ...baseSeries, ...(badLicence ? { licence_id: badLicence } : {}) }] });
+      const r = run();
+      expect(r.status).toBe(1);
+      expect(r.err).toMatch(/licence .*not cleared|licence is missing/);
+    }
+  });
+
+  it('refuses quarantined M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, IPC) (M4-08, P-CL-08, P-CL-09)', () => {
+    for (const [licenceId, sourceId, seriesId] of [
+      ['L-09', 'chirps', 'chirps.precip.anomaly'],
+      ['L-10', 'crop_calendar', 'crop_calendar.millet.season'],
+      ['L-11', 'cropgrids', 'cropgrids.millet.weights'],
+      ['L-08', 'ipc', 'ipc.acute.phase'],
+    ] as const) {
+      release('2026-12', {
+        licence: licenceId,
+        series: [
+          {
+            series_id: seriesId,
+            source_id: sourceId,
+            domain: sourceId.toUpperCase(),
+            licence_id: licenceId,
+            status: 'experimental',
+            rank_eligible: false,
+            themes: [{ id: 'climate.water' }],
+            label: { en: `${sourceId} (experimental)`, fr: `${sourceId} (expérimental)` },
+          },
+        ],
+        sources: [{ source_release_id: `${sourceId}:2026`, source_id: sourceId, licence_id: licenceId }],
+      });
+      const r = run();
+      expect(r.status).toBe(1);
+      expect(r.err).toContain(`licence ${licenceId} is quarantined`);
+      expect(r.err).toContain(`source ${sourceId} is quarantined`);
+    }
+    // Quarantined path segment is also refused even under an innocent licence.
+    put('data/2026-12/shards/chirps.precip/2020-2029.json', '{"rows":[]}');
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('fixture or synthetic path: data/2026-12/shards/chirps.precip/2020-2029.json');
   });
 
   it('exits 2 without a build', () => {

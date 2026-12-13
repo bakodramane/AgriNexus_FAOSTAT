@@ -1,6 +1,60 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, and D-107; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, and D-121; ADR 0004, ADR 0005, and ADR 0006.
+
+## Climate & Resources, comparison maps, and M4 exit (M4-08)
+
+Measured on 13 December 2026 (M4-08) on `2026-12-agri-fs-climate-14` (334 series, 369 geographies, 699 periods, 2,823,210 series observations, 1,157,284 bilateral trade observations; 568.31 MiB on disk across 6,280 files). Same Windows 11 laptop as M3-11 (Intel Core Ultra 5 125U, 12 cores / 14 logical processors, 32 GiB RAM), Playwright bundled Chromium `159.0.8154.6` (`chromium_headless_shell`, SwiftShader software WebGL — same headless shell family as CI). Ten cold and ten warm runs per profile; sixty filter changes per map.
+
+Raw reports:
+
+- Agriculture route and all pages (including Climate & Resources and synchronised comparison split maps), mid-tier, 10 runs: [`docs/perf/2026-12-13-m4-08-mid-tier.json`](perf/2026-12-13-m4-08-mid-tier.json).
+- Agriculture route and all pages, desktop, 10 runs: [`docs/perf/2026-12-13-m4-08-desktop.json`](perf/2026-12-13-m4-08-desktop.json).
+- Climate & Resources route (`/#/climate?v=1&i=faostat.et.7020.7271`, temperature anomaly with diverging scale and meteorological-year slider), mid-tier, 10 runs: [`docs/perf/2026-12-13-m4-08-climate-mid-tier.json`](perf/2026-12-13-m4-08-climate-mid-tier.json).
+
+### Budgets (mid-tier, 10 runs, Playwright bundled Chromium)
+
+Every BUILD_BRIEF 9.1 budget passes on both the Agriculture and Climate & Resources routes; no budget is changed and no ADR is required.
+
+| Budget | Target | Agriculture (mid-tier, 10 runs) | Climate & Resources (mid-tier, 10 runs) | Verdict |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 136.8 KiB | 136.8 KiB | pass |
+| First representative map: data + geometry, compressed | ≤ 3 MiB | 497.7 KiB (data 321.4, geometry 176.3) | 527.7 KiB (data 351.4, geometry 176.3) | pass |
+| Time to usable map, mid-tier, cold p95 | ≤ 5 s | p50 3,914 ms, **p95 4,394 ms** | p50 4,043 ms, **p95 4,265 ms** | pass |
+| Filter response on cached slices, p95 | < 300 ms | **129 ms interactive** (p50 75 ms), 97 ms simple (p50 55 ms) | **220 ms interactive** (p50 122 ms), 163 ms simple (p50 87 ms) | pass |
+| Deployed artefact | < 750 MB | 10.04 MiB `dist/` + 568.31 MiB release (578.35 MiB / 606.45 MB) | same release | pass |
+
+### Both profiles and pages, including Climate & Resources and comparison split maps (10 runs)
+
+| Measure (agriculture map) | Mid-tier p50 | Mid-tier p95 | Desktop p50 | Desktop p95 |
+|---|---|---|---|---|
+| Cold: time to a usable map | 3,914 ms | 4,394 ms | 387 ms | 606 ms |
+| Warm: time to a usable map | 808 ms | 1,201 ms | 216 ms | 292 ms |
+| Cold: interactive map drawn | 6,703 ms | 6,889 ms | 715 ms | 996 ms |
+| Warm: interactive map drawn | 1,399 ms | 1,845 ms | 486 ms | 603 ms |
+| Filter response, interactive map (60 changes) | 75 ms | 129 ms | 35 ms | 46 ms |
+| Filter response, simple map (60 changes) | 55 ms | 97 ms | 22 ms | 30 ms |
+| Cold CPU, all main-thread tasks | 2,149 ms | 3,311 ms | 665 ms | 832 ms |
+| Cold CPU, script | 769 ms | 1,278 ms | 269 ms | 348 ms |
+| JS heap after usable map / after filters (p50) | 47.1 / 48.9 MiB | | 45.5 / 52.3 MiB | |
+
+| Page, cold (no budget of its own) | Mid-tier p50 | Mid-tier p95 | Desktop p50 | Desktop p95 | Data | Geometry | Lazy code |
+|---|---|---|---|---|---|---|---|
+| Overview (`#/overview?v=1`) | 3,253 ms | 3,391 ms | 500 ms | 582 ms | 156.6 KiB | 0.0 KiB | 29.3 KiB |
+| Country profile, Burkina Faso (`#/profile/m49:854?v=1`, with climate and trade) | 3,022 ms | 3,426 ms | 249 ms | 284 ms | 156.9 KiB | 0.0 KiB | 33.5 KiB |
+| Country profile, low-bandwidth (`…&lite=1`) | 3,017 ms | 3,377 ms | 267 ms | 285 ms | 156.9 KiB | 0.0 KiB | 33.5 KiB |
+| Agriculture map, low-bandwidth (`#/agriculture?v=1&lite=1`) | 3,964 ms | 4,435 ms | 376 ms | 517 ms | 154.3 KiB | 176.3 KiB | 28.9 KiB |
+| Climate & Resources, temperature (`#/climate?v=1&i=faostat.et.7020.7271`) | 3,895 ms | 4,245 ms | 363 ms | 392 ms | 155.4 KiB | 176.3 KiB | 30.7 KiB (mid-tier) / 332.5 KiB (desktop) |
+| Climate & Resources, agrifood emissions (`#/climate?v=1&i=faostat.gt.6518.723113.source-3050`) | 3,935 ms | 4,132 ms | 355 ms | 411 ms | 158.9 KiB | 176.3 KiB | 30.7 KiB (mid-tier) / 332.5 KiB (desktop) |
+| Compare split maps, usable (`#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271`) | 5,157 ms | 5,749 ms | 555 ms | 606 ms | 351.4 KiB | 176.3 KiB | 47.2 KiB |
+| Compare split maps, both WebGL canvases ready (`…i2=faostat.et.7020.7271`) | 7,096 ms | 7,683 ms | 1,023 ms | 1,093 ms | 351.4 KiB | 176.3 KiB | 338.9 KiB |
+| Compare split maps, low-bandwidth SVG (`…&lite=1`) | 5,272 ms | 5,542 ms | 486 ms | 537 ms | 351.4 KiB | 176.3 KiB | 37.1 KiB |
+| Trade flows, Egypt wheat imports (`#/trade/m49:818?v=1&i=faostat.tcl.15.5610`) | 8,758 ms | 9,234 ms | 1,776 ms | 1,910 ms | 358.1 KiB | 176.3 KiB | 506.8 KiB |
+| Trade dense flows, Belgium green coffee exports (`#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024`) | 8,813 ms | 9,158 ms | 1,769 ms | 2,030 ms | 331.9 KiB | 176.3 KiB | 506.8 KiB |
+| Trade World-level item, Agricultural Products (`#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622`) | 3,993 ms | 4,066 ms | 360 ms | 407 ms | 158.7 KiB | 176.3 KiB | 48.8 KiB (mid-tier) / 340.5 KiB (desktop) |
+
+- **Notes on M4 measurements:** adding Climate & Resources, synchronised split maps, climate presets, and the profile climate section added 6.4 KiB to the compressed initial shell (130.4 → 136.8 KiB, still 27 % of the 500 KiB budget). The country profile cold mid-tier p50 stays at 3,022 ms (M3-11: 2,934 ms). The Climate & Resources map matches Agriculture's cold usable timing (p50 3,895–4,043 ms, p95 4,245–4,265 ms) and passes the < 300 ms cached filter budget (interactive p95 220 ms, simple p95 163 ms). Synchronised split maps load both panes in 555 ms p50 on desktop (1,023 ms for both WebGL canvases) and 5,157 ms p50 usable / 7,096 ms both WebGL canvases on mid-tier slow 4G (no BUILD_BRIEF 9.1 budget applies to the two-map workspace; recorded for M5/M6 tracking).
+- **Release build on this laptop:** 6,865.2 s (1 h 54 min) and 568.31 MiB on disk for `2026-12-agri-fs-climate-14` (6,280 files).
 
 ## Dense flows, stress pass, and M3 exit (M3-11)
 
