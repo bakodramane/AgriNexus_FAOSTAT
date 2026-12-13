@@ -60,15 +60,18 @@ def test_release_series_carry_theme_ids_from_aliases() -> None:
         "agriculture.context",
         "food_security.undernourishment",
     ]
-    assert by_id["faostat.qcl.15.5412"]["themes"] == ["agriculture.yield"]
+    assert by_id["faostat.qcl.15.5412"]["themes"] == ["agriculture.yield", "climate.crops"]
 
 
 def test_derived_series_take_their_method_theme_or_their_first_input_s() -> None:
     production = themes.load().records(["agriculture.production"])
     assert derived_themes(None, production) == production
     assert derived_themes("agriculture.yield", production) == themes.load().records(["agriculture.yield"])
-    assert derive.load().methods["yield_recomputed"].theme == "agriculture.yield"
-    assert derive.load().methods["share_of_world"].theme is None
+    methods = derive.load().methods
+    assert derived_themes(methods["yield_recomputed"].theme, production) == themes.load().records(
+        ["agriculture.yield", "climate.crops"]
+    )
+    assert derived_themes(methods["share_of_world"].theme, production) == production
 
 
 def test_fixture_release_publishes_themes_with_labels(tmp_path) -> None:

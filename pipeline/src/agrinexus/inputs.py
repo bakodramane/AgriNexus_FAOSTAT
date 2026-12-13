@@ -550,7 +550,12 @@ def build_real_release(
                 f"{domain.code}: {selection.items_dropped} items",
                 selection.rows_dropped,
             )
-        en = labels.english_code_lists(archive, receipt.members, limits)
+        en = labels.english_code_lists(
+            archive,
+            receipt.members,
+            limits,
+            data_items=selection.label_pairs["items"] if domain.item_column else None,
+        )
         problems = labels.check_against_data(selection.label_pairs, en)
         if problems:
             raise InputError(f"{domain.code}: code-list labels differ from the data file: {problems[:3]}")
@@ -571,7 +576,11 @@ def build_real_release(
         en_lists[domain.code], fr_lists[domain.code] = en, fr
         editions[domain.code] = (receipt.catalogue_date_update or "")[:10]
         inputs.append(SourceInput(record, df))
-        recon_files.append(reconcile.SourceFile(domain.code, archive, domain.data_member, limits, {}, {}))
+        recon_files.append(
+            reconcile.SourceFile(
+                domain.code, archive, domain.data_member, limits, {}, {}, item_column=domain.item_column
+            )
+        )
 
     sdmx_found: dict[str, tuple[unicef.SdmxReceipt, Path, unicef.Structure, dict[str, Any]]] = {}
     for sid, src in sdmx_srcs.items():
@@ -682,8 +691,8 @@ def build_real_release(
         for sid, (_r, s_path, _st, _rec) in sdmx_found.items()
     ]
     recon_sources: list[reconcile.SourceFile | reconcile.JmeSource] = [
-        reconcile.SourceFile(
-            f.domain, f.archive, f.member, f.limits, keyed[f.domain], areas, last_years, bound_keys[f.domain]
+        dataclasses.replace(
+            f, series=keyed[f.domain], areas=areas, last_years=last_years, bounds=bound_keys[f.domain]
         )
         for f in recon_files
     ] + jme_sources

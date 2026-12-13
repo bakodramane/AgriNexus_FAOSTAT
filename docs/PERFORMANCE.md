@@ -107,6 +107,10 @@ Measured on 11 December 2026 (M3-07) with `2026-12-agri-fs-10` (M3-06's release;
 - **Budgets on the agriculture page** all pass in the same run: shell 123.3 KiB; first map 477.5 KiB; cold usable map p95 4,048 ms (mid-tier); filter response p95 230 ms. Three runs are fewer than the ten of M3-01 and M3-02, so these are not a new baseline for the budgets.
 - **Candidates for M3-11:** draw the flow map with the simple renderer until the reader asks for the interactive one, or start it only when it scrolls into view.
 
+## Release build (M4-03, climate and trade)
+
+The integrated `2026-12-agri-fs-climate-14` build took 3,882.658 s (64 min 42.658 s) on a Linux cloud environment. The release occupied 595,920,886 bytes (568.31 MiB) across 6,280 files, including 1,157,284 bilateral trade observations. These measurements cover the build and its local output. Reader performance profiling is scheduled for M4-08.
+
 ## Release build (M3-04, trade files)
 
 The pipeline has no budget in BUILD_BRIEF 9.1; these numbers are recorded so a later change can be compared.

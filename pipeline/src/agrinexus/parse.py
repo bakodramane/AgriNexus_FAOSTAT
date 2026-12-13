@@ -239,6 +239,19 @@ def parse_month_period(year: Any, months_code: Any, year_code: Any = None) -> di
     return parse_period(f"{y}-{int(code) - FIRST_MONTH_CODE + 1:02d}")
 
 
+def parse_meteorological_year(year: Any, months_code: Any, year_code: Any) -> dict[str, Any]:
+    """FAOSTAT ET item 7020 runs from December of the previous year through November."""
+    end = str(year).strip()
+    if not _YEAR.fullmatch(end) or int(end) < 2 or clean_code(year_code) != end:
+        raise ParseError(f"unreadable meteorological year {year!r} with year code {year_code!r}")
+    if clean_code(months_code) != "7020":
+        raise ParseError(f"months code {months_code!r} is not the meteorological year (7020)")
+    period = _period(f"met-{end}", f"{int(end) - 1:04d}-12-01", f"{end}-11-30", "annual", "end_year", None)
+    period["calendar"] = "meteorological_year"
+    period["label"] = {"en": f"{end} (Dec to Nov)", "fr": f"{end} (déc. à nov.)"}
+    return period
+
+
 def _period(
     pid: str, start: str, end: str, frequency: str, policy: str, window: int | None
 ) -> dict[str, Any]:

@@ -447,6 +447,13 @@ _LAYOUTS = {
         ("23013", "6125", ()),
         "monthly",
     ),
+    # A synthetic domain named MET proves that the item and period layout follows the register field.
+    "MET": (
+        {"Months Code": "7020", "Element Code": "7271", "Unit": "°C"},
+        [{"Year Code": "2023", "Year": "2023"}, {"Year Code": "2024", "Year": "2024", "Value": "11.5"}],
+        ("7020", "7271", ()),
+        "annual",
+    ),
 }
 
 
@@ -486,6 +493,7 @@ def test_reconciliation_reads_each_layout(tmp_path: Path, domain: str) -> None:
         ArchiveLimits(),
         {key: (sd.series_id, unit)},
         {"233": "m49:854", "107": "m49:384"},
+        item_column="Months Code" if domain == "MET" else None,
     )
     out = reconcile.reconcile(h.observations, [src], {"m49:854": "country", "m49:384": "country"}, seed=1)
     assert out["mismatches"] == 0, out["examples"]

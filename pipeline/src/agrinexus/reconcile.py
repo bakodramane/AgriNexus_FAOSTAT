@@ -85,6 +85,7 @@ class SourceFile:
     bounds: Mapping[tuple[str, str, tuple[tuple[str, str], ...]], tuple[str, str]] = dataclasses.field(
         default_factory=dict
     )
+    item_column: str | None = None  # Source register override for non-standard item columns.
 
 
 @dataclass(frozen=True)
@@ -171,21 +172,23 @@ def _strip(code: str) -> str:
 _DIMENSIONS = (("sex", "Sex Code"), ("source", "Source Code"))
 
 
-def _row_key(row: Mapping[str, str]) -> tuple[str, str, tuple[tuple[str, str], ...]]:
-    item = row["Indicator Code"] if "Indicator Code" in row else row["Item Code"]
+def _row_key(row: Mapping[str, str], item_column: str | None) -> tuple[str, str, tuple[tuple[str, str], ...]]:
+    item_column = item_column or ("Indicator Code" if "Indicator Code" in row else "Item Code")
     dims = tuple((name, _strip(row[col])) for name, col in _DIMENSIONS if col in row)
-    return _strip(item), _strip(row["Element Code"]), dims
+    return _strip(row[item_column]), _strip(row["Element Code"]), dims
 
 
-def _period_codes(row: Mapping[str, str]) -> list[str]:
+def _period_codes(row: Mapping[str, str], item_column: str | None) -> list[str]:
     if "Census Year Code" in row:
         return [_strip(row["Census Year Code"])]
-    if "Months Code" in row:
+    if "Months Code" in row and item_column != "Months Code":
         return [_strip(row["Year Code"]), _strip(row["Months Code"])]
     return [_strip(row["Year Code"])]
 
 
-def _period_id(row: Mapping[str, str]) -> str:
+def _period_id(row: Mapping[str, str], item_column: str | None) -> str:
+    if item_column == "Months Code":
+        return "met-" + row["Year"].strip()
     if "Census Year" in row:
         return "census-" + row["Census Year"].strip().replace("/", "-")
     if "Months Code" in row:
@@ -210,6 +213,8 @@ def _period_kind(period_id: str) -> str:
     """Period type from the id alone (no build code): 2024, 2000-2002, 2024-02, census-, or survey-."""
     if re.fullmatch(r"\d{4}", period_id):
         return "annual"
+    if re.fullmatch(r"met-\d{4}", period_id):
+        return "meteorological_year"
     if re.fullmatch(r"\d{4}-\d{4}", period_id):
         return "multi_year"
     if re.fullmatch(r"\d{4}-\d{2}", period_id):
@@ -325,12 +330,12 @@ def reconcile(
             for (item, _b, dims), (element, _side) in src.bounds.items():
                 bounded.add(src.series[(item, element, dims)][0])
             for row in csv.DictReader(text):
-                key = _row_key(row)
+                key = _row_key(row, src.item_column)
                 if key in src.bounds and _strip(row["Area Code"]) in src.areas:
                     element, side = src.bounds[key]
                     value_key = (key[0], element, key[2])
                     last_year = src.last_years.get(src.series[value_key][0])
-                    if last_year is not None and _first_year(_period_id(row)) > last_year:
+                    if last_year is not None and _first_year(_period_id(row, src.item_column)) > last_year:
                         continue
                     bound_rows += 1
                     ref = ":".join(
@@ -339,7 +344,7 @@ def reconcile(
                             _strip(row["Area Code"]),
                             key[0],
                             element,
-                            *_period_codes(row),
+                            *_period_codes(row, src.item_column),
                             *(f"{n}-{c}" for n, c in key[2]),
                         ]
                     )
@@ -351,7 +356,7 @@ def reconcile(
                 if key not in src.series or _strip(row["Area Code"]) not in src.areas:
                     continue
                 last_year = src.last_years.get(src.series[key][0])
-                if last_year is not None and _first_year(_period_id(row)) > last_year:
+                if last_year is not None and _first_year(_period_id(row, src.item_column)) > last_year:
                     excluded += 1
                     continue
                 source_rows += 1
@@ -361,7 +366,7 @@ def reconcile(
                         _strip(row["Area Code"]),
                         key[0],
                         key[1],
-                        *_period_codes(row),
+                        *_period_codes(row, src.item_column),
                         *(f"{n}-{c}" for n, c in key[2]),
                     ]
                 )
@@ -372,7 +377,7 @@ def reconcile(
                         **row,
                         "_series": src.series[key][0],
                         "_unit": src.series[key][1],
-                        "_period": _period_id(row),
+                        "_period": _period_id(row, src.item_column),
                         "_dims": dict(key[2]),
                     }
                     found[ref]["_geo"] = src.areas[_strip(row["Area Code"])]

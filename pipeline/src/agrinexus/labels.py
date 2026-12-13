@@ -154,9 +154,21 @@ def item_list_from_rows(rows: Iterable[list[str]], header: list[str], code_col: 
     return out.getvalue().encode("utf-8")
 
 
-def english_code_lists(archive: Path, members: list[str], limits: ArchiveLimits) -> dict[str, CodeList]:
+def english_code_lists(
+    archive: Path,
+    members: list[str],
+    limits: ArchiveLimits,
+    *,
+    data_items: Iterable[tuple[str, str]] | None = None,
+) -> dict[str, CodeList]:
     out = {}
     for kind in KINDS:
+        if kind == "items" and data_items is not None:
+            body = item_list_from_rows(
+                (list(pair) for pair in data_items), ["Code", "Label"], "Code", "Label"
+            )
+            out[kind] = parse_code_list(body, kind)
+            continue
         name = _member_for(members, "en", kind)
         with open_member(archive, name, limits) as fh:
             out[kind] = parse_code_list(fh.read(), kind)

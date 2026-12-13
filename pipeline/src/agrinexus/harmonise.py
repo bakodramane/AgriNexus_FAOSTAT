@@ -38,6 +38,7 @@ from agrinexus.parse import (
     ParseError,
     clean_code,
     parse_census_period,
+    parse_meteorological_year,
     parse_month_period,
     parse_period,
     parse_value,
@@ -63,7 +64,7 @@ REQUIRED_COLUMNS = ("Area Code", "Element Code", "Unit", "Value", "Flag")
 # - OEA names its items "indicators" and adds sex and source columns, which are series dimensions;
 # - WCAD gives census years ("1996", "1985/86", "2004-2008") in place of years;
 # - CP gives a year and a month code (7001 January to 7012 December).
-ITEM_COLUMNS = ("Item Code", "Indicator Code")
+ITEM_COLUMNS = ("Item Code", "Indicator Code", "Months Code")
 DIMENSION_COLUMNS = {"sex": "Sex Code", "source": "Source Code"}
 
 
@@ -86,10 +87,12 @@ def _dims_of(columns: Iterable[str]) -> list[tuple[str, str]]:
     return sorted((name, col) for name, col in DIMENSION_COLUMNS.items() if col in cols)
 
 
-def row_period(row: Mapping[str, Any]) -> dict[str, Any]:
+def row_period(row: Mapping[str, Any], item_col: str | None = None) -> dict[str, Any]:
     if "Census Year" in row:
         return parse_census_period(row["Census Year"], row["Census Year Code"])
     if "Months Code" in row:
+        if (item_col or item_column(row)) == "Months Code":
+            return parse_meteorological_year(row["Year"], row["Months Code"], row["Year Code"])
         return parse_month_period(row["Year"], row["Months Code"], row["Year Code"])
     return parse_period(row["Year"], row["Year Code"])
 
@@ -321,7 +324,7 @@ def row_ref(domain: str, row: Mapping[str, Any]) -> str:
     ``OEA:233:21144:6199:2020:sex-1:source-3043``.
     """
     item = item_column(row.keys()) or "Item Code"
-    period = [c for c in _period_columns(row.keys()) if c.endswith("Code")]
+    period = [c for c in _period_columns(row.keys()) if c.endswith("Code") and c != item]
     parts = [row["Area Code"], row[item], row["Element Code"], *(row[c] for c in period)]
     dims = [f"{name}-{code}" for name, code in row_dims(row)]
     return ":".join([domain, *(clean_code(p) or "" for p in parts), *dims])
@@ -429,11 +432,12 @@ def harmonise(
             )
             continue
         try:
-            period = row_period(row)
+            period = row_period(row, item_col)
         except ParseError as exc:
             issues.error("unreadable_period", "Year or Year Code cannot be read.", f"{ref}: {exc}")
             continue
-        if sd.last_year is not None and int(period["start"][:4]) > sd.last_year:
+        year_date = "end" if period["calendar"] == "meteorological_year" else "start"
+        if sd.last_year is not None and int(period[year_date][:4]) > sd.last_year:
             issues.skip(
                 "after_last_published_year",
                 "Rows after a series' last published year (projections) are not published.",

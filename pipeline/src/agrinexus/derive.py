@@ -89,7 +89,7 @@ class Method:
     display_precision: int
     status: str
     population_series: str | None = None
-    theme: str | None = None  # M2-07: picker group; else the first input's themes
+    theme: str | list[str] | None = None  # Picker groups; otherwise take the first input's themes.
     input_domain: str | None = None  # M3-06: item methods read faostat.<domain>.<item>.<element>
     variants: dict[str, dict[str, Any]] = field(default_factory=dict)
     elements: dict[str, str] = field(default_factory=dict)  # M3-09: role -> element, one series per item
