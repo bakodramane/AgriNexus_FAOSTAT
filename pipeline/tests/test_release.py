@@ -274,6 +274,7 @@ def test_et_release_keeps_its_own_calendar_and_reconciles_source_rows(tmp_path: 
         limits,
         {("7020", "7271", ()): (sid, "°C")},
         {"233": "m49:854"},
+        item_column=domain.item_column,
     )
     kwargs["reconciler"] = lambda rows: reconcile.reconcile(
         [r for r in rows if r["series_id"] == sid], [src], {"m49:854": "country"}, seed=1
