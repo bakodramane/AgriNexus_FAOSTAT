@@ -4,7 +4,7 @@ Updated: 13 December 2026, M4-03 session. Read this first in every session (`CLA
 
 ## Current milestone
 
-**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). The M4-03 candidate configuration and fixture checks are ready for review. The source archives and French labels are available, and a climate-only build passed. Full-candidate validation is in progress. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
+**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). M4-03 built and validated the full climate release in PR 43. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
 
 **M3 — Trade (closed, merged).** M3-11 (dense flows, budgets, and M3 exit) is merged (PR 39): stress tests for a reporter with every partner (200 synthetic + 108 real Belgium coffee), World-level items (`1882`, `1944`, `fao:5000`), rapid filter changes, bounded caches, and post-stress memory; `scripts/perf.mjs` extended with dense-flow (`trade-dense`), World-level (`trade-world`), trade stress pass, and WebGL renderer reporting; local rebuild of real release `2026-12-agri-fs-13` (0 errors, 4 warnings, 0 mismatches across all three reconciliation checks); 44/44 real-release e2e tests passing; ten-run laptop benchmarks passing all four BUILD_BRIEF 9.1 budgets on Playwright Chromium, plus Intel Graphics D3D11 hardware GPU figures recorded against owner action 11; Food Trade Navigator parity exit review in `docs/FEATURE_PARITY.md`; and the M3 report in `docs/reports/M3.md`. M3-01 to M3-10 are merged to `main` (PRs 29 to 38).
 
@@ -14,7 +14,7 @@ M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriW
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
-## M4-03 Climate release (full-candidate validation in progress)
+## M4-03 Climate release (done)
 
 Requirements R-DATA-01 to R-DATA-03, R-REL-01, and R-REL-04. Parity rows P-CL-01 to P-CL-04 and P-CL-07. Decision D-113.
 
@@ -22,7 +22,7 @@ Requirements R-DATA-01 to R-DATA-03, R-REL-01, and R-REL-04. Parity rows P-CL-01
 - ET item 7020 uses the publisher's December–November reporting year, with a separate period id such as `met-2021`. The English item label is gathered from the archive data, and the independent reconciliation reader uses the published item, element, and year codes. Synthetic validation includes an estimated temperature value and a missing value with their original flags.
 - After source access was enabled, all required FAOSTAT archives, French labels, UNICEF JME, and Natural Earth boundaries were available. All ten climate series were re-verified against the four source archives with zero problems.
 - The first full-candidate build exposed a missing L-06 citation. The template now cites FAOSTAT’s MODIS-derived land-cover data under the existing owner decision OD-01, with the third-party terms still marked unverified under owner action 1.
-- A separate local build containing only ET, GT, SDGB, and LC wrote 94,375 observations with zero errors. Reconciliation sampled 726 observations across all four domains with zero mismatches. The full candidate retains M2 and M3 content and has its own pending validation.
+- A separate local build containing only ET, GT, SDGB, and LC wrote 94,375 observations with zero errors. Reconciliation sampled 726 observations across all four domains with zero mismatches. The full release retains the M2 and M3 content, including local-only bilateral trade under owner action 12.
 
 | ACE audit case | Value preserved from the current archive |
 |---|---|
@@ -36,20 +36,37 @@ All four values match the ACE audit at the reported precision.
 | Check | Result |
 |---|---|
 | `agrinexus series` | 226 canonical series, 293 aliases, 73 series tagged for climate |
-| Pipeline tests and Ruff | 705 passed with the real input archives and the climate-only build. Ruff lint and format passed |
+| Pipeline tests and Ruff | 706 passed, 0 skipped with the real input archives and the full release. Ruff lint and format passed |
 | `agrinexus release --fixtures` | Built with zero errors and zero warnings. The separate ET fixture also passed source-row reconciliation |
-| Frontend type checking, lint, schema generation, unit tests, build, size, and distribution allowlist | Passed, including 662 unit tests |
+| Frontend type checking, lint, schema freshness, and unit tests | Passed, including 662 unit tests. The profile test now waits for calculated coverage and the loaded value |
 
-### Real-release evidence pending
+### Full-release results
 
-With a writable data directory outside the checkout, fetch each configured FAOSTAT domain and its French labels, plus TM, UNICEF JME, and Natural Earth boundaries. Preserve the retrieval receipts. After building the candidate outside the checkout, use the same release directory for both `AGRINEXUS_CLIMATE_RELEASE` and `AGRINEXUS_E2E_RELEASE`:
+| Check | Result |
+|---|---|
+| Full build from `config/releases/2026-12-agri-fs-climate-14.yaml` | 64 min 42.658 s on Linux. 334 series, 369 geographies, 699 periods, 2,823,210 observations, and 1,157,284 bilateral trade observations |
+| Release files | 595,920,886 bytes (568.31 MiB) across 6,280 files. Manifest and file checksums passed |
+| Source reconciliation | 1,610 of 1,895,999 observations sampled across 67 strata, with 0 mismatches. Climate samples included ET 57, GT 39, SDGB 39, and LC 29 |
+| Derived reconciliation | All 927,211 observations checked across 111 derived series, with 0 mismatches |
+| Trade reconciliation | 703 of 1,157,284 bilateral rows sampled across 30 strata, with 0 mismatches |
+| Climate goldens and domain coverage | 5 passed, 0 skipped against the integrated release. All four archive values match the ACE audit |
+| Real-release Playwright (desktop and 360 px) | 44 passed, 0 skipped |
+| Register-driven reconciliation follow-up | Source reader now uses the domain's configured item column. The revised reader reconciled 476 sampled rows from the full release's 17,368 ET observations with 0 mismatches |
 
-```bash
-uv run --project pipeline pytest -s pipeline/tests/test_goldens_climate.py
-npm run e2e -- real-release
-```
+The release reported zero errors and five warning types. The manifest records commit `4738086`. The build also included the L-06 citation subsequently committed as `f57e3ba`.
 
-The Python checks read the same archive checksums as the release, print the archive and historical ACE values for the four cases, and require a non-empty reconciliation sample in each new domain with zero mismatches. Bilateral trade in this candidate stays local under owner action 12.
+| Warning | Count |
+|---|---:|
+| `label_from_data_file` | 119 |
+| `area_label_differs` | 37 |
+| `yield_identity` | 1,426 |
+| `yield_outlier` | 18 |
+| `historical_area_after_last_year` | 28 |
+
+**Not run here**
+
+- A second full build after the item-column follow-up. The completed release was retained, and the revised reader was tested against its actual ET rows and source archive.
+- Reader performance benchmarks. The climate module and comparison maps are measured at M4-08. Build time and disk size are recorded in `docs/PERFORMANCE.md`.
 
 ## M4-02 Baselines, scopes, and the comparability block (done)
 
@@ -1456,6 +1473,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M4-03, Climate release.** Complete the real candidate build, verify the four archive goldens and the reconciliation samples, and run the real-release browser checks. M4-04 follows after M4-03 is verified and merged.
+**M4-04, Climate & Resources module.** After PR 43 is merged, use the integrated release to build the climate indicator views and validate them with fixture and real-release browser tests.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows, regional shares, and partner CSVs remain in local releases only and are not published before it is resolved. Owner action 11 (GPU measurement) has laptop figures recorded above and remains open for the owner to close.
