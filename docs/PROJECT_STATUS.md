@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 13 December 2026, M4-05 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 13 December 2026, M4-06 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). M4-03 built and validated the full climate release and is merged (PR 43). M4-04, the bilingual Climate & Resources module, is merged (PR 44). M4-05 adds synchronised split maps to Compare. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
+**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). M4-03 built and validated the full climate release and is merged (PR 43). M4-04, the bilingual Climate & Resources module, is merged (PR 44). M4-05, synchronised split maps in Compare, is merged (PR 45). M4-06 adds bilingual climate presets and paired temperature and yield trends. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
 
 **M3 — Trade (closed, merged).** M3-11 (dense flows, budgets, and M3 exit) is merged (PR 39): stress tests for a reporter with every partner (200 synthetic + 108 real Belgium coffee), World-level items (`1882`, `1944`, `fao:5000`), rapid filter changes, bounded caches, and post-stress memory; `scripts/perf.mjs` extended with dense-flow (`trade-dense`), World-level (`trade-world`), trade stress pass, and WebGL renderer reporting; local rebuild of real release `2026-12-agri-fs-13` (0 errors, 4 warnings, 0 mismatches across all three reconciliation checks); 44/44 real-release e2e tests passing; ten-run laptop benchmarks passing all four BUILD_BRIEF 9.1 budgets on Playwright Chromium, plus Intel Graphics D3D11 hardware GPU figures recorded against owner action 11; Food Trade Navigator parity exit review in `docs/FEATURE_PARITY.md`; and the M3 report in `docs/reports/M3.md`. M3-01 to M3-10 are merged to `main` (PRs 29 to 38).
 
@@ -13,6 +13,28 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M4-06 Presets and the climate–production path (done)
+
+Requirements R-STAT-03 and R-GOAL-02. Parity row P-CL-05. Decision D-116.
+
+- Climate & Resources carries English and French guidance for all eight AgriClimate Explorer presets. The integrated release supports six. The rainfall and SPI presets display their availability reason while their inputs are quarantined.
+- Crop links preserve the selected commodity, area, and period when opening paired trends for published yield and temperature change. Both native periods and units remain visible, and the temperature reporting year comes from its November end. Tables retain the original value or missing status, flag, and source release.
+- The paired trends describe the two series without a causal estimate. The cropland and forest preset retains 2000 as its change baseline, and the two-year preset leaves its periods unlinked and shares a fixed scale. The Sahel millet preset limits its areas to UNSD M49 Africa.
+
+| Check | Result |
+|---|---|
+| Type checking, ESLint, and schema freshness | Passed |
+| Frontend unit tests | 675 passed, including the preset parameters, URL validation, and the distinction between calendar-year and meteorological-year observations |
+| Pipeline tests and Ruff | 706 passed with the real input archives and release. Ruff lint and format passed |
+| Playwright and axe, desktop and 360 px | Preset navigation, bilingual notes, and the synthetic missing-value case passed. The integrated release paired Germany’s 2021 published maize yield with its meteorological-year temperature anomaly at the release’s display precision |
+| Production build, size, and allowlist | 135.3 KiB gzip initial shell against a 500 KiB budget. All 36 files passed the allowlist |
+
+**Not run here**
+
+- A new full release build. M4-06 uses the existing real inputs and series, and the synthetic release adds one yield observation for the paired-period test.
+- Rainfall and SPI observations. The underlying inputs stay quarantined. The availability notice is covered in the tests.
+- Full-release performance profiling. M4-08 covers the M4 timing checks.
 
 ## M4-05 Synchronised comparison maps (done)
 
@@ -1519,6 +1541,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M4-06, Presets and the climate–production path.** After M4-05 is merged, add bilingual presets and show temperature change beside yield over their common periods.
+**M4-07, Climate in the profile and Compare.** After M4-06 is merged, add climate profile cards and extend Compare under the M4-02 comparability rule.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows, regional shares, and partner CSVs remain in local releases only and are not published before it is resolved. Owner action 11 (GPU measurement) has laptop figures recorded above and remains open for the owner to close.
