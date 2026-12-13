@@ -478,7 +478,9 @@ def read_data_for_items(
         reader = csv.reader(text)
         header = next(reader)
         writer.writerow(header)
-        ac, a, ic, i = (header.index(c) for c in ("Area Code", "Area", "Item Code", "Item"))
+        item_code = domain.item_column or "Item Code"
+        item_label = item_code.removesuffix(" Code")
+        ac, a, ic, i = (header.index(c) for c in ("Area Code", "Area", item_code, item_label))
         width = len(header)
         for row in reader:
             if len(row) != width:

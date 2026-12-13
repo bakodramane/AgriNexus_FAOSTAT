@@ -24,6 +24,7 @@ methods:
     version: 1.0.0
     upstream: AW:pipelines/agriworld_pipeline/transformation/derive.py#share_of_world
     roles: [value]
+    theme: agriculture.production
     label: {en: "Share of the world total", fr: "Part du total mondial"}
     formula: share = value[area, period] / value[World, period] × 100, both from the same series
     unit: '%'
@@ -43,6 +44,7 @@ methods:
     version: 1.0.0
     upstream: AW:pipelines/agriworld_pipeline/transformation/derive.py#per_capita
     roles: [value, population]
+    theme: agriculture.production
     population_series: faostat.oa.3010.511
     label: {en: "Per person", fr: "Par habitant"}
     formula: per_capita = value[area, period] (t) × 1000 / (population[area, period] (1000 No) × 1000), in kg per person
@@ -68,7 +70,7 @@ methods:
     version: 1.0.0
     upstream: ACE:pipeline/pipeline/build.py#derived (crop_yield_recomputed)
     roles: [production, area]
-    theme: agriculture.yield  # shown with the published yields; other methods take their input's themes
+    theme: [agriculture.yield, climate.crops]
     label: {en: "Yield recomputed from production and area harvested", fr: "Rendement recalculé à partir de la production et de la superficie récoltée"}
     formula: yield = production[area, period] (t) × 1000 / area_harvested[area, period] (ha), in kg/ha
     unit: kg/ha

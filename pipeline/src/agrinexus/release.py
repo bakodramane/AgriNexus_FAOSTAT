@@ -238,11 +238,11 @@ def expand_row(
 # -- build -------------------------------------------------------------------------------------------
 
 
-def derived_themes(method_theme: str | None, first_input_themes: Any) -> list[dict[str, Any]]:
-    """Themes of a derived series (M2-07): its method's, when the method names one (recomputed yield goes
-    with the published yields), otherwise its first input's."""
+def derived_themes(method_theme: str | list[str] | None, first_input_themes: Any) -> list[dict[str, Any]]:
+    """Use the themes of the method, or inherit them from the first input."""
     if method_theme is not None:
-        return themes_register.load().records([method_theme])
+        ids = [method_theme] if isinstance(method_theme, str) else method_theme
+        return themes_register.load().records(ids)
     return copy.deepcopy(list(first_input_themes or []))
 
 

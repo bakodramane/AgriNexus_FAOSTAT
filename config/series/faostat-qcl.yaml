@@ -30,8 +30,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.cereals]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.cereals, climate.crops.production.cereals]
   upstream: ['AW:QCL.1717.5510']
   release:
     label: {en: Cereal production, fr: Production de céréales}
@@ -50,8 +50,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.cereals]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.cereals, climate.crops.area.cereals]
   upstream: ['AW:QCL.1717.5312']
   release:
     label: {en: Cereal area harvested, fr: Superficie récoltée de céréales}
@@ -60,8 +60,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.cereals]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.cereals, climate.crops.yield.cereals]
   upstream: ['AW:QCL.1717.5412']
   release:
     label: {en: Cereal yield, fr: Rendement des céréales}
@@ -70,8 +70,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.wheat]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.wheat, climate.crops.production.wheat]
   upstream: ['AW:QCL.15.5510']
   overlap: OV-01
   release:
@@ -81,8 +81,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.wheat]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.wheat, climate.crops.area.wheat]
   upstream: ['AW:QCL.15.5312']
   overlap: OV-02
   release:
@@ -92,8 +92,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.wheat]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.wheat, climate.crops.yield.wheat]
   upstream: ['AW:QCL.15.5412']
   overlap: OV-03
   release:
@@ -103,8 +103,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.rice]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.rice, climate.crops.production.rice]
   upstream: ['AW:QCL.27.5510']
   overlap: OV-01
   release:
@@ -114,8 +114,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.rice]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.rice, climate.crops.area.rice]
   upstream: ['AW:QCL.27.5312']
   overlap: OV-02
   release:
@@ -125,8 +125,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.rice]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.rice, climate.crops.yield.rice]
   upstream: ['AW:QCL.27.5412']
   overlap: OV-03
   release:
@@ -136,8 +136,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.maize]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.maize, climate.crops.production.maize]
   upstream: ['AW:QCL.56.5510']
   overlap: OV-01
   release:
@@ -147,8 +147,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.maize]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.maize, climate.crops.area.maize]
   upstream: ['AW:QCL.56.5312']
   overlap: OV-02
   release:
@@ -158,8 +158,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.maize]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.maize, climate.crops.yield.maize]
   upstream: ['AW:QCL.56.5412']
   overlap: OV-03
   release:
@@ -169,8 +169,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.sorghum]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.sorghum, climate.crops.production.sorghum]
   upstream: ['AW:QCL.83.5510']
   overlap: OV-01
   release:
@@ -180,8 +180,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.sorghum]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.sorghum, climate.crops.area.sorghum]
   upstream: ['AW:QCL.83.5312']
   overlap: OV-02
   release:
@@ -191,8 +191,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.sorghum]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.sorghum, climate.crops.yield.sorghum]
   upstream: ['AW:QCL.83.5412']
   overlap: OV-03
   release:
@@ -202,8 +202,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.millet]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.millet, climate.crops.production.millet]
   upstream: ['AW:QCL.79.5510']
   overlap: OV-01
   release:
@@ -213,8 +213,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.millet]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.millet, climate.crops.area.millet]
   upstream: ['AW:QCL.79.5312']
   overlap: OV-02
   release:
@@ -224,8 +224,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.millet]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.millet, climate.crops.yield.millet]
   upstream: ['AW:QCL.79.5412']
   overlap: OV-03
   release:
@@ -235,8 +235,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.cassava]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.cassava, climate.crops.production.cassava]
   upstream: ['AW:QCL.125.5510']
   overlap: OV-01
   release:
@@ -246,8 +246,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.cassava]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.cassava, climate.crops.area.cassava]
   upstream: ['AW:QCL.125.5312']
   overlap: OV-02
   release:
@@ -257,8 +257,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.cassava]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.cassava, climate.crops.yield.cassava]
   upstream: ['AW:QCL.125.5412']
   overlap: OV-03
   release:
@@ -268,8 +268,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.potatoes]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.potatoes, climate.crops.production.potatoes]
   upstream: ['AW:QCL.116.5510']
   overlap: OV-01
   release:
@@ -279,8 +279,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.potatoes]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.potatoes, climate.crops.area.potatoes]
   upstream: ['AW:QCL.116.5312']
   overlap: OV-02
   release:
@@ -290,8 +290,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.potatoes]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.potatoes, climate.crops.yield.potatoes]
   upstream: ['AW:QCL.116.5412']
   overlap: OV-03
   release:
@@ -301,8 +301,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.soybeans]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.soybeans, climate.crops.production.soybeans]
   upstream: ['AW:QCL.236.5510']
   overlap: OV-01
   release:
@@ -312,8 +312,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.soybeans]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.soybeans, climate.crops.area.soybeans]
   upstream: ['AW:QCL.236.5312']
   overlap: OV-02
   release:
@@ -323,8 +323,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.soybeans]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.soybeans, climate.crops.yield.soybeans]
   upstream: ['AW:QCL.236.5412']
   overlap: OV-03
   release:
@@ -334,8 +334,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.sugarcane]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.sugarcane, climate.crops.production.sugarcane]
   upstream: ['AW:QCL.156.5510']
   release:
     label: {en: Sugar cane production, fr: Production de canne à sucre}
@@ -344,8 +344,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.sugarcane]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.sugarcane, climate.crops.area.sugarcane]
   upstream: ['AW:QCL.156.5312']
   release:
     label: {en: Sugar cane area harvested, fr: Superficie récoltée de canne à sucre}
@@ -354,8 +354,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.sugarcane]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.sugarcane, climate.crops.yield.sugarcane]
   upstream: ['AW:QCL.156.5412']
   release:
     label: {en: Sugar cane yield, fr: Rendement de la canne à sucre}
@@ -364,8 +364,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.seed_cotton]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.seed_cotton, climate.crops.production.seed_cotton]
   upstream: ['AW:QCL.328.5510']
   release:
     label: {en: Seed cotton production, fr: Production de coton graine}
@@ -374,8 +374,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.seed_cotton]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.seed_cotton, climate.crops.area.seed_cotton]
   upstream: ['AW:QCL.328.5312']
   release:
     label: {en: Seed cotton area harvested, fr: Superficie récoltée de coton graine}
@@ -384,8 +384,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.seed_cotton]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.seed_cotton, climate.crops.yield.seed_cotton]
   upstream: ['AW:QCL.328.5412']
   release:
     label: {en: Seed cotton yield, fr: Rendement du coton graine}
@@ -394,8 +394,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.coffee]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.coffee, climate.crops.production.coffee]
   upstream: ['AW:QCL.656.5510']
   release:
     label: {en: Green coffee production, fr: Production de café vert}
@@ -404,8 +404,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.coffee]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.coffee, climate.crops.area.coffee]
   upstream: ['AW:QCL.656.5312']
   release:
     label: {en: Green coffee area harvested, fr: Superficie récoltée de café vert}
@@ -414,8 +414,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.coffee]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.coffee, climate.crops.yield.coffee]
   upstream: ['AW:QCL.656.5412']
   release:
     label: {en: Green coffee yield, fr: Rendement du café vert}
@@ -424,8 +424,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.cocoa]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.cocoa, climate.crops.production.cocoa]
   upstream: ['AW:QCL.661.5510']
   release:
     label: {en: Cocoa bean production, fr: Production de fèves de cacao}
@@ -434,8 +434,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.cocoa]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.cocoa, climate.crops.area.cocoa]
   upstream: ['AW:QCL.661.5312']
   release:
     label: {en: Cocoa bean area harvested, fr: Superficie récoltée de fèves de cacao}
@@ -444,8 +444,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.cocoa]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.cocoa, climate.crops.yield.cocoa]
   upstream: ['AW:QCL.661.5412']
   release:
     label: {en: Cocoa bean yield, fr: Rendement des fèves de cacao}
@@ -454,8 +454,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.oil_palm_fruit]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.oil_palm_fruit, climate.crops.production.oil_palm_fruit]
   upstream: ['AW:QCL.254.5510']
   release:
     label: {en: Oil palm fruit production, fr: Production de fruits du palmier à huile}
@@ -464,8 +464,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.oil_palm_fruit]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.oil_palm_fruit, climate.crops.area.oil_palm_fruit]
   upstream: ['AW:QCL.254.5312']
   release:
     label: {en: Oil palm fruit area harvested, fr: Superficie récoltée de fruits du palmier à huile}
@@ -474,8 +474,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.oil_palm_fruit]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.oil_palm_fruit, climate.crops.yield.oil_palm_fruit]
   upstream: ['AW:QCL.254.5412']
   release:
     label: {en: Oil palm fruit yield, fr: Rendement des fruits du palmier à huile}
@@ -484,8 +484,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.bananas]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.bananas, climate.crops.production.bananas]
   upstream: ['AW:QCL.486.5510']
   release:
     label: {en: Banana production, fr: Production de bananes}
@@ -494,8 +494,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.bananas]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.bananas, climate.crops.area.bananas]
   upstream: ['AW:QCL.486.5312']
   release:
     label: {en: Banana area harvested, fr: Superficie récoltée de bananes}
@@ -504,8 +504,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.bananas]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.bananas, climate.crops.yield.bananas]
   upstream: ['AW:QCL.486.5412']
   release:
     label: {en: Banana yield, fr: Rendement des bananes}
@@ -514,8 +514,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.groundnuts]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.groundnuts, climate.crops.production.groundnuts]
   upstream: ['AW:QCL.242.5510']
   release:
     label: {en: Groundnut production, fr: Production d’arachides}
@@ -524,8 +524,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.groundnuts]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.groundnuts, climate.crops.area.groundnuts]
   upstream: ['AW:QCL.242.5312']
   release:
     label: {en: Groundnut area harvested, fr: Superficie récoltée d’arachides}
@@ -534,8 +534,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.groundnuts]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.groundnuts, climate.crops.yield.groundnuts]
   upstream: ['AW:QCL.242.5412']
   release:
     label: {en: Groundnut yield, fr: Rendement des arachides}
@@ -544,8 +544,8 @@ series:
   element: '5510'
   source_unit: t
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.production.tomatoes]
+  modules: [agriculture, climate]
+  aliases: [agriculture.production.tomatoes, climate.crops.production.tomatoes]
   upstream: ['AW:QCL.388.5510']
   release:
     label: {en: Tomato production, fr: Production de tomates}
@@ -554,8 +554,8 @@ series:
   element: '5312'
   source_unit: ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.area.tomatoes]
+  modules: [agriculture, climate]
+  aliases: [agriculture.area.tomatoes, climate.crops.area.tomatoes]
   upstream: ['AW:QCL.388.5312']
   release:
     label: {en: Tomato area harvested, fr: Superficie récoltée de tomates}
@@ -564,8 +564,8 @@ series:
   element: '5412'
   source_unit: kg/ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.yield.tomatoes]
+  modules: [agriculture, climate]
+  aliases: [agriculture.yield.tomatoes, climate.crops.yield.tomatoes]
   upstream: ['AW:QCL.388.5412']
   release:
     label: {en: Tomato yield, fr: Rendement des tomates}

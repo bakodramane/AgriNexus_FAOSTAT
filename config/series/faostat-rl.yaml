@@ -30,8 +30,8 @@ series:
   element: '5110'
   source_unit: 1000 ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land.land_area]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land.land_area, climate.land_and_irrigation.land.land_area]
   upstream: ['AW:RL.6601.5110']
   release:
     label: {en: Land area, fr: Superficie des terres}
@@ -40,8 +40,8 @@ series:
   element: '5110'
   source_unit: 1000 ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land.agricultural_land]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land.agricultural_land, climate.land_and_irrigation.land.agricultural_land]
   upstream: ['AW:RL.6610.5110']
   overlap: OV-05
   release:
@@ -51,8 +51,8 @@ series:
   element: '5110'
   source_unit: 1000 ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land.cropland]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land.cropland, climate.land_and_irrigation.land.cropland]
   upstream: ['AW:RL.6620.5110']
   overlap: OV-05
   release:
@@ -62,8 +62,8 @@ series:
   element: '5110'
   source_unit: 1000 ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land.arable_land]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land.arable_land, climate.land_and_irrigation.land.arable_land]
   upstream: ['AW:RL.6621.5110']
   release:
     label: {en: Arable land, fr: Terres arables}
@@ -72,8 +72,8 @@ series:
   element: '5110'
   source_unit: 1000 ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land.forest_land]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land.forest_land, climate.land_and_irrigation.land.forest_land]
   upstream: ['AW:RL.6646.5110']
   overlap: OV-05
   release:
@@ -83,8 +83,8 @@ series:
   element: '5110'
   source_unit: 1000 ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land.permanent_crops]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land.permanent_crops, climate.land_and_irrigation.land.permanent_crops]
   upstream: ['AW:RL.6650.5110']
   release:
     label: {en: Land under permanent crops, fr: Terres en cultures permanentes}
@@ -93,8 +93,8 @@ series:
   element: '5110'
   source_unit: 1000 ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land.permanent_meadows_pastures]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land.permanent_meadows_pastures, climate.land_and_irrigation.land.permanent_meadows_pastures]
   upstream: ['AW:RL.6655.5110']
   overlap: OV-05
   release:
@@ -104,8 +104,8 @@ series:
   element: '5110'
   source_unit: 1000 ha
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.inputs.irrigation_area]
+  modules: [agriculture, climate]
+  aliases: [agriculture.inputs.irrigation_area, climate.land_and_irrigation.inputs.irrigation_area]
   upstream: ['AW:RL.6690.5110']
   overlap: OV-07
   note: Largely AQUASTAT in origin (FAOSTAT domain notes); label the provenance.
@@ -116,8 +116,8 @@ series:
   element: '7209'
   source_unit: '%'
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land_share.agricultural_land]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land_share.agricultural_land, climate.land_and_irrigation.land_share.agricultural_land]
   upstream: ['AW:RL.6610.7209']
   overlap: OV-06
   release:
@@ -127,8 +127,8 @@ series:
   element: '7209'
   source_unit: '%'
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land_share.forest_land]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land_share.forest_land, climate.land_and_irrigation.land_share.forest_land]
   upstream: ['AW:RL.6646.7209']
   overlap: OV-06
   release:
@@ -138,8 +138,8 @@ series:
   element: '7252'
   source_unit: '%'
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.inputs.irrigation_share]
+  modules: [agriculture, climate]
+  aliases: [agriculture.inputs.irrigation_share, climate.land_and_irrigation.inputs.irrigation_share]
   upstream: ['AW:RL.6690.7252']
   overlap: OV-07
   release:
@@ -150,8 +150,8 @@ series:
   element: '7277'
   source_unit: ha/cap
   period_frequency: annual
-  modules: [agriculture]
-  aliases: [agriculture.land_per_capita.cropland]
+  modules: [agriculture, climate]
+  aliases: [agriculture.land_per_capita.cropland, climate.land_and_irrigation.land_per_capita.cropland]
   upstream: ['AW:RL.6620.7277']
   release:
     label: {en: Cropland per person, fr: Terres cultivées par habitant}

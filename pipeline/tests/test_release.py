@@ -15,7 +15,7 @@ import pytest
 import yaml
 from conftest import REPO, fixture_zip
 
-from agrinexus import contracts, faostat, inputs, licences, registry, topology
+from agrinexus import contracts, faostat, inputs, labels, licences, reconcile, registry, series, topology
 from agrinexus.harmonise import geography_table, series_defs
 from agrinexus.release import (
     DISCLAIMER,
@@ -228,6 +228,73 @@ def _fixture_inputs(
 
 def _codes(report: dict[str, Any]) -> set[str]:
     return {e["code"] for e in report["errors"]}
+
+
+def test_et_release_keeps_its_own_calendar_and_reconciles_source_rows(tmp_path: Path) -> None:
+    kwargs = _fixture_inputs(tmp_path)
+    source = registry.faostat()
+    domain = source.domain("ET")
+    archive = fixture_zip(tmp_path, "ET")
+    imported = faostat.import_local(source, "ET", archive.parent, tmp_path / "data")
+    limits = faostat.archive_limits(source)
+    selected = faostat.read_data_for_items(imported.archive, domain, {"7020"}, limits)
+    assert selected.rows_read == 4 and selected.rows_dropped == 1
+    en = labels.english_code_lists(
+        imported.archive, imported.receipt.members, limits, data_items=selected.label_pairs["items"]
+    )
+    assert en["items"].labels == {"7001": "January", "7020": "Meteorological year"}
+    assert labels.check_against_data(selected.label_pairs, en) == []
+    with pytest.raises(labels.LabelError, match="two labels"):
+        labels.english_code_lists(
+            imported.archive,
+            imported.receipt.members,
+            limits,
+            data_items=[("7020", "Meteorological year"), ("7020", "Conflicting label")],
+        )
+
+    sid = "faostat.et.7020.7271"
+    raw = series.release_series(series.load(), [sid])
+    entry = raw["series"][0]
+    entry["item"]["label"] = {"en": en["items"].labels["7020"], "fr": "Année météorologique"}
+    entry["element"]["label"] = {"en": en["elements"].labels["7271"], "fr": "Variation de température"}
+    series.definition_text(entry)
+    kwargs["series"].update(series_defs(raw))
+    record = inputs.source_record(
+        imported.receipt,
+        release_id=kwargs["release_id"],
+        licence=kwargs["licences"]["L-14"],
+        synthetic=True,
+        retrieval_utc="2026-12-10T08:00:00Z",
+    )
+    kwargs["sources"].append(SourceInput(record, selected.df))
+    src = reconcile.SourceFile(
+        "ET",
+        imported.archive,
+        domain.data_member,
+        limits,
+        {("7020", "7271", ()): (sid, "°C")},
+        {"233": "m49:854"},
+    )
+    kwargs["reconciler"] = lambda rows: reconcile.reconcile(
+        [r for r in rows if r["series_id"] == sid], [src], {"m49:854": "country"}, seed=1
+    )
+    result = build_release(**kwargs)
+    assert result.ok and result.path is not None, result.report
+    report = result.report["reconciliation"]
+    assert report["mismatches"] == 0
+    assert {s["stratum"]: s["sampled"] for s in report["strata"]}["domain_et"] == 2
+    periods = json.loads((result.path / "catalogue/periods.json").read_text(encoding="utf-8"))
+    by_id = {p["period_id"]: p for p in periods}
+    period = by_id["met-2023"]
+    assert (period["start"], period["end"]) == ("2022-12-01", "2023-11-30")
+    assert (period["calendar"], period["reference_year_policy"]) == ("meteorological_year", "end_year")
+    assert "2024" in by_id and "met-2024" in by_id
+    shard = json.loads((result.path / f"shards/{sid}/2020-2029.json").read_text(encoding="utf-8"))
+    rows = expand_shard(shard)
+    assert [(r["period_id"], r["numeric_value"], r["flags"], r["source_row_ref"]) for r in rows] == [
+        ("met-2023", 1.25, ["E"], "ET:233:7020:7271:2023"),
+        ("met-2024", None, ["O"], "ET:233:7020:7271:2024"),
+    ]
 
 
 def test_validation_errors_write_nothing(tmp_path: Path) -> None:

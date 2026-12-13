@@ -550,7 +550,12 @@ def build_real_release(
                 f"{domain.code}: {selection.items_dropped} items",
                 selection.rows_dropped,
             )
-        en = labels.english_code_lists(archive, receipt.members, limits)
+        en = labels.english_code_lists(
+            archive,
+            receipt.members,
+            limits,
+            data_items=selection.label_pairs["items"] if domain.item_column else None,
+        )
         problems = labels.check_against_data(selection.label_pairs, en)
         if problems:
             raise InputError(f"{domain.code}: code-list labels differ from the data file: {problems[:3]}")
