@@ -2,7 +2,7 @@
 // a table with both values, the change, and the reason when there is none, and a CSV of the same rows.
 // The rule follows the unit (core `changeRuleFor`); nothing is filled in for an area without a usable
 // value in both periods.
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import {
   type BoundaryFeature,
   classify,
@@ -15,7 +15,7 @@ import {
   type ViewState,
 } from "@/core";
 import type { LoadedGeometry, LoadedRelease } from "@/data";
-import { divergingColours, GeoMap, Legend, type MapFill } from "@/geo";
+import { divergingColours, GeoMap, Legend, type MapCamera, type MapFill } from "@/geo";
 import {
   compareNames,
   formatNumber,
@@ -47,6 +47,7 @@ export interface ChangeSectionProps {
   scheme: "light" | "dark";
   /** Low-bandwidth mode: the simple map first. */
   lite: boolean;
+  camera?: MapCamera;
   view: ViewState;
   update: (patch: Partial<ViewState>, mode?: "push" | "replace") => void;
 }
@@ -75,6 +76,7 @@ export function ChangeSection(props: ChangeSectionProps) {
     update,
   } = props;
   const { t, lang } = useLang();
+  const id = useId();
   const [filter, setFilter] = useState<AreaFilter>("areas");
   const rule = seriesChangeRule(series);
   const cmp = compareNames(lang);
@@ -225,11 +227,11 @@ export function ChangeSection(props: ChangeSectionProps) {
   return (
     <>
       <section
-        aria-labelledby="ind-change-map"
+        aria-labelledby={`${id}-map`}
         className="indicator__map"
         data-testid="change-section"
       >
-        <h2 id="ind-change-map">{heading}</h2>
+        <h2 id={`${id}-map`}>{heading}</h2>
         <p className="indicator__note" data-testid="change-rule">
           {t(`indicator.change.rule.${rule}`, {
             unit: series.unit.label[lang],
@@ -246,6 +248,7 @@ export function ChangeSection(props: ChangeSectionProps) {
               colours={colours}
               scheme={scheme}
               startSimple={lite}
+              {...(props.camera ? { camera: props.camera } : {})}
               selected={view.geography}
               onSelect={(geoId) => update({ geography: geoId })}
               describe={describe}
@@ -269,15 +272,15 @@ export function ChangeSection(props: ChangeSectionProps) {
           </>
         )}
       </section>
-      <section aria-labelledby="ind-change-table" className="indicator__table">
-        <h2 id="ind-change-table">{t("indicator.tableHeading")}</h2>
+      <section aria-labelledby={`${id}-table`} className="indicator__table">
+        <h2 id={`${id}-table`}>{t("indicator.tableHeading")}</h2>
         <fieldset className="indicator__filter">
           <legend>{t("indicator.filterLabel")}</legend>
           {(["areas", "aggregates"] as const).map((f) => (
             <label key={f}>
               <input
                 type="radio"
-                name="change-filter"
+                name={`${id}-filter`}
                 value={f}
                 checked={filter === f}
                 onChange={() => setFilter(f)}
@@ -293,10 +296,10 @@ export function ChangeSection(props: ChangeSectionProps) {
             className="table-scroll"
             tabIndex={0}
             role="region"
-            aria-labelledby="ind-change-caption"
+            aria-labelledby={`${id}-caption`}
           >
             <table data-testid="change-table">
-              <caption id="ind-change-caption">
+              <caption id={`${id}-caption`}>
                 {t("indicator.change.tableCaption", {
                   series: series.label[lang],
                   from: fromText,

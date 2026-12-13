@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { type Period, serialiseHash, type Series, type ViewState } from '@/core';
+import { africaIncludes, CLIMATE_PRESETS, CLIMATE_PRESET_PARAMETERS, climatePresetView, type Period, serialiseHash, type Series, TEMPERATURE_ANOMALY, type ViewState } from '@/core';
 import { type LoadedRelease, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
-import { chooseSeries, ClimateMethod, IndicatorView, moduleSeries } from '@/ui';
+import { chooseSeries, ClimateMethod, ClimatePresetNotes, IndicatorView, moduleSeries } from '@/ui';
 
 interface ClimateProps {
   view: ViewState;
@@ -19,6 +19,7 @@ export default function ClimateModule({ view, update }: ClimateProps) {
 
   return (
     <div className="indicator" data-testid="climate">
+      <ClimatePresets release={release} view={view} />
       <IndicatorView
         module="climate"
         release={release}
@@ -30,6 +31,32 @@ export default function ClimateModule({ view, update }: ClimateProps) {
         periodActions={(period) => <CropLinks release={release} series={series} view={view} period={period} />}
       />
     </div>
+  );
+}
+
+function ClimatePresets({ release, view }: { release: LoadedRelease; view: ViewState }) {
+  const { t } = useLang();
+  return (
+    <details className="indicator__note">
+      <summary>{t('climate.presets.heading')}</summary>
+      {CLIMATE_PRESETS.map((id) => {
+        const preset = CLIMATE_PRESET_PARAMETERS[id];
+        const geography = preset?.africa && !africaIncludes(release.geoById.get(view.geography ?? '')) ? null : view.geography;
+        const target = preset && release.seriesById.has(preset.left) && release.seriesById.has(preset.right)
+          ? climatePresetView(view, id, geography)
+          : null;
+        const title = t(`climate.presets.${id}.title`);
+        return (
+          <details key={id} data-testid={`climate-preset-${id}`}>
+            <summary>{title}</summary>
+            <ClimatePresetNotes preset={id} />
+            {target
+              ? <a href={serialiseHash(target)}>{t('climate.presets.open', { title })}</a>
+              : <p>{t(preset ? 'climate.presets.unavailable' : 'climate.presets.quarantined')}</p>}
+          </details>
+        );
+      })}
+    </details>
   );
 }
 
@@ -65,12 +92,17 @@ function CropLinks({ release, series, view, period }: { release: LoadedRelease; 
       ? [{ indicator, label }]
       : [];
   });
+  const yieldId = links.find(({ label }) => label === 'climate.openYield')?.indicator;
+  const comparison = yieldId && release.seriesById.has(TEMPERATURE_ANOMALY)
+    ? climatePresetView({ ...view, period: period.period_id }, 'yield-temperature', view.geography, yieldId)
+    : null;
   if (!links.length) return null;
   return (
     <ul className="indicator__note" data-testid="climate-crop-links">
       {links.map(({ indicator, label }) => (
         <li key={indicator}><a href={serialiseHash({ ...target, indicator })}>{t(label)}</a></li>
       ))}
+      {comparison && <li><a href={serialiseHash(comparison)}>{t('climate.presets.trends')}</a></li>}
     </ul>
   );
 }

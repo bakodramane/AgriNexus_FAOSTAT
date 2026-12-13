@@ -2,7 +2,7 @@
 // Synthetic values only.
 import { describe, expect, it } from 'vitest';
 import type { Observation, ObservationStatus, Period, Series } from '@/core';
-import { commonMapPeriods, compareGrid, compareSeries, plotted, splitMapComparison, withoutValues } from '@/features/compare/model';
+import { commonMapPeriods, compareGrid, compareSeries, plotted, splitMapComparison, temperatureYieldRows, withoutValues } from '@/features/compare/model';
 import { assignSlots, COMPARE_COLOURS } from '@/ui';
 
 const obs = (geoId: string, p: string, value: number | null, status: ObservationStatus = 'observed', dimensions: Record<string, string> = {}): Observation =>
@@ -90,4 +90,19 @@ describe('split maps (R-CMP-01, R-STAT-03)', () => {
     expect(commonMapPeriods([previous, calendar], [meteorological, calendar])).toEqual([calendar]);
     expect(commonMapPeriods([calendar], [meteorological])).toEqual([]);
   });
+});
+
+it('pairs temperature and yield by the end reporting year for one area, keeping missing and censored rows', () => {
+  const calendar = { ...period('2024', '2024-01-01'), frequency: 'annual', calendar: 'gregorian', end: '2024-12-31' } as const;
+  const meteorological = { ...period('met-2024', '2023-12-01'), frequency: 'annual', calendar: 'meteorological_year', end: '2024-11-30' } as const;
+  const previous = { ...period('2023', '2023-01-01'), frequency: 'annual', calendar: 'gregorian', end: '2023-12-31' } as const;
+  const window = { ...period('2022-2024', '2022-01-01'), frequency: 'multi_year', calendar: 'gregorian', end: '2024-12-31' } as const;
+  const catalogue = new Map([calendar, meteorological, previous, window].map((p) => [p.period_id, p]));
+  const yieldRows = [obs('a', '2023', 10), obs('a', '2024', null, 'censored'), obs('a', '2022-2024', 15)];
+  const temperature = [obs('a', 'met-2024', null, 'missing'), obs('b', 'met-2024', 2)];
+  expect(temperatureYieldRows(yieldRows, temperature, 'a', catalogue)).toEqual([{
+    year: '2024', yieldPeriod: calendar, temperaturePeriod: meteorological,
+    yieldObservation: yieldRows[1], temperatureObservation: temperature[0],
+  }]);
+  expect(temperatureYieldRows(yieldRows, temperature, 'b', catalogue)).toEqual([]);
 });

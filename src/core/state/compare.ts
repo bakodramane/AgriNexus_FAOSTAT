@@ -50,6 +50,11 @@ export function switchModule(
   shows: (seriesId: string, module: ModuleId) => boolean | undefined,
 ): ModuleSwitch {
   const next: ViewState = { ...state, compare: [...state.compare], module: to };
+  if (to !== state.module && state.preset) {
+    next.preset = null;
+    next.splitMap = null;
+    next.changeFrom = null;
+  }
   if (to === state.module || state.indicator === null) return { state: next, reset: [] };
   if (shows(state.indicator, to) === false) {
     next.indicator = null;
