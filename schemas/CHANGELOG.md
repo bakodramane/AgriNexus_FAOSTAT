@@ -1,5 +1,9 @@
 # Schema changelog
 
+## 1.14.0 — 13 December 2026 (M4-02)
+
+- Series can carry a typed `baseline` with its id, inclusive year range, and provider, plus optional `emissions_scope` and `gwp_basis`. The climate register uses the typed baseline. Previously valid Series records, including records with a text or null baseline, stay valid.
+
 ## 1.13.0 — 12 December 2026 (M3-10)
 
 Additive:

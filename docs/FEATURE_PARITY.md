@@ -93,8 +93,8 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 
 | ID | Feature | Upstreams | Disposition | Module | Priority | Test ID | Milestone | Status | Rationale |
 |---|---|---|---|---|---|---|---|---|---|
-| P-CL-01 | Temperature change (ET, 1951–1980 baseline) | ACE | refactor | climate | P0 | T-CL-01 | M4 | planned | Baseline carried per series (R-STAT-03); Series registered and verified (M4-01): ET 7020/7271, 1961–2025 |
-| P-CL-02 | Emissions: farm-gate and agrifood-system totals; IPCC agriculture; enteric | ACE, AW | refactor | climate | P0 | T-CL-02 | M4 | planned | OV-08; never add scopes; resolve flag F precedence; Series registered and verified (M4-01): GT 6996, 6518, 1711, 5058 (source 3050); flag F only on 2030/2050 rows |
+| P-CL-01 | Temperature change (ET, 1951–1980 baseline) | ACE | refactor | climate | P0 | T-CL-01 | M4 | planned | Baseline carried per series (R-STAT-03); Series registered and verified (M4-01): ET 7020/7271, 1961–2025. Typed NASA GISS GISTEMP baseline and comparison block for incompatible baselines (M4-02, D-112). |
+| P-CL-02 | Emissions: farm-gate and agrifood-system totals; IPCC agriculture; enteric | ACE, AW | refactor | climate | P0 | T-CL-02 | M4 | planned | OV-08; never add scopes; resolve flag F precedence; Series registered and verified (M4-01): GT 6996, 6518, 1711, 5058 (source 3050); flag F only on 2030/2050 rows. Typed total scopes and AR5 basis, with a comparison block for incompatible metadata (M4-02, D-112). Flag F display policy awaits owner confirmation (D-111). |
 | P-CL-03 | Water stress (SDG 6.4.2) and water-use efficiency (6.4.1) | ACE | refactor | climate | P0 | T-CL-03 | M4 | planned | Values above 100 % are valid; Series registered and verified (M4-01): SDGB 24027-_T, 24028-_T, 24028-A, 2000–2023 |
 | P-CL-04 | Irrigation equipped and actually irrigated | ACE, AW | refactor | climate | P0 | T-CL-04 | M4 | planned | OV-07; AQUASTAT origin noted |
 | P-CL-05 | Presets with "can/cannot reveal" notes | ACE | refactor | climate | P0 | T-CL-05 | M4 | planned | |

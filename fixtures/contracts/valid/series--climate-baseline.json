@@ -1,0 +1,67 @@
+{
+  "synthetic": true,
+  "schema": "series",
+  "description": "Synthetic temperature anomaly with a typed baseline.",
+  "instance": {
+    "series_id": "faostat.et.7020.7271",
+    "provenance_class": "faostat",
+    "source_id": "faostat",
+    "domain": "ET",
+    "item": {
+      "code": "7020",
+      "label": {
+        "en": "Synthetic item",
+        "fr": "Produit synthétique"
+      },
+      "taxonomy": "faostat_item"
+    },
+    "element": {
+      "code": "7271",
+      "label": {
+        "en": "Synthetic element",
+        "fr": "Élément synthétique"
+      }
+    },
+    "label": {
+      "en": "Synthetic climate series",
+      "fr": "Série climatique synthétique"
+    },
+    "definition": {
+      "en": "Synthetic fixture definition.",
+      "fr": "Définition synthétique de test."
+    },
+    "unit": {
+      "code": "°C",
+      "label": {
+        "en": "degrees Celsius",
+        "fr": "degrés Celsius"
+      },
+      "multiplier": 1
+    },
+    "denominator": null,
+    "dimensions": [],
+    "allowed_geo_types": [
+      "country",
+      "territory",
+      "aggregate",
+      "historical"
+    ],
+    "period_frequency": "annual",
+    "aggregation_rule": "publisher_aggregates_only",
+    "map_eligible": true,
+    "rank_eligible": true,
+    "comparable_series_ids": [],
+    "uncertainty_type": null,
+    "display_precision": 0,
+    "citation": "Synthetic contract fixture.",
+    "licence_id": "L-01",
+    "permission_status": "cleared",
+    "derived_method_id": null,
+    "status": "stable",
+    "baseline": {
+      "id": "synthetic-1951-1980",
+      "period": "1951-1980",
+      "provider": "Synthetic test provider"
+    }
+  }
+}

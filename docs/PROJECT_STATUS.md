@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 12 December 2026, M4-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 13 December 2026, M4-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is done on branch `claude/m4-01-climate-sources`. The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
+**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is implemented on `claude/m4-02-baselines-scopes`. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
 
 **M3 — Trade (closed, merged).** M3-11 (dense flows, budgets, and M3 exit) is merged (PR 39): stress tests for a reporter with every partner (200 synthetic + 108 real Belgium coffee), World-level items (`1882`, `1944`, `fao:5000`), rapid filter changes, bounded caches, and post-stress memory; `scripts/perf.mjs` extended with dense-flow (`trade-dense`), World-level (`trade-world`), trade stress pass, and WebGL renderer reporting; local rebuild of real release `2026-12-agri-fs-13` (0 errors, 4 warnings, 0 mismatches across all three reconciliation checks); 44/44 real-release e2e tests passing; ten-run laptop benchmarks passing all four BUILD_BRIEF 9.1 budgets on Playwright Chromium, plus Intel Graphics D3D11 hardware GPU figures recorded against owner action 11; Food Trade Navigator parity exit review in `docs/FEATURE_PARITY.md`; and the M3 report in `docs/reports/M3.md`. M3-01 to M3-10 are merged to `main` (PRs 29 to 38).
 
@@ -13,6 +13,31 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M4-02 Baselines, scopes, and the comparability block (done)
+
+Requirements R-STAT-03, R-CMP-01, and R-DATA-10. Parity rows P-CL-01 and P-CL-02. Decisions D-111 and D-112.
+
+- Contracts 1.14.0 carry the ET reference period and provider (NASA GISS GISTEMP, 1951–1980), AR5 for all four registered GT series, and the two documented GT total scopes. The scope field is absent for the IPCC agriculture and enteric series. Existing releases with text or null baselines remain readable.
+- TypeScript and Python use the same synthetic vectors to check the comparison result in both directions. The rules require matching metadata for a shared scale, allow independent legends for different units, and block conflicting metadata for the same quantity with a reason code.
+- D-111 records the proposed handling of emissions flag F for owner confirmation. The enteric series keeps its 2024 period limit under D-110. The forecast display rule is pending owner action 4.
+
+| Check (Linux, Node 24, Python 3.12) | Result |
+|---|---|
+| `npm ci` and `uv sync --project pipeline` | Passed |
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | Passed |
+| `npm test -- --maxWorkers=2` | 660 passed. Two fixture-release index checks initially skipped, then both passed in a targeted run on the generated fixture |
+| `uv run --project pipeline pytest pipeline/tests` | 683 passed, 15 skipped because the real FAOSTAT FS and UNICEF JME inputs were absent |
+| `ruff check pipeline` and `ruff format --check pipeline` | Passed |
+| `agrinexus series` | 226 series, including 10 climate series |
+| `agrinexus release --fixtures` | Built `fixture-0001` with contracts 1.14.0, 0 errors, and 0 warnings |
+| `npm run build`, `npm run size`, `npm run check:dist` | Passed. Initial shell 129.1 KiB gzip, with 31 files on the production allowlist |
+| `npm run e2e -- --workers=2` (system Chromium) | 116 passed on desktop and at 360 px, with 44 real-release tests skipped |
+| `npm audit --audit-level=moderate` and `pip-audit --skip-editable` | No known dependency vulnerabilities reported |
+
+**Not run here**
+
+- Real-release build and browser checks, climate archive re-verification, and real-release performance profiling. M4-02 uses the archive evidence recorded in M4-01, and the first climate release is M4-03.
 
 ## M4-01 Climate sources and series register (done)
 
@@ -1381,7 +1406,7 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 1. **Evidence follow-up (non-blocking):** rows L-03 to L-11 and L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset. L-12 (Natural Earth) evidence was recorded in M1-09, and L-02 (TM) in M3-03 (see action 12). M4-01 recorded FAO's bulk catalogue entries for ET, GT, SDGB (L-01), and LC (L-06); FAO's per-dataset catalogue pages for them, and the terms of LC's third-party land cover products, are still to read.
 2. **IPC/CH:** supply an IPC API token as a GitHub Actions secret if IPC data is wanted (P1).
 3. **Later hosts:** `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when climate rainfall work starts (M7; the M4 plan does not need them).
-4. **Still proposed:** flag F handling for emissions (D-09, decided in M4-02 with your review); manual-only data refreshes (D-14).
+4. **Flag F and manual refreshes.** Confirm the flag F proposal for emissions (D-09, D-111). Where forecasts are admitted, keep the value, flag, and status in tables and exclude the row from rankings and change maps by default. The current enteric period limit stays at 2024. Manual-only data refreshes (D-14) also remain proposed.
 5. **Toolchain (optional):** the sandbox runs Node 22.23; CI pins Node 24 (M1-10).
 6. **Branch protection (recommended):** in Settings → Branches, require the `web`, `pipeline`, and `e2e` checks of the `ci` workflow before merging to `main`. This changes repository settings, so it is left to the owner.
 7. **Local real release (if you built one in M1-09):** delete `releases/2026-12-qcl-cereals-1` and rebuild it with `agrinexus release --config config/releases/2026-12-qcl-cereals-1.yaml`. The builder refuses different content under an existing id, and the boundaries are now TopoJSON (contracts 1.3.0). Nothing was published, so no public URL changes.
@@ -1394,6 +1419,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M4-02, Baselines, scopes, and the comparability block** (`docs/IMPLEMENTATION_PLAN.md`), once the owner merges M4-01: typed baseline, emissions scope, and GWP basis on each climate series (contracts minor bump); the pure `src/core` comparability rule; and the flag F display rule (D-09, owner action 4), using the GT evidence in D-110.
+**M4-03, Climate release** (`docs/IMPLEMENTATION_PLAN.md`), follows the owner’s merge of M4-02. Build a new release with ET, GT, SDGB, and LC alongside the M2 and M3 content, add the climate themes, and verify stratified reconciliation and the climate golden cases.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows, regional shares, and partner CSVs remain in local releases only and are not published before it is resolved. Owner action 11 (GPU measurement) has laptop figures recorded above and remains open for the owner to close.

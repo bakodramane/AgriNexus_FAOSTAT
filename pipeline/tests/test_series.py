@@ -57,6 +57,59 @@ def test_every_series_id_is_derived_from_its_codes() -> None:
         assert e.series_id == series.canonical_id(e.source_id, e.domain, e.item, e.element, e.dimensions)
 
 
+def test_climate_metadata_passes_from_register_to_series_definitions() -> None:
+    reg = series.load()
+    climate_ids = [entry.series_id for entry in reg.entries if "climate" in entry.modules]
+    definitions = series_defs(series.release_series(reg, climate_ids))
+    records = {definition.series_id: definition.record for definition in definitions.values()}
+
+    temperature = records["faostat.et.7020.7271"]
+    assert temperature["baseline"] == {
+        "id": "nasa-giss-gistemp-1951-1980",
+        "period": "1951-1980",
+        "provider": "NASA GISS GISTEMP",
+    }
+    assert "gwp_basis" not in temperature
+    assert "emissions_scope" not in temperature
+    scopes = {"6996": "farm_gate", "6518": "agrifood_systems"}
+    for record in records.values():
+        if record["domain"] == "GT":
+            assert record["gwp_basis"] == "AR5"
+            expected_scope = scopes.get(record["item"]["code"])
+            if expected_scope is None:
+                assert "emissions_scope" not in record
+            else:
+                assert record["emissions_scope"] == expected_scope
+        if record["domain"] in {"GT", "SDGB", "LC"}:
+            assert "baseline" not in record
+        if record["domain"] in {"SDGB", "LC"}:
+            assert "emissions_scope" not in record
+            assert "gwp_basis" not in record
+    enteric = next(definition for definition in definitions.values() if ".gt.5058." in definition.series_id)
+    assert enteric.last_year == 2024
+
+
+@pytest.mark.parametrize(
+    ("domain", "placement", "field", "value"),
+    [
+        ("et", "release_defaults", "baseline", "free text"),
+        ("et", "release_defaults", "baseline", {"id": "test", "period": "1951-1980"}),
+        ("gt", "release_defaults", "gwp_basis", "unknown"),
+        ("gt", "release", "emissions_scope", "unknown"),
+    ],
+)
+def test_register_rejects_malformed_climate_metadata(tmp_path, domain, placement, field, value) -> None:
+    directory = _copy_register(tmp_path)
+
+    def replace(data):
+        target = data["release_defaults"] if placement == "release_defaults" else data["series"][0]["release"]
+        target[field] = value
+
+    _edit(directory / f"faostat-{domain}.yaml", replace)
+    with pytest.raises(series.SeriesRegisterError, match=field):
+        series.load(directory)
+
+
 def test_canonical_id_orders_dimensions() -> None:
     assert series.canonical_id("faostat", "QCL", "1717", "5510") == "faostat.qcl.1717.5510"
     got = series.canonical_id("faostat", "OEA", "21144", "6199", [("source", "3043"), ("sex", "1")])

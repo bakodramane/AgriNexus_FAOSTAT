@@ -12,7 +12,7 @@ JSON Schema (draft 2020-12) definitions for every record AgriNexus produces or r
 | `source-release` | One retrieved source version | SHA-256 checksum, UTC retrieval time, HTTPS URL, licence register id, permission status |
 | `geography` | Country, territory, aggregate, historical entity | Bilingual labels; aggregates are never drawn on polygons; mapped geographies name boundary and vintage |
 | `period` | Reference period | Multi-year periods carry their window length; annual periods do not |
-| `series` | Statistical series | Provenance class; derived series use the `derived.` prefix and name a method; FAOSTAT series name domain and element |
+| `series` | Statistical series | Provenance class; derived series use the `derived.` prefix and name a method; FAOSTAT series name domain and element. Climate series can carry a typed reference baseline, an emissions scope, and a GWP basis |
 | `observation` | One value | Identity: series, geography, period, dimensions, source release (R-DATA-06); bounds require an uncertainty type and vice versa |
 | `trade-observation` | Trade total or bilateral flow | Reporter perspective; totals have no partner, bilateral flows must have one |
 | `derived-indicator` | Method record | Formula, inputs with source releases, validity checks |
@@ -24,7 +24,7 @@ Rules that need more than one record (uniqueness of identities, period start bef
 
 ## Versioning and migration
 
-The schemas form one family with one version, `SCHEMA_FAMILY_VERSION` (currently **1.13.0**), recorded in `common.schema.json`, `src/core/contracts/constants.ts`, and `pipeline/src/agrinexus/contracts.py`. The release manifest (M1-07) records the version it was built with.
+The schemas form one family with one version, `SCHEMA_FAMILY_VERSION` (currently **1.14.0**), recorded in `common.schema.json`, `src/core/contracts/constants.ts`, and `pipeline/src/agrinexus/contracts.py`. The release manifest (M1-07) records the version it was built with.
 
 - **Patch** (1.0.x): descriptions, comments, or fixes that accept and reject exactly the same instances.
 - **Minor** (1.x.0): additive and backward compatible, for example a new optional property or a new enum value that old readers can ignore. Old releases stay valid.

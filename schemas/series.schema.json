@@ -198,11 +198,24 @@
       ]
     },
     "baseline": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "description": "Baseline or scope that limits comparison, for example 1951-1980 (R-STAT-03)."
+      "description": "Source reference climatology (R-STAT-03). String and null values remain readable for older releases.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ClimateBaseline"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "emissions_scope": {
+      "$ref": "#/$defs/EmissionsScope"
+    },
+    "gwp_basis": {
+      "$ref": "#/$defs/GwpBasis"
     },
     "display_precision": {
       "type": "integer",
@@ -335,7 +348,6 @@
     "rank_eligible",
     "comparable_series_ids",
     "uncertainty_type",
-    "baseline",
     "display_precision",
     "citation",
     "licence_id",
@@ -343,6 +355,50 @@
     "derived_method_id",
     "status"
   ],
+  "$defs": {
+    "ClimateBaseline": {
+      "title": "ClimateBaseline",
+      "description": "Identity, inclusive year range, and provider of the source reference climatology.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "period": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{4}$"
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "period",
+        "provider"
+      ],
+      "additionalProperties": false
+    },
+    "EmissionsScope": {
+      "title": "EmissionsScope",
+      "description": "Documented boundary of a farm-gate or agrifood-system emissions total.",
+      "enum": [
+        "farm_gate",
+        "agrifood_systems"
+      ]
+    },
+    "GwpBasis": {
+      "title": "GwpBasis",
+      "description": "IPCC assessment basis of the global warming potentials used to report CO2 equivalents.",
+      "enum": [
+        "AR4",
+        "AR5",
+        "AR6"
+      ]
+    }
+  },
   "additionalProperties": false,
   "allOf": [
     {
