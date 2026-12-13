@@ -3,11 +3,13 @@
 //
 //   node scripts/check-dist.mjs [distDir] [--allowlist path] [--register path]
 //
-// Refuses: files no allowlist pattern matches; any path segment naming a fixture or synthetic artefact;
-// fixture paths or the synthetic-data marker inside text files; JSON documents marked synthetic; release
-// manifests that are synthetic, cite a licence not cleared in docs/LICENCE_REGISTER.md (or cleared for
-// tests only), or whose files do not match their recorded SHA-256 and size; a current.json that points
-// anywhere else. Hiding data in the UI does not make it publishable.
+// Refuses: files no allowlist pattern matches; any path segment naming a fixture, synthetic, or quarantined
+// artefact; fixture paths or the synthetic-data marker inside text files; JSON documents marked synthetic;
+// release manifests that are synthetic, cite a licence not cleared in docs/LICENCE_REGISTER.md (or cleared
+// for tests only, or quarantined for a later milestone), cite quarantined climate/IPC sources, carry an
+// experimental series without its experimental status, non-ranking flag, and bilingual experimental labels,
+// or whose files do not match their recorded SHA-256 and size; a current.json that points anywhere else.
+// Hiding data in the UI does not make it publishable.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -96,6 +98,34 @@ export function checkDist(dist, allowlist, register) {
     }
   }
 
+  const quarantinedLicences = new Set(allowlist.quarantined_licences ?? []);
+  const quarantinedSources = new Set((allowlist.quarantined_sources ?? []).map((s) => String(s).toLowerCase()));
+  const experimentalDomains = new Set((allowlist.experimental_domains ?? []).map((s) => String(s).toUpperCase()));
+  const experimentalLicences = new Set(allowlist.experimental_licences ?? []);
+  const checkLicence = (where, licenceId) => {
+    if (!licenceId || typeof licenceId !== 'string') {
+      problems.push(`${where}: licence is missing`);
+      return;
+    }
+    if (quarantinedLicences.has(licenceId)) {
+      problems.push(`${where}: licence ${licenceId} is quarantined and may not enter a release`);
+      return;
+    }
+    const row = register.get(licenceId);
+    if (!row || row.status !== 'cleared' || row.testsOnly) {
+      problems.push(`${where}: licence ${licenceId} is not cleared for publication in the register`);
+    }
+  };
+  const checkSource = (where, sourceId) => {
+    if (!sourceId) return;
+    const norm = String(sourceId).toLowerCase();
+    for (const q of quarantinedSources) {
+      if (norm === q || norm.startsWith(`${q}:`) || norm.startsWith(`${q}.`) || norm.includes(`_${q}`) || norm.includes(`${q}_`)) {
+        problems.push(`${where}: source ${sourceId} is quarantined and may not enter a release`);
+      }
+    }
+  };
+
   const manifests = files.filter((f) => /^data\/[^/]+\/manifest\.json$/.test(f));
   for (const path of manifests) {
     const m = json.get(path);
@@ -105,10 +135,49 @@ export function checkDist(dist, allowlist, register) {
     if (m.release_id !== id) problems.push(`${path}: release_id ${m.release_id} does not match its directory`);
     if (m.synthetic !== false) problems.push(`${path}: release is not marked synthetic: false`);
     if (String(m.release_id).startsWith('fixture')) problems.push(`${path}: fixture release id`);
-    for (const lic of m.licences ?? []) {
-      const row = register.get(lic.licence_id);
-      if (!row || row.status !== 'cleared' || row.testsOnly) {
-        problems.push(`${path}: licence ${lic.licence_id} is not cleared for publication in the register`);
+    for (const lic of m.licences ?? []) checkLicence(path, lic.licence_id);
+    for (const src of m.sources ?? []) {
+      checkSource(path, src.source_id);
+      if (src.licence_id) checkLicence(`${path} (${src.source_release_id ?? src.source_id})`, src.licence_id);
+    }
+    const sourcesDoc = json.get(`${dir}catalogue/source-releases.json`);
+    if (Array.isArray(sourcesDoc)) {
+      for (const src of sourcesDoc) {
+        checkSource(`${dir}catalogue/source-releases.json`, src.source_id);
+        if (src.licence_id) checkLicence(`${dir}catalogue/source-releases.json (${src.source_release_id ?? src.source_id})`, src.licence_id);
+      }
+    }
+    const seriesDoc = json.get(`${dir}catalogue/series.json`);
+    const seriesList = Array.isArray(seriesDoc) ? seriesDoc : Array.isArray(seriesDoc?.series) ? seriesDoc.series : [];
+    for (const s of seriesList) {
+      const sid = String(s.series_id ?? 'unknown');
+      const where = `${dir}catalogue/series.json (${sid})`;
+      checkLicence(where, s.licence_id);
+      checkSource(where, s.source_id);
+      checkSource(where, sid);
+      if (s.status !== 'stable' && s.status !== 'experimental') {
+        problems.push(`${where}: series status must be "stable" or "experimental"`);
+      }
+      const domain = String(s.domain ?? '').toUpperCase();
+      const themes = Array.isArray(s.themes) ? s.themes.map((t) => String(t?.id ?? t)) : [];
+      const climateOnly = themes.length > 0 && themes.every((t) => t.startsWith('climate.'));
+      const mustBeExperimental =
+        experimentalDomains.has(domain) ||
+        experimentalLicences.has(s.licence_id) ||
+        themes.includes('climate.land_cover') ||
+        sid.startsWith('faostat.lc.');
+      if (mustBeExperimental && s.status !== 'experimental') {
+        problems.push(`${where}: experimental series is missing status "experimental"`);
+      }
+      if (mustBeExperimental || (climateOnly && s.status === 'experimental')) {
+        const en = String(s.label?.en ?? '');
+        const fr = String(s.label?.fr ?? '');
+        if (!/experimental/i.test(en) || !/exp[ée]rimental/i.test(fr)) {
+          problems.push(`${where}: experimental series is missing its bilingual experimental label`);
+        }
+        if (s.rank_eligible !== false) {
+          problems.push(`${where}: experimental series must have rank_eligible: false`);
+        }
       }
     }
     const listed = new Map((m.files ?? []).map((f) => [f.path, f]));

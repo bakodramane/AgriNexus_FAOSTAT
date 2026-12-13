@@ -354,6 +354,21 @@ const worldTradeSeries = seriesIds.has('faostat.tcl.1882.5622')
   : seriesIds.has('faostat.tcl.1944.5610')
     ? 'faostat.tcl.1944.5610'
     : null;
+const hasTemperature = seriesIds.has('faostat.et.7020.7271');
+const hasEmissions = seriesIds.has('faostat.gt.6518.723113.source-3050');
+// Ready predicates for two synchronised comparison maps: usable (SVG or WebGL) and both WebGL canvases ready.
+const SPLIT_MAPS_READY = `(() => {
+  const root = document.querySelector('[data-testid="split-maps"]');
+  if (!root) return false;
+  const gl = root.querySelectorAll('[data-testid="gl-map"][data-ready="true"]').length;
+  const svg = Array.from(root.querySelectorAll('[data-testid="svg-map"]')).filter((el) => el.querySelector('path[data-feature]')).length;
+  return gl === 2 || svg === 2 ? performance.now() : false;
+})()`;
+const SPLIT_MAPS_GL_READY = `(() => {
+  const root = document.querySelector('[data-testid="split-maps"]');
+  if (!root) return false;
+  return root.querySelectorAll('[data-testid="gl-map"][data-ready="true"]').length === 2 ? performance.now() : false;
+})()`;
 
 const PAGES = [
   { key: 'overview', route: '/#/overview?v=1', ready: '[data-testid="headlines"][aria-busy="false"]' },
@@ -364,6 +379,20 @@ const PAGES = [
       ]
     : []),
   { key: 'lite', route: '/#/agriculture?v=1&lite=1', ready: null },
+  // M4-08: Climate & Resources module and synchronised comparison split maps.
+  ...(hasTemperature
+    ? [
+        { key: 'climate-temperature', route: '/#/climate?v=1&i=faostat.et.7020.7271', ready: null },
+        { key: 'compare-split-maps', route: '/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271', readyFn: SPLIT_MAPS_READY },
+        ...(webglRenderer
+          ? [{ key: 'compare-split-maps-interactive', route: '/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271', readyFn: SPLIT_MAPS_GL_READY }]
+          : []),
+        { key: 'compare-split-maps-lite', route: '/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271&lite=1', readyFn: SPLIT_MAPS_READY },
+      ]
+    : []),
+  ...(hasEmissions
+    ? [{ key: 'climate-emissions', route: '/#/climate?v=1&i=faostat.gt.6518.723113.source-3050', ready: null }]
+    : []),
   // M3-07: the Trade page of a reporter, ready when the interactive flow map has drawn its lines.
   ...(tradeGeo
     ? [
@@ -550,9 +579,11 @@ async function pageRun(profile, page) {
   await throttle(cdp, profile);
   const requests = recordRequests(cdp);
   await tab.goto(`${origin}${page.route}`);
-  const at = page.ready
-    ? await (await tab.waitForFunction(`document.querySelector('${page.ready}') ? performance.now() : false`, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
-    : (await waitUsable(tab)).at;
+  const at = page.readyFn
+    ? await (await tab.waitForFunction(page.readyFn, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
+    : page.ready
+      ? await (await tab.waitForFunction(`document.querySelector('${page.ready}') ? performance.now() : false`, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
+      : (await waitUsable(tab)).at;
   const bytes = bytesByClass(requests, shellAssets);
   await context.close();
   return { ms: Math.round(at), bytes };
