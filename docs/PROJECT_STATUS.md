@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 13 December 2026, M4-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 13 December 2026, M4-04 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). M4-03 built and validated the full climate release in PR 43. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
+**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). M4-03 built and validated the full climate release and is merged (PR 43). M4-04 implements the bilingual Climate & Resources module. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
 
 **M3 — Trade (closed, merged).** M3-11 (dense flows, budgets, and M3 exit) is merged (PR 39): stress tests for a reporter with every partner (200 synthetic + 108 real Belgium coffee), World-level items (`1882`, `1944`, `fao:5000`), rapid filter changes, bounded caches, and post-stress memory; `scripts/perf.mjs` extended with dense-flow (`trade-dense`), World-level (`trade-world`), trade stress pass, and WebGL renderer reporting; local rebuild of real release `2026-12-agri-fs-13` (0 errors, 4 warnings, 0 mismatches across all three reconciliation checks); 44/44 real-release e2e tests passing; ten-run laptop benchmarks passing all four BUILD_BRIEF 9.1 budgets on Playwright Chromium, plus Intel Graphics D3D11 hardware GPU figures recorded against owner action 11; Food Trade Navigator parity exit review in `docs/FEATURE_PARITY.md`; and the M3 report in `docs/reports/M3.md`. M3-01 to M3-10 are merged to `main` (PRs 29 to 38).
 
@@ -13,6 +13,31 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M4-04 Climate & Resources module (done)
+
+Requirements R-MOD-01, R-STAT-03, R-STAT-05, and R-UX-03. Parity rows P-CL-01 to P-CL-04 and P-CL-07. Decision D-114.
+
+- The climate route reuses the shared picker, map, trend, table, and export controls. It offers temperature, emissions, water, land and irrigation, and crops from the published themes.
+- Temperature anomalies use symmetric colours around zero for both scales, even when all observations have one sign. Change is an absolute difference in °C. Meteorological-period labels use the reporting year, which ends in November.
+- The views show the available baseline, emissions scope, and GWP basis. Water indicators cite AQUASTAT via FAOSTAT, and the irrigation view identifies AQUASTAT as the primary source. The water stress note explains values above 100%. The two emissions totals are displayed separately.
+- Experimental status appears in the picker, the view, and exports. The CSV keeps observation status and also carries the series lifecycle and climate methodology fields.
+- Crop links use the same canonical commodity, area, and selected period to open published production or yield in Agriculture.
+
+| Check | Result |
+|---|---|
+| Type checking, ESLint, and schema freshness | Passed |
+| Frontend unit tests | 663 passed |
+| Pipeline tests and Ruff | 706 passed using the real input archives. Ruff lint and format passed |
+| npm and Python dependency audits | No known vulnerabilities reported |
+| Fixed legend classes and latest values | Both parity checks passed on the real release, including the diverging temperature classes |
+| Playwright and axe, desktop and 360 px | Climate checks passed on the synthetic and integrated releases. The real cases covered Germany’s reporting year and baseline, Brazil’s scope and AR5 basis, and Egypt’s water stress and experimental land cover |
+| Production size and distribution allowlist | Initial shell within its 500 KiB gzip budget. All 33 files passed the allowlist |
+
+**Not run here**
+
+- Climate reader performance profiling is scheduled for M4-08.
+- A second real release build. The M4-03 ET series already has the fixed diverging classes verified above, and the synthetic build exercises the positive-only case.
 
 ## M4-03 Climate release (done)
 
@@ -1473,6 +1498,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M4-04, Climate & Resources module.** After PR 43 is merged, use the integrated release to build the climate indicator views and validate them with fixture and real-release browser tests.
+**M4-05, Synchronised comparison maps.** After M4-04 is merged, add camera, period, and selection linking for the two maps, with separate legends where required and the M4-02 comparability block.
 
 Owner action 12 (TM third-party terms) stays open: bilateral flows, regional shares, and partner CSVs remain in local releases only and are not published before it is resolved. Owner action 11 (GPU measurement) has laptop figures recorded above and remains open for the owner to close.
