@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 13 December 2026, M4-06 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 13 December 2026, M4-07 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). M4-03 built and validated the full climate release and is merged (PR 43). M4-04, the bilingual Climate & Resources module, is merged (PR 44). M4-05, synchronised split maps in Compare, is merged (PR 45). M4-06 adds bilingual climate presets and paired temperature and yield trends. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
+**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). M4-03 built and validated the full climate release and is merged (PR 43). M4-04, the bilingual Climate & Resources module, is merged (PR 44). M4-05, synchronised split maps in Compare, is merged (PR 45). M4-06, bilingual climate presets and paired temperature and yield trends, is merged (PR 46). M4-07 adds the climate section to the country profile, extends Compare trends to climate series under the M4-02 comparability rule, and records the two carry-over AgriClimate Explorer ports in `NOTICE`. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
 
 **M3 — Trade (closed, merged).** M3-11 (dense flows, budgets, and M3 exit) is merged (PR 39): stress tests for a reporter with every partner (200 synthetic + 108 real Belgium coffee), World-level items (`1882`, `1944`, `fao:5000`), rapid filter changes, bounded caches, and post-stress memory; `scripts/perf.mjs` extended with dense-flow (`trade-dense`), World-level (`trade-world`), trade stress pass, and WebGL renderer reporting; local rebuild of real release `2026-12-agri-fs-13` (0 errors, 4 warnings, 0 mismatches across all three reconciliation checks); 44/44 real-release e2e tests passing; ten-run laptop benchmarks passing all four BUILD_BRIEF 9.1 budgets on Playwright Chromium, plus Intel Graphics D3D11 hardware GPU figures recorded against owner action 11; Food Trade Navigator parity exit review in `docs/FEATURE_PARITY.md`; and the M3 report in `docs/reports/M3.md`. M3-01 to M3-10 are merged to `main` (PRs 29 to 38).
 
@@ -13,6 +13,35 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M4-07 Climate in the profile and Compare (done)
+
+Requirements R-PROF-01, R-PROF-02, R-CMP-01, and R-STAT-03. Parity rows P-PR-01 and P-CL-01 to P-CL-04, P-CL-07. Decisions D-117 and D-118.
+
+- **Carry-over fix (`NOTICE`):** added the two missing AgriClimate Explorer (MIT) entries under "Ported in part" (`src/geo/sync.ts` from M4-05 and `src/core/state/presets.ts` from M4-06) as the first commit of the PR.
+- **Profile climate section (`src/features/profile/ProfileClimate.tsx`):** replaced the `coming-climate` card with cards for temperature change (`faostat.et.7020.7271`), farm-gate and agrifood-system emissions as separate cards (`faostat.gt.6996.723113.source-3050` and `faostat.gt.6518.723113.source-3050`, never added, with the overlapping-scopes note), water stress (`faostat.sdgb.24027-_T.6121`), irrigation (`faostat.rl.6690.5110`), forest land (`faostat.rl.6646.5110`), and MODIS land cover (`faostat.lc.6974.5007` and `faostat.lc.6971.5007`). Each card shows its own period (December–November meteorological periods by their November end year, D-113), status and flags, baseline/scope/GWP basis where present, and the experimental label for experimental series including MODIS land cover. Areas without data state so explicitly (missing is not zero). Left outside the agriculture and food-security coverage count, following M3-10 trade.
+- **Fixed-dimension series in latest values and Compare:** inspecting `2026-12-agri-fs-climate-14` showed that FAOSTAT GT observations carry the fixed dimension `{ source: '3050' }`, which previously caused `latestObservation` and `compareGrid` to exclude GT rows as breakdowns and caused the 1.9.0 per-area latest index to omit GT series. `fixedDimensions` and `matchesFixedDimensions` in `src/core/statistics/latest.ts` now match single-valued fixed series dimensions while still rejecting unfixed breakdowns; `useLatestValues` falls back to the newest shard only for fixed-dimension series absent from `index/latest/<area>.json`, keeping zero shard requests for all zero-dimension series.
+- **Compare:** renamed `compareSeries` in `src/features/compare/model.ts` to `compareGroups`, imported `compareSeries` from `src/core` directly, and added climate series to Compare trends (displaying baseline, scope, GWP basis, overlapping-scopes note, and experimental status) alongside M4-02 comparability enforcement in split maps (shared scale only on a match, independent legends for different units, and blocked pairs displaying their reason).
+- **Follow-ups:** recorded D-117 (yield year N paired with the December–November temperature year ending in N); noted the UNSD M49 Africa list duplication between `src/core/state/presets.ts` and `config/trade.yaml` `regions` and guarded it with a unit test (`tests/unit/state/presets.test.ts`); left Netherlands Antilles (former) (28 LC rows after its configured 2010 end) for M4-08 to decide between quarantine and a note.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | Passed (0 errors, 0 warnings; contract types up to date) |
+| `npm test` | 61 test files passed: 677 passed, 1 skipped (Windows symlink privilege in `dev-data.test.ts`; runs on Linux CI) |
+| `release-latest.test.ts` against `2026-12-agri-fs-climate-14` | 1 passed (per-area latest index matches shards for every area and series) |
+| `uv run --project pipeline pytest pipeline/tests` (with real archives and `2026-12-agri-fs-climate-14`) | 705 passed, 1 skipped (Windows symlink privilege in `test_faostat.py`; runs on Linux CI), including 5/5 `test_goldens_climate.py` (Germany 2021 temperature 1.319 °C flag E, Egypt 2021 water stress 112.93 % flag E, Malta 2012 water-use efficiency 199.41 USD/m³ flag A, Brazil 2022 agrifood emissions 2,306,998.6217 kt flag E) |
+| `ruff check pipeline` and `ruff format --check pipeline` | Passed (0 errors; 65 files formatted) |
+| `npm run build`, `npm run size`, `npm run check:dist` | Passed; 135.6 KiB gzip initial shell (within 500 KiB budget); 36 files all on the production allowlist |
+| Local build of `2026-12-agri-fs-climate-14` (outside the repository) | Written with 0 errors, 5 expected warnings (including 28 LC rows for Netherlands Antilles (former)), 334 series, 369 geographies, 699 periods, 2,823,210 observations, and 1,157,284 local-only bilateral trade observations |
+| Playwright and axe on fixtures (`npm run e2e`, desktop and 360 px) | 134 passed, 60 real-release skipped, 0 failed; includes Profile climate cards (with fixed-dimension GT overlay, experimental MODIS, missing values, EN/FR) and Compare climate trends and split-map M4-02 rules (shared scale, independent legends, scope/baseline/GWP blocks) |
+| Playwright and axe on real release (`real-release.spec.ts` against `2026-12-agri-fs-climate-14`, desktop and 360 px) | 60 passed, 0 skipped, 0 failed; verifies Germany, Egypt, and Brazil profile climate cards (latest values, separate scopes, experimental MODIS) and Compare trends/CSV against the Germany 2021 (`1.319` °C, flag E), Egypt 2021 (`112.93` %, flag E), and Brazil 2022 (`2,306,998.6217` kt, flag E) goldens |
+
+**Not run here**
+
+- Two symlink-privilege unit tests (`tests/unit/dev-data.test.ts` and `pipeline/tests/test_faostat.py`) skip locally on non-elevated Windows; both run on Ubuntu in GitHub Actions CI.
+- Full-release performance profiling (`npm run perf` with the climate module and comparison maps) is scheduled for M4-08.
+- Rainfall and SPI observations remain quarantined (P-CL-08 and P-CL-09, M7).
+- No deployment, GitHub Pages change, or public release was performed (owner checkpoints).
 
 ## M4-06 Presets and the climate–production path (done)
 
@@ -1541,6 +1570,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M4-07, Climate in the profile and Compare.** After M4-06 is merged, add climate profile cards and extend Compare under the M4-02 comparability rule.
+**M4-08, Quarantine, budgets, and M4 exit.** After M4-07 is merged: add `check:dist` refusal tests for unlabelled experimental series and uncleared licences, decide Netherlands Antilles (former) (28 LC rows after 2010: quarantine vs note), run `npm run perf` on `2026-12-agri-fs-climate-14` with the climate module and comparison maps among the pages measured, complete the AgriClimate Explorer parity review in `docs/FEATURE_PARITY.md`, and write the M4 report (`docs/reports/M4.md`).
 
-Owner action 12 (TM third-party terms) stays open: bilateral flows, regional shares, and partner CSVs remain in local releases only and are not published before it is resolved. Owner action 11 (GPU measurement) has laptop figures recorded above and remains open for the owner to close.
+Owner actions 1 (licence evidence pages), 4 (flag F display confirmation), 11 (GPU measurement review), and 12 (TM third-party terms; bilateral flows, regional shares, and partner CSVs stay in local releases only) remain open.
