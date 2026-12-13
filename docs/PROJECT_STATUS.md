@@ -1,10 +1,12 @@
 # Project status
 
-Updated: 13 December 2026, M4-07 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 13 December 2026, M4-08 session (M4 exit). Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M4 — Climate and resources (in progress).** M4-01 (climate sources and series register) is merged (PR 41). M4-02 (typed climate metadata and the comparability block) is merged (PR 42). M4-03 built and validated the full climate release and is merged (PR 43). M4-04, the bilingual Climate & Resources module, is merged (PR 44). M4-05, synchronised split maps in Compare, is merged (PR 45). M4-06, bilingual climate presets and paired temperature and yield trends, is merged (PR 46). M4-07 adds the climate section to the country profile, extends Compare trends to climate series under the M4-02 comparability rule, and records the two carry-over AgriClimate Explorer ports in `NOTICE`. Flag F display awaits owner confirmation (D-111). The M4 plan (PR 40, merged) is eight tasks, M4-01 to M4-08, in `docs/IMPLEMENTATION_PLAN.md`: climate sources and series register; typed baselines and scopes with a comparability block; the climate release; the Climate & Resources module; synchronised comparison maps; presets and the climate–production path; climate in the profile and Compare; and quarantine, budgets, and the M4 exit.
+**M4 — Climate and resources (closed, awaiting PR merge for M4-08).** M4-01 to M4-07 are merged to `main` (PRs 41 to 47). M4-08 (quarantine, budgets, and M4 exit) closes M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
+
+M4 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M4.md`. Every cleared AgriClimate Explorer parity row (`P-CL-01`, `P-CL-03`, `P-CL-05` for cleared series, `P-CL-07`, `P-CL-10`, `P-SH-06`, and the climate profile section of `P-PR-01`) is done and verified on `2026-12-agri-fs-climate-14`, and every partial or deferred row (`P-CL-02` flag F pending owner action 4, `P-CL-04` actual irrigated area, `P-CL-06` scatter, `P-CL-08`/`P-CL-09` quarantined rainfall/SPI) is documented with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M4 exit review"). Quarantine is verified by `check:dist` refusal tests and on the real release. All four performance budgets pass over ten mid-tier runs; no budget was changed. Nothing is deployed, and bilateral trade remains local-only while owner action 12 stays open.
 
 **M3 — Trade (closed, merged).** M3-11 (dense flows, budgets, and M3 exit) is merged (PR 39): stress tests for a reporter with every partner (200 synthetic + 108 real Belgium coffee), World-level items (`1882`, `1944`, `fao:5000`), rapid filter changes, bounded caches, and post-stress memory; `scripts/perf.mjs` extended with dense-flow (`trade-dense`), World-level (`trade-world`), trade stress pass, and WebGL renderer reporting; local rebuild of real release `2026-12-agri-fs-13` (0 errors, 4 warnings, 0 mismatches across all three reconciliation checks); 44/44 real-release e2e tests passing; ten-run laptop benchmarks passing all four BUILD_BRIEF 9.1 budgets on Playwright Chromium, plus Intel Graphics D3D11 hardware GPU figures recorded against owner action 11; Food Trade Navigator parity exit review in `docs/FEATURE_PARITY.md`; and the M3 report in `docs/reports/M3.md`. M3-01 to M3-10 are merged to `main` (PRs 29 to 38).
 
@@ -13,6 +15,35 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M4-08 Quarantine, budgets, and M4 exit (done)
+
+Requirements R-PERF, R-GATE, R-DATA-04, and R-REL-05. Parity rows P-CL-* and P-SH-06. Decisions D-119, D-120, and D-121. Report: `docs/reports/M4.md`.
+
+- **Quarantine and production allowlist (`config/publish-allowlist.json`, `scripts/check-dist.mjs`, `tests/unit/check-dist.test.ts`):** `check-dist.mjs` now checks every series and source record in `catalogue/series.json` and `catalogue/source-releases.json` as well as `manifest.json`. It refuses: (1) any series or source whose licence is missing, unknown, tests-only (`L-14`), or not `cleared` in `docs/LICENCE_REGISTER.md`; (2) any quarantined M7 climate or IPC input (`L-08` IPC, `L-09` CHIRPS, `L-10` Crop Calendar, `L-11` CROPGRIDS, or matching source/path names); and (3) any experimental domain/licence (`LC`, `L-06`) or climate-only experimental series missing `status: 'experimental'`, `rank_eligible: false`, or bilingual `(experimental)` / `(expérimental)` labels. Verified with 16/16 unit tests and against the full staged `dist/` + `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems).
+- **Netherlands Antilles (former) (`config/geography.yaml`, D-119):** inspected the 28 rows for `151` (`m49:530`) in `faostat.lc.6974.5007` and `faostat.lc.6971.5007` (2011–2024); FAOSTAT LC publishes zero rows for its successors (`278`, `279`, `280`). Kept as published with `geo_type: 'historical'` (unmapped and unranked) and an inline note on code `151` while retaining `last_year: 2010` so the validation warning remains visible.
+- **Performance (`scripts/perf.mjs`, `docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121):** extended `scripts/perf.mjs` to measure Climate & Resources (`climate-temperature`, `climate-emissions`) and synchronised comparison split maps (`compare-split-maps`, `compare-split-maps-interactive`, `compare-split-maps-lite`). Over ten mid-tier runs of `2026-12-agri-fs-climate-14` on Playwright bundled Chromium `159.0.8154.6`, all four BUILD_BRIEF 9.1 budgets pass on both Agriculture and Climate & Resources with no budget changes and no ADR required.
+- **M4 parity exit review and report:** added "M4 exit review (M4-08)" to `docs/FEATURE_PARITY.md` and wrote `docs/reports/M4.md` (BUILD_BRIEF 13).
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | Passed (0 errors, 0 warnings; contract types up to date) |
+| `npm test` | 61 test files passed: 680 passed, 1 skipped (Windows symlink privilege in `dev-data.test.ts`; runs on Linux CI), including 16/16 `check-dist.test.ts` |
+| `uv run --project pipeline pytest pipeline/tests` (real archives + `2026-12-agri-fs-climate-14`) | 705 passed, 1 skipped (Windows symlink privilege in `test_faostat.py`; runs on Linux CI), including 5/5 `test_goldens_climate.py` |
+| `ruff check pipeline` and `ruff format --check pipeline` | Passed (0 errors; 65 files formatted) |
+| `npm audit --audit-level=moderate` and `pip-audit --skip-editable` | 0 vulnerabilities; no known vulnerabilities |
+| `npm run build`, `npm run size`, `npm run check:dist` | Passed; 135.6 KiB gzip initial shell (within 500 KiB budget); 36 files all on the production allowlist |
+| `node scripts/check-dist.mjs` on staged `dist/` + `2026-12-agri-fs-climate-14` | Passed (`6,317 files, all on the production allowlist`, 0 problems) |
+| Playwright and axe on fixtures (`npm run e2e`, desktop and 360 px) | 134 passed, 60 real-release skipped, 0 failed |
+| `node scripts/perf.mjs` on `fixture-0001` (desktop, 1 run) | Passed |
+| `node scripts/perf.mjs` on `2026-12-agri-fs-climate-14` (10 runs mid-tier, 10 runs desktop, 10 runs Climate & Resources mid-tier) | All BUILD_BRIEF 9.1 budgets pass: Agriculture shell 136.8 KiB, first map 497.7 KiB, cold usable map p95 4,394 ms, filter response p95 129 ms interactive / 97 ms simple; Climate & Resources first map 527.7 KiB, cold usable map p95 4,265 ms, filter response p95 220 ms interactive / 163 ms simple; deployed artefact 578.35 MiB / 606.45 MB (< 750 MB) |
+
+**Not run here**
+
+- Two Windows symlink-privilege unit tests (`dev-data.test.ts` and `test_faostat.py`) skip locally on non-elevated Windows; both run on Ubuntu in GitHub Actions CI.
+- `real-release.spec.ts` was not re-run in M4-08 because M4-08 made no changes to `src/` application code; it passed 60/60 on identical `src/` code in M4-07, and all three 10-run `perf.mjs` passes exercised `2026-12-agri-fs-climate-14` live in Chromium.
+- A second hardware GPU `perf.mjs` run; Intel Graphics D3D11 measurements were recorded in M3-11 against owner action 11.
+- No deployment, GitHub Pages change, or public release was performed (owner checkpoints).
 
 ## M4-07 Climate in the profile and Compare (done)
 
@@ -1570,6 +1601,6 @@ Nothing blocks M2. OEA employment is held until its projection start year is ver
 
 ## Next
 
-**M4-08, Quarantine, budgets, and M4 exit.** After M4-07 is merged: add `check:dist` refusal tests for unlabelled experimental series and uncleared licences, decide Netherlands Antilles (former) (28 LC rows after 2010: quarantine vs note), run `npm run perf` on `2026-12-agri-fs-climate-14` with the climate module and comparison maps among the pages measured, complete the AgriClimate Explorer parity review in `docs/FEATURE_PARITY.md`, and write the M4 report (`docs/reports/M4.md`).
+**M5 planning — Integrated analysis and FAOSTAT toolkit.** After M4-08 is merged, plan M5 in `docs/IMPLEMENTATION_PLAN.md`: Compare workspace (including scatter with Pearson/Spearman, `P-CL-06`), full country profile with CSV export and print brief (`P-PR-02`, `P-SH-14`), story presets (`P-AG-09`, `P-AG-10`, `P-TR-12`), Data Catalogue and universal search (`P-CA-01`, `P-SH-09`, `P-SH-19`), Build with FAOSTAT recipes (`P-BU-01`), share button with release pin (`P-SH-11`), image export (`P-SH-13`), globe toggle (`P-SH-07`), playback (`P-SH-08`), and theme switch (`P-SH-15`).
 
-Owner actions 1 (licence evidence pages), 4 (flag F display confirmation), 11 (GPU measurement review), and 12 (TM third-party terms; bilateral flows, regional shares, and partner CSVs stay in local releases only) remain open.
+Owner actions 1 (licence evidence pages and LC third-party GLC terms), 4 (flag F display confirmation), 8 (OEA projection start year), 9 (FIES confidence level), 10 (UNICEF JME terms), 11 (GPU measurement review), and 12 (TM third-party terms; bilateral flows, regional shares, and partner CSVs stay in local releases only) remain open.

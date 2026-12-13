@@ -1,0 +1,2191 @@
+{
+  "measured_at": "2026-12-13T21:14:36.150Z",
+  "release_id": "2026-12-agri-fs-climate-14",
+  "synthetic": false,
+  "route": "/#/climate?v=1&i=faostat.et.7020.7271",
+  "entry": true,
+  "host": {
+    "platform": "win32",
+    "os": "10.0.22631",
+    "cpu": "Intel(R) Core(TM) Ultra 5 125U",
+    "cores": 14,
+    "memoryGiB": 31,
+    "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "browser": "159.0.8154.6",
+  "budgets": {
+    "shellBytes": 512000,
+    "firstMapBytes": 3145728,
+    "usableMapMs": 5000,
+    "filterMs": 300
+  },
+  "verdicts": [
+    {
+      "budget": "Initial shell JS + CSS (compressed)",
+      "limit": 512000,
+      "value": 140131,
+      "unit": "bytes",
+      "pass": true
+    },
+    {
+      "budget": "First map: data + geometry (compressed)",
+      "limit": 3145728,
+      "value": 540400,
+      "unit": "bytes",
+      "pass": true
+    },
+    {
+      "budget": "Time to usable map, cold p95",
+      "limit": 5000,
+      "value": 4265,
+      "unit": "ms",
+      "pass": true
+    },
+    {
+      "budget": "Filter response on cached slices, p95 (slower of the two maps)",
+      "limit": 300,
+      "value": 220,
+      "unit": "ms",
+      "strict": true,
+      "pass": true
+    }
+  ],
+  "profiles": {
+    "mid-tier": {
+      "profile": {
+        "label": "Mid-tier phone on slow 4G",
+        "latencyMs": 150,
+        "downloadKbps": 1638.4,
+        "uploadKbps": 750,
+        "cpuSlowdown": 4,
+        "viewport": {
+          "width": 412,
+          "height": 823
+        }
+      },
+      "firstRenderer": "simple",
+      "coldInteractiveMs": {
+        "p50": 6925,
+        "p95": 7313,
+        "min": 6702,
+        "max": 7313,
+        "n": 10
+      },
+      "warmInteractiveMs": {
+        "p50": 1517,
+        "p95": 1793,
+        "min": 1367,
+        "max": 1793,
+        "n": 10
+      },
+      "coldMs": {
+        "p50": 4043,
+        "p95": 4265,
+        "min": 3876,
+        "max": 4265,
+        "n": 10
+      },
+      "warmMs": {
+        "p50": 825,
+        "p95": 1013,
+        "min": 725,
+        "max": 1013,
+        "n": 10
+      },
+      "filterMs": {
+        "p50": 122,
+        "p95": 220,
+        "min": 16,
+        "max": 642,
+        "n": 60
+      },
+      "filterSimpleMs": {
+        "p50": 87,
+        "p95": 163,
+        "min": 13,
+        "max": 182,
+        "n": 60
+      },
+      "coldBytes": {
+        "shell": 140131,
+        "code": 340507,
+        "data": 359870,
+        "geometry": 180530,
+        "other": 0
+      },
+      "warmBytes": {
+        "shell": 239,
+        "code": 0,
+        "data": 254,
+        "geometry": 0,
+        "other": 0
+      },
+      "coldTaskMs": {
+        "p50": 2441,
+        "p95": 3108,
+        "min": 1936,
+        "max": 3108,
+        "n": 10
+      },
+      "coldScriptMs": {
+        "p50": 880,
+        "p95": 1115,
+        "min": 649,
+        "max": 1115,
+        "n": 10
+      },
+      "heapAfterUsableBytes": {
+        "p50": 54625732,
+        "p95": 56631828,
+        "min": 45615564,
+        "max": 56631828,
+        "n": 10
+      },
+      "heapAfterFiltersBytes": {
+        "p50": 46729460,
+        "p95": 48914104,
+        "min": 46203100,
+        "max": 48914104,
+        "n": 10
+      },
+      "pageErrors": [],
+      "runs": [
+        {
+          "coldMs": 4152,
+          "warmMs": 924,
+          "coldInteractiveMs": 7060,
+          "warmInteractiveMs": 1694,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            94,
+            125,
+            120,
+            95,
+            159,
+            53
+          ],
+          "filterSimpleMs": [
+            113,
+            174,
+            138,
+            172,
+            123,
+            182
+          ],
+          "coldMetrics": {
+            "taskMs": 2767,
+            "scriptMs": 1115,
+            "heapUsedBytes": 45615564
+          },
+          "warmMetrics": {
+            "taskMs": 3366,
+            "scriptMs": 1247,
+            "heapUsedBytes": 46450040
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 4196,
+          "warmMs": 746,
+          "coldInteractiveMs": 6898,
+          "warmInteractiveMs": 1367,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            51,
+            130,
+            129,
+            97,
+            115,
+            120
+          ],
+          "filterSimpleMs": [
+            25,
+            66,
+            79,
+            71,
+            67,
+            80
+          ],
+          "coldMetrics": {
+            "taskMs": 2388,
+            "scriptMs": 860,
+            "heapUsedBytes": 54625732
+          },
+          "warmMetrics": {
+            "taskMs": 2394,
+            "scriptMs": 785,
+            "heapUsedBytes": 46739664
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 3876,
+          "warmMs": 780,
+          "coldInteractiveMs": 6702,
+          "warmInteractiveMs": 1508,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            82,
+            135,
+            122,
+            161,
+            136,
+            40
+          ],
+          "filterSimpleMs": [
+            30,
+            119,
+            58,
+            83,
+            152,
+            75
+          ],
+          "coldMetrics": {
+            "taskMs": 1936,
+            "scriptMs": 649,
+            "heapUsedBytes": 45697252
+          },
+          "warmMetrics": {
+            "taskMs": 2653,
+            "scriptMs": 919,
+            "heapUsedBytes": 46203100
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 4215,
+          "warmMs": 725,
+          "coldInteractiveMs": 7313,
+          "warmInteractiveMs": 1453,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            63,
+            232,
+            167,
+            81,
+            141,
+            161
+          ],
+          "filterSimpleMs": [
+            69,
+            119,
+            135,
+            154,
+            141,
+            121
+          ],
+          "coldMetrics": {
+            "taskMs": 2656,
+            "scriptMs": 997,
+            "heapUsedBytes": 56631828
+          },
+          "warmMetrics": {
+            "taskMs": 3505,
+            "scriptMs": 1141,
+            "heapUsedBytes": 48342096
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 4191,
+          "warmMs": 1013,
+          "coldInteractiveMs": 7039,
+          "warmInteractiveMs": 1756,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            68,
+            121,
+            118,
+            97,
+            122,
+            165
+          ],
+          "filterSimpleMs": [
+            27,
+            59,
+            54,
+            132,
+            68,
+            104
+          ],
+          "coldMetrics": {
+            "taskMs": 2484,
+            "scriptMs": 880,
+            "heapUsedBytes": 55729092
+          },
+          "warmMetrics": {
+            "taskMs": 2968,
+            "scriptMs": 1077,
+            "heapUsedBytes": 46313012
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 4265,
+          "warmMs": 825,
+          "coldInteractiveMs": 7215,
+          "warmInteractiveMs": 1427,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            45,
+            122,
+            144,
+            222,
+            161,
+            180
+          ],
+          "filterSimpleMs": [
+            67,
+            148,
+            122,
+            121,
+            122,
+            163
+          ],
+          "coldMetrics": {
+            "taskMs": 3108,
+            "scriptMs": 900,
+            "heapUsedBytes": 54764196
+          },
+          "warmMetrics": {
+            "taskMs": 3523,
+            "scriptMs": 1302,
+            "heapUsedBytes": 46729460
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 4043,
+          "warmMs": 886,
+          "coldInteractiveMs": 6925,
+          "warmInteractiveMs": 1793,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            78,
+            170,
+            117,
+            642,
+            136,
+            143
+          ],
+          "filterSimpleMs": [
+            77,
+            142,
+            35,
+            39,
+            61,
+            76
+          ],
+          "coldMetrics": {
+            "taskMs": 2441,
+            "scriptMs": 924,
+            "heapUsedBytes": 51785272
+          },
+          "warmMetrics": {
+            "taskMs": 3785,
+            "scriptMs": 1136,
+            "heapUsedBytes": 48914104
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 4015,
+          "warmMs": 949,
+          "coldInteractiveMs": 7069,
+          "warmInteractiveMs": 1676,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            77,
+            149,
+            220,
+            201,
+            79,
+            145
+          ],
+          "filterSimpleMs": [
+            44,
+            90,
+            107,
+            98,
+            42,
+            87
+          ],
+          "coldMetrics": {
+            "taskMs": 2803,
+            "scriptMs": 1113,
+            "heapUsedBytes": 55373048
+          },
+          "warmMetrics": {
+            "taskMs": 3302,
+            "scriptMs": 1129,
+            "heapUsedBytes": 46693404
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 3942,
+          "warmMs": 870,
+          "coldInteractiveMs": 6795,
+          "warmInteractiveMs": 1567,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            16,
+            32,
+            56,
+            80,
+            157,
+            110
+          ],
+          "filterSimpleMs": [
+            67,
+            138,
+            82,
+            130,
+            123,
+            145
+          ],
+          "coldMetrics": {
+            "taskMs": 2047,
+            "scriptMs": 711,
+            "heapUsedBytes": 55491668
+          },
+          "warmMetrics": {
+            "taskMs": 2749,
+            "scriptMs": 1040,
+            "heapUsedBytes": 48872048
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 3957,
+          "warmMs": 813,
+          "coldInteractiveMs": 6802,
+          "warmInteractiveMs": 1517,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 140131,
+            "code": 340507,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-CNHOOvuD.css",
+              "status": 200,
+              "bytes": 1217
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-a1dLnftS.js",
+              "status": 200,
+              "bytes": 137463
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/presets-DTJhYq8y.js",
+              "status": 200,
+              "bytes": 1058
+            },
+            {
+              "path": "/assets/climate-CoRbcnmJ.js",
+              "status": 200,
+              "bytes": 1559
+            },
+            {
+              "path": "/assets/ui-jtslPSeo.css",
+              "status": 200,
+              "bytes": 1814
+            },
+            {
+              "path": "/assets/ui-CAHlfQob.js",
+              "status": 200,
+              "bytes": 27044
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/entry.json",
+              "status": 200,
+              "bytes": 70360
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/index/series/faostat.et.7020.7271.json",
+              "status": 200,
+              "bytes": 819
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2020-2029.json",
+              "status": 200,
+              "bytes": 18002
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1980-1989.json",
+              "status": 200,
+              "bytes": 32066
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1970-1979.json",
+              "status": 200,
+              "bytes": 31970
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1960-1969.json",
+              "status": 200,
+              "bytes": 31829
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/1990-1999.json",
+              "status": 200,
+              "bytes": 34834
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2000-2009.json",
+              "status": 200,
+              "bytes": 34871
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-14/shards/faostat.et.7020.7271/2010-2019.json",
+              "status": 200,
+              "bytes": 35204
+            },
+            {
+              "path": "/assets/MapLibreMap-C848PXZr.js",
+              "status": 200,
+              "bytes": 298638
+            }
+          ],
+          "filterMs": [
+            68,
+            168,
+            97,
+            129,
+            76,
+            127
+          ],
+          "filterSimpleMs": [
+            13,
+            28,
+            69,
+            126,
+            41,
+            88
+          ],
+          "coldMetrics": {
+            "taskMs": 2204,
+            "scriptMs": 803,
+            "heapUsedBytes": 50283584
+          },
+          "warmMetrics": {
+            "taskMs": 2442,
+            "scriptMs": 777,
+            "heapUsedBytes": 48051864
+          },
+          "errors": []
+        }
+      ],
+      "pages": {
+        "overview": {
+          "route": "/#/overview?v=1",
+          "coldMs": {
+            "p50": 3265,
+            "p95": 3629,
+            "min": 3154,
+            "max": 3629,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 29977,
+            "data": 160308,
+            "geometry": 0,
+            "other": 0
+          }
+        },
+        "profile": {
+          "route": "/#/profile/m49:854?v=1",
+          "coldMs": {
+            "p50": 3023,
+            "p95": 3130,
+            "min": 2949,
+            "max": 3130,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 34335,
+            "data": 160619,
+            "geometry": 0,
+            "other": 0
+          }
+        },
+        "profile-lite": {
+          "route": "/#/profile/m49:854?v=1&lite=1",
+          "coldMs": {
+            "p50": 3026,
+            "p95": 3421,
+            "min": 2950,
+            "max": 3421,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 34335,
+            "data": 160619,
+            "geometry": 0,
+            "other": 0
+          }
+        },
+        "lite": {
+          "route": "/#/agriculture?v=1&lite=1",
+          "coldMs": {
+            "p50": 3973,
+            "p95": 4119,
+            "min": 3837,
+            "max": 4119,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 29617,
+            "data": 157969,
+            "geometry": 180530,
+            "other": 0
+          }
+        },
+        "climate-temperature": {
+          "route": "/#/climate?v=1&i=faostat.et.7020.7271",
+          "coldMs": {
+            "p50": 3965,
+            "p95": 4116,
+            "min": 3762,
+            "max": 4116,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 31475,
+            "data": 159096,
+            "geometry": 180530,
+            "other": 0
+          }
+        },
+        "compare-split-maps": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271",
+          "coldMs": {
+            "p50": 5252,
+            "p95": 5493,
+            "min": 5174,
+            "max": 5493,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 48364,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          }
+        },
+        "compare-split-maps-interactive": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271",
+          "coldMs": {
+            "p50": 7037,
+            "p95": 7392,
+            "min": 6879,
+            "max": 7392,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 347002,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          }
+        },
+        "compare-split-maps-lite": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271&lite=1",
+          "coldMs": {
+            "p50": 5253,
+            "p95": 5497,
+            "min": 5034,
+            "max": 5497,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 37970,
+            "data": 359870,
+            "geometry": 180530,
+            "other": 0
+          }
+        },
+        "climate-emissions": {
+          "route": "/#/climate?v=1&i=faostat.gt.6518.723113.source-3050",
+          "coldMs": {
+            "p50": 3998,
+            "p95": 4419,
+            "min": 3897,
+            "max": 4419,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 41869,
+            "data": 162750,
+            "geometry": 180530,
+            "other": 0
+          }
+        },
+        "trade-flows": {
+          "route": "/#/trade/m49:818?v=1&i=faostat.tcl.15.5610",
+          "coldMs": {
+            "p50": 8841,
+            "p95": 9008,
+            "min": 8552,
+            "max": 9008,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 518982,
+            "data": 366687,
+            "geometry": 180530,
+            "other": 0
+          }
+        },
+        "trade-dense": {
+          "route": "/#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024",
+          "coldMs": {
+            "p50": 8774,
+            "p95": 9122,
+            "min": 8528,
+            "max": 9122,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 518982,
+            "data": 339828,
+            "geometry": 180530,
+            "other": 0
+          }
+        },
+        "trade-world": {
+          "route": "/#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622",
+          "coldMs": {
+            "p50": 4103,
+            "p95": 4570,
+            "min": 3870,
+            "max": 4570,
+            "n": 10
+          },
+          "coldBytes": {
+            "shell": 140131,
+            "code": 50020,
+            "data": 162498,
+            "geometry": 180530,
+            "other": 0
+          }
+        }
+      },
+      "tradeStress": {
+        "route": "/#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024",
+        "item_code": "656",
+        "reporter_geo_id": "m49:056",
+        "year": "2024",
+        "partnerCount": 108,
+        "shardRows": 1864,
+        "shardBytes": 192448,
+        "partnerRowsRendered": 108,
+        "topSwitchMs": {
+          "p50": 32,
+          "p95": 57,
+          "min": 30,
+          "max": 57,
+          "n": 6
+        },
+        "showAllMs": 66,
+        "rapidFilterMs": {
+          "p50": 111,
+          "p95": 577,
+          "min": 36,
+          "max": 577,
+          "n": 8
+        },
+        "heapBeforeBytes": 28649000,
+        "heapAfterBytes": 67781156,
+        "heapAfterGcBytes": 21330024,
+        "pageErrors": []
+      }
+    }
+  }
+}
