@@ -44,8 +44,8 @@ describe('country profile in low-bandwidth mode (P-SH-16)', () => {
     act(() => within(held).getByTestId('load-earlier').click());
     await waitFor(() => expect(screen.queryByTestId('profile-held')).toBeNull());
     expect(olderRequested()).toBe(true);
-    await waitFor(() => expect(screen.getByTestId('profile-coverage')).not.toHaveTextContent('once the earlier years'));
-    expect(screen.getAllByTestId('card-value').length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.getByTestId('profile-coverage')).toHaveTextContent('1 have a number for Burkina Faso'));
+    expect(await screen.findByTestId('card-value')).toHaveTextContent('900');
   });
 
   it('without the mode, looks in the older shards at once', async () => {
