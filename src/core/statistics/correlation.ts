@@ -45,7 +45,17 @@ export function spearman(xs: readonly number[], ys: readonly number[]): number |
   return pearson(averageRanks(xs), averageRanks(ys));
 }
 
-export type ExclusionReason = 'x_missing' | 'y_missing' | 'x_not_numeric' | 'y_not_numeric';
+export type ExclusionReason =
+  | 'x_missing'
+  | 'y_missing'
+  | 'x_censored'
+  | 'y_censored'
+  | 'x_not_numeric'
+  | 'y_not_numeric'
+  | 'aggregate'
+  | 'historical_outside_validity'
+  | 'non_country'
+  | 'period_mismatch';
 
 export interface CorrelationResult {
   method: 'pearson' | 'spearman';

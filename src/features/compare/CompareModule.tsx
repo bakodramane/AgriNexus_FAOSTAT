@@ -11,6 +11,7 @@ import { compareNames, formatNumber, formatObservationValue, useLang } from '@/i
 import { assignSlots, chooseSeries, ClimateMethod, ClimatePresetNotes, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, isAreaType, themeGroups } from '@/ui';
 import { ClimateTrends } from './ClimateTrends';
 import { compareGrid, compareGroups, plotted, withoutValues } from './model';
+import { ScatterView } from './ScatterView';
 import { mapSeriesGroups, SplitMaps } from './SplitMaps';
 
 export interface CompareProps {
@@ -23,27 +24,63 @@ export default function CompareModule({ view, update }: CompareProps) {
   const { t } = useLang();
   const groups = useMemo(() => release ? mapSeriesGroups(release.series) : [], [release]);
   const options = useMemo(() => groups.flatMap((group) => group.series), [groups]);
+  const allSeries = useMemo(() => release ? compareGroups(release.series).flatMap((g) => g.series) : [], [release]);
   if (!release) return null; // the shell reports loading and errors
   if (view.preset) return <PresetView release={release} groups={groups} view={view} update={update} />;
   const first = chooseSeries(view.indicator, options, 'agriculture');
   const split = view.splitMap;
+  const scatter = view.scatter;
   const second = options.find((series) => series.series_id === split?.indicator);
+  const scatterDefaultX = first ?? allSeries[0];
+  const scatterDefaultY =
+    allSeries.find((s) => s.series_id !== scatterDefaultX?.series_id && s.period_frequency === scatterDefaultX?.period_frequency)
+    ?? allSeries.find((s) => s.series_id !== scatterDefaultX?.series_id)
+    ?? scatterDefaultX;
   return (
     <>
-      {first && (
+      {(first || scatterDefaultX) && (
         <div className="indicator__buttons">
-          <button type="button" onClick={() => update(split
-            ? { splitMap: null }
-            : { indicator: first.series_id, splitMap: { indicator: first.series_id, linked: true, period: null, geography: null, camera: null } }
-          )}>
-            {t(split ? 'compare.maps.openTrends' : 'compare.maps.open')}
-          </button>
+          {(split || scatter) && (
+            <button type="button" data-testid="compare-open-trends" onClick={() => update({ splitMap: null, scatter: null })}>
+              {t('compare.maps.openTrends')}
+            </button>
+          )}
+          {!split && first && (
+            <button
+              type="button"
+              data-testid="compare-open-split"
+              onClick={() => update({
+                indicator: first.series_id,
+                scatter: null,
+                splitMap: { indicator: first.series_id, linked: true, period: null, geography: null, camera: null },
+              })}
+            >
+              {t('compare.maps.open')}
+            </button>
+          )}
+          {!scatter && scatterDefaultX && scatterDefaultY && (
+            <button
+              type="button"
+              data-testid="compare-open-scatter"
+              onClick={() => update({
+                splitMap: null,
+                period: null,
+                scatter: { x: scatterDefaultX.series_id, y: scatterDefaultY.series_id, alignment: 'strict' },
+              })}
+            >
+              {t('compare.scatter.open')}
+            </button>
+          )}
         </div>
       )}
-      {split && first && second
-        ? <SplitMaps release={release} view={view} update={update} split={split} left={first} right={second} groups={groups} />
-        : <Compare release={release} view={view} update={update} />}
-      {split && (!first || !second) && <p role="status">{t('compare.maps.unavailable')}</p>}
+      {scatter ? (
+        <ScatterView release={release} view={view} update={update} scatter={scatter} />
+      ) : split && first && second ? (
+        <SplitMaps release={release} view={view} update={update} split={split} left={first} right={second} groups={groups} />
+      ) : (
+        <Compare release={release} view={view} update={update} />
+      )}
+      {!scatter && split && (!first || !second) && <p role="status">{t('compare.maps.unavailable')}</p>}
     </>
   );
 }

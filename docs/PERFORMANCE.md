@@ -1,6 +1,23 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, and D-124; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, and D-125; ADR 0004, ADR 0005, and ADR 0006.
+
+## Compare scatter mode (M5-03)
+
+Measured on 14 December 2026 (M5-03) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) as M4-08 and M5-02, on `2026-12-agri-fs-climate-15`, opening `/#/compare?v=1&p=2021&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110` (SDG 6.4.2 water stress against area equipped for irrigation). Ten cold and ten warm loads per profile, and sixty cached period switches (`scatter-period` across six years) per profile. Raw report: [`docs/perf/2026-12-14-m5-03-scatter.json`](perf/2026-12-14-m5-03-scatter.json). No budget was changed.
+
+| Budget / measure (Compare scatter, 10 runs on `-15`) | Target | Mid-tier (p50 / p95) | Desktop (p50 / p95) | Verdict (mid-tier) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 142.4 KiB | 142.4 KiB | **pass** |
+| Cached period-filter response (60 switches) | < 300 ms (p95) | 118 ms / **296 ms** | 25 ms / 45 ms | **pass** |
+| Cold ready (chart SVG + matched table) | — | 5,679 / 7,157 ms | 660 / 737 ms | recorded |
+| Warm ready (chart SVG + matched table) | — | 1,444 / 3,443 ms | 216 / 255 ms | recorded |
+| Cold transferred (shell / lazy code / data / geometry) | — | 142.4 / 209.3 / 353.7 / 0.0 KiB | same | recorded |
+| Warm transferred (shell / lazy code / data / geometry) | — | 0.2 / 0.0 / 0.2 / 0.0 KiB | same | recorded |
+| Cold CPU, all tasks / script (p50) | — | 2,525 / 1,090 ms | 383 / 172 ms | recorded |
+| JS heap after ready / after filter switches (p50) | — | 19.3 / 25.5 MiB | 19.1 / 32.9 MiB | recorded |
+
+- **What was fixed during M5-03:** the initial ten-run mid-tier measurement failed the filter-response budget at p50 370 ms / p95 716 ms (heap jumping from 17.6 to 43.1 MiB) because `ScatterChartView` disposed and re-initialised ECharts on every period switch, `buildScatter` re-scanned all decade observations on every period change, the two 334-series `<select>` lists rebuilt on every render, and both country tables (~350 rows) re-rendered synchronously on the high-priority period frame. Reusing one ECharts instance with in-place updates, pre-indexing periods once per series pair (`prepareScatter` / `buildScatterForPeriod`), memoising the series option lists and geography sort order, and deferring the below-the-fold tables with `useDeferredValue` brought mid-tier filter response down to p50 118 ms / p95 296 ms (desktop p50 25 ms / p95 45 ms) and lowered post-filter heap to 25.5 MiB.
 
 ## Fixed-dimension latest index on the country profile (M5-02)
 

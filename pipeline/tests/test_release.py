@@ -146,11 +146,12 @@ def test_manifest_content(built: Path) -> None:
     # wheat's food-balance group and 3 import dependencies and 3 self-sufficiencies (M3-09); plus 3
     # meteorological-year temperature anomalies (M4-04); plus 11 climate fixture observations added in
     # M5-02 (1 alt-baseline ET, 5 GT with source 3050 while source 3051 is skipped, 2 SDGB water stress,
-    # 1 RL irrigation, and 2 experimental LC MODIS).
-    assert m["counts"]["observations"] == 85
-    assert sum(m["counts"]["by_status"].values()) == 85
-    assert sum(s["rows"] for s in m["shards"]) == 85
-    assert sum(c["observations"] for c in m["coverage"]) == 85
+    # 1 RL irrigation, and 2 experimental LC MODIS); plus 19 synthetic observations added in M5-03 (9
+    # countries and World in SDGB, 9 countries in RL so water stress vs irrigation pairs 10 countries).
+    assert m["counts"]["observations"] == 104
+    assert sum(m["counts"]["by_status"].values()) == 104
+    assert sum(s["rows"] for s in m["shards"]) == 104
+    assert sum(c["observations"] for c in m["coverage"]) == 104
     # Nine bilateral rows in scope of eleven synthetic TM rows (one before 2010, one item outside).
     assert m["counts"]["trade_observations"] == 9
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
@@ -179,7 +180,7 @@ def test_shard_rows_expand_to_valid_observations(built: Path) -> None:
             assert contracts.errors("observation", obs) == []
             assert shard_rows([obs]) == [row]
             seen += 1
-    assert seen == 85
+    assert seen == 104
 
 
 def test_censored_and_zero_values_in_the_release(built: Path) -> None:

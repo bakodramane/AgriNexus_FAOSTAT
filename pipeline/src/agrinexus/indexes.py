@@ -84,16 +84,15 @@ def fixed_dimensions(series: Mapping[str, Any] | None) -> dict[str, str] | None:
 def latest_rows(
     shards: Iterable[tuple[Mapping[str, Any], Mapping[str, Any]]],
     periods: Mapping[str, Mapping[str, Any]],
-    series: Mapping[str, Mapping[str, Any]] | None = None,
+    series: Mapping[str, Mapping[str, Any]],
 ) -> dict[str, dict[str, Latest]]:
     """geo_id -> series_id -> (row, bound qualifiers [side, comparator, bound], note) by the app's rule."""
     by_series: dict[str, list[tuple[Mapping[str, Any], Mapping[str, Any]]]] = {}
     for entry, shard in shards:
         by_series.setdefault(entry["series_id"], []).append((entry, shard))
-    series_map = series or {}
     out: dict[str, dict[str, Latest]] = {}
     for sid in sorted(by_series):
-        expected_dims = fixed_dimensions(series_map.get(sid))
+        expected_dims = fixed_dimensions(series.get(sid))
         if expected_dims is None:
             continue
         best: dict[str, tuple[str, str, list[Any], list[list[Any]], str | None]] = {}
@@ -147,7 +146,7 @@ def build_indexes(
     periods: Mapping[str, Mapping[str, Any]],
     dumps: Any,
     sha256_bytes: Any,
-    series: Mapping[str, Mapping[str, Any]] | None = None,
+    series: Mapping[str, Mapping[str, Any]],
 ) -> Files:
     """The series indexes, the per-area files, and the latest index, each validated against its contract."""
     out: Files = {}

@@ -34,6 +34,7 @@ const full: ViewState = {
   camera: { lon: -1.5, lat: 12.25, zoom: 4.5 },
   splitMap: null,
   preset: null,
+  scatter: null,
 };
 
 describe('split maps in the link (M4-05)', () => {
@@ -243,6 +244,47 @@ describe('rejection of malformed or malicious links', () => {
     // never a URL scheme, and validateAgainstCatalogue drops it once a release is loaded.
     expect(parseHash('#/trade?pt=javascript:x').state.partner).toBe('javascript:x');
     expect(serialiseHash(parseHash('#/trade?pt=javascript:x').state)).toMatch(/^#\/trade\?/);
+  });
+
+  it('round-trips scatter x, y, period, and optional D-117 alignment in Compare, and rejects conflicts', () => {
+    const strictState: ViewState = {
+      ...DEFAULT_VIEW,
+      module: 'compare',
+      period: '2023',
+      scatter: { x: 'faostat.sdgb.24027-_T.6121', y: 'faostat.rl.6690.5110', alignment: 'strict' },
+    };
+    const strictHash = serialiseHash(strictState);
+    expect(strictHash).toBe('#/compare?v=1&p=2023&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110');
+    expect(parseHash(strictHash)).toEqual({ state: strictState, issues: [] });
+
+    const ytState: ViewState = {
+      ...DEFAULT_VIEW,
+      module: 'compare',
+      period: '2021',
+      scatter: { x: 'faostat.qcl.56.5412', y: 'faostat.et.7020.7271', alignment: 'yield_temperature' },
+    };
+    const ytHash = serialiseHash(ytState);
+    expect(ytHash).toBe('#/compare?v=1&p=2021&sx=faostat.qcl.56.5412&sy=faostat.et.7020.7271&sa=yt');
+    expect(parseHash(ytHash)).toEqual({ state: ytState, issues: [] });
+
+    // Half-specified scatter or scatter outside Compare is rejected as conflict.
+    const loneX = parseHash('#/compare?v=1&sx=faostat.qcl.56.5412&sa=yt');
+    expect(loneX.state.scatter).toBeNull();
+    expect(loneX.issues).toEqual([
+      { key: 'sx', reason: 'conflict' },
+      { key: 'sa', reason: 'conflict' },
+    ]);
+
+    const wrongModule = parseHash('#/agriculture?v=1&sx=faostat.qcl.56.5412&sy=faostat.et.7020.7271');
+    expect(wrongModule.state.scatter).toBeNull();
+    expect(wrongModule.issues).toEqual([
+      { key: 'sx', reason: 'conflict' },
+      { key: 'sy', reason: 'conflict' },
+    ]);
+
+    const badAlign = parseHash('#/compare?v=1&sx=faostat.qcl.56.5412&sy=faostat.et.7020.7271&sa=guess');
+    expect(badAlign.state.scatter).toEqual({ x: 'faostat.qcl.56.5412', y: 'faostat.et.7020.7271', alignment: 'strict' });
+    expect(badAlign.issues).toEqual([{ key: 'sa', reason: 'invalid_value' }]);
   });
 });
 

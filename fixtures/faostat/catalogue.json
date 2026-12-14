@@ -40,7 +40,7 @@
         "CompressionFormat": "zip",
         "FileType": "csv",
         "FileSize": "1KB",
-        "FileRows": "1",
+        "FileRows": "10",
         "FileLocation": "https://bulks-faostat.fao.org/production/Inputs_LandUse_E_All_Data_(Normalized).zip"
       },
       {
@@ -124,7 +124,7 @@
         "CompressionFormat": "zip",
         "FileType": "csv",
         "FileSize": "1KB",
-        "FileRows": "2",
+        "FileRows": "12",
         "FileLocation": "https://bulks-faostat.fao.org/production/SDG_BulkDownloads_E_All_Data_(Normalized).zip"
       },
       {

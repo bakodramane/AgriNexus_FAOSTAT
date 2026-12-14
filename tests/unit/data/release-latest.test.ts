@@ -12,6 +12,7 @@ import {
   boundQualifiersByRow,
   expandShardRow,
   fixedDimensions,
+  isFixedDimensionLatestVersion,
   latestObservation,
   type LatestIndex,
   type Observation,
@@ -28,14 +29,6 @@ function releaseDir(): string | null {
   return dir ? join(cache, dir) : null;
 }
 
-function includesFixedDimensions(version: string): boolean {
-  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
-  if (!m) return false;
-  const major = Number(m[1]);
-  const minor = Number(m[2]);
-  return major > 1 || (major === 1 && minor >= 15);
-}
-
 const dir = releaseDir();
 const read = (path: string): unknown => JSON.parse(readFileSync(join(dir as string, path), 'utf8'));
 // A release built before contracts 1.9.0 (no `scope` in its manifest) has no latest index; one built
@@ -47,7 +40,7 @@ describe.skipIf(!since190)('latest values in the release', () => {
     const manifest = read('manifest.json') as ReleaseManifest;
     const periods = new Map((read('catalogue/periods.json') as Period[]).map((p) => [p.period_id, p]));
     const seriesById = new Map((read('catalogue/series.json') as Series[]).map((s) => [s.series_id, s]));
-    const withFixed = includesFixedDimensions(manifest.schema_family_version);
+    const withFixed = isFixedDimensionLatestVersion(manifest.schema_family_version);
     // What the app would pick: core latestObservation over each series' shards, oldest first, per area.
     const want = new Map<string, Map<string, Observation>>();
     const seriesIds = [...new Set(manifest.shards.map((s) => s.series_id))].sort();

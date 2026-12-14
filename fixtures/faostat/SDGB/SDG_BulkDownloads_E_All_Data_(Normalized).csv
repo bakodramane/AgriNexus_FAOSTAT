@@ -1,3 +1,13 @@
 Area Code,Area Code (M49),Area,Item Code,Item Code (SDG),Item,Element Code,Element,Year Code,Year,Unit,Value,Flag,Note
 233,'854,Burkina Faso,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,112.9,E,
 107,'384,Côte d'Ivoire,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,5.4,E,
+133,'466,Mali,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,12.0,E,
+158,'562,Niger,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,15.5,E,
+195,'686,Senegal,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,24.0,E,
+81,'288,Ghana,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,8.5,E,
+159,'566,Nigeria,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,18.0,E,
+114,'404,Kenya,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,33.2,E,
+238,'231,Ethiopia,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,41.0,E,
+143,'504,Morocco,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,62.5,E,
+59,'818,Egypt,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,95.0,E,
+5000,'001,World,24027-_T,'ER_H2O_STRESS_TOT,Level of water stress,6121,Value,2023,2023,%,18.2,E,"Synthetic aggregate, not real"

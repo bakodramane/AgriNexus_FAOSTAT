@@ -12,6 +12,7 @@ import { dirname, resolve, sep } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { isFixedDimensionLatestVersion } from '../../src/core/contracts/constants';
 
 const RELEASE = process.env.AGRINEXUS_E2E_RELEASE ? resolve(process.env.AGRINEXUS_E2E_RELEASE) : null;
 
@@ -660,8 +661,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
   test('Profile climate cards show Germany, Egypt, and Brazil with separate emissions scopes and experimental MODIS (M4-07, M5-02)', async ({ page }) => {
     const manifest = RELEASE ? (JSON.parse(readFileSync(resolve(RELEASE, 'manifest.json'), 'utf8')) as { schema_family_version?: string }) : null;
-    const vMatch = /^(\d+)\.(\d+)\.(\d+)$/.exec(manifest?.schema_family_version ?? '');
-    const since115 = vMatch ? Number(vMatch[1]) > 1 || (Number(vMatch[1]) === 1 && Number(vMatch[2]) >= 15) : false;
+    const since115 = isFixedDimensionLatestVersion(manifest?.schema_family_version ?? '');
     const shardRequests: string[] = [];
     page.on('request', (req) => {
       const url = req.url();
@@ -757,6 +757,25 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     const gtCsv = readFileSync(await gtDl.path(), 'utf8');
     expect(gtCsv).toMatch(/,m49:076,Brazil,[^,\n]*,BRA,076,[^,\n]*,2022,2022-01-01,2022-12-31,annual,2306998\.621700,2306998\.6217,estimated,,,E,/);
     expect(gtCsv).toContain(',agrifood_systems,AR5,stable');
+    await expectNoAxeViolations(page);
+  });
+
+  test('Compare scatter on the real release pairs countries, excludes aggregates and missing areas, and reports n and caveats (M5-03)', async ({ page }) => {
+    await page.goto('./#/compare?v=1&p=2021&lite=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110');
+    await expect(page.getByTestId('scatter-chart')).toBeVisible({ timeout: 30_000 });
+    const nText = await page.getByTestId('scatter-n').textContent();
+    const n = Number((nText ?? '0').replace(/,/g, ''));
+    expect(n).toBeGreaterThanOrEqual(10);
+    await expect(page.getByTestId('scatter-withheld')).toHaveCount(0);
+    await expect(page.getByTestId('scatter-pearson')).toHaveText(/^-?\d\.\d{3}$/);
+    await expect(page.getByTestId('scatter-spearman')).toHaveText(/^-?\d\.\d{3}$/);
+    await expect(page.getByTestId('scatter-caveats')).toContainText('Ecological-inference caveat');
+    await expect(page.getByTestId('scatter-table').locator('tbody tr')).toHaveCount(n);
+    const excludedRows = page.getByTestId('scatter-excluded-table').locator('tbody tr');
+    expect(await excludedRows.count()).toBeGreaterThan(0);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-scatter').click()]);
+    const csv = readFileSync((await dl.path()) as string, 'utf8');
+    expect(csv).toContain(`summary,${JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')).release_id},strict,pearson_and_spearman,${n},`);
     await expectNoAxeViolations(page);
   });
 });
