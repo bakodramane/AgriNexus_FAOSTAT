@@ -405,9 +405,20 @@ const geoList = Array.isArray(geographies) ? geographies : (geographies.geograph
 const seriesCat = JSON.parse(readFileSync(join(RELEASES, args.release, 'catalogue', 'series.json'), 'utf8'));
 const seriesIds = new Set((Array.isArray(seriesCat) ? seriesCat : (seriesCat.series ?? [])).map((s) => s.series_id));
 const profileGeo = geoList.some((g) => g.geo_id === 'm49:854') ? 'm49:854' : (geoList.find((g) => g.geo_type === 'country')?.geo_id ?? null);
-// The flow map needs bilateral wheat rows (a release from 1.10.0 with trade) and the wheat import series.
-const hasWheatTrade = (manifest.trade ?? []).some((t) => t.item_code === '15');
-const tradeGeo = hasWheatTrade ? (geoList.some((g) => g.geo_id === 'm49:818') ? 'm49:818' : 'm49:854') : null;
+// The flow map needs bilateral wheat rows (a release from 1.10.0 with trade) and a reporter that has them.
+const wheatTrade = (manifest.trade ?? []).find((t) => t.item_code === '15') ?? null;
+const wheatReporters = (() => {
+  if (!wheatTrade) return [];
+  const idxPath = join(RELEASES, args.release, wheatTrade.index);
+  if (!existsSync(idxPath)) return [];
+  const idx = JSON.parse(readFileSync(idxPath, 'utf8'));
+  return [...new Set((idx.files ?? []).map((f) => f.reporter_geo_id))];
+})();
+const tradeGeo = wheatReporters.includes('m49:818')
+  ? 'm49:818'
+  : wheatReporters.includes('m49:854')
+    ? 'm49:854'
+    : (wheatReporters[0] ?? null);
 
 /**
  * Find the densest bilateral trade flow in the release (M3-11, R-PERF): the reporter and commodity
@@ -515,7 +526,7 @@ const PAGES = [
     ? [{ key: 'climate-emissions', route: '/#/climate?v=1&i=faostat.gt.6518.723113.source-3050', ready: null }]
     : []),
   ...(hasScatterPair
-    ? [{ key: 'compare-scatter', route: '/#/compare?v=1&p=2021&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110', readyFn: SCATTER_READY }]
+    ? [{ key: 'compare-scatter', route: '/#/compare?v=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110', readyFn: SCATTER_READY }]
     : []),
   // M3-07: the Trade page of a reporter, ready when the interactive flow map has drawn its lines.
   ...(tradeGeo
