@@ -74,6 +74,7 @@ uv run --project pipeline pytest <path>       # pipeline tests
 uv run --project pipeline agrinexus sources             # list the source register (config/sources.yaml)
 uv run --project pipeline agrinexus fetch faostat --domain QCL [--input DIR]   # fetch or register a bulk archive
 uv run --project pipeline agrinexus fetch faostat --domain QCL --labels fr   # French code lists only, by range requests
+uv run --project pipeline agrinexus fetch faostat --catalogue   # fetch and cache live datasets_E.json domain catalogue
 uv run --project pipeline agrinexus fetch boundaries      # Natural Earth files named in config/geography.yaml
 uv run --project pipeline agrinexus fetch unicef_jme [--input DIR]   # UNICEF SDMX JME query and structure (config/sources.yaml)
 uv run --project pipeline agrinexus series                # series register: one identity per series (config/series/)
