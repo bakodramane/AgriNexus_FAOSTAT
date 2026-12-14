@@ -47,13 +47,13 @@ function CopyBlock({ id, label, text, copiedId, onCopy, t }: CopyBlockProps) {
           type="button"
           className="build__btn"
           data-testid={`build-copy-${id}`}
-          aria-label={t('build.copyAria', { label })}
+          aria-label={`${isCopied ? t('build.copied') : t('build.copy')}: ${label}`}
           onClick={() => onCopy(id, text)}
         >
           {isCopied ? t('build.copied') : t('build.copy')}
         </button>
       </div>
-      <pre className="build__pre">
+      <pre className="build__pre" tabIndex={0} role="region" aria-label={label}>
         <code>{text}</code>
       </pre>
     </div>
