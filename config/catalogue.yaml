@@ -94,15 +94,17 @@ supplementary_sources:
       fr: Estimations conjointes de la malnutrition UNICEF / OMS / Banque mondiale (JME)
     availability: in_agrinexus
     licence_id: L-07
-    official_url: https://data.unicef.org/resources/jme-report-2023/
+    # The SDMX dataflow the release reads (config/sources.yaml), checked on 2026-12-14. data.unicef.org
+    # answers automated reads with a bot challenge, so no report page could be verified (owner action 10).
+    official_url: https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/dataflow/UNICEF/NUTRITION/1.0
     owner_actions: [10]
     decisions: [D-47]
     reason:
       en: >-
-        Integrated for SDG 2.2 child stunting and overweight via SDMX; confirmation of redistribution
+        Integrated for SDG 2.2 child stunting, overweight, and wasting via the UNICEF SDMX API; confirmation of redistribution
         terms remains open (owner action 10, D-47, L-07).
       fr: >-
-        Intégré pour le retard de croissance et le surpoids de l’enfant (ODD 2.2) via SDMX ; la
+        Intégré pour le retard de croissance, le surpoids et l’émaciation de l’enfant (ODD 2.2) via l’API SDMX de l’UNICEF ; la
         confirmation des conditions de redistribution reste ouverte (action propriétaire 10, D-47, L-07).
   - source_id: ipc
     name:
