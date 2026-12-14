@@ -378,6 +378,36 @@ describe('rejection of malformed or malicious links', () => {
       { key: 'cl', reason: 'invalid_value' },
     ]);
   });
+
+  it('round-trips the Example Gallery canonical route #/catalogue/examples with a release pin (M5-07)', () => {
+    const galleryState: ViewState = {
+      ...DEFAULT_VIEW,
+      module: 'catalogue',
+      release: 'fixture-0001',
+      catalogue: {
+        tab: 'examples',
+        groupBy: 'domain',
+        query: null,
+        theme: null,
+        domain: null,
+        item: null,
+        geography: null,
+        source: null,
+        coverage: null,
+        availability: null,
+        licence: null,
+        release: null,
+        methodology: null,
+      },
+    };
+    const hash = serialiseHash(galleryState);
+    expect(hash).toBe('#/catalogue/examples?v=1&r=fixture-0001');
+    expect(parseHash(hash)).toEqual({ state: galleryState, issues: [] });
+    // Query alias cv=examples also parses to the same gallery state and serialises canonically.
+    const alias = parseHash('#/catalogue?v=1&r=fixture-0001&cv=examples');
+    expect(alias).toEqual({ state: galleryState, issues: [] });
+    expect(serialiseHash(alias.state)).toBe('#/catalogue/examples?v=1&r=fixture-0001');
+  });
 });
 
 describe('history policy', () => {
