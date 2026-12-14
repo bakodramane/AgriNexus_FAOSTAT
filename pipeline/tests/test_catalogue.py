@@ -24,17 +24,17 @@ def test_fixture_release_builds_valid_domain_inventory_with_all_three_states(tmp
     assert "FishStatJ" in inv["non_faostat_note"]["en"]
     assert "FishStatJ" in inv["non_faostat_note"]["fr"]
 
-    # fixtures/faostat/catalogue.json has 12 domains:
-    # - 9 in AgriNexus (QCL, FS, RL, TCL, FBS, ET, GT, SDGB, LC)
+    # fixtures/faostat/catalogue.json has 13 domains:
+    # - 10 in AgriNexus (QCL, FS, CAHD, RL, TCL, FBS, ET, GT, SDGB, LC)
     # - 1 at source, not yet integrated (PP)
     # - 2 restricted or pending verification (TM under action 12 / D-123, OEA under action 8)
     assert inv["counts"] == {
-        "total_live": 12,
-        "in_agrinexus": 9,
+        "total_live": 13,
+        "in_agrinexus": 10,
         "at_source_not_integrated": 1,
         "restricted_or_pending": 2,
     }
-    assert len(inv["domains"]) == 12
+    assert len(inv["domains"]) == 13
 
     by_code = {d["code"]: d for d in inv["domains"]}
     assert by_code["QCL"]["availability"] == "in_agrinexus"
@@ -91,7 +91,7 @@ def test_catalogue_cache_roundtrip_and_checksum_check(tmp_path: Path) -> None:
 
     cached = faostat.cache_catalogue_bytes(tmp_path, body, source, retrieved_at_utc="2026-12-14T12:00:00Z")
     assert cached.catalogue_date == "2026-12-14"
-    assert len(cached.entries) == 12
+    assert len(cached.entries) == 13
     assert cached.path.is_file()
 
     loaded = faostat.cached_catalogue(tmp_path, source.allowed_hosts)

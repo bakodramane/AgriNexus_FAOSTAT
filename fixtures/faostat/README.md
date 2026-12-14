@@ -24,5 +24,8 @@ Layout mirrors the official normalised bulk archives as inspected on 2026-12-10 
   omitting Côte d'Ivoire so missing-is-not-zero stays exercised) (M5-02, M5-03). Synthetic values.
 - `LC/`: land cover (experimental MODIS tree-covered areas `6974`, element `5007`, no `Note` column as in
   the official archive) (M5-02). Synthetic values.
+- `CAHD/`: cost and affordability of a healthy diet (`70040` PPP cost per person per day and `7005`
+  unaffordability share %, with `Releases.csv` as in the official archive) for Example Gallery food-security
+  and diet-affordability tests (M5-07). Synthetic values.
 
 The production allowlist excludes `fixtures/` from releases.

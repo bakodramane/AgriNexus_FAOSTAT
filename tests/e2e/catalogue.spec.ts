@@ -7,8 +7,8 @@ test('Data Catalogue filters, URL round-trip, series entry, all three domain sta
   await page.goto('./#/catalogue?v=1');
   await expect(page.getByTestId('catalogue-module')).toBeVisible();
 
-  // Never implies complete FAOSTAT coverage: exact fixture counts (9 of 12 live domains).
-  await expect(page.getByTestId('catalogue-domain-counts')).toContainText('9 of 12 live FAOSTAT domains');
+  // Never implies complete FAOSTAT coverage: exact fixture counts (10 of 13 live domains).
+  await expect(page.getByTestId('catalogue-domain-counts')).toContainText('10 of 13 live FAOSTAT domains');
   await expect(page.getByTestId('catalogue-coverage-banner')).toContainText('never implies complete FAOSTAT coverage');
   await expectNoAxeViolations(page);
 
