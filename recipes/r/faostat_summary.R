@@ -63,7 +63,7 @@ find_domain_entry <- function(cat_text, domain) {
   blocks <- strsplit(cat_text, '"DatasetCode"\\s*:\\s*"', perl = TRUE)[[1L]]
   if (length(blocks) < 2L) stop("No DatasetCode entries found in catalogue")
   for (blk in blocks[-1L]) {
-    code <- sub('".*$', "", blk, perl = TRUE)
+    code <- regmatches(blk, regexpr('^[^"]*', blk, perl = TRUE))
     if (toupper(code) == domain) {
       loc_m <- regexpr('"FileLocation"\\s*:\\s*"([^"]+)"', blk, perl = TRUE)
       date_m <- regexpr('"DateUpdate"\\s*:\\s*"([^"]+)"', blk, perl = TRUE)
@@ -148,8 +148,10 @@ main <- function() {
     stringsAsFactors = FALSE,
     colClasses = "character",
     check.names = FALSE,
+    quote = "\"",
+    comment.char = "",
     na.strings = character(0),
-    fileEncoding = "UTF-8"
+    fileEncoding = "UTF-8-BOM"
   )
 
   total_rows <- nrow(df)
