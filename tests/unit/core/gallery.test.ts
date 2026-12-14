@@ -490,7 +490,7 @@ describe('Example Gallery core (M5-07, R-FAO-02)', () => {
     expect(examplesForSeries('faostat.unknown.1.1')).toEqual([]);
 
     const ctx = makeGalleryContext();
-    expect(pickGalleryGeography(ctx.geographies)).toBe('m49:818');
+    expect(pickGalleryGeography(ctx.geographies)).toBe('m49:854');
     expect(pickGalleryTradeReporter(['m49:384', 'm49:854'])).toBe('m49:854');
     expect(pickGalleryTradeReporter([])).toBeNull();
   });

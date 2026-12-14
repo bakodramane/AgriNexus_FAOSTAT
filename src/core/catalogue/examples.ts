@@ -304,7 +304,7 @@ export interface EvaluatedGalleryExample {
   targetHash: string | null;
 }
 
-const PREFERRED_COUNTRIES = ['m49:818', 'm49:854', 'm49:384'] as const;
+const PREFERRED_COUNTRIES = ['m49:854', 'm49:818', 'm49:384'] as const;
 
 /** Pick a representative country from the loaded release without hardcoding country-specific claims. */
 export function pickGalleryGeography(geographies: readonly Geography[]): string | null {

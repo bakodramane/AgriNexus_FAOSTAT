@@ -2,6 +2,8 @@
 import type { TFunction } from 'i18next';
 import {
   type CatalogueContext,
+  DEFAULT_CATALOGUE_STATE,
+  examplesForSeries,
   type Series,
   serialiseHash,
   seriesViewLinks,
@@ -39,6 +41,7 @@ export function SeriesDetail({ release, ctx, series, view, update }: SeriesDetai
     ? release.domains?.domains.find((d) => d.code.toUpperCase() === series.domain?.toUpperCase())
     : undefined;
   const viewLinks = seriesViewLinks(series);
+  const matchingExamples = examplesForSeries(series.series_id);
   const stableHash = `#/catalogue/${series.series_id}`;
   const publisher = sources[0]?.publisher ?? null;
   const baselineText =
@@ -291,6 +294,38 @@ export function SeriesDetail({ release, ctx, series, view, update }: SeriesDetai
           })}
         </div>
       </section>
+
+      {matchingExamples.length > 0 && (
+        <section aria-labelledby="detail-examples-heading" data-testid="detail-examples">
+          <h3 id="detail-examples-heading">{t('catalogue.links.examplesHeading')}</h3>
+          <ul className="catalogue__list">
+            {matchingExamples.map((ex) => {
+              const targetState: ViewState = {
+                ...view,
+                module: 'catalogue',
+                release: release.pointer.release_id,
+                catalogueSeries: null,
+                catalogue: { ...DEFAULT_CATALOGUE_STATE, tab: 'examples' },
+              };
+              return (
+                <li key={ex.id}>
+                  <a
+                    href={serialiseHash(targetState)}
+                    data-testid={`detail-example-${ex.id}`}
+                    onClick={(e) => {
+                      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      update(targetState, 'push');
+                    }}
+                  >
+                    {tr(t, `gallery.examples.${ex.id}.title`)}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }
