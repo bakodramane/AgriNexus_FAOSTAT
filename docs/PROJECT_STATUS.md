@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 14 December 2026, M5-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 14 December 2026, M5-03 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M5 — Integrated analysis and FAOSTAT toolkit (in progress).** M1 to M4 are closed and merged to `main`; the M5 plan (PR 49) and M5-01 (PR 50, bilateral trade publication gate, D-123) are merged. M5-02 (fixed-dimension latest index and climate fixtures, M4 carry-overs) bumps contracts to `1.15.0`, includes single-valued fixed-dimension series (`source: '3050'`) in per-area `index/latest/<area>.json` files, removes the M4-07 GT shard fallback on `1.15.0`+ releases (while keeping it for pre-1.15.0 local releases, D-124), moves synthetic GT, SDGB, RL, and LC climate rows into `fixtures/` to delete `tests/e2e/climate-overlay.ts`, builds local real release `2026-12-agri-fs-climate-15` (0 errors, 0 reconciliation mismatches), and measures the profile drop from 20 to 16 cold requests (2 → 0 GT shards, −42.7 KiB cold data, −411 ms mid-tier cold p50). Nothing is deployed, and `2026-12-agri-fs-climate-15` stays local-only because it carries TM (owner action 12, D-123).
+**M5 — Integrated analysis and FAOSTAT toolkit (in progress).** M1 to M4 are closed and merged to `main`; the M5 plan (PR 49), M5-01 (PR 50, bilateral trade publication gate, D-123), and M5-02 (PR 51, contracts `1.15.0` fixed-dimension latest index and climate fixtures, D-124) are merged. M5-03 adds cross-sectional scatter plots with Pearson and Spearman correlation (`n >= 10`) to Compare, strict native-period alignment with the documented D-117 yield–temperature opt-in (`sa=yt`), M4-02 climate comparability blocking, full country-only exclusion reporting, accessible matched and excluded tables, provenance CSV export, synthetic `n = 10` fixtures, and scatter route performance benchmarking (D-125). Nothing is deployed, and `2026-12-agri-fs-climate-15` stays local-only because it carries TM (owner action 12, D-123).
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,34 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M5-03 Compare scatter plot with Pearson and Spearman correlation (done)
+
+Requirements R-CMP-01, R-CMP-02, R-CMP-03, R-STAT-03, R-DATA-10, and R-EXP-02; parity rows P-CL-06 and P-AG-08. Decision D-125.
+
+- **M5-02 review carry-overs:** made `series` a required parameter of `latest_rows` and `build_indexes` in `pipeline/src/agrinexus/indexes.py` (updating callers in `pipeline/tests/test_indexes.py`) so callers cannot silently drop fixed-dimension series; extracted `isFixedDimensionLatestVersion` in `src/core/contracts/constants.ts` and shared it across `src/data/indexes.ts`, `tests/unit/data/release-latest.test.ts`, and `tests/e2e/real-release.spec.ts`.
+- **Core scatter pairing, exclusions, period rules, URL state, and CSV (`src/core/`):** extended `ExclusionReason` in `src/core/statistics/correlation.ts` while keeping `correlate` backwards-compatible; added `src/core/statistics/scatter.ts` (`prepareScatter`, `buildScatterForPeriod`, `buildScatter`, `checkScatterPeriodPair`, `matchScatterPeriods`) pairing countries only (`geo_type === 'country'`) over one matched period, applying `compareSeries` climate blocks before pairing, enforcing strict native-period alignment (rejecting annual against three-year rolling averages, calendar against meteorological years, and incompatible frequencies) with the sole documented D-117 opt-in for annual crop yield year N against December–November temperature ending in N, computing Pearson `r` and Spearman `ρ` only when `n >= 10` (withholding below 10 or on constant series), and drawing no trend line. Added Compare scatter URL state (`sx`, `sy`, optional `sa=yt`, shared `p`) with validation in `src/core/state/{model,url,catalogue,compare}.ts` and provenance CSV export (`SCATTER_CSV_COLUMNS`, `scatterCsv`) in `src/core/export/scatter.ts`. Verified with hand-worked Pearson ($135 / \sqrt{18975}$) and Spearman ($81 / \sqrt{6765}$) vectors, every exclusion reason, `n = 9` versus `n = 10`, period rejection, D-117 opt-in, climate blocking, URL round-trip, and CSV tests in `tests/unit/core/scatter.test.ts` and `tests/unit/state/{url,catalogue}.test.ts`.
+- **Compare scatter UI, chart, and EN/FR copy (`src/ui/`, `src/features/compare/`, `src/i18n/`):** added lazy tree-shaken ECharts `ScatterChart` / `ScatterChartView` (10 px points, unit-labelled axes with experimental suffix where applicable, HTML-escaped hover tooltips, in-place instance updates, no trend line), `ScatterView.tsx` (X/Y pickers, matched-period selector, explicit D-117 opt-in control, climate method and experimental banners, correlation summary with ecological-inference, selection, and non-causal/non-forecasting caveats, accessible matched-points and excluded-areas tables, and provenance CSV download), and mode buttons in `CompareModule.tsx`, with full EN/FR key parity and French typography.
+- **Synthetic fixtures and browser coverage (`fixtures/`, `tests/e2e/`):** added 9 synthetic countries to `fixtures/release/geographies.yaml` and 19 synthetic rows to `fixtures/faostat/SDGB/` (9 countries plus World) and `fixtures/faostat/RL/` (9 countries, keeping Côte d'Ivoire absent so missing-is-not-zero stays exercised) so `SDGB × RL` pairs 10 countries on `fixture-0001` (12 geographies, 104 observations; updated fixture golden counts in `test_release.py`, `test_cli.py`, and `release.spec.ts`). Added desktop and 360 px Playwright and axe coverage in `tests/e2e/compare.spec.ts` (coefficients at `n = 10`, withheld at `n < 10`, tables, CSV, annual-vs-rolling rejection, calendar-vs-meteorological rejection and D-117 opt-in, emissions-scope block, experimental MODIS, and French) and in `tests/e2e/real-release.spec.ts` on `2026-12-agri-fs-climate-15`.
+- **Performance (`scripts/perf.mjs`, `docs/PERFORMANCE.md`):** extended `scripts/perf.mjs` for Compare scatter routes and ran ten mid-tier and ten desktop runs on `2026-12-agri-fs-climate-15` (`/#/compare?v=1&p=2021&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110`, `docs/perf/2026-12-14-m5-03-scatter.json`). Reusing the ECharts instance, pre-indexing periods in `prepareScatter`, memoising series options, and deferring the below-the-fold tables brought mid-tier cached filter response from p50 370 ms / p95 716 ms down to **p50 118 ms / p95 296 ms** (passing the `< 300 ms` budget; desktop p50 25 ms / p95 45 ms; initial shell 142.4 KiB within 500 KiB). No budget was changed.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | Passed (0 errors, 0 warnings; contract types up to date) |
+| `npm test` | 62 test files passed: 697 passed, 1 skipped (Windows symlink privilege in `dev-data.test.ts`; runs on Linux CI), including 7/7 `scatter.test.ts` and 30/30 `url.test.ts` |
+| `npx vitest run tests/unit/data/release-latest.test.ts` on `2026-12-agri-fs-climate-15` | Passed (1/1) |
+| `uv run --project pipeline pytest pipeline/tests` (with local archives and `-15` climate goldens) | 706 passed, 1 skipped (Windows symlink privilege in `test_faostat.py`; runs on Linux CI) |
+| `uv run --project pipeline ruff check pipeline` and `ruff format --check pipeline` | Passed (0 errors; 65 files formatted) |
+| `npm run build`, `npm run size`, `npm run check:dist` | Passed; 141.1 KiB gzip initial shell (within 500 KiB budget); 38 files all on the production allowlist |
+| Playwright and axe on fixtures (`npm run e2e`, desktop and 360 px) | 136 passed, 62 real-release skipped, 0 failed |
+| Playwright and axe on real release (`real-release.spec.ts` on `2026-12-agri-fs-climate-15`, desktop and 360 px) | 62 passed, 0 skipped, 0 failed (including real-release scatter structure, `n >= 10`, exclusions, CSV, and axe) |
+| `npm run perf -- --route '/#/compare?v=1&p=2021&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110' --runs 10` on `-15` | Initial shell 142.4 KiB (pass); mid-tier cached filter response p50 118 ms, p95 296 ms (pass, limit `< 300 ms`); desktop p50 25 ms, p95 45 ms |
+
+**Not run here**
+
+- Two Windows symlink-privilege unit tests (`tests/unit/dev-data.test.ts` and `pipeline/tests/test_faostat.py`) skip locally on non-elevated Windows; both run on Ubuntu in GitHub Actions CI.
+- Full Agriculture, Climate, and Trade map `npm run perf` suites were not re-run in M5-03 because M5-03 targeted Compare scatter mode (`docs/PERFORMANCE.md` records M4-08's full map benchmarks; M5-12 re-runs full perf across all M5 routes).
+- No real release was rebuilt (M5-03 does not change release output format or content; `2026-12-agri-fs-climate-15` stays local-only under owner action 12, D-123) and no deployment or GitHub Pages change was performed.
 
 ## M5-02 Fixed-dimension latest index and climate fixtures (done)
 
@@ -1633,7 +1661,7 @@ FAO Database Terms of Use were read in this session: FAOSTAT is CC BY 4.0 with a
 
 ## Blocked
 
-Nothing blocks M5-03. OEA employment remains held until its projection start year is verified (Owner actions, item 8), and bilateral trade stays in local releases only (enforced by `check:dist`, D-123) while owner action 12 stays open.
+Nothing blocks M5-04. OEA employment remains held until its projection start year is verified (Owner actions, item 8), and bilateral trade stays in local releases only (enforced by `check:dist`, D-123) while owner action 12 stays open.
 
 ## Owner actions (open)
 
@@ -1654,6 +1682,6 @@ Nothing blocks M5-03. OEA employment remains held until its projection start yea
 
 ## Next
 
-**M5-03 — Compare workspace: scatter plot with Pearson and Spearman correlation.** Add an interactive scatter mode to Compare using `src/core/statistics/correlation.ts` (`n >= 10`, matched period, excluded observations with reasons, ecological-inference caveat, non-causal note, strict period alignment rejecting incompatible periods, accessible table equivalent, and CSV export with provenance; `docs/IMPLEMENTATION_PLAN.md`, M5-03).
+**M5-04 — Full country profile: CSV export and print-friendly country brief.** Add a single-country profile CSV export with provenance across all available theme sections (`P-PR-02`) and a bilingual print-friendly country brief (`P-SH-14`, `R-PROF-04`) keeping native periods, statuses, flags, separate emissions scopes, experimental labels, and source citations (`docs/IMPLEMENTATION_PLAN.md`, M5-04).
 
 Owner actions 1 (licence evidence pages and LC third-party GLC terms), 4 (flag F display confirmation), 8 (OEA projection start year), 9 (FIES confidence level), 10 (UNICEF JME terms), 11 (GPU measurement review), 12 (TM third-party terms; bilateral flows, regional shares, and partner CSVs refused by `check:dist` while open), and 13 ("Build with FAOSTAT" hub and recipe naming) remain open.
