@@ -17,8 +17,10 @@ import { featureColour, type FlowOverlay, isReported, type RendererProps, symbol
 import { useAreaKeyboard } from './useAreaKeyboard';
 import { comparisonCamera, MAX_SPLIT_ZOOM } from './sync';
 
-const WIDTH = 960;
-const HEIGHT = 470;
+export const SVG_WIDTH = 960;
+export const SVG_HEIGHT = 470;
+const WIDTH = SVG_WIDTH;
+const HEIGHT = SVG_HEIGHT;
 
 interface Shape {
   feature: BoundaryFeature;
@@ -56,7 +58,7 @@ interface Projected {
   line: (points: readonly LonLat[]) => string;
 }
 
-function project(collection: BoundaryCollection): Projected {
+export function projectEqualEarth(collection: BoundaryCollection): Projected {
   const planar = !crossesAntimeridian(collection);
   const features = planar ? collection.features : collection.features.map((f) => ({ ...f, geometry: rewindForD3(f.geometry) }));
   const projection = geoEqualEarth()
@@ -95,7 +97,7 @@ export default function SvgMap(props: RendererProps) {
   const uid = useId().replace(/:/g, '');
   const reportedId = `${HATCH_REPORTED}-${uid}`;
   const disputedId = `${HATCH_DISPUTED}-${uid}`;
-  const { shapes, evenOdd, point, line } = useMemo(() => project(collection), [collection]);
+  const { shapes, evenOdd, point, line } = useMemo(() => projectEqualEarth(collection), [collection]);
   const circles = useMemo(() => (props.symbols ? symbolPoints(areaAnchors(collection), props.symbols) : []), [collection, props.symbols]);
   const box = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<TooltipState | null>(null);
