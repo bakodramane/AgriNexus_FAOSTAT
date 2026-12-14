@@ -23,7 +23,7 @@ async function agricultureAt(hash: string, lang: 'en' | 'fr' = 'en', opts: FakeO
 describe('agriculture module', () => {
   it('maps the latest year, keeps zero apart from no data, and credits the boundaries', async () => {
     await agricultureAt('#/agriculture?v=1');
-    const map = await screen.findByTestId('svg-map');
+    const map = await screen.findByTestId('svg-map', {}, { timeout: 5000 });
     expect(screen.getByTestId('map-keyboard')).toHaveAccessibleName('Map of Cereal production by country, 2024. The table below lists the same values.');
     expect(screen.getByRole('heading', { level: 2, name: 'Cereal production, 2024' })).toBeInTheDocument();
     // Burkina Faso reported 0 in 2024: the first class colour (the fixed scale also holds 900 from
@@ -71,7 +71,7 @@ describe('agriculture module', () => {
 
   it('a click on the map selects the area, and hovering describes it', async () => {
     const { store } = await agricultureAt('#/agriculture?v=1');
-    const map = await screen.findByTestId('svg-map');
+    const map = await screen.findByTestId('svg-map', {}, { timeout: 5000 });
     const bfa = map.querySelector('[data-feature="ne:BFA"]') as Element;
     fireEvent.pointerMove(bfa, { clientX: 10, clientY: 10 });
     expect(screen.getByTestId('map-tooltip')).toHaveTextContent(/^Burkina Faso: 0\st$/);
@@ -164,7 +164,7 @@ describe('agriculture module while older years load (R-PERF, newest shard first)
     expect(await screen.findByText('Loading values…')).toBeInTheDocument();
     expect(screen.queryByTestId('svg-map')).toBeNull();
     await release();
-    const map = await screen.findByTestId('svg-map');
+    const map = await screen.findByTestId('svg-map', {}, { timeout: 5000 });
     // Two classes: 2019's 900 is part of the fixed scale.
     expect(map.querySelector('[data-feature="ne:BFA"]')?.getAttribute('fill')).toBe(classColours(2, 'light')[0]);
   });

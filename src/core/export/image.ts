@@ -32,7 +32,7 @@ export interface ImageCaptionSpec {
   /** FAOSTAT TM bilateral third-party note (L-02). */
   bilateralThirdPartyNote?: string | null;
   /** Additional methodological notes (e.g. non-causal caveat on scatter). */
-  extraNotes?: readonly string[];
+  extraNotes?: readonly string[] | undefined;
 }
 
 export interface ImageCaptionLabels {
@@ -71,9 +71,9 @@ export interface ComposeSvgOptions {
   innerWidth: number;
   innerHeight: number;
   title: string;
-  subtitle?: string;
+  subtitle?: string | undefined;
   scheme: ExportScheme;
-  legend?: ExportLegendSpec;
+  legend?: ExportLegendSpec | undefined;
   captionLines: readonly string[];
 }
 
