@@ -1,0 +1,59 @@
+{
+  "recipe": "typescript-release-shard",
+  "synthetic": true,
+  "release_id": "fixture-0001",
+  "schema_family_version": "1.16.0",
+  "root_path": "fixture-0001/entry.json",
+  "root_verified": true,
+  "series_id": "faostat.fs.210041.6121",
+  "shard_path": "shards/faostat.fs.210041.6121/2020-2029.json",
+  "shard_rows": 3,
+  "verified_series_files": [
+    {
+      "path": "index/series/faostat.fs.210041.6121.json",
+      "bytes": 303,
+      "sha256": "481162a2c61801be55ad47e7de2010ef1b862ca905f2d166e56342e4b23ea9aa"
+    },
+    {
+      "path": "shards/faostat.fs.210041.6121/2020-2029.json",
+      "bytes": 899,
+      "sha256": "a39b845c395829b7d864df1c8c405b237668ec9dd53b1914aec1f5138024171b"
+    }
+  ],
+  "sample_observations": [
+    {
+      "geo_id": "m49:384",
+      "period_id": "2023-2025",
+      "raw_value": null,
+      "numeric_value": null,
+      "status": "missing",
+      "flags": [
+        "O"
+      ],
+      "source_release_id": "faostat:FS:2026-11-23_8587418ac55f"
+    },
+    {
+      "geo_id": "m49:854",
+      "period_id": "2022-2024",
+      "raw_value": "12.5",
+      "numeric_value": 12.5,
+      "status": "estimated",
+      "flags": [
+        "E"
+      ],
+      "source_release_id": "faostat:FS:2026-11-23_8587418ac55f"
+    },
+    {
+      "geo_id": "m49:854",
+      "period_id": "2023-2025",
+      "raw_value": "<2.5",
+      "numeric_value": null,
+      "status": "censored",
+      "flags": [
+        "E"
+      ],
+      "source_release_id": "faostat:FS:2026-11-23_8587418ac55f"
+    }
+  ],
+  "note": "Synthetic fixture output - not real FAOSTAT statistics."
+}
