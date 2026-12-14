@@ -6,6 +6,7 @@ import {
   boundQualifiersByRow,
   expandShardRow,
   fixedDimensions,
+  isFixedDimensionLatestVersion,
   matchesFixedDimensions,
   notesByRow,
   type Observation,
@@ -16,7 +17,6 @@ import { expectedFor, type LoadedRelease } from './release';
 import { DataError, type Expected, type Fetcher, fetchJson, joinPath } from './verified';
 
 export const LATEST_INDEX = 'index/latest.json';
-const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
 /** Where a series' shard index lives: the release builder writes it at this path (lower case). */
 export function seriesIndexPath(seriesId: string): string {
@@ -38,12 +38,7 @@ export function hasLatestIndex(release: LoadedRelease): boolean {
  * from contracts 1.15.0 (M5-02). Earlier indexed releases (1.9.0 to 1.14.x) omit them.
  */
 export function hasFixedDimensionLatestIndex(release: LoadedRelease): boolean {
-  if (!hasLatestIndex(release)) return false;
-  const m = VERSION.exec(release.manifest.schema_family_version);
-  if (!m) return false;
-  const major = Number(m[1]);
-  const minor = Number(m[2]);
-  return major > 1 || (major === 1 && minor >= 15);
+  return hasLatestIndex(release) && isFixedDimensionLatestVersion(release.manifest.schema_family_version);
 }
 
 /** One series' shard files with their hashes, by path. */

@@ -55,15 +55,15 @@ def test_latest_rule_matches_the_app():
             ],
         ),
     ]
-    got = indexes.latest_rows(shards, PERIODS)
+    got = indexes.latest_rows(shards, PERIODS, {})
     assert got["m49:1"]["s.a"][0][1] == "2020-2022"  # same start, later end, even though missing
     assert "m49:2" not in got  # only a row with dimensions
     pair = [_row("m49:1", "2020", 2.0, ref="first"), _row("m49:1", "2020", 3.0, ref="second")]
-    tie = indexes.latest_rows([_shard("s.b", "2020-01-01", pair)], PERIODS)
+    tie = indexes.latest_rows([_shard("s.b", "2020-01-01", pair)], PERIODS, {})
     assert tie["m49:1"]["s.b"][0][14] == "first"
     # Shards are read oldest first whatever order they come in.
     newer = _shard("s.a", "2020-01-01", [_row("m49:1", "2020", 2.0)])
-    rev = indexes.latest_rows([newer, shards[0]], PERIODS)
+    rev = indexes.latest_rows([newer, shards[0]], PERIODS, {})
     assert rev["m49:1"]["s.a"][0][1] == "2020"
 
 
@@ -122,7 +122,7 @@ def test_area_document_keeps_bound_qualifiers_on_the_right_row():
         _shard("s.b", "2020-01-01", [_row("m49:9", "2020", 1.0), q_row], quals=[[1, "lower", "<", 2.5]]),
         _shard("s.a", "2020-01-01", [_row("m49:1", "2020", 1.0)]),
     ]
-    latest = indexes.latest_rows(shards, PERIODS)
+    latest = indexes.latest_rows(shards, PERIODS, {})
     doc = indexes.area_latest_document("fixture-0001", True, "m49:1", latest["m49:1"])
     assert doc["series_ids"] == ["s.a", "s.b"]
     assert doc["bound_qualifiers"] == [[1, "lower", "<", 2.5]]
@@ -134,7 +134,9 @@ def test_area_document_keeps_notes_on_the_right_row():
     note = "Estimated data using trading partners database"
     shard = _shard("s.b", "2020-01-01", [_row("m49:9", "2020", 1.0), _row("m49:1", "2020", 7.0)])
     shard[1]["notes"] = [[1, note]]
-    latest = indexes.latest_rows([shard, _shard("s.a", "2020-01-01", [_row("m49:1", "2020", 1.0)])], PERIODS)
+    latest = indexes.latest_rows(
+        [shard, _shard("s.a", "2020-01-01", [_row("m49:1", "2020", 1.0)])], PERIODS, {}
+    )
     doc = indexes.area_latest_document("fixture-0001", True, "m49:1", latest["m49:1"])
     assert doc["notes"] == [[1, note]]
     assert "notes" not in indexes.area_latest_document("fixture-0001", True, "m49:9", latest["m49:9"])
@@ -151,7 +153,7 @@ def test_paths_are_safe_and_refuse_collisions():
     files = {e["path"]: ("shard", "shard", b"{}") for e, _ in shards}
     with pytest.raises(indexes.IndexPathError, match="two areas"):
         indexes.build_indexes(
-            "fixture-0001", True, files, shards, PERIODS, lambda o: json.dumps(o).encode(), _sha
+            "fixture-0001", True, files, shards, PERIODS, lambda o: json.dumps(o).encode(), _sha, {}
         )
 
 

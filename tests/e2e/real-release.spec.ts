@@ -12,6 +12,7 @@ import { dirname, resolve, sep } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { isFixedDimensionLatestVersion } from '../../src/core/contracts/constants';
 
 const RELEASE = process.env.AGRINEXUS_E2E_RELEASE ? resolve(process.env.AGRINEXUS_E2E_RELEASE) : null;
 
@@ -660,8 +661,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
   test('Profile climate cards show Germany, Egypt, and Brazil with separate emissions scopes and experimental MODIS (M4-07, M5-02)', async ({ page }) => {
     const manifest = RELEASE ? (JSON.parse(readFileSync(resolve(RELEASE, 'manifest.json'), 'utf8')) as { schema_family_version?: string }) : null;
-    const vMatch = /^(\d+)\.(\d+)\.(\d+)$/.exec(manifest?.schema_family_version ?? '');
-    const since115 = vMatch ? Number(vMatch[1]) > 1 || (Number(vMatch[1]) === 1 && Number(vMatch[2]) >= 15) : false;
+    const since115 = isFixedDimensionLatestVersion(manifest?.schema_family_version ?? '');
     const shardRequests: string[] = [];
     page.on('request', (req) => {
       const url = req.url();
