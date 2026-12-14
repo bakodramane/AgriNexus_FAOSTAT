@@ -1,0 +1,9 @@
+Package: agrinexusRecipeR
+Type: Package
+Title: Standalone FAOSTAT Bulk Download and Summary Recipe
+Version: 0.1.0
+Description: Credentials-free base-R recipe demonstrating FAOSTAT bulk discovery via datasets_E.json, ZIP checksum verification, leading-apostrophe M49 normalisation, and flag counts with missing values preserved as missing.
+License: Apache License (>= 2)
+Depends: R (>= 4.4.0)
+Imports: utils
+Encoding: UTF-8

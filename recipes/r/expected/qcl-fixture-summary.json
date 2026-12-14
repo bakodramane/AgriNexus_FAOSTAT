@@ -1,0 +1,28 @@
+{
+  "recipe": "r-bulk-summary",
+  "synthetic": true,
+  "domain": "QCL",
+  "date_update": "2025-12-31",
+  "catalogue_file_location": "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip",
+  "zip_bytes": 2328,
+  "zip_sha256": "44d17d0db73c43a11d6120aded00038b8d918d03a0fc9e94a66abbe05bd01504",
+  "csv_member": "Production_Crops_Livestock_E_All_Data_(Normalized).csv",
+  "rows_total": 11,
+  "rows_numeric": 10,
+  "rows_zero": 1,
+  "rows_missing": 1,
+  "rows_by_flag": {
+    "A": 4,
+    "E": 4,
+    "I": 1,
+    "M": 1,
+    "X": 1
+  },
+  "area_to_m49": {
+    "107": "384",
+    "233": "854",
+    "5000": "001"
+  },
+  "invalid_m49_count": 0,
+  "note": "Synthetic fixture output - not real FAOSTAT statistics."
+}

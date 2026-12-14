@@ -1,0 +1,10 @@
+{
+  "name": "agrinexus-recipe-typescript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Node 24 TypeScript recipe to fetch, hash-verify, and expand a public AgriNexus release shard (zero dependencies).",
+  "engines": {
+    "node": ">=24 <25"
+  }
+}

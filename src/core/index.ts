@@ -20,5 +20,6 @@ export * from './export/trade';
 export * from './state';
 export * from './stories';
 export * from './catalogue';
+export * from './build';
 export * from './statistics/latest';
 export * from './trade';

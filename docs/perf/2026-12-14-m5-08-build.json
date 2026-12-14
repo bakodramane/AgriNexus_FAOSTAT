@@ -1,0 +1,2285 @@
+{
+  "measured_at": "2026-12-14T21:18:44.458Z",
+  "release_id": "2026-12-agri-fs-climate-16",
+  "synthetic": false,
+  "route": "/#/build?v=1",
+  "entry": true,
+  "host": {
+    "platform": "win32",
+    "os": "10.0.22631",
+    "cpu": "Intel(R) Core(TM) Ultra 5 125U",
+    "cores": 14,
+    "memoryGiB": 31,
+    "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "browser": "159.0.8154.6",
+  "budgets": {
+    "shellBytes": 512000,
+    "firstMapBytes": 3145728,
+    "usableMapMs": 5000,
+    "filterMs": 300
+  },
+  "verdicts": [
+    {
+      "budget": "Initial shell JS + CSS (compressed)",
+      "limit": 512000,
+      "value": 188840,
+      "unit": "bytes",
+      "pass": true
+    },
+    {
+      "budget": "First map: data + geometry (compressed)",
+      "limit": 3145728,
+      "value": null,
+      "unit": "bytes",
+      "pass": null
+    },
+    {
+      "budget": "Time to usable map, cold p95",
+      "limit": 5000,
+      "value": null,
+      "unit": "ms",
+      "pass": null
+    },
+    {
+      "budget": "Filter response on cached slices, p95 (slower of the two maps)",
+      "limit": 300,
+      "value": 70,
+      "unit": "ms",
+      "strict": true,
+      "pass": true
+    }
+  ],
+  "profiles": {
+    "mid-tier": {
+      "profile": {
+        "label": "Mid-tier phone on slow 4G",
+        "latencyMs": 150,
+        "downloadKbps": 1638.4,
+        "uploadKbps": 750,
+        "cpuSlowdown": 4,
+        "viewport": {
+          "width": 412,
+          "height": 823
+        }
+      },
+      "firstRenderer": "build",
+      "coldInteractiveMs": null,
+      "warmInteractiveMs": null,
+      "coldMs": {
+        "p50": 1953,
+        "p95": 2213,
+        "min": 1859,
+        "max": 2213,
+        "n": 10
+      },
+      "warmMs": {
+        "p50": 637,
+        "p95": 772,
+        "min": 595,
+        "max": 772,
+        "n": 10
+      },
+      "filterMs": {
+        "p50": 33,
+        "p95": 70,
+        "min": 27,
+        "max": 94,
+        "n": 60
+      },
+      "filterSimpleMs": {
+        "p50": 33,
+        "p95": 70,
+        "min": 27,
+        "max": 94,
+        "n": 60
+      },
+      "coldBytes": {
+        "shell": 188840,
+        "code": 3524,
+        "data": 520,
+        "geometry": 0,
+        "other": 0
+      },
+      "warmBytes": {
+        "shell": 239,
+        "code": 0,
+        "data": 70655,
+        "geometry": 0,
+        "other": 0
+      },
+      "coldTaskMs": {
+        "p50": 984,
+        "p95": 1351,
+        "min": 938,
+        "max": 1351,
+        "n": 10
+      },
+      "coldScriptMs": {
+        "p50": 347,
+        "p95": 529,
+        "min": 293,
+        "max": 529,
+        "n": 10
+      },
+      "heapAfterUsableBytes": {
+        "p50": 3563272,
+        "p95": 3581980,
+        "min": 3547916,
+        "max": 3581980,
+        "n": 10
+      },
+      "heapAfterFiltersBytes": {
+        "p50": 8101480,
+        "p95": 9039000,
+        "min": 6311804,
+        "max": 9039000,
+        "n": 10
+      },
+      "pageErrors": [],
+      "runs": [
+        {
+          "coldMs": 2197,
+          "warmMs": 637,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 70655,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            48,
+            34,
+            35,
+            31,
+            31,
+            35
+          ],
+          "filterSimpleMs": [
+            48,
+            34,
+            35,
+            31,
+            31,
+            35
+          ],
+          "coldMetrics": {
+            "taskMs": 1304,
+            "scriptMs": 529,
+            "heapUsedBytes": 3560676
+          },
+          "warmMetrics": {
+            "taskMs": 549,
+            "scriptMs": 180,
+            "heapUsedBytes": 8296740
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 1924,
+          "warmMs": 677,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 70655,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            51,
+            35,
+            33,
+            34,
+            32,
+            37
+          ],
+          "filterSimpleMs": [
+            51,
+            35,
+            33,
+            34,
+            32,
+            37
+          ],
+          "coldMetrics": {
+            "taskMs": 971,
+            "scriptMs": 298,
+            "heapUsedBytes": 3576160
+          },
+          "warmMetrics": {
+            "taskMs": 536,
+            "scriptMs": 164,
+            "heapUsedBytes": 8332812
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 1980,
+          "warmMs": 772,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 70655,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            41,
+            32,
+            33,
+            34,
+            32,
+            33
+          ],
+          "filterSimpleMs": [
+            41,
+            32,
+            33,
+            34,
+            32,
+            33
+          ],
+          "coldMetrics": {
+            "taskMs": 1069,
+            "scriptMs": 310,
+            "heapUsedBytes": 3560740
+          },
+          "warmMetrics": {
+            "taskMs": 464,
+            "scriptMs": 146,
+            "heapUsedBytes": 8699212
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 2040,
+          "warmMs": 595,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            30,
+            33,
+            33,
+            33,
+            33,
+            33
+          ],
+          "filterSimpleMs": [
+            30,
+            33,
+            33,
+            33,
+            33,
+            33
+          ],
+          "coldMetrics": {
+            "taskMs": 1052,
+            "scriptMs": 425,
+            "heapUsedBytes": 3565360
+          },
+          "warmMetrics": {
+            "taskMs": 331,
+            "scriptMs": 121,
+            "heapUsedBytes": 6311804
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 1954,
+          "warmMs": 759,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            57,
+            85,
+            94,
+            94,
+            40,
+            27
+          ],
+          "filterSimpleMs": [
+            57,
+            85,
+            94,
+            94,
+            40,
+            27
+          ],
+          "coldMetrics": {
+            "taskMs": 984,
+            "scriptMs": 347,
+            "heapUsedBytes": 3563272
+          },
+          "warmMetrics": {
+            "taskMs": 708,
+            "scriptMs": 245,
+            "heapUsedBytes": 7565076
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 1900,
+          "warmMs": 637,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            39,
+            33,
+            31,
+            33,
+            33,
+            33
+          ],
+          "filterSimpleMs": [
+            39,
+            33,
+            31,
+            33,
+            33,
+            33
+          ],
+          "coldMetrics": {
+            "taskMs": 954,
+            "scriptMs": 324,
+            "heapUsedBytes": 3581980
+          },
+          "warmMetrics": {
+            "taskMs": 630,
+            "scriptMs": 231,
+            "heapUsedBytes": 6755080
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 1859,
+          "warmMs": 744,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 70655,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            33,
+            33,
+            33,
+            34,
+            32,
+            33
+          ],
+          "filterSimpleMs": [
+            33,
+            33,
+            33,
+            34,
+            32,
+            33
+          ],
+          "coldMetrics": {
+            "taskMs": 938,
+            "scriptMs": 293,
+            "heapUsedBytes": 3547916
+          },
+          "warmMetrics": {
+            "taskMs": 650,
+            "scriptMs": 204,
+            "heapUsedBytes": 8101480
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 1927,
+          "warmMs": 648,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            37,
+            29,
+            35,
+            32,
+            33,
+            34
+          ],
+          "filterSimpleMs": [
+            37,
+            29,
+            35,
+            32,
+            33,
+            34
+          ],
+          "coldMetrics": {
+            "taskMs": 963,
+            "scriptMs": 361,
+            "heapUsedBytes": 3581672
+          },
+          "warmMetrics": {
+            "taskMs": 471,
+            "scriptMs": 172,
+            "heapUsedBytes": 6335016
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 1953,
+          "warmMs": 632,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 70655,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            43,
+            32,
+            32,
+            33,
+            33,
+            32
+          ],
+          "filterSimpleMs": [
+            43,
+            32,
+            32,
+            33,
+            33,
+            32
+          ],
+          "coldMetrics": {
+            "taskMs": 1165,
+            "scriptMs": 374,
+            "heapUsedBytes": 3562012
+          },
+          "warmMetrics": {
+            "taskMs": 477,
+            "scriptMs": 166,
+            "heapUsedBytes": 8133836
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 2213,
+          "warmMs": 620,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 520,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 70655,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            }
+          ],
+          "filterMs": [
+            48,
+            32,
+            66,
+            70,
+            52,
+            40
+          ],
+          "filterSimpleMs": [
+            48,
+            32,
+            66,
+            70,
+            52,
+            40
+          ],
+          "coldMetrics": {
+            "taskMs": 1351,
+            "scriptMs": 448,
+            "heapUsedBytes": 3573708
+          },
+          "warmMetrics": {
+            "taskMs": 596,
+            "scriptMs": 204,
+            "heapUsedBytes": 9039000
+          },
+          "errors": []
+        }
+      ],
+      "pages": {}
+    },
+    "desktop": {
+      "profile": {
+        "label": "Desktop, no throttling",
+        "latencyMs": 0,
+        "downloadKbps": 0,
+        "uploadKbps": 0,
+        "cpuSlowdown": 1,
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        }
+      },
+      "firstRenderer": "build",
+      "coldInteractiveMs": null,
+      "warmInteractiveMs": null,
+      "coldMs": {
+        "p50": 208,
+        "p95": 231,
+        "min": 199,
+        "max": 231,
+        "n": 10
+      },
+      "warmMs": {
+        "p50": 98,
+        "p95": 129,
+        "min": 93,
+        "max": 129,
+        "n": 10
+      },
+      "filterMs": {
+        "p50": 33,
+        "p95": 34,
+        "min": 22,
+        "max": 38,
+        "n": 60
+      },
+      "filterSimpleMs": {
+        "p50": 33,
+        "p95": 34,
+        "min": 22,
+        "max": 38,
+        "n": 60
+      },
+      "coldBytes": {
+        "shell": 188840,
+        "code": 3524,
+        "data": 160550,
+        "geometry": 0,
+        "other": 0
+      },
+      "warmBytes": {
+        "shell": 239,
+        "code": 0,
+        "data": 254,
+        "geometry": 0,
+        "other": 0
+      },
+      "coldTaskMs": {
+        "p50": 211,
+        "p95": 246,
+        "min": 208,
+        "max": 246,
+        "n": 10
+      },
+      "coldScriptMs": {
+        "p50": 67,
+        "p95": 76,
+        "min": 63,
+        "max": 76,
+        "n": 10
+      },
+      "heapAfterUsableBytes": {
+        "p50": 6759040,
+        "p95": 6851240,
+        "min": 6750304,
+        "max": 6851240,
+        "n": 10
+      },
+      "heapAfterFiltersBytes": {
+        "p50": 13281744,
+        "p95": 13346012,
+        "min": 13232796,
+        "max": 13346012,
+        "n": 10
+      },
+      "pageErrors": [],
+      "runs": [
+        {
+          "coldMs": 220,
+          "warmMs": 117,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            38,
+            33,
+            34,
+            33,
+            34,
+            32
+          ],
+          "filterSimpleMs": [
+            38,
+            33,
+            34,
+            33,
+            34,
+            32
+          ],
+          "coldMetrics": {
+            "taskMs": 224,
+            "scriptMs": 71,
+            "heapUsedBytes": 6758520
+          },
+          "warmMetrics": {
+            "taskMs": 139,
+            "scriptMs": 33,
+            "heapUsedBytes": 13291720
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 201,
+          "warmMs": 129,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            34,
+            34,
+            34,
+            33,
+            33,
+            33
+          ],
+          "filterSimpleMs": [
+            34,
+            34,
+            34,
+            33,
+            33,
+            33
+          ],
+          "coldMetrics": {
+            "taskMs": 208,
+            "scriptMs": 65,
+            "heapUsedBytes": 6759340
+          },
+          "warmMetrics": {
+            "taskMs": 137,
+            "scriptMs": 41,
+            "heapUsedBytes": 13250288
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 199,
+          "warmMs": 99,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            34,
+            34,
+            33,
+            33,
+            32,
+            34
+          ],
+          "filterSimpleMs": [
+            34,
+            34,
+            33,
+            33,
+            32,
+            34
+          ],
+          "coldMetrics": {
+            "taskMs": 211,
+            "scriptMs": 64,
+            "heapUsedBytes": 6851240
+          },
+          "warmMetrics": {
+            "taskMs": 117,
+            "scriptMs": 34,
+            "heapUsedBytes": 13346012
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 206,
+          "warmMs": 98,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            22,
+            32,
+            33,
+            33,
+            33,
+            33
+          ],
+          "filterSimpleMs": [
+            22,
+            32,
+            33,
+            33,
+            33,
+            33
+          ],
+          "coldMetrics": {
+            "taskMs": 208,
+            "scriptMs": 64,
+            "heapUsedBytes": 6752780
+          },
+          "warmMetrics": {
+            "taskMs": 118,
+            "scriptMs": 35,
+            "heapUsedBytes": 13281744
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 231,
+          "warmMs": 97,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            23,
+            34,
+            32,
+            33,
+            34,
+            33
+          ],
+          "filterSimpleMs": [
+            23,
+            34,
+            32,
+            33,
+            34,
+            33
+          ],
+          "coldMetrics": {
+            "taskMs": 227,
+            "scriptMs": 76,
+            "heapUsedBytes": 6766296
+          },
+          "warmMetrics": {
+            "taskMs": 120,
+            "scriptMs": 35,
+            "heapUsedBytes": 13254024
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 216,
+          "warmMs": 96,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            26,
+            34,
+            34,
+            32,
+            34,
+            32
+          ],
+          "filterSimpleMs": [
+            26,
+            34,
+            34,
+            32,
+            34,
+            32
+          ],
+          "coldMetrics": {
+            "taskMs": 217,
+            "scriptMs": 71,
+            "heapUsedBytes": 6759156
+          },
+          "warmMetrics": {
+            "taskMs": 115,
+            "scriptMs": 35,
+            "heapUsedBytes": 13288332
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 208,
+          "warmMs": 95,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            22,
+            33,
+            34,
+            33,
+            33,
+            33
+          ],
+          "filterSimpleMs": [
+            22,
+            33,
+            34,
+            33,
+            33,
+            33
+          ],
+          "coldMetrics": {
+            "taskMs": 208,
+            "scriptMs": 63,
+            "heapUsedBytes": 6750304
+          },
+          "warmMetrics": {
+            "taskMs": 115,
+            "scriptMs": 33,
+            "heapUsedBytes": 13278448
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 212,
+          "warmMs": 98,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            }
+          ],
+          "filterMs": [
+            27,
+            33,
+            33,
+            34,
+            34,
+            32
+          ],
+          "filterSimpleMs": [
+            27,
+            33,
+            33,
+            34,
+            34,
+            32
+          ],
+          "coldMetrics": {
+            "taskMs": 221,
+            "scriptMs": 67,
+            "heapUsedBytes": 6750308
+          },
+          "warmMetrics": {
+            "taskMs": 116,
+            "scriptMs": 36,
+            "heapUsedBytes": 13286552
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 219,
+          "warmMs": 116,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            22,
+            34,
+            32,
+            34,
+            34,
+            32
+          ],
+          "filterSimpleMs": [
+            22,
+            34,
+            32,
+            34,
+            34,
+            32
+          ],
+          "coldMetrics": {
+            "taskMs": 246,
+            "scriptMs": 68,
+            "heapUsedBytes": 6766788
+          },
+          "warmMetrics": {
+            "taskMs": 134,
+            "scriptMs": 39,
+            "heapUsedBytes": 13306252
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 205,
+          "warmMs": 93,
+          "coldInteractiveMs": null,
+          "warmInteractiveMs": null,
+          "firstRenderer": "build",
+          "coldBytes": {
+            "shell": 188840,
+            "code": 3524,
+            "data": 160550,
+            "geometry": 0,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 723
+            },
+            {
+              "path": "/assets/index-BHRByD-B.css",
+              "status": 200,
+              "bytes": 1629
+            },
+            {
+              "path": "/assets/rolldown-runtime-BLXQ4ufn.js",
+              "status": 200,
+              "bytes": 728
+            },
+            {
+              "path": "/assets/index-p59nlapL.js",
+              "status": 200,
+              "bytes": 185760
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 520
+            },
+            {
+              "path": "/assets/build-BHugl0bU.css",
+              "status": 200,
+              "bytes": 1098
+            },
+            {
+              "path": "/assets/build-D8ysmKpq.js",
+              "status": 200,
+              "bytes": 2426
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/entry.json",
+              "status": 200,
+              "bytes": 70401
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/series.json",
+              "status": 200,
+              "bytes": 38456
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/periods.json",
+              "status": 200,
+              "bytes": 11047
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3879
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/domains.json",
+              "status": 200,
+              "bytes": 16754
+            },
+            {
+              "path": "/data/2026-12-agri-fs-climate-16/catalogue/derived-indicators.json",
+              "status": 200,
+              "bytes": 6805
+            }
+          ],
+          "filterMs": [
+            22,
+            35,
+            33,
+            32,
+            35,
+            32
+          ],
+          "filterSimpleMs": [
+            22,
+            35,
+            33,
+            32,
+            35,
+            32
+          ],
+          "coldMetrics": {
+            "taskMs": 211,
+            "scriptMs": 67,
+            "heapUsedBytes": 6759040
+          },
+          "warmMetrics": {
+            "taskMs": 116,
+            "scriptMs": 34,
+            "heapUsedBytes": 13232796
+          },
+          "errors": []
+        }
+      ],
+      "pages": {}
+    }
+  }
+}

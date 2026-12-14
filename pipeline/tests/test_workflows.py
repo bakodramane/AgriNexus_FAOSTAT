@@ -110,6 +110,9 @@ REQUIRED = [
     "uv sync --locked --project pipeline",
     "uv run --project pipeline ruff check pipeline",
     "uv run --project pipeline ruff format --check pipeline",
+    "uv run --project pipeline ruff check recipes/python",
+    "uv run --project pipeline ruff format --check recipes/python",
+    "npm run recipes:test",
     "uv run --project pipeline pytest pipeline",
     "uv run --project pipeline pip-audit --skip-editable",
     "uv run --project pipeline agrinexus series",
@@ -125,9 +128,20 @@ def test_ci_runs_every_listed_check():
 
 def test_claude_md_lists_the_checks_ci_runs():
     commands = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
-    for script in ("typecheck", "lint", "schemas:check", "e2e", "size", "check:dist", "build", "perf"):
+    for script in (
+        "typecheck",
+        "lint",
+        "schemas:check",
+        "e2e",
+        "size",
+        "check:dist",
+        "build",
+        "perf",
+        "recipes:test",
+    ):
         assert f"npm run {script}" in commands
     assert "ruff check pipeline" in commands and "pip-audit" in commands
+    assert "ruff check recipes/python" in commands
     assert ".github/workflows/ci.yml" in commands
     assert "agrinexus series" in commands
 

@@ -292,6 +292,31 @@ export function SeriesDetail({ release, ctx, series, view, update }: SeriesDetai
               </a>
             );
           })}
+          <a
+            href={serialiseHash({
+              ...view,
+              module: 'build',
+              release: release.pointer.release_id,
+              catalogue: null,
+              catalogueSeries: null,
+            })}
+            data-testid="detail-open-build"
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              update(
+                {
+                  module: 'build',
+                  release: release.pointer.release_id,
+                  catalogue: null,
+                  catalogueSeries: null,
+                },
+                'push',
+              );
+            }}
+          >
+            {t('catalogue.links.openBuild')}
+          </a>
         </div>
       </section>
 

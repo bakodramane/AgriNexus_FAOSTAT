@@ -18,6 +18,7 @@
     "e2e": "playwright test",
     "size": "node scripts/size.mjs",
     "perf": "node scripts/perf.mjs",
+    "recipes:test": "node scripts/test-recipes.mjs",
     "check:dist": "node scripts/check-dist.mjs",
     "schemas:types": "node scripts/gen-contract-types.mjs",
     "schemas:check": "node scripts/gen-contract-types.mjs --check"

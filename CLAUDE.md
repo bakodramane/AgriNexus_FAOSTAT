@@ -56,6 +56,7 @@ src/data/       manifest reader, shard loader        src/geo/       map abstract
 src/ui/         design system, charts, tables        src/i18n/      EN/FR messages and formatters
 src/features/   agriculture, food-security, trade, climate, compare, catalogue, build, profile
 pipeline/       adapters, harmonisation, QA, release builder (Python)
+recipes/        standalone credentials-free FAOSTAT recipes (python, r, typescript)
 config/ schemas/ fixtures/ tests/ docs/ docs/adr/ scripts/
 ```
 
@@ -83,6 +84,7 @@ uv run --project pipeline agrinexus trade-scope [--out FILE]   # TM partner cros
 uv run --project pipeline agrinexus release --fixtures   # build the synthetic fixture release into releases/
 uv run --project pipeline agrinexus release --config config/releases/<id>.yaml   # real release from fetched inputs
 npm run build && npm run size                 # production build and size budget
+npm run recipes:test                          # standalone Python, R (when installed / required in CI), and TypeScript recipes against fixtures
 npm run perf -- --release <id> [--releases DIR] [--profile mid-tier|desktop|all] [--runs N] [--out FILE] [--route '/#/…'] [--manifest-only]   # cold/warm load profiles, other pages, and budgets; --manifest-only loads a 1.9.0 release the pre-entry way (docs/PERFORMANCE.md)
 npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data
 npm run schemas:types                         # regenerate TS contract types after editing schemas/
@@ -90,6 +92,7 @@ npm run schemas:check                         # fail if the generated TS contrac
 uv run --project pipeline python scripts/vectors/breaks.py   # regenerate the legend-break vectors both suites check (M3-01)
 npm audit --audit-level=moderate              # npm dependency audit
 uv run --project pipeline ruff check pipeline && uv run --project pipeline ruff format --check pipeline
+uv run --project pipeline ruff check recipes/python && uv run --project pipeline ruff format --check recipes/python
 uv run --project pipeline pip-audit --skip-editable   # pipeline dependency audit
 ```
 

@@ -1004,4 +1004,31 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('Build with FAOSTAT hub renders cleanly on the real release with verified links and gallery cross-links (M5-08)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      release_id: string;
+    };
+    const releaseId = manifest.release_id;
+
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto('./#/build?v=1');
+    await expect(page.getByTestId('build-module')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('build-official-portal')).toHaveAttribute('href', 'https://www.fao.org/faostat/en/');
+    await expect(page.getByTestId('build-api-doc-link')).toHaveAttribute(
+      'href',
+      /^https:\/\/www\.fao\.org\/statistics\//,
+    );
+    await expect(page.getByTestId('build-recipe-python')).toBeVisible();
+    await expect(page.getByTestId('build-recipe-r')).toBeVisible();
+    await expect(page.getByTestId('build-recipe-typescript')).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await page.getByTestId('build-recipe-gallery-typescript').click();
+    await expect(page.getByTestId('gallery-module')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toContain(`r=${releaseId}`);
+    expect(errors).toEqual([]);
+  });
 });

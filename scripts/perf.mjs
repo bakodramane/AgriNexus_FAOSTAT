@@ -146,7 +146,8 @@ const IS_SCATTER_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]sx=/.test(ROUTE)
 const IS_STORY_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]story=/.test(ROUTE);
 const IS_GALLERY_ROUTE = ROUTE.startsWith('/#/catalogue/examples') || (ROUTE.startsWith('/#/catalogue') && /[?&]cv=examples/.test(ROUTE));
 const IS_CATALOGUE_ROUTE = ROUTE.startsWith('/#/catalogue') && !IS_GALLERY_ROUTE;
-const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE || IS_STORY_ROUTE || IS_GALLERY_ROUTE || IS_CATALOGUE_ROUTE;
+const IS_BUILD_ROUTE = ROUTE.startsWith('/#/build');
+const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE || IS_STORY_ROUTE || IS_GALLERY_ROUTE || IS_CATALOGUE_ROUTE || IS_BUILD_ROUTE;
 
 /** Resolves with performance.now() once the map and its table are drawn. */
 const USABLE = `(() => {
@@ -437,6 +438,63 @@ async function profileRun(name, profile, index) {
       warmBytes,
       coldRequests: coldList,
       coldShardRequests,
+      filterMs: filter,
+      filterSimpleMs: filter,
+      coldMetrics,
+      warmMetrics,
+      errors,
+    };
+  }
+  if (IS_BUILD_ROUTE) {
+    const BUILD_READY = `(() => {
+      const root = document.querySelector('[data-testid="build-module"]');
+      if (!root) return false;
+      const cards = root.querySelectorAll('[data-testid^="build-recipe-"]');
+      return cards.length >= 3 ? performance.now() : false;
+    })()`;
+    const coldAt = await (await page.waitForFunction(BUILD_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const coldMetrics = await metrics(cdp);
+    const coldBytes = bytesByClass(coldRequests, shellAssets);
+    const coldList = coldRequests.map((r) => ({ ...r }));
+
+    coldRequests.length = 0;
+    await page.reload();
+    const warmAt = await (await page.waitForFunction(BUILD_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const warmBytes = bytesByClass(coldRequests, shellAssets);
+
+    const filter = await page.evaluate(async () => {
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const ids = ['recipe-python-ci', 'recipe-r-ci', 'recipe-typescript-ci', 'template-series-register', 'template-reconciliation-log', 'recipe-python-manual'];
+      const out = [];
+      for (const id of ids) {
+        const btn = document.querySelector(`[data-testid="build-copy-${id}"]`);
+        if (!btn) return null;
+        const start = performance.now();
+        btn.click();
+        for (;;) {
+          if (btn.textContent?.trim() === 'Copied') break;
+          if (performance.now() - start > 10_000) return 'no-response';
+          await frame();
+        }
+        await frame();
+        out.push(Math.round(performance.now() - start));
+      }
+      return out;
+    });
+    if (filter === null) throw new Error('perf: build copy buttons not found.');
+    if (filter === 'no-response') throw new Error('perf: build copy button did not update within 10 s.');
+    const warmMetrics = await metrics(cdp);
+    await context.close();
+    if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
+    return {
+      coldMs: Math.round(coldAt),
+      warmMs: Math.round(warmAt),
+      coldInteractiveMs: null,
+      warmInteractiveMs: null,
+      firstRenderer: 'build',
+      coldBytes,
+      warmBytes,
+      coldRequests: coldList,
       filterMs: filter,
       filterSimpleMs: filter,
       coldMetrics,
