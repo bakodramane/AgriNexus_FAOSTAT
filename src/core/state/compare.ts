@@ -58,6 +58,10 @@ export function switchModule(
   if (to !== 'compare' && state.scatter) {
     next.scatter = null;
   }
+  if (to !== 'compare' && state.story) {
+    next.story = null;
+    next.storyReduction = null;
+  }
   if (to === state.module || state.indicator === null) return { state: next, reset: [] };
   if (shows(state.indicator, to) === false) {
     next.indicator = null;

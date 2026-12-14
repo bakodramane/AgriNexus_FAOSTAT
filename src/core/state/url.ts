@@ -16,6 +16,7 @@ import {
   PATTERNS,
   PERIOD_POLICIES,
   SCALES,
+  STORY_PRESETS,
   type ViewState,
 } from './model';
 
@@ -24,7 +25,7 @@ export const URL_VERSION = 1;
 export const MAX_HASH_LENGTH = 2048;
 
 /** Query keys in canonical order. */
-export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam', 'i2', 'link', 'p2', 'g2', 'cam2', 'preset', 'sx', 'sy', 'sa'] as const;
+export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam', 'i2', 'link', 'p2', 'g2', 'cam2', 'preset', 'sx', 'sy', 'sa', 'story', 'sr'] as const;
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export type UrlIssueReason =
@@ -257,6 +258,22 @@ export function parseHash(hash: string): ParsedUrl {
     if (syValid) issues.push({ key: 'sy', reason: 'conflict' });
     if (sa === 'yt') issues.push({ key: 'sa', reason: 'conflict' });
   }
+  const story = get('story');
+  if (story !== undefined) {
+    if (!isOneOf(STORY_PRESETS, story)) bad('story');
+    else if (state.module === 'compare') state.story = story;
+    else issues.push({ key: 'story', reason: 'conflict' });
+  }
+  const sr = get('sr');
+  if (sr !== undefined) {
+    if (!/^[1-9]\d{0,2}$/.test(sr)) bad('sr');
+    else {
+      const pct = Number(sr);
+      if (pct < 1 || pct > 100) bad('sr');
+      else if (state.story === 'trade-exposure') state.storyReduction = pct;
+      else issues.push({ key: 'sr', reason: 'conflict' });
+    }
+  }
   return { state, issues };
 }
 
@@ -299,6 +316,12 @@ export function serialiseHash(state: ViewState): string {
     p.set('sx', state.scatter.x);
     p.set('sy', state.scatter.y);
     if (state.scatter.alignment === 'yield_temperature') p.set('sa', 'yt');
+  }
+  if (state.module === 'compare' && state.story) {
+    p.set('story', state.story);
+    if (state.story === 'trade-exposure' && state.storyReduction !== null) {
+      p.set('sr', String(state.storyReduction));
+    }
   }
   // Commas and colons are safe in a fragment; keep them readable.
   return `${path}?${p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':')}`;

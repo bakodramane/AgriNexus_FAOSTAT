@@ -53,6 +53,18 @@ export type StateLang = 'en' | 'fr';
 export const CLIMATE_PRESETS = ['yield-temperature', 'sahel-millet', 'yield-rainfall', 'sorghum-spi', 'irrigation-water-stress', 'cropland-forest-change', 'production-emissions', 'same-indicator-years'] as const;
 export type ClimatePresetId = (typeof CLIMATE_PRESETS)[number];
 
+/** Deterministic narrative story presets (M5-05, BUILD_BRIEF 6.3, R-STORY 1 to 5). */
+export const STORY_PRESETS = [
+  'production-trade-food-security',
+  'climate-production',
+  'diet-affordability-markets',
+  'resource-use-production',
+  'trade-exposure',
+] as const;
+export type StoryPresetId = (typeof STORY_PRESETS)[number];
+
+export const DEFAULT_STORY_REDUCTION_PCT = 25;
+
 export const SCATTER_ALIGNMENTS = ['strict', 'yield_temperature'] as const;
 export type ScatterAlignmentMode = (typeof SCATTER_ALIGNMENTS)[number];
 
@@ -89,6 +101,10 @@ export interface ViewState {
   splitMap: SplitMapState | null;
   preset: ClimatePresetId | null;
   scatter: ScatterState | null;
+  /** Active story preset in Compare (M5-05, R-STORY 1 to 5). */
+  story: StoryPresetId | null;
+  /** Hypothetical supplier-loss percentage (1–100) for story preset 5 (`trade-exposure`); null uses default 25 %. */
+  storyReduction: number | null;
 }
 
 export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
@@ -111,6 +127,8 @@ export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
   splitMap: null,
   preset: null,
   scatter: null,
+  story: null,
+  storyReduction: null,
 });
 
 // Identifier patterns follow schemas/common.schema.json (GeoId, PeriodId, SeriesId, ReleaseId),

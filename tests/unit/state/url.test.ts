@@ -35,6 +35,8 @@ const full: ViewState = {
   splitMap: null,
   preset: null,
   scatter: null,
+  story: null,
+  storyReduction: null,
 };
 
 describe('split maps in the link (M4-05)', () => {
