@@ -13,6 +13,7 @@ import { ClimateTrends } from './ClimateTrends';
 import { compareGrid, compareGroups, plotted, withoutValues } from './model';
 import { ScatterView } from './ScatterView';
 import { mapSeriesGroups, SplitMaps } from './SplitMaps';
+import { StoriesView } from './StoriesView';
 
 export interface CompareProps {
   view: ViewState;
@@ -30,6 +31,7 @@ export default function CompareModule({ view, update }: CompareProps) {
   const first = chooseSeries(view.indicator, options, 'agriculture');
   const split = view.splitMap;
   const scatter = view.scatter;
+  const story = view.story;
   const second = options.find((series) => series.series_id === split?.indicator);
   const scatterDefaultX = first ?? allSeries[0];
   const scatterDefaultY =
@@ -40,8 +42,8 @@ export default function CompareModule({ view, update }: CompareProps) {
     <>
       {(first || scatterDefaultX) && (
         <div className="indicator__buttons">
-          {(split || scatter) && (
-            <button type="button" data-testid="compare-open-trends" onClick={() => update({ splitMap: null, scatter: null })}>
+          {(split || scatter || story) && (
+            <button type="button" data-testid="compare-open-trends" onClick={() => update({ splitMap: null, scatter: null, story: null, storyReduction: null })}>
               {t('compare.maps.openTrends')}
             </button>
           )}
@@ -52,6 +54,8 @@ export default function CompareModule({ view, update }: CompareProps) {
               onClick={() => update({
                 indicator: first.series_id,
                 scatter: null,
+                story: null,
+                storyReduction: null,
                 splitMap: { indicator: first.series_id, linked: true, period: null, geography: null, camera: null },
               })}
             >
@@ -65,22 +69,40 @@ export default function CompareModule({ view, update }: CompareProps) {
               onClick={() => update({
                 splitMap: null,
                 period: null,
+                story: null,
+                storyReduction: null,
                 scatter: { x: scatterDefaultX.series_id, y: scatterDefaultY.series_id, alignment: 'strict' },
               })}
             >
               {t('compare.scatter.open')}
             </button>
           )}
+          {!story && (
+            <button
+              type="button"
+              data-testid="compare-open-stories"
+              onClick={() => update({
+                splitMap: null,
+                scatter: null,
+                story: 'production-trade-food-security',
+                storyReduction: null,
+              })}
+            >
+              {t('stories.open')}
+            </button>
+          )}
         </div>
       )}
-      {scatter ? (
+      {story ? (
+        <StoriesView release={release} view={view} update={update} storyId={story} />
+      ) : scatter ? (
         <ScatterView release={release} view={view} update={update} scatter={scatter} />
       ) : split && first && second ? (
         <SplitMaps release={release} view={view} update={update} split={split} left={first} right={second} groups={groups} />
       ) : (
         <Compare release={release} view={view} update={update} />
       )}
-      {!scatter && split && (!first || !second) && <p role="status">{t('compare.maps.unavailable')}</p>}
+      {!story && !scatter && split && (!first || !second) && <p role="status">{t('compare.maps.unavailable')}</p>}
     </>
   );
 }

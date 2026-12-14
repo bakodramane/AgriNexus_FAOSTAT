@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 14 December 2026, M5-04 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 14 December 2026, M5-05 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M5 — Integrated analysis and FAOSTAT toolkit (in progress).** M1 to M4 are closed and merged to `main`; the M5 plan (PR 49), M5-01 (PR 50, bilateral trade publication gate, D-123), M5-02 (PR 51, contracts `1.15.0` fixed-dimension latest index and climate fixtures, D-124), and M5-03 (PR 52, Compare scatter with Pearson and Spearman correlation, D-125) are merged. M5-04 completes the full country profile: published regional aggregate comparison (`R-DATA-12`, loaded on demand with zero extra initial requests or shards), full multi-theme profile CSV export with provenance and formula-injection guard (`P-PR-02`), and a print-friendly, source-cited country brief (`@media print`, release id, source citations, boundary disclaimer, and no composite scores or risk labels; `P-SH-14`, `R-PROF-04`, D-126). Nothing is deployed, and `2026-12-agri-fs-climate-15` stays local-only because it carries TM (owner action 12, D-123).
+**M5 — Integrated analysis and FAOSTAT toolkit (in progress).** M1 to M4 are closed and merged to `main`; the M5 plan (PR 49), M5-01 (PR 50, bilateral trade publication gate, D-123), M5-02 (PR 51, contracts `1.15.0` fixed-dimension latest index and climate fixtures, D-124), M5-03 (PR 52, Compare scatter with Pearson and Spearman correlation, D-125), and M5-04 (PR 53, full country profile regional comparison, CSV export with load states, and print brief, D-126) are merged. M5-05 implements all five deterministic, bilingual `R-STORY` presets inside Compare (`src/core/stories/`, `StoriesView.tsx`, `storyCsv`), absorbing `P-AG-09`, `P-AG-10`, and `P-TR-12`, with strict denominator, tie, censored/missing/load-state, distinct-period, climate-gate, flag F exclusion (D-111), static hypothetical exposure, and bilateral-absent degradation rules (D-127). Nothing is deployed, and `2026-12-agri-fs-climate-15` stays local-only because it carries TM (owner action 12, D-123).
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,32 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M5-05 Story presets (R-STORY 1 to 5) (done)
+
+Requirements R-STORY 1 to 5, R-STAT-01 to R-STAT-04, R-BRAND-06, R-DATA-10, R-DATA-12, R-EXP-02, R-EXP-03, R-UX-04, R-UX-06, R-UX-07, and R-PERF; parity rows P-AG-09, P-AG-10, and P-TR-12; owner actions 4 and 12. Decision D-127.
+
+- **Pure story engine, URL state, and provenance CSV (`src/core/stories/`, `src/core/export/story.ts`, `src/core/state/`):** added `STORY_PRESETS`, `story`, and `storyReduction` (`sr`) URL parameters inside Compare (reusing path `geography`, `c`, and `pt`) with strict validation and `switchModule` cleanup. Built the pure deterministic engine (`types.ts`, `engine.ts`, `presetsTrade.ts`, `presetsClimateDiet.ts`) generating typed statements and traceable `StoryFact` objects (never hardcoding figures or country names, no LLM) across all five presets: (1) production, trade, and food security (cereal production & yield, validated FBS `M / (P + M − X)` dependency, top suppliers with exact tie handling and both denominators, PoU and FIES kept distinct with their native multi-year periods); (2) climate and production (D-117 calendar yield year `N` paired with meteorological temperature `met-N`, plus M5-03 scatter correlation gated at `n >= 10` with ecological-inference, selection, and non-causal caveats); (3) diet affordability and markets (food CPI, food price inflation, healthy-diet PPP cost, unaffordability, and food supply in distinct native units with zero conversion); (4) resource use and production (land, experimental MODIS land cover, irrigation, water stress, yield, and farm-gate vs agrifood-system emissions kept strictly separate via `compareSeries`, excluding flag F forecasts per D-111 / owner action 4); and (5) trade exposure (official TCL total, FBS dependency, observed supplier shares with both denominators, conditional HHI 0–1, and static hypothetical supplier reduction via `exposure` from `src/core/trade/metrics.ts`, labelled "Hypothetical" / "Hypothétique" on statements and CSV, with no substitution or price forecast). Both Presets 1 and 5 degrade cleanly with an explicit EN/FR availability notice when bilateral TM shards are absent under owner action 12 (D-123). Added `storyCsv` with `toCsv` formula-injection protection, M5-04 load states (`missing` vs `not_loaded_held` vs `not_loaded_error`), `hypothetical` flag, formula, inputs, and denominators.
+- **Interface, EN/FR copy, and perf hook (`src/features/compare/StoriesView.tsx`, `stories.css`, `CompareModule.tsx`, `src/i18n/messages/{en,fr}.ts`, `scripts/perf.mjs`):** added the accessible Compare Story Presets view (preset tabs, country/commodity/partner/reduction controls, statement cards with provenance/hypothetical/experimental badges and links to matching views, traceable facts table, caveats block, and Story CSV download with `aria-describedby` error note), full EN/FR parity and French typography, and `IS_STORY_ROUTE` measurement in `scripts/perf.mjs`.
+- **Tests and perf (`tests/unit/core/stories.test.ts`, `tests/unit/state/url.test.ts`, `tests/e2e/stories.spec.ts`, `tests/e2e/real-release.spec.ts`, `docs/perf/2026-12-14-m5-05-story.json`):** hand-worked unit tests for all five presets covering ties, denominators, missing/censored/held/error load states, differing periods, flag F exclusion, blocked climate pairs, hypothetical exposure, bilateral-absent degradation, and CSV escaping; desktop and 360 px EN/FR Playwright + axe on fixtures (all 5 presets + bilateral-absent hash-verified route) and on `2026-12-agri-fs-climate-15` (DuckDB-verified Egypt QCL/TCL/FBS/FS/TM goldens); ten-run perf on `/#/compare/m49:818?v=1&c=15&story=trade-exposure` passing shell (`157.8 KiB`) and cached filter response (`mid-tier p95 66 ms`, desktop `18 ms`).
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | Passed (0 errors, 0 warnings; contract types up to date) |
+| `npm test` | 64 test files passed: 715 passed, 1 skipped (Windows symlink privilege in `dev-data.test.ts`; runs on Linux CI), including 9/9 `stories.test.ts`, 31/31 `url.test.ts`, and 7/7 `messages.test.ts` |
+| `uv run --project pipeline pytest pipeline/tests` | 694 passed, 13 skipped (1 Windows symlink in `test_faostat.py`, 5 `AGRINEXUS_CLIMATE_RELEASE` unset, 7 JME fetch path unset) |
+| `uv run --project pipeline ruff check pipeline` and `ruff format --check pipeline` | Passed (0 errors; 65 files formatted) |
+| `npm run build`, `npm run size`, `npm run check:dist` | Passed; 156.5 KiB gzip initial shell (within 500 KiB budget); 37 files all on the production allowlist |
+| Playwright and axe on fixtures (`npm run e2e`, desktop and 360 px, EN and FR) | 144 passed, 66 real-release skipped, 0 failed (including 4/4 `stories.spec.ts` covering all 5 presets and the bilateral-absent route) |
+| Playwright and axe on real release (`real-release.spec.ts` on `2026-12-agri-fs-climate-15`, desktop and 360 px) | 66 passed, 0 skipped, 0 failed (including DuckDB-verified Egypt Presets 1 and 5 goldens) |
+| `npm run perf -- --route '/#/compare/m49:818?v=1&c=15&story=trade-exposure' --runs 10` on `-15` | Initial shell 157.8 KiB (pass, limit ≤ 500 KiB); mid-tier cached filter response p50 36 ms, p95 66 ms (pass, limit `< 300 ms`); mid-tier cold p50 4,153 ms / p95 4,550 ms; desktop cold p50 272 ms / p95 303 ms, filter p95 18 ms |
+
+**Not run here**
+
+- Two Windows symlink-privilege unit tests (`tests/unit/dev-data.test.ts` and `pipeline/tests/test_faostat.py`) skip locally on non-elevated Windows; both run on Ubuntu in GitHub Actions CI.
+- Pipeline real-archive golden tests (`test_goldens_climate.py` and `test_goldens_jme.py`) skipped during local `pytest` because `AGRINEXUS_CLIMATE_RELEASE` and the default JME fetch directory were unset; no files under `pipeline/` changed in M5-05.
+- Full Agriculture, Climate, and Trade map `npm run perf` suites were not re-run in M5-05 because M5-05 targeted the new Story Presets route (`M5-12` re-runs full perf across all M5 routes).
+- No real release was rebuilt, no deployment or GitHub Pages change was performed, and `2026-12-agri-fs-climate-15` stays local-only under owner action 12 (D-123).
 
 ## M5-04 Full country profile: regional comparison, CSV export, and print-friendly brief (done)
 
@@ -1686,7 +1712,7 @@ FAO Database Terms of Use were read in this session: FAOSTAT is CC BY 4.0 with a
 
 ## Blocked
 
-Nothing blocks M5-05. OEA employment remains held until its projection start year is verified (Owner actions, item 8), and bilateral trade stays in local releases only (enforced by `check:dist`, D-123) while owner action 12 stays open.
+Nothing blocks M5-06. OEA employment remains held until its projection start year is verified (Owner actions, item 8), and bilateral trade stays in local releases only (enforced by `check:dist`, D-123) while owner action 12 stays open.
 
 ## Owner actions (open)
 
@@ -1707,6 +1733,6 @@ Nothing blocks M5-05. OEA employment remains held until its projection start yea
 
 ## Next
 
-**M5-05 — Story presets (R-STORY 1 to 5).** Build parameterised, bilingual story presets with deterministic rule-based narration generated strictly from exact release observations and links (no LLM, no hardcoded figures), absorbing `P-AG-09`, `P-AG-10`, and `P-TR-12`, with automated unit tests checking denominators, ties, missing/censored wording, hypothetical labels, and graceful degradation when bilateral shards are absent under owner action 12 (`docs/IMPLEMENTATION_PLAN.md`, M5-05).
+**M5-06 — Data Catalogue and universal search.** Implement the bilingual Data Catalogue grouped by verified FAOSTAT domains and by theme (`P-CA-01`, `P-SH-19`, `R-FAO-01`, `R-FAO-05`, `R-EXP-01`), showing original codes, official links, the three availability states (never implying complete FAOSTAT coverage), and open owner actions 1, 4, 8, 9, 10, and 12 accurately, plus accent-insensitive universal search across countries, indicators, and commodities in the persistent shell (`P-SH-09`, `R-UX-01`, `docs/IMPLEMENTATION_PLAN.md`, M5-06).
 
 Owner actions 1 (licence evidence pages and LC third-party GLC terms), 4 (flag F display confirmation), 8 (OEA projection start year), 9 (FIES confidence level), 10 (UNICEF JME terms), 11 (GPU measurement review), 12 (TM third-party terms; bilateral flows, regional shares, and partner CSVs refused by `check:dist` while open), and 13 ("Build with FAOSTAT" hub and recipe naming) remain open.
