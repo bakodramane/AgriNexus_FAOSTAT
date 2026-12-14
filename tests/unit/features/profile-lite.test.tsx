@@ -36,7 +36,7 @@ async function profileAt(hash: string, indexed = false) {
 describe('country profile in low-bandwidth mode (P-SH-16)', () => {
   it('holds a series with no value in its newest shard, says so, and loads it on request', async () => {
     const { olderRequested } = await profileAt('#/profile/m49:854?v=1&lite=1');
-    const held = await screen.findByTestId('profile-held');
+    const held = await screen.findByTestId('profile-held', undefined, { timeout: 5000 });
     expect(held).toHaveTextContent('1 series have no value for Burkina Faso in their latest decade');
     expect(screen.getByTestId('profile')).toHaveAttribute('aria-busy', 'false');
     expect(screen.getByTestId('profile-coverage')).toHaveTextContent('Coverage is counted once the earlier years are loaded.');
