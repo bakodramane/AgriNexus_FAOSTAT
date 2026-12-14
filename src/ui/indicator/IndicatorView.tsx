@@ -246,6 +246,10 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
   const fromPeriod = changeOn ? periods.find((p) => p.period_id === view.changeFrom) : undefined;
   const changeValid = fromPeriod !== undefined && period !== null && fromPeriod.start < period.start;
   const earlier = period ? periods.filter((p) => p.start < period.start) : [];
+  const observedSourceIds = useMemo(
+    () => (observations ? new Set(observations.map((o) => o.source_release_id)) : undefined),
+    [observations],
+  );
   const startChange = () => {
     if (index > 0) update({ changeFrom: (periods[Math.max(0, index - 10)] as Period).period_id });
     else update({ changeFrom: (periods[0] as Period).period_id, period: null });
@@ -453,7 +457,6 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
                 const meta = metadata({ release, series, observations, period: latestPerArea ? null : period, geometry, disclaimer, exportedAt: new Date().toISOString() });
                 downloadText(exportFileName(release, series, 'metadata', 'json'), `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
               };
-              const observedSourceIds = new Set(observations.map((o) => o.source_release_id));
               return (
                 <>
                   <div className="indicator__buttons">

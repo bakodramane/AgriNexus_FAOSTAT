@@ -530,3 +530,20 @@ export function onlyCameraChanged(a: ViewState, b: ViewState): boolean {
   });
   return withoutCameras(a) === withoutCameras(b);
 }
+
+/** Canonical hash URL pinned to `releaseId`, carrying only validated codec parameters (R-UX-04). */
+export function pinnedShareHash(view: ViewState, releaseId: string): string {
+  const safeRelease = PATTERNS.release.test(releaseId) ? releaseId : view.release;
+  return serialiseHash({ ...view, release: safeRelease });
+}
+
+/**
+ * Full shareable URL built from the current page origin + path, stripping any non-codec query
+ * string or existing fragment so transient or secret tokens can never leak into a shared link.
+ */
+export function buildShareUrl(baseHref: string, view: ViewState, releaseId: string): string {
+  const hash = pinnedShareHash(view, releaseId);
+  const withoutHash = baseHref.split('#')[0] ?? '';
+  const cleanBase = withoutHash.split('?')[0] ?? '';
+  return `${cleanBase}${hash}`;
+}

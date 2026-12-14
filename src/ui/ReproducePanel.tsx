@@ -43,7 +43,25 @@ export interface ReproducePanelProps {
   extraNote?: string | null;
 }
 
-export function ReproducePanel({
+export function ReproducePanel(props: ReproducePanelProps) {
+  const { t } = useLang();
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="reproduce-panel"
+      data-testid="reproduce-panel"
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className="reproduce-panel__summary" data-testid="reproduce-toggle">
+        {t('reproduce.heading')}
+      </summary>
+      {open && <ReproducePanelBody {...props} />}
+    </details>
+  );
+}
+
+function ReproducePanelBody({
   release,
   view,
   update,
@@ -148,12 +166,8 @@ export function ReproducePanel({
   });
 
   return (
-    <details className="reproduce-panel" data-testid="reproduce-panel">
-      <summary className="reproduce-panel__summary" data-testid="reproduce-toggle">
-        {t('reproduce.heading')}
-      </summary>
-      <div className="reproduce-panel__body">
-        <p className="reproduce-panel__intro">{t('reproduce.intro', { release: releaseId })}</p>
+    <div className="reproduce-panel__body">
+      <p className="reproduce-panel__intro">{t('reproduce.intro', { release: releaseId })}</p>
 
         {bilateralAbsent && (
           <p className="indicator__note" role="status" data-testid="reproduce-bilateral-absent">
@@ -327,8 +341,7 @@ export function ReproducePanel({
               {t('reproduce.openBuildHub')}
             </a>
           </div>
-        </div>
       </div>
-    </details>
+    </div>
   );
 }

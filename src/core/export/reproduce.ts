@@ -2,24 +2,7 @@
 // R-UX-04, R-FAO-04, R-EXP-02, R-BRAND-06, P-SH-11, P-SH-12, D-131). Zero React or DOM imports.
 import type { Geometry, LocalisedText, ReleaseManifest, Series, SourceRelease } from '../contracts';
 import { examplesForSeries, type GalleryExampleId } from '../catalogue/examples';
-import { PATTERNS, serialiseHash, type ViewState } from '../state';
-
-/** Canonical hash URL pinned to `releaseId`, carrying only validated codec parameters (R-UX-04). */
-export function pinnedShareHash(view: ViewState, releaseId: string): string {
-  const safeRelease = PATTERNS.release.test(releaseId) ? releaseId : view.release;
-  return serialiseHash({ ...view, release: safeRelease });
-}
-
-/**
- * Full shareable URL built from the current page origin + path, stripping any non-codec query
- * string or existing fragment so transient or secret tokens can never leak into a shared link.
- */
-export function buildShareUrl(baseHref: string, view: ViewState, releaseId: string): string {
-  const hash = pinnedShareHash(view, releaseId);
-  const withoutHash = baseHref.split('#')[0] ?? '';
-  const cleanBase = withoutHash.split('?')[0] ?? '';
-  return `${cleanBase}${hash}`;
-}
+import { PATTERNS, type ViewState } from '../state';
 
 /**
  * Deterministic runnable TypeScript recipe commands for the series currently in view (R-FAO-04).

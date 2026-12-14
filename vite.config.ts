@@ -16,6 +16,13 @@ export default defineConfig({
   build: {
     target: 'es2023',
     sourcemap: true,
+    rolldownOptions: {
+      treeshake: {
+        // src/core is pure TypeScript enforced by module-boundaries.test.ts; allow Rolldown to
+        // split feature-only core modules into their lazy feature chunks instead of the shell.
+        moduleSideEffects: (id) => !id.replace(/\\/g, '/').includes('/src/core/'),
+      },
+    },
   },
   test: {
     environment: 'jsdom',

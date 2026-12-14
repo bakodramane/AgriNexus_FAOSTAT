@@ -2,7 +2,7 @@
 // Copies the canonical hash URL with `r=<active release id>`, announces "Link copied" via an
 // aria-live region in EN/FR, and reveals a selectable read-only field when the clipboard is unavailable.
 import { useId, useRef, useState } from 'react';
-import { buildShareUrl, type ViewState } from '@/core';
+import { buildShareUrl, type ViewState } from '@/core/state';
 import { useLang } from '@/i18n';
 
 export interface ShareButtonProps {
