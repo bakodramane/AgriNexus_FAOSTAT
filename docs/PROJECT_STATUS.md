@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 13 December 2026, M5-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 14 December 2026, M5-02 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M5 — Integrated analysis and FAOSTAT toolkit (in progress).** M1 to M4 are closed and merged to `main`, and the M5 plan is merged (PR 49, `20556da`). M5-01 (bilateral trade publication gate, M4 carry-over) enforces owner action 12 in `config/publish-allowlist.json` and `scripts/check-dist.mjs` so bilateral trade flow shards, trade indexes, regional shares, partner CSVs, and `L-02` / `TM` release metadata are refused before publication while non-bilateral `TCL` and `FBS` series under `L-01` remain publishable (D-123). Nothing is deployed, and the integrated real release `2026-12-agri-fs-climate-14` remains local-only.
+**M5 — Integrated analysis and FAOSTAT toolkit (in progress).** M1 to M4 are closed and merged to `main`; the M5 plan (PR 49) and M5-01 (PR 50, bilateral trade publication gate, D-123) are merged. M5-02 (fixed-dimension latest index and climate fixtures, M4 carry-overs) bumps contracts to `1.15.0`, includes single-valued fixed-dimension series (`source: '3050'`) in per-area `index/latest/<area>.json` files, removes the M4-07 GT shard fallback on `1.15.0`+ releases (while keeping it for pre-1.15.0 local releases, D-124), moves synthetic GT, SDGB, RL, and LC climate rows into `fixtures/` to delete `tests/e2e/climate-overlay.ts`, builds local real release `2026-12-agri-fs-climate-15` (0 errors, 0 reconciliation mismatches), and measures the profile drop from 20 to 16 cold requests (2 → 0 GT shards, −42.7 KiB cold data, −411 ms mid-tier cold p50). Nothing is deployed, and `2026-12-agri-fs-climate-15` stays local-only because it carries TM (owner action 12, D-123).
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,34 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M5-02 Fixed-dimension latest index and climate fixtures (done)
+
+Requirements R-REL-01, R-REL-04, R-PERF, and R-STAT-03; parity rows P-PR-01 and P-CL-01 to P-CL-04, P-CL-07; M4 review carry-overs. Decision D-124.
+
+- **Contracts 1.15.0 and pipeline (`schemas/`, `pipeline/src/agrinexus/contracts.py`, `indexes.py`, `release.py`):** bumped the contract family to `1.15.0` (`schemas/CHANGELOG.md`, `schemas/common.schema.json`, `schemas/shard.schema.json`, `schemas/README.md`, `src/core/contracts/constants.ts`, generated types). Added `fixed_dimensions` to `indexes.py` matching `src/core/statistics/latest.ts` (`fixedDimensions` / `matchesFixedDimensions`): rows belong in `index/latest/<area>.json` when every series dimension has one value and the row carries those exact keys and values; multi-valued dimension series and mismatched rows are excluded. Verified with new pipeline unit tests in `pipeline/tests/test_indexes.py`.
+- **App reader and pre-1.15.0 compatibility (`src/data/indexes.ts`, `src/data/react.tsx`, `src/features/profile/ProfileClimate.tsx`):** `loadAreaLatest` accepts rows matching the series' single-valued fixed dimensions and refuses mismatched or multi-valued dimensions. `useLatestValues` removes the M4-07 GT shard fallback on `1.15.0`+ releases (zero shard requests, absent series shown as missing) while keeping the fallback behind `hasFixedDimensionLatestIndex(release)` solely for pre-1.15.0 local releases such as `-14` (D-124). Added `aria-busy` to `ProfileClimate` so readiness and perf timing reflect climate cards accurately.
+- **Synthetic climate fixtures and retired overlay (`fixtures/faostat/{GT,SDGB,RL,LC,ET}/`, `fixtures/release/`, `tests/e2e/`):** added CRLF UTF-8 synthetic bulk fixtures for GT (including `Source Code` `3050` FAO TIER 1 and `3051` UNFCCC to test fixed-dimension filtering), SDGB, RL, and LC, plus two fixture-only comparability variants declared solely in `fixtures/release/series.yaml` (`faostat.et.7020.7272` `1991-2020` baseline and `faostat.gt.6996.723114.source-3050` `AR6` GWP basis). Rebuilt `fixture-0001` (31 series, 85 observations, 0 errors, 0 warnings; updated fixture golden counts in `test_release.py`, `test_cli.py`, `release.spec.ts`, and `agriculture.spec.ts`). Deleted `tests/e2e/climate-overlay.ts` and added zero-GT-shard assertions to `tests/e2e/profile.spec.ts` and `tests/e2e/real-release.spec.ts`.
+- **Real release `2026-12-agri-fs-climate-15` and profile perf (`config/releases/2026-12-agri-fs-climate-15.yaml`, `scripts/perf.mjs`, `docs/PERFORMANCE.md`):** built local-only `-15` (5,870.3 s, 568.55 MiB, 6,280 files, 0 errors, 5 expected warnings, 0 mismatches across 1,610 source rows, 927,211 derived values, and 703 trade rows). Profile perf on `/#/profile/m49:854?v=1` (10 runs) improved from 20 cold requests (2 GT shards, 199.7 KiB cold data, mid-tier cold p50 3,819 ms / p95 3,949 ms) on `-14` to **16 cold requests (0 shards, 0 GT shards, 157.0 KiB cold data, mid-tier cold p50 3,408 ms / p95 3,690 ms)** on `-15`.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | Passed (0 errors, 0 warnings; contract types up to date for `1.15.0`) |
+| `npm test` (including `release-latest.test.ts` on `fixture-0001`) | 61 test files passed: 688 passed, 1 skipped (Windows symlink privilege in `dev-data.test.ts`; runs on Linux CI) |
+| `npx vitest run tests/unit/data/release-latest.test.ts` on `2026-12-agri-fs-climate-15` | Passed (1/1: every area and series including fixed-dimension GT `source: '3050'` matches shards bit for bit) |
+| `uv run --project pipeline pytest pipeline/tests` (with local archives and `-15` climate goldens) | 706 passed, 1 skipped (Windows symlink privilege in `test_faostat.py`; runs on Linux CI), including 5/5 `test_goldens_climate.py` and 8/8 `test_indexes.py` |
+| `uv run --project pipeline ruff check pipeline` and `ruff format --check pipeline` | Passed (0 errors; 65 files formatted) |
+| `npm run build`, `npm run size`, `npm run check:dist` | Passed; 135.7 KiB gzip initial shell (within 500 KiB budget); 36 files all on the production allowlist |
+| Local build of `2026-12-agri-fs-climate-15` (outside the repository) | Written with 0 errors, 5 expected warnings, 0 reconciliation mismatches (1,610 source, 927,211 derived, 703 trade), 568.55 MiB across 6,280 files |
+| Playwright and axe on fixtures (`npm run e2e`, desktop and 360 px) | 134 passed, 60 real-release skipped, 0 failed (`climate-overlay.ts` deleted; zero GT shard requests verified) |
+| Playwright and axe on real release (`real-release.spec.ts` on `2026-12-agri-fs-climate-15`, desktop and 360 px) | 60 passed, 0 skipped, 0 failed (Germany 2021 `1.319 °C` flag E, Egypt 2021 `112.93 %` flag E, Brazil 2022 `2,306,998.6217 kt` flag E, and zero GT shard requests on Germany, Egypt, and Brazil profiles) |
+| `npm run perf -- --route '/#/profile/m49:854?v=1' --runs 10` on `-14` vs `-15` | Cold requests 20 → 16 (2 → 0 GT shards); cold data 199.7 → 157.0 KiB; mid-tier cold p50 3,819 → 3,408 ms (p95 3,949 → 3,690 ms); desktop cold p50 301 → 267 ms (p95 391 → 329 ms) |
+
+**Not run here**
+
+- Two Windows symlink-privilege unit tests (`tests/unit/dev-data.test.ts` and `pipeline/tests/test_faostat.py`) skip locally on non-elevated Windows; both run on Ubuntu in GitHub Actions CI.
+- Full Agriculture and Climate map `npm run perf` suites were not re-run in M5-02 because M5-02 targeted the profile route (`docs/PERFORMANCE.md` records M4-08's full map benchmarks; M5-12 re-runs full perf across all M5 routes).
+- No deployment or GitHub Pages change was performed, and `2026-12-agri-fs-climate-15` remains local-only because it carries TM (owner action 12, D-123).
 
 ## M5-01 Bilateral trade publication gate (done)
 
@@ -1605,7 +1633,7 @@ FAO Database Terms of Use were read in this session: FAOSTAT is CC BY 4.0 with a
 
 ## Blocked
 
-Nothing blocks M5-02. OEA employment remains held until its projection start year is verified (Owner actions, item 8), and bilateral trade stays in local releases only (enforced by `check:dist`, D-123) while owner action 12 stays open.
+Nothing blocks M5-03. OEA employment remains held until its projection start year is verified (Owner actions, item 8), and bilateral trade stays in local releases only (enforced by `check:dist`, D-123) while owner action 12 stays open.
 
 ## Owner actions (open)
 
@@ -1626,6 +1654,6 @@ Nothing blocks M5-02. OEA employment remains held until its projection start yea
 
 ## Next
 
-**M5-02 — Fixed-dimension latest index and climate fixtures (M4 carry-overs).** Include single-valued fixed-dimension series (such as FAOSTAT GT emissions with `source: 3050`) in the release builder's per-area `index/latest/<area>.json` (keeping pipeline and `src/core/statistics/latest.ts` aligned under `release-latest.test.ts` and removing the M4-07 shard fallback in `src/data/react.tsx`), and add synthetic GT, SDGB, LC, and RL climate rows to `fixtures/` to retire `tests/e2e/climate-overlay.ts` (`docs/IMPLEMENTATION_PLAN.md`, M5-02).
+**M5-03 — Compare workspace: scatter plot with Pearson and Spearman correlation.** Add an interactive scatter mode to Compare using `src/core/statistics/correlation.ts` (`n >= 10`, matched period, excluded observations with reasons, ecological-inference caveat, non-causal note, strict period alignment rejecting incompatible periods, accessible table equivalent, and CSV export with provenance; `docs/IMPLEMENTATION_PLAN.md`, M5-03).
 
 Owner actions 1 (licence evidence pages and LC third-party GLC terms), 4 (flag F display confirmation), 8 (OEA projection start year), 9 (FIES confidence level), 10 (UNICEF JME terms), 11 (GPU measurement review), 12 (TM third-party terms; bilateral flows, regional shares, and partner CSVs refused by `check:dist` while open), and 13 ("Build with FAOSTAT" hub and recipe naming) remain open.
