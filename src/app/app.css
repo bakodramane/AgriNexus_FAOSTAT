@@ -217,3 +217,33 @@ label {
 fieldset {
   min-inline-size: 0;
 }
+
+@media print {
+  :root {
+    color-scheme: light;
+    --fg: #000;
+    --bg: #fff;
+    --muted: #333;
+    --link: #000;
+  }
+
+  body {
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
+  }
+
+  .shell {
+    max-width: none;
+    padding: 0;
+  }
+
+  .shell__nav,
+  .shell__lang,
+  .shell__lite,
+  .shell__lite-note,
+  .shell__skip,
+  .shell__notice {
+    display: none !important;
+  }
+}

@@ -179,24 +179,17 @@ function valueExclusion(obs: Observation, axis: 'x' | 'y'): ExclusionReason | nu
   return null;
 }
 
-/**
- * Find all matched period pairs between two series under `alignment`, or report why none exist.
- */
-export function matchScatterPeriods(
-  xSeries: Pick<Series, 'series_id' | 'domain' | 'element' | 'item' | 'dimensions'>,
-  ySeries: Pick<Series, 'series_id' | 'domain' | 'element' | 'item' | 'dimensions'>,
-  xObservations: readonly Observation[],
-  yObservations: readonly Observation[],
-  periods: ReadonlyMap<string, Period>,
-  alignment: ScatterAlignment = 'strict',
-): { ok: true; pairs: MatchedPeriodPair[] } | { ok: false; reason: ScatterPeriodRejection; canOptInYieldTemperature: boolean } {
-  const xFixed = fixedDimensions(xSeries);
-  const yFixed = fixedDimensions(ySeries);
-  const xFiltered = xObservations.filter((o) => matchesFixedDimensions(o, xFixed));
-  const yFiltered = yObservations.filter((o) => matchesFixedDimensions(o, yFixed));
-  const xPeriods = collectPeriods(xFiltered, periods);
-  const yPeriods = collectPeriods(yFiltered, periods);
+type MatchedPeriodsOutcome =
+  | { ok: true; pairs: MatchedPeriodPair[] }
+  | { ok: false; reason: ScatterPeriodRejection; canOptInYieldTemperature: boolean };
 
+function matchPeriodLists(
+  xSeries: Pick<Series, 'series_id' | 'domain' | 'element' | 'item'>,
+  ySeries: Pick<Series, 'series_id' | 'domain' | 'element' | 'item'>,
+  xPeriods: readonly Period[],
+  yPeriods: readonly Period[],
+  alignment: ScatterAlignment,
+): MatchedPeriodsOutcome {
   const eligibleYT = isYieldTemperaturePair(xSeries, ySeries);
 
   if (alignment === 'yield_temperature') {
@@ -249,6 +242,24 @@ export function matchScatterPeriods(
   };
 }
 
+/**
+ * Find all matched period pairs between two series under `alignment`, or report why none exist.
+ */
+export function matchScatterPeriods(
+  xSeries: Pick<Series, 'series_id' | 'domain' | 'element' | 'item' | 'dimensions'>,
+  ySeries: Pick<Series, 'series_id' | 'domain' | 'element' | 'item' | 'dimensions'>,
+  xObservations: readonly Observation[],
+  yObservations: readonly Observation[],
+  periods: ReadonlyMap<string, Period>,
+  alignment: ScatterAlignment = 'strict',
+): MatchedPeriodsOutcome {
+  const xFixed = fixedDimensions(xSeries);
+  const yFixed = fixedDimensions(ySeries);
+  const xPeriods = collectPeriods(xObservations.filter((o) => matchesFixedDimensions(o, xFixed)), periods);
+  const yPeriods = collectPeriods(yObservations.filter((o) => matchesFixedDimensions(o, yFixed)), periods);
+  return matchPeriodLists(xSeries, ySeries, xPeriods, yPeriods, alignment);
+}
+
 export interface PreparedScatter {
   readonly xSeries: Series;
   readonly ySeries: Series;
@@ -256,10 +267,7 @@ export interface PreparedScatter {
   readonly geographies: ReadonlyMap<string, Geography>;
   readonly periods: ReadonlyMap<string, Period>;
   readonly blocked: Extract<SeriesComparison, { kind: 'blocked' }>['reason'] | null;
-  readonly matched:
-    | { ok: true; pairs: MatchedPeriodPair[] }
-    | { ok: false; reason: ScatterPeriodRejection; canOptInYieldTemperature: boolean }
-    | null;
+  readonly matched: MatchedPeriodsOutcome | null;
   readonly xByPeriod: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
   readonly yByPeriod: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
   readonly xDifferentKind: readonly { period: Period; rows: ReadonlyMap<string, Observation> }[];
@@ -317,60 +325,7 @@ export function prepareScatter(input: Omit<BuildScatterInput, 'periodId'>): Prep
     const p = periods.get(id);
     return p ? [p] : [];
   }));
-  const eligibleYT = isYieldTemperaturePair(xSeries, ySeries);
-
-  let matched: PreparedScatter['matched'];
-  if (alignment === 'yield_temperature') {
-    if (!eligibleYT) {
-      matched = { ok: false, reason: 'alignment_not_eligible', canOptInYieldTemperature: false };
-    } else {
-      const xIsYield = isYieldSeries(xSeries);
-      const yieldPeriods = xIsYield ? xPeriods : yPeriods;
-      const tempPeriods = xIsYield ? yPeriods : xPeriods;
-      const tempByYear = new Map(tempPeriods.filter(isMeteorologicalAnnual).map((p) => [p.end.slice(0, 4), p]));
-      const pairs: MatchedPeriodPair[] = [];
-      for (const yp of yieldPeriods) {
-        if (!isCalendarAnnual(yp)) continue;
-        const year = yp.end.slice(0, 4);
-        const tp = tempByYear.get(year);
-        if (!tp) continue;
-        pairs.push(xIsYield ? { id: year, xPeriod: yp, yPeriod: tp } : { id: year, xPeriod: tp, yPeriod: yp });
-      }
-      matched = pairs.length > 0
-        ? { ok: true, pairs }
-        : { ok: false, reason: 'no_common_period', canOptInYieldTemperature: false };
-    }
-  } else {
-    const yById = new Map(yPeriods.map((p) => [p.period_id, p]));
-    const pairs: MatchedPeriodPair[] = [];
-    for (const xp of xPeriods) {
-      const yp = yById.get(xp.period_id);
-      if (yp && periodMismatch(xp, yp) === null) {
-        pairs.push({ id: xp.period_id, xPeriod: xp, yPeriod: yp });
-      }
-    }
-    if (pairs.length > 0) {
-      matched = { ok: true, pairs };
-    } else {
-      let rejection: ScatterPeriodRejection = 'no_common_period';
-      for (const xp of xPeriods) {
-        for (const yp of yPeriods) {
-          const kind = classifyIncompatiblePeriods(xp, yp);
-          if (kind === 'annual_vs_rolling' || kind === 'calendar_vs_meteorological') {
-            rejection = kind;
-            break;
-          }
-          if (kind === 'incompatible_frequency') rejection = kind;
-        }
-        if (rejection === 'annual_vs_rolling' || rejection === 'calendar_vs_meteorological') break;
-      }
-      matched = {
-        ok: false,
-        reason: rejection,
-        canOptInYieldTemperature: rejection === 'calendar_vs_meteorological' && eligibleYT,
-      };
-    }
-  }
+  const matched = matchPeriodLists(xSeries, ySeries, xPeriods, yPeriods, alignment);
 
   const xDifferentKind = xPeriods.map((period) => ({ period, rows: xByPeriod.get(period.period_id) as ReadonlyMap<string, Observation> }));
   const yDifferentKind = yPeriods.map((period) => ({ period, rows: yByPeriod.get(period.period_id) as ReadonlyMap<string, Observation> }));

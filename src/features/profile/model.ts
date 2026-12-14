@@ -5,7 +5,7 @@
 // Sections follow AgriWorld ee36c4a `src/components/CountryProfile.tsx` (key crops by production, main
 // livestock, land) and Zero Hunger Explorer 57f67c3 `src/features/profile/CountryProfileDrawer.tsx`
 // (PoU, FIES, diet cost, JME), on the series this release carries.
-import { hasNumber, numericOrNull, type Observation, type ReleaseManifest, type Series } from '@/core';
+import { africaIncludes, type Geography, hasNumber, numericOrNull, type Observation, type ReleaseManifest, type Series } from '@/core';
 
 export type SectionKey = 'production' | 'crops' | 'livestock' | 'land' | 'farms' | 'foodSecurity' | 'diet' | 'nutrition';
 
@@ -179,4 +179,69 @@ export const CLIMATE_CARD_IDS = [
 /** Climate cards this release carries, in display order; series the release lacks are dropped. */
 export function climateCardIds(has: (id: string) => boolean): string[] {
   return CLIMATE_CARD_IDS.filter(has);
+}
+
+// -- Regional comparison (M5-04; R-PROF-04, R-DATA-12) ----------------------------------------------------
+
+/**
+ * Headline series across all themes for side-by-side comparison against a published regional aggregate
+ * (R-DATA-12: published aggregates only, never averaged rates or summed countries).
+ */
+export const REGIONAL_COMPARISON_IDS = [
+  'faostat.qcl.1717.5510',
+  'faostat.qcl.1717.5412',
+  'faostat.qcl.56.5510',
+  'faostat.fs.210041.6121',
+  'faostat.fs.210091.6121',
+  'faostat.cahd.7005.6121',
+  'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT',
+  'faostat.et.7020.7271',
+  'faostat.gt.6996.723113.source-3050',
+  'faostat.gt.6518.723113.source-3050',
+  'faostat.sdgb.24027-_T.6121',
+  'faostat.rl.6690.5110',
+  'faostat.rl.6646.5110',
+] as const;
+
+/** Series from REGIONAL_COMPARISON_IDS that the active release carries, in display order. */
+export function regionalComparisonIds(has: (id: string) => boolean): string[] {
+  return REGIONAL_COMPARISON_IDS.filter(has);
+}
+
+const EXCLUDING_INTRA_TRADE = /\(excluding intra-trade\)|\(hors commerce intra/i;
+
+/**
+ * Published regional and global aggregates eligible for profile regional comparison (R-DATA-12).
+ * Excludes trade-only "(excluding intra-trade)" aggregates and places World first, then by name.
+ */
+export function regionalAggregates(
+  geographies: readonly Geography[],
+  lang: 'en' | 'fr',
+  compare: (a: string, b: string) => number,
+): Geography[] {
+  return geographies
+    .filter((g) => g.geo_type === 'aggregate' && !EXCLUDING_INTRA_TRADE.test(g.label.en) && !EXCLUDING_INTRA_TRADE.test(g.label.fr))
+    .sort((a, b) => {
+      if (a.geo_id === 'fao:5000') return -1;
+      if (b.geo_id === 'fao:5000') return 1;
+      return compare(a.label[lang], b.label[lang]);
+    });
+}
+
+/**
+ * Suggested published aggregate for quick regional comparison: first listed published parent_geo_id
+ * if present, else Africa (`fao:5100`) for UN M49 Africa countries when present in the release, else
+ * World (`fao:5000`), else the first available aggregate.
+ */
+export function suggestedRegionId(
+  subject: Geography,
+  aggregates: readonly Geography[],
+): string | null {
+  const byId = new Set(aggregates.map((g) => g.geo_id));
+  for (const parent of subject.parent_geo_ids) {
+    if (byId.has(parent)) return parent;
+  }
+  if (africaIncludes(subject) && byId.has('fao:5100')) return 'fao:5100';
+  if (byId.has('fao:5000')) return 'fao:5000';
+  return aggregates[0]?.geo_id ?? null;
 }

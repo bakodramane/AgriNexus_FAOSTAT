@@ -778,4 +778,72 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     expect(csv).toContain(`summary,${JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')).release_id},strict,pearson_and_spearman,${n},`);
     await expectNoAxeViolations(page);
   });
+
+  test('Profile regional comparison (published Africa aggregate), full CSV, and print brief on the real release (M5-04)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      release_id: string;
+      schema_family_version?: string;
+    };
+    const since115 = isFixedDimensionLatestVersion(manifest.schema_family_version ?? '');
+    const shardRequests: string[] = [];
+    page.on('request', (req) => {
+      if (/\/data\/[^/]+\/shards\//.test(req.url())) shardRequests.push(req.url());
+    });
+
+    await page.goto('./#/profile/m49:854?v=1&lite=1');
+    await expect(page.getByTestId('profile')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('profile-section-climate')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+
+    // Burkina Faso suggests the published Africa aggregate (fao:5100), loaded from index/latest with zero shards.
+    // Regional goldens queried independently from the raw FAOSTAT archives via DuckDB:
+    //   FS (Food_Security_Data_E_All_Data_(Normalized).csv):
+    //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
+    //     FROM read_csv(?, all_varchar=true)
+    //     WHERE "Area Code" = '5100' AND "Item Code" = '210041' AND "Element Code" = '6121'
+    //     ORDER BY Year DESC LIMIT 1;
+    //     -> ('5100', 'Africa', '210041', '6121', '2023-2025', '%', '20.1', 'E')
+    //   ET (Environment_Temperature_change_E_All_Data_(Normalized).csv):
+    //     SELECT "Area Code", Area, "Months Code", "Element Code", Year, Unit, Value, Flag
+    //     FROM read_csv(?, all_varchar=true)
+    //     WHERE "Area Code" = '5100' AND "Months Code" = '7020' AND "Element Code" = '7271'
+    //     ORDER BY CAST(Year AS INTEGER) DESC LIMIT 1;
+    //     -> ('5100', 'Africa', '7020', '7271', '2025', '°C', '1.318000', 'E')
+    const regional = page.getByTestId('profile-section-regional');
+    await expect(regional.getByTestId('profile-region-quick')).toContainText('Compare with Africa');
+    await regional.getByTestId('profile-region-quick').click();
+    const regTable = regional.getByTestId('profile-regional-table');
+    await expect(regTable).toHaveAttribute('data-region', 'fao:5100', { timeout: 30_000 });
+    await expect(regTable.locator('tr[data-series="faostat.qcl.1717.5510"]')).toBeVisible();
+    const africaPouCell = regTable.locator('tr[data-series="faostat.fs.210041.6121"] td').nth(1);
+    await expect(africaPouCell).toContainText('20.1%');
+    await expect(africaPouCell).toContainText('2023–2025');
+    await expect(africaPouCell).toContainText('Estimated · E');
+    const africaTempCell = regTable.locator('tr[data-series="faostat.et.7020.7271"] td').nth(1);
+    await expect(africaTempCell).toContainText('1.32');
+    await expect(africaTempCell).toContainText('2025 (Dec to Nov)');
+    await expect(africaTempCell).toContainText('Estimated · E');
+    if (since115) expect(shardRequests).toEqual([]);
+
+    // Full profile CSV carries all themes plus the active Africa regional aggregate rows and source-verified goldens.
+    const csvBtn = page.getByTestId('download-profile-csv');
+    await expect(csvBtn).toBeEnabled({ timeout: 30_000 });
+    const [dl] = await Promise.all([page.waitForEvent('download'), csvBtn.click()]);
+    const csv = readFileSync((await dl.path()) as string, 'utf8');
+    expect(csv).toContain(`${manifest.release_id},production,subject,,faostat.qcl.1717.5510,`);
+    expect(csv).toContain(`${manifest.release_id},foodSecurity,subject,,faostat.fs.210041.6121,`);
+    expect(csv).toContain(`${manifest.release_id},climate,subject,,faostat.gt.6518.723113.source-3050,`);
+    expect(csv).toContain(`${manifest.release_id},regional_comparison,regional_aggregate,false,faostat.fs.210041.6121,`);
+    expect(csv).toMatch(/,fao:5100,Africa,aggregate,,,5100,2023-2025,2023-01-01,2025-12-31,multi_year,20\.1,20\.1,estimated,,,E,/);
+    expect(csv).toMatch(/,fao:5100,Africa,aggregate,,,5100,met-2025,2024-12-01,2025-11-30,annual,1\.318000,1\.318,estimated,,,E,/);
+
+    // Print media hides interactive navigation and controls while keeping brief content and citations visible.
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.shell__nav')).toBeHidden();
+    await expect(page.getByTestId('profile-actions')).toBeHidden();
+    await expect(page.getByTestId('profile-brief-disclaimer')).toBeVisible();
+    await expect(regTable).toBeVisible();
+    await expect(page.getByTestId('profile-brief-footer')).toBeVisible();
+    await page.emulateMedia({ media: 'screen' });
+    await expectNoAxeViolations(page);
+  });
 });

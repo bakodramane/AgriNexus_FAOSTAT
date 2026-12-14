@@ -142,4 +142,34 @@ describe('country profile from the latest-value index (M3-02, ADR 0006)', () => 
     expect(within(climate).getByTestId(`card-${gtId}`).querySelector('[data-testid="card-value"]')).toHaveTextContent('12,346');
     expect(requested.some((u) => u.includes(`/shards/${gtId}/`))).toBe(true);
   });
+
+  it.each([
+    ['en', '#/profile/m49:854?v=1', 'Different periods'],
+    ['fr', '#/profile/m49:854?v=1&lang=fr', 'Périodes différentes'],
+  ] as const)(
+    'notes differing native periods in the regional comparison table in %s without moving either value (M5-04)',
+    async (lang, hash, noteText) => {
+      const files = await buildFakeRelease({
+        indexed: true,
+        familyVersion: '1.15.0',
+        seriesId: 'faostat.qcl.1717.5510',
+        years: ['2019', '2024'],
+        shards: {
+          '2010': [row('m49:854', '2019', '900', 900, 'observed')],
+          '2020': [row('fao:5000', '2024', '9999', 9999, 'observed')],
+        },
+      });
+      const server = fakeServer(files);
+      const r = renderAtHash(<App />, hash, lang, server.fetcher);
+      stops.push(r.stop);
+      const regional = await screen.findByTestId('profile-section-regional');
+      act(() => within(regional).getByTestId('profile-region-quick').click());
+      const table = await within(regional).findByTestId('profile-regional-table');
+      const tr = table.querySelector('tr[data-series="faostat.qcl.1717.5510"]') as HTMLElement;
+      expect(tr).toHaveAttribute('data-periods-differ', 'true');
+      expect(within(tr).getByTestId('regional-periods-differ')).toHaveTextContent(noteText);
+      expect(tr).toHaveTextContent('2019');
+      expect(tr).toHaveTextContent('2024');
+    },
+  );
 });

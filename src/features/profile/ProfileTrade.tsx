@@ -3,7 +3,7 @@
 // each the latest value with its own period; then the main suppliers in the year of the latest import value,
 // with their shares of the total the area itself reports (FAOSTAT TCL), never of a partner sum alone.
 // The commodity shown first is the one with the largest latest import value (`defaultTradeItem`).
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { hasNumber, numericOrNull, partnerBreakdown, type PartnerValue, type Series, share, topPartners, type ViewState } from '@/core';
 import { type LatestValue, type LoadedRelease, tradeItems, useLatestValues, useTradeRows } from '@/data';
 import { formatNumber, formatPercent, useLang } from '@/i18n';
@@ -18,11 +18,13 @@ interface Props {
   areaName: string;
   holdOlder: boolean;
   update: (patch: Partial<ViewState>, mode?: 'push' | 'replace') => void;
+  /** Optional notification of the active commodity's card ids for full-profile CSV export (M5-04). */
+  onActiveTradeCards?: (cardIds: string[]) => void;
 }
 
 const yearOf = (periodId: string | undefined): number | null => (periodId && /^\d{4}$/.test(periodId) ? Number(periodId) : null);
 
-export function ProfileTrade({ release, geoId, areaName, holdOlder, update }: Props) {
+export function ProfileTrade({ release, geoId, areaName, holdOlder, update, onActiveTradeCards }: Props) {
   const { t, lang } = useLang();
   const entries = useMemo(() => release.manifest.trade ?? [], [release]);
   const items = useMemo(() => entries.map((e) => e.item_code), [entries]);
@@ -37,6 +39,10 @@ export function ProfileTrade({ release, geoId, areaName, holdOlder, update }: Pr
   const cardIds = useMemo(() => (entry ? tradeCardIds(entry, (id) => release.seriesById.has(id)) : []), [entry, release]);
   const cards = useLatestValues(cardIds, geoId, holdOlder);
 
+  useEffect(() => {
+    onActiveTradeCards?.(cardIds);
+  }, [cardIds, onActiveTradeCards]);
+
   let body: ReactNode;
   if (entries.length === 0) body = <p data-testid="profile-trade-none">{t('profile.trade.none')}</p>;
   else if (!item || !entry) body = <p role="status">{t('data.loading')}</p>;
@@ -44,16 +50,18 @@ export function ProfileTrade({ release, geoId, areaName, holdOlder, update }: Pr
     const importValue = cards.get(importValueId(item));
     body = (
       <>
-        <label>
-          {t('profile.trade.commodityLabel')}{' '}
-          <select value={item} onChange={(e) => setPicked(e.target.value)} data-testid="profile-trade-item">
-            {items.map((i) => (
-              <option key={i} value={i}>
-                {itemLabel(i)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="profile__controls">
+          <label>
+            {t('profile.trade.commodityLabel')}{' '}
+            <select value={item} onChange={(e) => setPicked(e.target.value)} data-testid="profile-trade-item">
+              {items.map((i) => (
+                <option key={i} value={i}>
+                  {itemLabel(i)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         {picked === null && <p className="indicator__note">{t('profile.trade.defaultNote', { area: areaName })}</p>}
         <ul className="value-cards">
           {cardIds.map((id) => {
