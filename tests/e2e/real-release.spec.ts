@@ -1031,4 +1031,54 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect.poll(() => page.evaluate(() => window.location.hash)).toContain(`r=${releaseId}`);
     expect(errors).toEqual([]);
   });
+
+  test('Share, Reproduce panel, and captioned PNG export work on Trade and Climate on the real release (M5-09)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      release_id: string;
+    };
+    const releaseId = manifest.release_id;
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    // Trade view: Share URL pinned to releaseId, Reproduce panel with codes/downloads, and captioned PNG export.
+    await page.goto('./#/trade/m49:818?v=1&i=faostat.tcl.15.5610&p=2024');
+    await expect(page.getByTestId('export-map-png')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('reproduce-toggle').click();
+    await expect(page.getByTestId('reproduce-share-url')).toHaveValue(new RegExp(`r=${releaseId}`));
+    await expect(page.getByTestId('reproduce-codes-faostat.tcl.15.5610')).toContainText('TCL');
+    await expect(page.getByTestId('reproduce-recipe-command')).toContainText(releaseId);
+
+    const [tradePngDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-png').click()]);
+    expect(tradePngDl.suggestedFilename()).toContain(releaseId);
+    expect(tradePngDl.suggestedFilename()).not.toContain('_SYNTHETIC');
+    const tradeStream = await tradePngDl.createReadStream();
+    const tradeChunks: Buffer[] = [];
+    if (tradeStream) {
+      for await (const chunk of tradeStream) tradeChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    const tradePng = Buffer.concat(tradeChunks);
+    expect(tradePng.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    expect(tradePng.readUInt32BE(16)).toBeGreaterThanOrEqual(1500);
+    expect(tradePng.length).toBeGreaterThan(15_000);
+    await expectNoAxeViolations(page);
+
+    // Climate view: Share, Reproduce panel, and captioned SVG/PNG on Germany temperature anomaly.
+    await page.goto('./#/climate/m49:276?v=1&i=faostat.et.7020.7271&p=met-2021');
+    await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('reproduce-toggle').click();
+    await expect(page.getByTestId('reproduce-share-url')).toHaveValue(new RegExp(`r=${releaseId}`));
+    await expect(page.getByTestId('reproduce-codes-faostat.et.7020.7271')).toContainText('ET');
+    const [climSvgDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
+    const climStream = await climSvgDl.createReadStream();
+    const climChunks: Buffer[] = [];
+    if (climStream) {
+      for await (const chunk of climStream) climChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    const climSvg = Buffer.concat(climChunks).toString('utf8');
+    expect(climSvg).toContain(releaseId);
+    expect(climSvg).toContain('data-export-section="caption"');
+    await expectNoAxeViolations(page);
+
+    expect(errors).toEqual([]);
+  });
 });

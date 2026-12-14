@@ -66,8 +66,13 @@ export interface ExportChartImageInput {
 
 /** Export any ECharts SVG chart container with title, legend, and full provenance caption. */
 export async function exportChartImage(input: ExportChartImageInput): Promise<void> {
-  const svgEl = input.container?.querySelector('svg');
-  if (!svgEl) return;
+  let svgEl = input.container?.querySelector('svg') ?? null;
+  // Wait briefly if the lazy ECharts chunk is still mounting its SVG element.
+  for (let i = 0; !svgEl && i < 30; i += 1) {
+    await new Promise((r) => setTimeout(r, 50));
+    svgEl = input.container?.querySelector('svg') ?? null;
+  }
+  if (!svgEl) throw new Error('Chart SVG element not ready for export');
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   for (const script of clone.querySelectorAll('script')) script.remove();
   const rect = svgEl.getBoundingClientRect();
