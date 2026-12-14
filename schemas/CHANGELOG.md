@@ -1,5 +1,12 @@
 # Schema changelog
 
+## 1.16.0 — 14 December 2026 (M5-06)
+
+Additive:
+
+- New entity schema `DomainInventory` (`schemas/domain-inventory.schema.json`, written to `catalogue/domains.json`): live FAOSTAT domain inventory pinned to the fetched `datasets_E.json` catalogue (code, name, group, topic, FAO dataset date, official and bulk URLs, size, rows, one of the three availability states `in_agrinexus` / `at_source_not_integrated` / `restricted_or_pending`, bilingual reason/caveat with owner actions and decisions, release series count/themes/licences, experimental flag, and proposed owner-editable `R-FAO-05` roadmap priority and short reasons), plus supplementary non-FAOSTAT source notes and an explicit non-FAOSTAT fisheries/databases note.
+- `ReleaseManifest`: `files[].schema` accepts `"domain-inventory"` (kind `"catalogue"`). 1.15.0 instances stay valid.
+
 ## 1.15.0 — 14 December 2026 (M5-02)
 
 Additive:

@@ -303,6 +303,35 @@ export type TradeObservation = ValueFields & {
     element_code: string;
   };
 };
+/**
+ * Date the FAOSTAT datasets_E.json catalogue was pinned.
+ */
+export type IsoDate1 = string;
+export type DomainEntry = {
+  code: string;
+  name: string;
+  group: string;
+  topic: string;
+  fao_date: IsoDate;
+  official_url: HttpsUrl;
+  bulk_url: HttpsUrl;
+  file_size: string;
+  file_rows: number | null;
+  availability: DomainAvailability;
+  reason: LocalisedText | null;
+  owner_actions: number[];
+  decisions: string[];
+  series_count: number;
+  themes: string[];
+  licence_ids: LicenceId[];
+  experimental: boolean;
+  roadmap: DomainRoadmap;
+};
+/**
+ * Exactly three availability states (R-FAO-01): in AgriNexus, at source (not yet integrated), or restricted/pending verification.
+ */
+export type DomainAvailability = "in_agrinexus" | "at_source_not_integrated" | "restricted_or_pending";
+export type RoadmapPriority = "integrated" | "high" | "medium" | "low" | "deferred";
 export type Rows = [
   GeoId,
   PeriodId,
@@ -353,6 +382,7 @@ export interface AgriNexusContracts {
   Observation?: Observation;
   TradeObservation?: TradeObservation;
   DerivedIndicator?: DerivedIndicator;
+  DomainInventory?: DomainInventory;
   Geometry?: Geometry;
   ReleaseManifest?: ReleaseManifest;
   ValidationReport?: ValidationReport;
@@ -466,6 +496,61 @@ export interface DerivedIndicator {
   status: "stable" | "experimental" | "deprecated";
 }
 /**
+ * Live FAOSTAT domain inventory pinned to the fetched datasets_E.json catalogue (1.16.0, M5-06; R-FAO-01, R-FAO-05). Lists every live FAOSTAT domain with its AgriNexus availability state, owner-action/decision caveats, and proposed owner-editable coverage roadmap, plus supplementary non-FAOSTAT sources. Never implies complete FAOSTAT coverage.
+ */
+export interface DomainInventory {
+  schema_family_version: string;
+  release_id: ReleaseId;
+  synthetic: boolean;
+  catalogue_date: IsoDate1;
+  catalogue_url: HttpsUrl;
+  catalogue_sha256: Sha256;
+  /**
+   * Coverage roadmap priorities are owner-editable proposals, never computed scores (R-FAO-05).
+   */
+  roadmap_status: "proposed";
+  non_faostat_note: LocalisedText1;
+  counts: DomainCounts;
+  domains: DomainEntry[];
+  supplementary_sources: SupplementarySourceNote[];
+}
+/**
+ * Text in English and French; both are required (R-UX-07).
+ */
+export interface LocalisedText1 {
+  en: string;
+  fr: string;
+}
+export interface DomainCounts {
+  total_live: number;
+  in_agrinexus: number;
+  at_source_not_integrated: number;
+  restricted_or_pending: number;
+}
+export interface DomainRoadmap {
+  priority: RoadmapPriority;
+  proposed: true;
+  reasons: DomainRoadmapReasons;
+}
+export interface DomainRoadmapReasons {
+  demand: LocalisedText;
+  coverage: LocalisedText;
+  quality: LocalisedText;
+  relevance: LocalisedText;
+  licence: LocalisedText;
+  size: LocalisedText;
+}
+export interface SupplementarySourceNote {
+  source_id: string;
+  name: LocalisedText;
+  availability: DomainAvailability;
+  licence_id: LicenceId;
+  official_url: HttpsUrl;
+  reason: LocalisedText;
+  owner_actions: number[];
+  decisions: string[];
+}
+/**
  * A boundary file and its mapping to geographies (R-DATA-05, R-STAT-05). In a release, catalogue/geometries.json lists these records and each boundary file is either a GeoJSON FeatureCollection whose features carry id = feature_id and properties geo_id and treatment, or (format topojson, from 1.3.0) a TopoJSON Topology with one object, boundaries, a GeometryCollection whose geometries carry the same id and properties.
  */
 export interface Geometry {
@@ -516,7 +601,7 @@ export interface ReleaseManifest {
    */
   scope?: "complete" | "entry";
   title: LocalisedText;
-  disclaimer: LocalisedText1;
+  disclaimer: LocalisedText2;
   build: {
     built_at: string;
     source_date_epoch: number | null;
@@ -650,7 +735,7 @@ export interface ReleaseManifest {
 /**
  * Text in English and French; both are required (R-UX-07).
  */
-export interface LocalisedText1 {
+export interface LocalisedText2 {
   en: string;
   fr: string;
 }
@@ -677,7 +762,8 @@ export interface Items {
     | "area-latest"
     | "trade-shard"
     | "trade-index"
-    | "trade-regions";
+    | "trade-regions"
+    | "domain-inventory";
   sha256: Sha256;
   bytes: number;
 }

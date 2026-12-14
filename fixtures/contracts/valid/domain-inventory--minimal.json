@@ -1,0 +1,123 @@
+{
+  "synthetic": true,
+  "schema": "domain-inventory",
+  "description": "Synthetic valid domain inventory covering all three availability states (1.16.0, M5-06).",
+  "instance": {
+    "schema_family_version": "1.16.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "catalogue_date": "2026-12-10",
+    "catalogue_url": "https://bulks-faostat.fao.org/production/datasets_E.json",
+    "catalogue_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "roadmap_status": "proposed",
+    "non_faostat_note": {
+      "en": "Fisheries (FishStatJ) and other FAO databases outside FAOSTAT are not listed unless verified in datasets_E.json.",
+      "fr": "Les pêches (FishStatJ) et les autres bases FAO hors FAOSTAT ne sont pas listées, sauf mention vérifiée dans datasets_E.json."
+    },
+    "counts": {
+      "total_live": 3,
+      "in_agrinexus": 1,
+      "at_source_not_integrated": 1,
+      "restricted_or_pending": 1
+    },
+    "domains": [
+      {
+        "code": "QCL",
+        "name": "Production: Crops and livestock products",
+        "group": "Production",
+        "topic": "Synthetic topic",
+        "fao_date": "2025-12-31",
+        "official_url": "https://www.fao.org/faostat/en/#data/QCL",
+        "bulk_url": "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip",
+        "file_size": "1KB",
+        "file_rows": 8,
+        "availability": "in_agrinexus",
+        "reason": null,
+        "owner_actions": [],
+        "decisions": [],
+        "series_count": 5,
+        "themes": ["agriculture.production"],
+        "licence_ids": ["L-01"],
+        "experimental": false,
+        "roadmap": {
+          "priority": "integrated",
+          "proposed": true,
+          "reasons": {
+            "demand": { "en": "Core production series.", "fr": "Séries centrales de production." },
+            "coverage": { "en": "Global annual.", "fr": "Couverture mondiale annuelle." },
+            "quality": { "en": "Official FAOSTAT domain.", "fr": "Domaine officiel FAOSTAT." },
+            "relevance": { "en": "Agriculture foundation.", "fr": "Socle du module Agriculture." },
+            "licence": { "en": "CC BY 4.0 (L-01).", "fr": "CC BY 4.0 (L-01)." },
+            "size": { "en": "1KB synthetic.", "fr": "1 Ko synthétique." }
+          }
+        }
+      },
+      {
+        "code": "PP",
+        "name": "Prices: Producer Prices",
+        "group": "Prices",
+        "topic": "Synthetic topic",
+        "fao_date": "2025-12-31",
+        "official_url": "https://www.fao.org/faostat/en/#data/PP",
+        "bulk_url": "https://bulks-faostat.fao.org/production/Prices_E_All_Data_(Normalized).zip",
+        "file_size": "1KB",
+        "file_rows": 10,
+        "availability": "at_source_not_integrated",
+        "reason": null,
+        "owner_actions": [],
+        "decisions": [],
+        "series_count": 0,
+        "themes": [],
+        "licence_ids": [],
+        "experimental": false,
+        "roadmap": {
+          "priority": "high",
+          "proposed": true,
+          "reasons": {
+            "demand": { "en": "High analyst interest.", "fr": "Forte demande analytique." },
+            "coverage": { "en": "Wide country coverage.", "fr": "Large couverture par pays." },
+            "quality": { "en": "Published with flags.", "fr": "Publié avec drapeaux." },
+            "relevance": { "en": "Complements food CPI.", "fr": "Complète l’IPC alimentaire." },
+            "licence": { "en": "FAOSTAT standard terms.", "fr": "Conditions standard FAOSTAT." },
+            "size": { "en": "Moderate archive.", "fr": "Archive de taille modérée." }
+          }
+        }
+      },
+      {
+        "code": "TM",
+        "name": "Trade: Detailed trade matrix",
+        "group": "Trade",
+        "topic": "Synthetic topic",
+        "fao_date": "2025-12-23",
+        "official_url": "https://www.fao.org/faostat/en/#data/TM",
+        "bulk_url": "https://bulks-faostat.fao.org/production/Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip",
+        "file_size": "1KB",
+        "file_rows": 11,
+        "availability": "restricted_or_pending",
+        "reason": {
+          "en": "Bilateral flows stay in local releases only while third-party terms review is open (owner action 12, D-123).",
+          "fr": "Les flux bilatéraux restent limités aux éditions locales tant que l’examen des conditions tierces reste ouvert (action propriétaire 12, D-123)."
+        },
+        "owner_actions": [12],
+        "decisions": ["D-123"],
+        "series_count": 0,
+        "themes": [],
+        "licence_ids": ["L-02"],
+        "experimental": false,
+        "roadmap": {
+          "priority": "deferred",
+          "proposed": true,
+          "reasons": {
+            "demand": { "en": "Bilateral trade analysis.", "fr": "Analyse du commerce bilatéral." },
+            "coverage": { "en": "Partner-level matrix.", "fr": "Matrice par partenaire." },
+            "quality": { "en": "Coverage varies by reporter.", "fr": "Couverture variable selon les déclarants." },
+            "relevance": { "en": "Local-only trade exploration.", "fr": "Exploration commerciale locale uniquement." },
+            "licence": { "en": "Third-party terms pending (L-02, owner action 12).", "fr": "Conditions tierces en attente (L-02, action propriétaire 12)." },
+            "size": { "en": "Large bilateral matrix.", "fr": "Matrice bilatérale volumineuse." }
+          }
+        }
+      }
+    ],
+    "supplementary_sources": []
+  }
+}

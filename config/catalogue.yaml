@@ -1,0 +1,436 @@
+# Data Catalogue availability rules and proposed R-FAO-05 coverage roadmap (M5-06; R-FAO-01, R-FAO-05).
+#
+# Rules:
+# - Exactly three availability states exist: `in_agrinexus`, `at_source_not_integrated`,
+#   and `restricted_or_pending`.
+# - A domain listed under `restricted_or_pending` stays `restricted_or_pending` even in local
+#   releases that carry it for offline review (such as TM under owner action 12 / D-123).
+# - Every domain that has published series in the release and is not in `restricted_or_pending`
+#   automatically becomes `in_agrinexus`; any optional caveat under `caveats` is attached to it.
+# - All other live FAOSTAT domains in `datasets_E.json` become `at_source_not_integrated`.
+# - Roadmap priorities are owner-editable proposals (`roadmap_status: proposed`), NEVER computed
+#   from invented numeric scores. Every priority lists short reasons across the six R-FAO-05
+#   criteria: demand, coverage, quality, relevance, licence, and size.
+
+roadmap_status: proposed
+
+non_faostat_note:
+  en: >-
+    This inventory is built strictly from FAOSTAT’s live bulk catalogue (datasets_E.json). Fisheries
+    and aquaculture databases (such as FishStatJ) and other FAO statistical systems outside FAOSTAT
+    are not listed here unless verified in datasets_E.json (which currently lists no fisheries domain).
+  fr: >-
+    Cet inventaire provient exclusivement du catalogue en ligne de téléchargement en masse de FAOSTAT
+    (datasets_E.json). Les bases de données sur les pêches et l’aquaculture (telles que FishStatJ) et
+    les autres systèmes statistiques de la FAO hors FAOSTAT ne figurent pas ici, sauf présence vérifiée
+    dans datasets_E.json (qui ne recense actuellement aucun domaine halieutique).
+
+restricted_or_pending:
+  TM:
+    owner_actions: [12]
+    decisions: [D-123]
+    licence_ids: [L-02]
+    reason:
+      en: >-
+        Bilateral trade flows, regional shares, and partner CSVs stay in local releases only while
+        third-party terms review is open (owner action 12, D-123). National trade totals (TCL) and
+        food balances (FBS) remain published under L-01.
+      fr: >-
+        Les flux commerciaux bilatéraux, les parts régionales et les CSV partenaires restent limités
+        aux éditions locales tant que l’examen des conditions tierces reste ouvert (action propriétaire
+        12, D-123). Les totaux nationaux (TCL) et les bilans alimentaires (FBS) restent publiés sous L-01.
+  OEA:
+    owner_actions: [8]
+    decisions: []
+    licence_ids: [L-01]
+    reason:
+      en: >-
+        Pending verification of ILO-sourced agricultural employment methodology and projection start
+        years before integration (owner action 8).
+      fr: >-
+        En attente de vérification de la méthodologie d’emploi agricole issue de l’OIT et des années de
+        début des projections avant intégration (action propriétaire 8).
+
+# Caveats attached to domains whose series are published (`in_agrinexus`) while an owner action remains open.
+caveats:
+  LC:
+    owner_actions: [1]
+    decisions: [D-118]
+    experimental: true
+    reason:
+      en: >-
+        MODIS land cover series are published as experimental and excluded from rankings (D-118);
+        third-party terms verification remains open (owner action 1).
+      fr: >-
+        Les séries MODIS d’occupation des sols sont publiées comme expérimentales et exclues des
+        classements (D-118) ; la vérification des conditions tierces reste ouverte (action propriétaire 1).
+  GT:
+    owner_actions: [4]
+    decisions: [D-111]
+    reason:
+      en: >-
+        Historical and estimated emissions (FAO TIER 1) are integrated by separate scope; forecast rows
+        carrying flag F (such as 2030 and 2050) stay excluded from stories while owner action 4 is open (D-111).
+      fr: >-
+        Les émissions historiques et estimées (FAO TIER 1) sont intégrées par périmètre distinct ; les
+        prévisions portant le drapeau F (telles que 2030 et 2050) restent exclues des récits tant que
+        l’action propriétaire 4 reste ouverte (D-111).
+  FS:
+    owner_actions: [9]
+    decisions: [D-42]
+    reason:
+      en: >-
+        Published PoU and FIES series keep their native three-year periods and confidence bounds;
+        verification of FAOSTAT’s exact FIES confidence-interval level remains open (owner action 9, D-42).
+      fr: >-
+        Les séries PoU et FIES conservent leurs périodes triennales d’origine et leurs bornes ; la
+        vérification du niveau exact d’intervalle de confiance FIES de FAOSTAT reste ouverte (action propriétaire 9, D-42).
+
+# Non-FAOSTAT supplementary sources shown beside (never inside) the FAOSTAT domain counts.
+supplementary_sources:
+  - source_id: unicef_jme
+    name:
+      en: UNICEF / WHO / World Bank Joint Malnutrition Estimates (JME)
+      fr: Estimations conjointes de la malnutrition UNICEF / OMS / Banque mondiale (JME)
+    availability: in_agrinexus
+    licence_id: L-07
+    official_url: https://data.unicef.org/resources/jme-report-2023/
+    owner_actions: [10]
+    decisions: [D-47]
+    reason:
+      en: >-
+        Integrated for SDG 2.2 child stunting and overweight via SDMX; confirmation of redistribution
+        terms remains open (owner action 10, D-47, L-07).
+      fr: >-
+        Intégré pour le retard de croissance et le surpoids de l’enfant (ODD 2.2) via SDMX ; la
+        confirmation des conditions de redistribution reste ouverte (action propriétaire 10, D-47, L-07).
+  - source_id: ipc
+    name:
+      en: Integrated Food Security Phase Classification (IPC) & Cadre Harmonisé
+      fr: Cadre intégré de classification de la sécurité alimentaire (IPC) et Cadre Harmonisé
+    availability: restricted_or_pending
+    licence_id: L-08
+    official_url: https://www.ipcinfo.org/
+    owner_actions: [2]
+    decisions: [D-48]
+    reason:
+      en: >-
+        Acute food-insecurity phases require an API access token and redistribution review (owner
+        action 2, L-08); quarantined from releases and never inferred from chronic indicators.
+      fr: >-
+        Les phases d’insécurité alimentaire aiguë exigent un jeton d’accès API et un examen des
+        conditions de redistribution (action propriétaire 2, L-08) ; tenues hors des éditions et jamais
+        déduites des indicateurs chroniques.
+
+# Default R-FAO-05 roadmap reasons used when a domain override omits a dimension.
+roadmap_defaults:
+  priority: low
+  reasons:
+    demand:
+      en: Specialist domain with lower day-to-day demand than core production, trade, food-security, and climate themes.
+      fr: Domaine spécialisé à demande plus ciblée que les thèmes centraux production, commerce, sécurité alimentaire et climat.
+    coverage:
+      en: Country and year coverage varies by reporting programme; verify before ingesting.
+      fr: Couverture par pays et par année variable selon les déclarations ; à vérifier avant intégration.
+    quality:
+      en: Official FAOSTAT bulk archive with published flag codes; layout requires review before integration.
+      fr: Archive en masse officielle FAOSTAT avec drapeaux publiés ; structure à examiner avant intégration.
+    relevance:
+      en: Secondary thematic fit for the current four-module atlas scope.
+      fr: Pertinence thématique secondaire pour le périmètre actuel à quatre modules.
+    licence:
+      en: FAOSTAT open data terms (CC BY 4.0) subject to per-domain third-party check in LICENCE_REGISTER.md.
+      fr: Conditions ouvertes FAOSTAT (CC BY 4.0) sous réserve de vérification tierce par domaine dans LICENCE_REGISTER.md.
+    size:
+      en: Compact to moderate bulk archive; see catalogue FileSize and FileRows.
+      fr: Archive en masse compacte à modérée ; voir FileSize et FileRows du catalogue.
+
+# Owner-editable proposed roadmap table (R-FAO-05). Domains integrated in a release automatically
+# receive priority `integrated`; priorities below govern candidate ordering for non-integrated domains.
+roadmap_domains:
+  # --- Integrated in AgriNexus (15 domains in current real releases) ---
+  QCL:
+    priority: integrated
+    reasons:
+      demand: { en: Core crops and livestock production, area, and yield statistics., fr: Statistiques centrales de production, superficie et rendement agricoles. }
+      coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
+      quality: { en: Verified layout and published FAOSTAT flags., fr: Structure vérifiée et drapeaux FAOSTAT publiés. }
+      relevance: { en: Foundation of the Agriculture module and country profiles., fr: Socle du module Agriculture et des fiches pays. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Large normalised archive (~88 MB compressed); filtered to registered items., fr: Archive normalisée volumineuse (~88 Mo compressée) ; filtrée aux produits enregistrés. }
+  RL:
+    priority: integrated
+    reasons:
+      demand: { en: Essential agricultural land and irrigation indicators., fr: Indicateurs essentiels de terres agricoles et d’irrigation. }
+      coverage: { en: Global annual land-use series from 1961., fr: Séries annuelles mondiales d’utilisation des terres depuis 1961. }
+      quality: { en: Verified layout and consistent area units., fr: Structure vérifiée et unités de superficie cohérentes. }
+      relevance: { en: Shared across Agriculture inputs and Climate & Resources., fr: Partagé entre Agriculture (intrants) et Climat et ressources. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Moderate archive (~15 MB compressed)., fr: Archive modérée (~15 Mo compressée). }
+  RFN:
+    priority: integrated
+    reasons:
+      demand: { en: Key nutrient inputs (N, P2O5, K2O) for productivity context., fr: Intrants nutritifs clés (N, P2O5, K2O) pour le contexte de productivité. }
+      coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
+      quality: { en: Verified layout with published flags., fr: Structure vérifiée avec drapeaux publiés. }
+      relevance: { en: Agriculture inputs theme., fr: Thème des intrants agricoles. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Small archive (~4 MB compressed)., fr: Petite archive (~4 Mo compressée). }
+  RP:
+    priority: integrated
+    reasons:
+      demand: { en: Agricultural pesticide use for input and sustainability analysis., fr: Usage des pesticides agricoles pour l’analyse des intrants et de la durabilité. }
+      coverage: { en: Global annual series from 1990., fr: Séries annuelles mondiales depuis 1990. }
+      quality: { en: Verified layout and units., fr: Structure et unités vérifiées. }
+      relevance: { en: Agriculture inputs theme., fr: Thème des intrants agricoles. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Small archive (~2 MB compressed)., fr: Petite archive (~2 Mo compressée). }
+  FS:
+    priority: integrated
+    reasons:
+      demand: { en: Core SDG 2.1 undernourishment (PoU), FIES, and dietary supply., fr: Indicateurs centraux ODD 2.1 (PoU, FIES) et disponibilités alimentaires. }
+      coverage: { en: Global three-year rolling and annual series., fr: Séries mondiales triennales glissantes et annuelles. }
+      quality: { en: Verified layout; censored <2.5 values and bounds preserved (owner action 9 open on FIES CI level)., fr: Structure vérifiée ; valeurs censurées <2,5 et bornes conservées (action propriétaire 9 ouverte sur le niveau IC FIES). }
+      relevance: { en: Core of the Food Security module and SDG 2 tracker., fr: Cœur du module Sécurité alimentaire et du suivi ODD 2. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Small archive (~5 MB compressed)., fr: Petite archive (~5 Mo compressée). }
+  CAHD:
+    priority: integrated
+    reasons:
+      demand: { en: Cost and affordability of a healthy diet across countries., fr: Coût et accessibilité économique d’une alimentation saine par pays. }
+      coverage: { en: Global annual series from 2017., fr: Séries annuelles mondiales depuis 2017. }
+      quality: { en: Verified layout with PPP currency units kept distinct., fr: Structure vérifiée avec unités en PPA conservées distinctes. }
+      relevance: { en: Food Security diet affordability theme and Preset 3 story., fr: Thème d’accessibilité de l’alimentation et récit guidé 3. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Very small archive (<1 MB compressed)., fr: Archive très compacte (<1 Mo compressée). }
+  OA:
+    priority: integrated
+    reasons:
+      demand: { en: Annual population denominators (total, rural, urban)., fr: Dénominateurs démographiques annuels (totale, rurale, urbaine). }
+      coverage: { en: Global annual series., fr: Séries annuelles mondiales. }
+      quality: { en: Verified UNDESA/FAOSTAT population layout., fr: Structure démographique UNDESA/FAOSTAT vérifiée. }
+      relevance: { en: Demographic context across Agriculture, Food Security, and Profiles., fr: Contexte démographique pour Agriculture, Sécurité alimentaire et fiches pays. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Moderate archive (~5 MB compressed)., fr: Archive modérée (~5 Mo compressée). }
+  WCAD:
+    priority: integrated
+    reasons:
+      demand: { en: Structural farm-holding counts and agricultural census rounds., fr: Nombre d’exploitations et cycles de recensement agricole. }
+      coverage: { en: Country census rounds (intermittent multi-decade periods)., fr: Cycles de recensement par pays (périodes pluridécennales). }
+      quality: { en: Verified layout with census-round periods preserved., fr: Structure vérifiée avec périodes de recensement préservées. }
+      relevance: { en: Agriculture structural context., fr: Contexte structurel agricole. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Very small archive (<1 MB compressed)., fr: Archive très compacte (<1 Mo compressée). }
+  CP:
+    priority: integrated
+    reasons:
+      demand: { en: Monthly food CPI and year-on-year food inflation., fr: IPC alimentaire mensuel et inflation alimentaire annuelle. }
+      coverage: { en: Broad monthly country coverage from 2000., fr: Large couverture mensuelle par pays depuis 2000. }
+      quality: { en: Verified layout; monthly series and documented annual mean., fr: Structure vérifiée ; séries mensuelles et moyenne annuelle documentée. }
+      relevance: { en: Food Security prices theme and Preset 3 story., fr: Thème prix alimentaires et récit guidé 3. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Small archive (~4 MB compressed)., fr: Petite archive (~4 Mo compressée). }
+  TCL:
+    priority: integrated
+    reasons:
+      demand: { en: Official annual national import and export totals by commodity., fr: Totaux nationaux officiels annuels d’importation et d’exportation par produit. }
+      coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
+      quality: { en: Verified layout; official denominators for trade shares., fr: Structure vérifiée ; dénominateurs officiels des parts commerciales. }
+      relevance: { en: Core of the Trade module, profiles, and stories., fr: Cœur du module Commerce, des fiches pays et des récits. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Large archive (~110 MB compressed); filtered to registered commodities., fr: Archive volumineuse (~110 Mo compressée) ; filtrée aux produits enregistrés. }
+  FBS:
+    priority: integrated
+    reasons:
+      demand: { en: Food Balance Sheets (2010–) for validated import dependency and self-sufficiency., fr: Bilans alimentaires (2010–) pour la dépendance aux importations et l’autosuffisance. }
+      coverage: { en: Global annual series from 2010., fr: Séries annuelles mondiales depuis 2010. }
+      quality: { en: Verified layout; stock variation kept visible alongside derived ratios., fr: Structure vérifiée ; variation de stocks visible à côté des ratios dérivés. }
+      relevance: { en: Trade and Food Security bridge (M3-09)., fr: Pont entre Commerce et Sécurité alimentaire (M3-09). }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Large archive (~90 MB compressed); filtered to registered commodity groups., fr: Archive volumineuse (~90 Mo compressée) ; filtrée aux groupes enregistrés. }
+  ET:
+    priority: integrated
+    reasons:
+      demand: { en: National meteorological-year land temperature change anomalies., fr: Anomalies nationales de température sur les terres en année météorologique. }
+      coverage: { en: Global series from 1961 against 1951–1980 baseline., fr: Séries mondiales depuis 1961 par rapport à la référence 1951–1980. }
+      quality: { en: Verified layout; Dec–Nov meteorological calendar preserved (D-113)., fr: Structure vérifiée ; calendrier météorologique déc.–nov. conservé (D-113). }
+      relevance: { en: Core of the Climate module and D-117 yield–temperature comparison., fr: Cœur du module Climat et comparaison rendement–température D-117. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Small archive (~4 MB compressed)., fr: Petite archive (~4 Mo compressée). }
+  GT:
+    priority: integrated
+    reasons:
+      demand: { en: Agrifood-system and farm-gate greenhouse gas emissions totals., fr: Totaux des émissions de gaz à effet de serre des systèmes agroalimentaires et à la ferme. }
+      coverage: { en: Global annual series from 1961 (FAO TIER 1)., fr: Séries annuelles mondiales depuis 1961 (FAO TIER 1). }
+      quality: { en: Separate scopes enforced (D-112); flag F forecasts excluded from stories (D-111, owner action 4)., fr: Périmètres distincts imposés (D-112) ; prévisions drapeau F exclues des récits (D-111, action propriétaire 4). }
+      relevance: { en: Core of the Climate & Resources module., fr: Cœur du module Climat et ressources. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Moderate archive (~25 MB compressed)., fr: Archive modérée (~25 Mo compressée). }
+  SDGB:
+    priority: integrated
+    reasons:
+      demand: { en: FAO-custodian SDG indicators including SDG 6.4.2 water stress., fr: Indicateurs ODD sous responsabilité FAO, dont le stress hydrique ODD 6.4.2. }
+      coverage: { en: Global annual series with values >100 % preserved., fr: Séries annuelles mondiales avec valeurs >100 % préservées. }
+      quality: { en: Verified layout and published flags., fr: Structure vérifiée et drapeaux publiés. }
+      relevance: { en: Climate water-stress theme and country profiles., fr: Thème stress hydrique et fiches pays. }
+      licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
+      size: { en: Small archive (~3 MB compressed)., fr: Petite archive (~3 Mo compressée). }
+  LC:
+    priority: integrated
+    reasons:
+      demand: { en: Satellite land-cover shares (MODIS) complementing reported land use., fr: Occupation des sols par satellite (MODIS) en complément de l’utilisation des terres. }
+      coverage: { en: Global annual series from 2001., fr: Séries annuelles mondiales depuis 2001. }
+      quality: { en: Experimental Earth-observation series; excluded from rankings (D-118)., fr: Séries expérimentales d’observation de la Terre ; exclues des classements (D-118). }
+      relevance: { en: Climate & Resources land-cover context., fr: Contexte d’occupation des sols dans Climat et ressources. }
+      licence: { en: Experimental third-party terms review open (L-06, owner action 1)., fr: Examen des conditions tierces expérimentales ouvert (L-06, action propriétaire 1). }
+      size: { en: Small archive (~2 MB compressed)., fr: Petite archive (~2 Mo compressée). }
+
+  # --- Restricted or pending verification ---
+  TM:
+    priority: deferred
+    reasons:
+      demand: { en: High demand for bilateral supplier exposure and regional trade flows., fr: Forte demande pour l’exposition aux fournisseurs bilatéraux et les flux régionaux. }
+      coverage: { en: Global reporter–partner matrix; coverage varies by reporter., fr: Matrice mondiale déclarant–partenaire ; couverture variable selon les déclarants. }
+      quality: { en: Reconciliation against TCL totals required; never sum partners to infer totals., fr: Rapprochement avec les totaux TCL requis ; ne jamais sommer les partenaires pour estimer un total. }
+      relevance: { en: Core local Trade Explorer capability, held local-only pending review., fr: Capacité locale centrale du module Commerce, maintenue locale en attente d’examen. }
+      licence: { en: Third-party terms review open (L-02, owner action 12, D-123)., fr: Examen des conditions tierces ouvert (L-02, action propriétaire 12, D-123). }
+      size: { en: Very large archive (>8 GB uncompressed); needs chunked processing., fr: Archive très volumineuse (>8 Go décompressée) ; traitement par lots requis. }
+  OEA:
+    priority: deferred
+    reasons:
+      demand: { en: Important for rural livelihoods and agricultural labour context., fr: Important pour les moyens d’existence ruraux et le travail agricole. }
+      coverage: { en: Global annual labour series with modelled ILO estimates., fr: Séries annuelles mondiales d’emploi incluant des estimations modélisées de l’OIT. }
+      quality: { en: Requires verification of ILO projection start year and break flags (owner action 8)., fr: Nécessite la vérification de l’année de début des projections OIT et des ruptures (action propriétaire 8). }
+      relevance: { en: Strong complement to Agriculture and socio-economic profiles., fr: Complément fort pour l’Agriculture et les fiches socio-économiques. }
+      licence: { en: Third-party ILO attribution review under owner action 8., fr: Examen d’attribution tierce OIT sous l’action propriétaire 8. }
+      size: { en: Small archive (~2 MB compressed)., fr: Petite archive (~2 Mo compressée). }
+
+  # --- High-priority proposed candidates ---
+  PP:
+    priority: high
+    reasons:
+      demand: { en: High demand for farm-gate price trends alongside production and food CPI., fr: Forte demande pour les prix à la production face aux volumes et à l’IPC alimentaire. }
+      coverage: { en: Broad annual country coverage by commodity., fr: Large couverture annuelle par pays et par produit. }
+      quality: { en: Multiple currency units (LCU, USD, SLC) require strict unit separation., fr: Unités monétaires multiples (LCU, USD, SLC) exigeant une séparation stricte. }
+      relevance: { en: Direct complement to Agriculture and Diet Affordability stories., fr: Complément direct d’Agriculture et des récits sur l’accessibilité alimentaire. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Moderate archive (~25 MB compressed)., fr: Archive modérée (~25 Mo compressée). }
+  QV:
+    priority: high
+    reasons:
+      demand: { en: Gross production value enables value-weighted agricultural comparisons., fr: La valeur brute de production permet des comparaisons agricoles pondérées en valeur. }
+      coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
+      quality: { en: Constant and current price bases must stay separate., fr: Les bases à prix constants et courants doivent rester séparées. }
+      relevance: { en: Strong extension of Agriculture production module., fr: Extension forte du module Production agricole. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Moderate archive (~35 MB compressed)., fr: Archive modérée (~35 Mo compressée). }
+  QI:
+    priority: high
+    reasons:
+      demand: { en: Official FAOSTAT production indices (aggregate and per capita)., fr: Indices officiels de production FAOSTAT (agrégés et par habitant). }
+      coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
+      quality: { en: Fixed 2014–2016 base period must be labelled explicitly., fr: La période de base 2014–2016 doit être étiquetée explicitement. }
+      relevance: { en: Direct Agriculture overview metric., fr: Indicateur synthétique direct pour Agriculture. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Moderate archive (~15 MB compressed)., fr: Archive modérée (~15 Mo compressée). }
+  SCL:
+    priority: high
+    reasons:
+      demand: { en: Commodity-level Supply Utilization Accounts bridge primary crops to food supply., fr: Les comptes disponibilités-utilisations relient les cultures primaires aux disponibilités alimentaires. }
+      coverage: { en: Global annual series from 2010., fr: Séries annuelles mondiales depuis 2010. }
+      quality: { en: Detailed item taxonomy requires mapping to QCL and FBS., fr: Taxonomie fine nécessitant une correspondance avec QCL et FBS. }
+      relevance: { en: Bridges Agriculture, Trade, and Food Security., fr: Relie Agriculture, Commerce et Sécurité alimentaire. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Large archive (~120 MB compressed); select key items only., fr: Archive volumineuse (~120 Mo compressée) ; sélectionner uniquement les produits clés. }
+  TI:
+    priority: high
+    reasons:
+      demand: { en: Official trade volume and unit-value indices., fr: Indices officiels de volume et de valeur unitaire du commerce. }
+      coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
+      quality: { en: Base period and index definition require clear labelling., fr: Période de base et définition d’indice à afficher clairement. }
+      relevance: { en: Natural complement to TCL in the Trade module., fr: Complément naturel de TCL dans le module Commerce. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Small archive (~4 MB compressed)., fr: Petite archive (~4 Mo compressée). }
+  ESB:
+    priority: high
+    reasons:
+      demand: { en: Soil nutrient budgets (N, P, K) connect fertilizer inputs to environmental sustainability., fr: Les bilans de nutriments des sols (N, P, K) relient les engrais à la durabilité environnementale. }
+      coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
+      quality: { en: Modelled cropland budgets require explicit method notes., fr: Bilans modélisés des terres cultivées exigeant des notes méthodologiques. }
+      relevance: { en: Bridges Agriculture inputs and Climate & Resources., fr: Relie intrants agricoles et Climat et ressources. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Small archive (~6 MB compressed)., fr: Petite archive (~6 Mo compressée). }
+  EM:
+    priority: high
+    reasons:
+      demand: { en: Emissions shares across agrifood systems for climate attribution., fr: Parts d’émissions des systèmes agroalimentaires pour le contexte climatique. }
+      coverage: { en: Global annual series., fr: Séries annuelles mondiales. }
+      quality: { en: Must respect separate scopes (D-112) and GWP basis rules., fr: Doit respecter les périmètres distincts (D-112) et les bases PRG. }
+      relevance: { en: Direct complement to GT in Climate & Resources., fr: Complément direct de GT dans Climat et ressources. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Small archive (~3 MB compressed)., fr: Petite archive (~3 Mo compressée). }
+  EI:
+    priority: high
+    reasons:
+      demand: { en: Emissions intensities per unit of commodity produced., fr: Intensités d’émissions par unité de produit agricole. }
+      coverage: { en: Global annual series for major livestock and rice items., fr: Séries annuelles mondiales pour l’élevage majeur et le riz. }
+      quality: { en: Commodity denominators must be shown explicitly., fr: Les dénominateurs par produit doivent être affichés explicitement. }
+      relevance: { en: Connects Climate emissions to Agriculture production., fr: Relie les émissions climatiques à la production agricole. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Small archive (~3 MB compressed)., fr: Petite archive (~3 Mo compressée). }
+  FO:
+    priority: high
+    reasons:
+      demand: { en: Forestry production and trade widen land-use and trade coverage., fr: La production et le commerce forestiers élargissent l’utilisation des terres et le commerce. }
+      coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
+      quality: { en: Distinct forestry volume units (m3, t) require unit care., fr: Unités forestières distinctes (m3, t) exigeant une gestion stricte des unités. }
+      relevance: { en: Complements land-use and land-cover modules., fr: Complète les volets utilisation et occupation des sols. }
+      licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
+      size: { en: Moderate archive (~25 MB compressed)., fr: Archive modérée (~25 Mo compressée). }
+
+  # --- Medium-priority proposed candidates ---
+  FBSH: { priority: medium }
+  SUA: { priority: medium }
+  TCLI: { priority: medium }
+  MK: { priority: medium }
+  IG: { priority: medium }
+  IC: { priority: medium }
+  EA: { priority: medium }
+  FDI: { priority: medium }
+  FDIQ: { priority: medium }
+  GFDI: { priority: medium }
+  HCES: { priority: medium }
+  MDDW: { priority: medium }
+  RFB: { priority: medium }
+  RFM: { priority: medium }
+  RM: { priority: medium }
+  RT: { priority: medium }
+  RY: { priority: medium }
+  RLIS: { priority: medium }
+  GCE: { priority: medium }
+  GF: { priority: medium }
+  GI: { priority: medium }
+  GLE: { priority: medium }
+  GN: { priority: medium }
+  GPP: { priority: medium }
+  GV: { priority: medium }
+  EMN: { priority: medium }
+  EK: { priority: medium }
+
+  # --- Low-priority proposed candidates ---
+  AE: { priority: low }
+  AF: { priority: low }
+  BE: { priority: low }
+  CB: { priority: low }
+  CBH: { priority: low }
+  CS: { priority: low }
+  FA: { priority: low }
+  FOP: { priority: low }
+  FT: { priority: low }
+  HS: { priority: low }
+  OER: { priority: low }
+  PA: { priority: low }
+  PD: { priority: low }
+  PE: { priority: low }
+  RA: { priority: low }
+  SXS: { priority: low }

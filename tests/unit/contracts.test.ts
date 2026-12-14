@@ -61,6 +61,7 @@ describe('data contracts', () => {
     expect(entitySchemas.sort()).toEqual(
       [
         'derived-indicator',
+        'domain-inventory',
         'geography',
         'geometry',
         'observation',

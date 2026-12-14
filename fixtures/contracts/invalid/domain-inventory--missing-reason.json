@@ -1,0 +1,58 @@
+{
+  "synthetic": true,
+  "schema": "domain-inventory",
+  "description": "Synthetic invalid domain inventory: restricted_or_pending domain missing a reason (1.16.0, M5-06).",
+  "instance": {
+    "schema_family_version": "1.16.0",
+    "release_id": "fixture-0001",
+    "synthetic": true,
+    "catalogue_date": "2026-12-10",
+    "catalogue_url": "https://bulks-faostat.fao.org/production/datasets_E.json",
+    "catalogue_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "roadmap_status": "proposed",
+    "non_faostat_note": {
+      "en": "Fisheries are not FAOSTAT.",
+      "fr": "Les pêches ne relèvent pas de FAOSTAT."
+    },
+    "counts": {
+      "total_live": 1,
+      "in_agrinexus": 0,
+      "at_source_not_integrated": 0,
+      "restricted_or_pending": 1
+    },
+    "domains": [
+      {
+        "code": "TM",
+        "name": "Trade: Detailed trade matrix",
+        "group": "Trade",
+        "topic": "",
+        "fao_date": "2025-12-23",
+        "official_url": "https://www.fao.org/faostat/en/#data/TM",
+        "bulk_url": "https://bulks-faostat.fao.org/production/Trade_DetailedTradeMatrix_E_All_Data_(Normalized).zip",
+        "file_size": "1KB",
+        "file_rows": 11,
+        "availability": "restricted_or_pending",
+        "reason": null,
+        "owner_actions": [12],
+        "decisions": ["D-123"],
+        "series_count": 0,
+        "themes": [],
+        "licence_ids": ["L-02"],
+        "experimental": false,
+        "roadmap": {
+          "priority": "deferred",
+          "proposed": true,
+          "reasons": {
+            "demand": { "en": "Bilateral trade.", "fr": "Commerce bilatéral." },
+            "coverage": { "en": "Global.", "fr": "Mondiale." },
+            "quality": { "en": "Varies.", "fr": "Variable." },
+            "relevance": { "en": "Trade.", "fr": "Commerce." },
+            "licence": { "en": "Pending.", "fr": "En attente." },
+            "size": { "en": "Large.", "fr": "Volumineux." }
+          }
+        }
+      }
+    ],
+    "supplementary_sources": []
+  }
+}

@@ -43,6 +43,7 @@ import polars as pl
 
 from agrinexus import __version__, contracts, derive, indexes, topology
 from agrinexus import breaks as breaks_rule
+from agrinexus import catalogue as domain_catalogue
 from agrinexus import themes as themes_register
 from agrinexus import units as units_register
 from agrinexus.harmonise import Harmonised, Issues, SeriesDef, SeriesKey, check_series_records, harmonise
@@ -278,6 +279,7 @@ def build_release(
     derived: Sequence[derive.Spec] = (),
     yield_checks: Mapping[str, Any] | None = None,
     trade: TradeStep | None = None,
+    domain_inventory: domain_catalogue.CatalogueSnapshot | None = None,
 ) -> BuildResult:
     """Build and write one release.
 
@@ -435,6 +437,17 @@ def build_release(
         for rec in records:
             _check(schema, rec, issues, path)
 
+    domains_record: dict[str, Any] | None = None
+    if domain_inventory is not None:
+        domains_record = domain_catalogue.build_domain_inventory(
+            release_id=release_id,
+            synthetic=synthetic,
+            snapshot=domain_inventory,
+            series_records=series_records,
+            source_records=source_records,
+        )
+        _check("domain-inventory", domains_record, issues, "catalogue/domains.json")
+
     geometry_files = _geometry_files(geometry, set(h.geographies), issues)
     shards = _shards(h, release_id, synthetic, issues)
     reconciliation = None
@@ -477,6 +490,8 @@ def build_release(
     files: Files = dict(geometry_files)
     for path, (schema, records) in catalogue.items():
         files[path] = ("catalogue", schema, dumps(records))
+    if domains_record is not None:
+        files["catalogue/domains.json"] = ("catalogue", "domain-inventory", dumps(domains_record))
     for entry, shard in shards:
         files[entry["path"]] = ("shard", "shard", dumps(shard))
     if trade_out is not None:

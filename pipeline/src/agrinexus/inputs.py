@@ -25,6 +25,7 @@ import yaml
 
 from agrinexus import (
     boundaries,
+    catalogue,
     derive,
     faostat,
     geography,
@@ -272,6 +273,12 @@ def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None
                 per_stratum=reconcile.PER_STRATUM,
             )
             inputs.append(SourceInput(record, harmoniser=lambda *_: None))
+        fixture_snapshot = catalogue.snapshot_from_file(
+            FIXTURE_FAOSTAT_DIR / "catalogue.json",
+            catalogue_date=cfg.built_at[:10],
+            catalogue_url=registry.faostat().catalogue_url,
+            allowed_hosts=registry.faostat().allowed_hosts,
+        )
         return build_release(
             release_id=cfg.release_id,
             synthetic=True,
@@ -290,6 +297,7 @@ def build_fixture_release(out_dir: Path, *, repository_commit: str | None = None
             derived=derived_reg.select(cfg.derived),
             yield_checks=derived_reg.qa if cfg.yield_checks else None,
             trade=step,
+            domain_inventory=fixture_snapshot,
         )
 
 
@@ -742,6 +750,14 @@ def build_real_release(
             else 0,
         )
 
+    cached_cat = faostat.cached_catalogue(data_dir, source.allowed_hosts)
+    if cfg.get("domain_inventory") is True and cached_cat is None:
+        raise InputError(
+            "no cached FAOSTAT catalogue; run `agrinexus fetch faostat --catalogue` "
+            "before building this release"
+        )
+    domain_snapshot = catalogue.snapshot_from_cached(cached_cat) if cached_cat is not None else None
+
     return build_release(
         release_id=release_id,
         synthetic=False,
@@ -763,4 +779,5 @@ def build_real_release(
         derived=derived_specs,
         yield_checks=derived_reg.qa if cfg.get("yield_checks") else None,
         trade=step,
+        domain_inventory=domain_snapshot,
     )

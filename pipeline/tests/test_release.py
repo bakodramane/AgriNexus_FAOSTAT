@@ -117,7 +117,7 @@ def test_every_file_satisfies_its_contract(built: Path) -> None:
                 m["feature_id"] for m in record["feature_mapping"]
             )
             continue
-        records = body if f["kind"] == "catalogue" else [body]
+        records = body if (f["kind"] == "catalogue" and isinstance(body, list)) else [body]
         for rec in records:
             assert contracts.errors(f["schema"], rec) == [], f["path"]
 

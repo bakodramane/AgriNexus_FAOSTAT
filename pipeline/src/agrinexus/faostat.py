@@ -67,6 +67,7 @@ class CatalogueEntry:
     date_update: str | None
     file_size: str | None
     file_rows: int | None
+    topic: str = ""
 
 
 def parse_catalogue(payload: Any, allowed_hosts: tuple[str, ...]) -> dict[str, CatalogueEntry]:
@@ -94,6 +95,7 @@ def parse_catalogue(payload: Any, allowed_hosts: tuple[str, ...]) -> dict[str, C
             date_update=(str(e["DateUpdate"]).strip() or None) if e["DateUpdate"] is not None else None,
             file_size=e.get("FileSize"),
             file_rows=int(rows) if isinstance(rows, (int, str)) and str(rows).isdigit() else None,
+            topic=str(e.get("Topic") or "").strip(),
         )
     return out
 
@@ -156,6 +158,116 @@ def _now() -> str:
 
 def domain_dir(data_dir: Path, domain: str) -> Path:
     return data_dir / "raw" / "faostat" / domain
+
+
+def catalogue_dir(data_dir: Path) -> Path:
+    return data_dir / "raw" / "faostat" / "catalogue"
+
+
+@dataclass(frozen=True)
+class CachedCatalogue:
+    """Pinned local copy of FAOSTAT's ``datasets_E.json`` (M5-06, R-FAO-01)."""
+
+    path: Path
+    catalogue_date: str
+    catalogue_url: str
+    sha256: str
+    retrieved_at_utc: str
+    entries: dict[str, CatalogueEntry]
+
+
+def cache_catalogue_bytes(
+    data_dir: Path,
+    body: bytes,
+    source: FaostatSource,
+    *,
+    retrieved_at_utc: str | None = None,
+) -> CachedCatalogue:
+    """Validate and cache ``datasets_E.json`` under ``<data>/raw/faostat/catalogue/``."""
+    import hashlib
+
+    try:
+        payload = json.loads(body)
+    except json.JSONDecodeError as exc:
+        raise SourceChanged("FAOSTAT catalogue is not valid JSON") from exc
+    entries = parse_catalogue(payload, source.allowed_hosts)
+    sha = hashlib.sha256(body).hexdigest()
+    now_utc = retrieved_at_utc or _now()
+    cat_date = now_utc[:10]
+    version = f"{cat_date}_{sha[:12]}"
+    vdir = catalogue_dir(data_dir) / version
+    cat_path = vdir / "datasets_E.json"
+    receipt_path = vdir / "receipt.json"
+    if not receipt_path.is_file() or not cat_path.is_file() or sha256_file(cat_path) != sha:
+        vdir.mkdir(parents=True, exist_ok=True)
+        cat_path.write_bytes(body)
+        receipt_path.write_text(
+            json.dumps(
+                {
+                    "catalogue_date": cat_date,
+                    "catalogue_url": source.catalogue_url,
+                    "retrieved_at_utc": now_utc,
+                    "sha256": sha,
+                    "bytes": len(body),
+                    "datasets": len(entries),
+                    "version": version,
+                    "pipeline_version": __version__,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    else:
+        existing = json.loads(receipt_path.read_text(encoding="utf-8"))
+        cat_date = str(existing.get("catalogue_date") or cat_date)
+        now_utc = str(existing.get("retrieved_at_utc") or now_utc)
+    pointer = catalogue_dir(data_dir) / "latest.json"
+    pointer.write_text(json.dumps({"version": version}) + "\n", encoding="utf-8")
+    return CachedCatalogue(
+        path=cat_path,
+        catalogue_date=cat_date,
+        catalogue_url=source.catalogue_url,
+        sha256=sha,
+        retrieved_at_utc=now_utc,
+        entries=entries,
+    )
+
+
+def fetch_and_cache_catalogue(http: Http, source: FaostatSource, data_dir: Path) -> CachedCatalogue:
+    """Download ``datasets_E.json`` and persist it under ``<data>/raw/faostat/catalogue/``."""
+    body = http.get_bytes(source.catalogue_url, max_bytes=MAX_CATALOGUE_BYTES)
+    return cache_catalogue_bytes(data_dir, body, source)
+
+
+def cached_catalogue(data_dir: Path, allowed_hosts: tuple[str, ...]) -> CachedCatalogue | None:
+    """Return the latest intact cached ``datasets_E.json``, or ``None`` if absent or damaged."""
+    pointer = catalogue_dir(data_dir) / "latest.json"
+    if not pointer.is_file():
+        return None
+    version = json.loads(pointer.read_text(encoding="utf-8"))["version"]
+    vdir = catalogue_dir(data_dir) / _safe_segment(version)
+    receipt_path = vdir / "receipt.json"
+    cat_path = vdir / "datasets_E.json"
+    if not receipt_path.is_file() or not cat_path.is_file():
+        return None
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if sha256_file(cat_path) != receipt.get("sha256"):
+        log.warning(
+            "cached FAOSTAT catalogue fails its checksum; re-fetch with `agrinexus fetch faostat --catalogue`"
+        )
+        return None
+    payload = json.loads(cat_path.read_text(encoding="utf-8"))
+    entries = parse_catalogue(payload, allowed_hosts)
+    return CachedCatalogue(
+        path=cat_path,
+        catalogue_date=str(receipt["catalogue_date"]),
+        catalogue_url=str(receipt["catalogue_url"]),
+        sha256=str(receipt["sha256"]),
+        retrieved_at_utc=str(receipt["retrieved_at_utc"]),
+        entries=entries,
+    )
 
 
 def latest_receipt(data_dir: Path, domain: str) -> tuple[Receipt, Path] | None:

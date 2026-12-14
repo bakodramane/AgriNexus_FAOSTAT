@@ -1,7 +1,7 @@
 // Contract constants shared by TypeScript readers; Python mirrors them in pipeline/src/agrinexus/contracts.py.
 
 /** Version of the schema family in schemas/ (semantic versioning; see schemas/README.md). */
-export const SCHEMA_FAMILY_VERSION = '1.15.0';
+export const SCHEMA_FAMILY_VERSION = '1.16.0';
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 
