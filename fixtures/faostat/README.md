@@ -17,10 +17,10 @@ Layout mirrors the official normalised bulk archives as inspected on 2026-12-10 
 - `GT/`: emissions totals with `Source Code` (`3050` FAO TIER 1 and `3051` UNFCCC, so the fixed-dimension
   filter is tested), farm-gate (`6996`) and agrifood-systems (`6518`) scopes, and a synthetic fixture-only
   AR6 element (`723114`) for GWP-basis comparability tests (M5-02). Synthetic values.
-- `SDGB/`: SDG indicators with water stress (`24027-_T`, including a valid value above 100 %) (M5-02).
-  Synthetic values.
-- `RL/`: land use with area equipped for irrigation (`6690`, Burkina Faso only so Côte d'Ivoire exercises
-  missing-is-not-zero) (M5-02). Synthetic values.
+- `SDGB/`: SDG indicators with water stress (`24027-_T`, including a valid value above 100 % and 10 synthetic
+  countries plus World for M5-03 scatter tests) (M5-02, M5-03). Synthetic values.
+- `RL/`: land use with area equipped for irrigation (`6690`, 10 synthetic countries for M5-03 scatter tests,
+  omitting Côte d'Ivoire so missing-is-not-zero stays exercised) (M5-02, M5-03). Synthetic values.
 - `LC/`: land cover (experimental MODIS tree-covered areas `6974`, element `5007`, no `Note` column as in
   the official archive) (M5-02). Synthetic values.
 

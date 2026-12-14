@@ -145,3 +145,91 @@ test('Compare accepts climate trends and enforces M4-02 comparability on split m
   await expect(page.getByTestId('svg-map')).toHaveCount(0);
   await expectNoAxeViolations(page);
 });
+
+test('Compare scatter: coefficients at n=10, withheld at n<10, tables, CSV, period rejection, D-117 opt-in, climate block, experimental, and French (M5-03)', async ({ page }) => {
+  const IRRIGATION = 'faostat.rl.6690.5110';
+  const YIELD = 'faostat.qcl.56.5412';
+  const POU = 'faostat.fs.210041.6121';
+
+  // 1. n = 10 paired countries: Pearson and Spearman shown, caveats, matched & excluded tables, URL round-trip, CSV.
+  await page.goto(`./#/compare?v=1&p=2023&sx=${CLIMATE_IDS.waterStress}&sy=${IRRIGATION}`);
+  await expect(page.getByTestId('scatter-chart')).toBeVisible();
+  await expect(page.getByTestId('scatter-n')).toHaveText('10');
+  await expect(page.getByTestId('scatter-withheld')).toHaveCount(0);
+  await expect(page.getByTestId('scatter-pearson')).toHaveText(/^-?\d\.\d{3}$/);
+  await expect(page.getByTestId('scatter-spearman')).toHaveText(/^-?\d\.\d{3}$/);
+  const caveats = page.getByTestId('scatter-caveats');
+  await expect(caveats).toContainText('Ecological-inference caveat');
+  await expect(caveats).toContainText('Selection caveat');
+  await expect(caveats).toContainText('Association is not causation');
+  await expect(page.getByTestId('scatter-table').locator('tbody tr')).toHaveCount(10);
+  const excludedTable = page.getByTestId('scatter-excluded-table');
+  await expect(excludedTable.locator('tr[data-geo="m49:384"]')).toHaveAttribute('data-reason', 'y_missing');
+  await expect(excludedTable.locator('tr[data-geo="fao:5000"]')).toHaveAttribute('data-reason', 'aggregate');
+  await expectNoAxeViolations(page);
+
+  // URL round-trip keeps sx, sy, and p.
+  await page.reload();
+  await expect(page.getByTestId('scatter-n')).toHaveText('10');
+  await expect(page).toHaveURL(/sx=faostat\.sdgb\.24027-_T\.6121.*sy=faostat\.rl\.6690\.5110/);
+
+  // CSV export carries summary row with coefficients, caveats, included countries, and excluded reasons.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-scatter').click()]);
+  const csv = readFileSync((await download.path()) as string, 'utf8');
+  expect(csv).toContain('row_type,release_id,alignment_rule,method,n,pearson_r,spearman_rho');
+  expect(csv).toContain('summary,fixture-0001,strict,pearson_and_spearman,10,');
+  expect(csv).toContain('Ecological-inference caveat');
+  expect(csv).toContain(',m49:384,');
+  expect(csv).toContain(',y_missing,');
+  expect(csv).toContain(',fao:5000,World,aggregate,');
+
+  // 2. n < 10: coefficients withheld with explicit reason, CSV records "withheld".
+  await page.goto(`./#/compare?v=1&p=2024&sx=${CLIMATE_IDS.farmGate}&sy=${PRODUCTION}`);
+  await expect(page.getByTestId('scatter-n')).toHaveText('2');
+  await expect(page.getByTestId('scatter-pearson')).toHaveText('Withheld');
+  await expect(page.getByTestId('scatter-spearman')).toHaveText('Withheld');
+  await expect(page.getByTestId('scatter-withheld')).toHaveAttribute('data-reason', 'too_few_pairs');
+  const [withheldDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-scatter').click()]);
+  const withheldCsv = readFileSync((await withheldDl.path()) as string, 'utf8');
+  expect(withheldCsv).toContain('summary,fixture-0001,strict,pearson_and_spearman,2,withheld,withheld,too_few_pairs,');
+  await expectNoAxeViolations(page);
+
+  // 3. Rejected periods: annual vs 3-year rolling average.
+  await page.goto(`./#/compare?v=1&sx=${PRODUCTION}&sy=${POU}`);
+  await expect(page.getByTestId('scatter-period-rejected')).toHaveAttribute('data-reason', 'annual_vs_rolling');
+  await expect(page.getByTestId('scatter-chart')).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  // 4. Calendar yield vs meteorological temperature: rejected strictly, unlocked by D-117 opt-in (sa=yt).
+  await page.goto(`./#/compare?v=1&sx=${YIELD}&sy=${CLIMATE_IDS.temperature}`);
+  await expect(page.getByTestId('scatter-period-rejected')).toHaveAttribute('data-reason', 'calendar_vs_meteorological');
+  await page.getByTestId('scatter-enable-yt').click();
+  await expect(page).toHaveURL(/sa=yt/);
+  await expect(page.getByTestId('scatter-alignment-note')).toBeVisible();
+  await expect(page.getByTestId('scatter-matched-period')).toContainText('2024 (Dec to Nov)');
+  await page.getByTestId('scatter-period').selectOption('2023');
+  await expect(page.getByTestId('scatter-matched-period')).toContainText('2023 (Dec to Nov)');
+  await expect(page.getByTestId('scatter-n')).toHaveText('1');
+  await expect(page.getByTestId('scatter-withheld')).toHaveAttribute('data-reason', 'too_few_pairs');
+  await expectNoAxeViolations(page);
+
+  // 5. Blocked climate pair: emissions scope mismatch draws nothing.
+  await page.goto(`./#/compare?v=1&sx=${CLIMATE_IDS.farmGate}&sy=${CLIMATE_IDS.agrifood}`);
+  await expect(page.getByTestId('scatter-blocked')).toHaveAttribute('data-reason', 'emissions_scope_mismatch');
+  await expect(page.getByTestId('scatter-chart')).toHaveCount(0);
+  await expect(page.getByTestId('scatter-table')).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  // 6. Experimental MODIS series shows its experimental notice and label.
+  await page.goto(`./#/compare?v=1&sx=${CLIMATE_IDS.landCover}&sy=${PRODUCTION}`);
+  await expect(page.getByTestId('scatter-experimental')).toBeVisible();
+  await expect(page.getByTestId('scatter-table')).toContainText('(experimental)');
+
+  // 7. French interface with caveats, tables, and axe.
+  await page.goto(`./#/compare?v=1&lang=fr&p=2023&sx=${CLIMATE_IDS.waterStress}&sy=${IRRIGATION}`);
+  await expect(page.getByTestId('scatter-n')).toHaveText('10');
+  await expect(page.getByTestId('scatter-caveats')).toContainText('inférence écologique');
+  await expect(page.getByTestId('scatter-caveats')).toContainText('causalité');
+  await expect(page.getByTestId('scatter-excluded-table')).toContainText('Agrégat');
+  await expectNoAxeViolations(page);
+});

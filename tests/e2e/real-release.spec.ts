@@ -759,4 +759,23 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     expect(gtCsv).toContain(',agrifood_systems,AR5,stable');
     await expectNoAxeViolations(page);
   });
+
+  test('Compare scatter on the real release pairs countries, excludes aggregates and missing areas, and reports n and caveats (M5-03)', async ({ page }) => {
+    await page.goto('./#/compare?v=1&p=2021&lite=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110');
+    await expect(page.getByTestId('scatter-chart')).toBeVisible({ timeout: 30_000 });
+    const nText = await page.getByTestId('scatter-n').textContent();
+    const n = Number((nText ?? '0').replace(/,/g, ''));
+    expect(n).toBeGreaterThanOrEqual(10);
+    await expect(page.getByTestId('scatter-withheld')).toHaveCount(0);
+    await expect(page.getByTestId('scatter-pearson')).toHaveText(/^-?\d\.\d{3}$/);
+    await expect(page.getByTestId('scatter-spearman')).toHaveText(/^-?\d\.\d{3}$/);
+    await expect(page.getByTestId('scatter-caveats')).toContainText('Ecological-inference caveat');
+    await expect(page.getByTestId('scatter-table').locator('tbody tr')).toHaveCount(n);
+    const excludedRows = page.getByTestId('scatter-excluded-table').locator('tbody tr');
+    expect(await excludedRows.count()).toBeGreaterThan(0);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-scatter').click()]);
+    const csv = readFileSync((await dl.path()) as string, 'utf8');
+    expect(csv).toContain(`summary,${JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')).release_id},strict,pearson_and_spearman,${n},`);
+    await expectNoAxeViolations(page);
+  });
 });

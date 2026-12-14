@@ -20,3 +20,58 @@ geographies:
     m49: '001'
     label: {en: World, fr: Monde}
     geo_type: aggregate
+  # Synthetic countries added in M5-03 so one fixture scatter pair reaches n = 10 paired countries.
+  - faostat_area: '133'
+    geo_id: m49:466
+    iso3: MLI
+    m49: '466'
+    label: {en: Mali, fr: Mali}
+    geo_type: country
+  - faostat_area: '158'
+    geo_id: m49:562
+    iso3: NER
+    m49: '562'
+    label: {en: Niger, fr: Niger}
+    geo_type: country
+  - faostat_area: '195'
+    geo_id: m49:686
+    iso3: SEN
+    m49: '686'
+    label: {en: Senegal, fr: Sénégal}
+    geo_type: country
+  - faostat_area: '81'
+    geo_id: m49:288
+    iso3: GHA
+    m49: '288'
+    label: {en: Ghana, fr: Ghana}
+    geo_type: country
+  - faostat_area: '159'
+    geo_id: m49:566
+    iso3: NGA
+    m49: '566'
+    label: {en: Nigeria, fr: Nigéria}
+    geo_type: country
+  - faostat_area: '114'
+    geo_id: m49:404
+    iso3: KEN
+    m49: '404'
+    label: {en: Kenya, fr: Kenya}
+    geo_type: country
+  - faostat_area: '238'
+    geo_id: m49:231
+    iso3: ETH
+    m49: '231'
+    label: {en: Ethiopia, fr: Éthiopie}
+    geo_type: country
+  - faostat_area: '143'
+    geo_id: m49:504
+    iso3: MAR
+    m49: '504'
+    label: {en: Morocco, fr: Maroc}
+    geo_type: country
+  - faostat_area: '59'
+    geo_id: m49:818
+    iso3: EGY
+    m49: '818'
+    label: {en: Egypt, fr: Égypte}
+    geo_type: country
