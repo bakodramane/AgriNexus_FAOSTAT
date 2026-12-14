@@ -13,6 +13,7 @@ export * from './statistics/periods';
 export * from './statistics/aggregate';
 export * from './statistics/symbols';
 export * from './export/csv';
+export * from './export/profile';
 export * from './export/scatter';
 export * from './export/trade';
 export * from './state';

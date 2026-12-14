@@ -1,6 +1,6 @@
 // Country profile model (M2-11; R-PROF-01, R-PROF-02). Synthetic values only.
 import { describe, expect, it } from 'vitest';
-import type { Observation, ObservationStatus, Series } from '@/core';
+import type { Geography, Observation, ObservationStatus, Series } from '@/core';
 import {
   CLIMATE_CARD_IDS,
   climateCardIds,
@@ -13,6 +13,9 @@ import {
   livestockSeries,
   profileCards,
   profileSections,
+  regionalAggregates,
+  regionalComparisonIds,
+  suggestedRegionId,
   tradeCardIds,
 } from '@/features/profile/model';
 
@@ -152,6 +155,41 @@ describe('profile climate (M4-07, R-PROF-01, R-PROF-02)', () => {
       'faostat.et.7020.7271',
       'faostat.gt.6518.723113.source-3050',
       'faostat.lc.6974.5007',
+    ]);
+  });
+});
+
+describe('profile regional comparison (M5-04; R-PROF-04, R-DATA-12)', () => {
+  const geo = (geo_id: string, en: string, geo_type: Geography['geo_type'], m49: string | null = null, parents: string[] = []): Geography =>
+    ({ geo_id, label: { en, fr: en }, geo_type, m49, parent_geo_ids: parents }) as unknown as Geography;
+
+  const geos = [
+    geo('m49:854', 'Burkina Faso', 'country', '854'),
+    geo('m49:276', 'Germany', 'country', '276'),
+    geo('m49:250', 'France', 'country', '250', ['fao:5404']),
+    geo('fao:5404', 'Western Europe', 'aggregate'),
+    geo('fao:5100', 'Africa', 'aggregate'),
+    geo('fao:51000', 'Africa (excluding intra-trade)', 'aggregate'),
+    geo('fao:5000', 'World', 'aggregate'),
+  ];
+
+  it('lists only published regional and global aggregates, excludes intra-trade variants, and puts World first', () => {
+    const aggs = regionalAggregates(geos, 'en', cmp);
+    expect(aggs.map((g) => g.geo_id)).toEqual(['fao:5000', 'fao:5100', 'fao:5404']);
+  });
+
+  it('suggests published parent_geo_id first, then Africa for UN M49 Africa countries, then World', () => {
+    const aggs = regionalAggregates(geos, 'en', cmp);
+    expect(suggestedRegionId(geos[2] as Geography, aggs)).toBe('fao:5404');
+    expect(suggestedRegionId(geos[0] as Geography, aggs)).toBe('fao:5100');
+    expect(suggestedRegionId(geos[1] as Geography, aggs)).toBe('fao:5000');
+  });
+
+  it('keeps only regional comparison series present in the release', () => {
+    const present = new Set(['faostat.qcl.56.5510', 'faostat.sdgb.24027-_T.6121']);
+    expect(regionalComparisonIds((id) => present.has(id))).toEqual([
+      'faostat.qcl.56.5510',
+      'faostat.sdgb.24027-_T.6121',
     ]);
   });
 });

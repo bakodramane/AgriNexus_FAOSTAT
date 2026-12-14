@@ -1,0 +1,118 @@
+/* Country profile actions, brief header/footer, and print-friendly stylesheet (M5-04; R-PROF-04, P-PR-02, P-SH-14). */
+.profile__actions,
+.profile__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.profile__actions button,
+.profile__controls button {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.profile__actions button:disabled,
+.profile__controls button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.profile__actions button:focus-visible,
+.profile__controls button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.profile__brief-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.profile__brief-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.profile__brief-disclaimer {
+  display: none;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+.profile__brief-footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.profile__brief-citations {
+  margin: 0.5rem 0;
+  padding-inline-start: 1.25rem;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  .profile__actions,
+  .profile__controls,
+  .profile__picker,
+  .value-card button,
+  .indicator__buttons {
+    display: none !important;
+  }
+
+  .profile__brief-disclaimer {
+    display: block;
+    color: #222;
+  }
+
+  .profile__brief-header,
+  .profile__brief-footer {
+    color: #000;
+    border-color: #666;
+  }
+
+  .profile__brief-meta {
+    color: #222;
+  }
+
+  .value-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .value-card,
+  .table-scroll tr,
+  .profile__brief-footer {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .table-scroll {
+    overflow: visible !important;
+  }
+}
