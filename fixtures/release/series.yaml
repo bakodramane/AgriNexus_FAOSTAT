@@ -285,6 +285,22 @@ series:
     gwp_basis: AR6
     display_precision: 0
     status: stable
+  - series_id: faostat.gt.5058.723113.source-3050
+    # Synthetic GT series with a 2024 flag E row and a newer 2030 flag F forecast row so stories
+    # prove they read the newest non-F observation rather than hiding 2024 behind 2030 (M5-06 Step 0).
+    themes: [climate.emissions]
+    domain: GT
+    item: {code: '5058', label: {en: Enteric fermentation, fr: Fermentation entérique}, taxonomy: faostat_item}
+    element: {code: '723113', label: {en: 'Emissions (CO2eq) (AR5)', fr: 'Émissions (équivalent CO2) (AR5)'}}
+    label: {en: 'Enteric fermentation emissions (CO2 equivalent, AR5)', fr: 'Émissions de la fermentation entérique (équivalent CO2, AR5)'}
+    dimensions: [{name: source, values: ['3050']}]
+    source_unit: kt
+    unit: {code: kt, label: {en: kilotonnes, fr: kilotonnes}, multiplier: 1000}
+    period_frequency: annual
+    emissions_scope: farm_gate
+    gwp_basis: AR5
+    display_precision: 0
+    status: stable
   - series_id: faostat.sdgb.24027-_T.6121
     themes: [climate.water]
     domain: SDGB

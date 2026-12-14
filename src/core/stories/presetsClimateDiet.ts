@@ -1,13 +1,7 @@
-// Story Presets 2, 3, and 4 (M5-05; BUILD_BRIEF 6.3, R-STORY 2, 3, 4; R-STAT-01, R-STAT-03,
-// R-STAT-04, D-111, D-112, D-117, D-125).
-// - Preset 2: Climate and production (D-117 calendar yield year N paired with Dec–Nov temperature
-//   year met-N over common reporting years, plus M5-03 cross-country scatter correlation with
-//   n >= 10, ecological-inference, selection, and non-causal caveats).
-// - Preset 3: Diet affordability and markets (food CPI, food price inflation, healthy-diet PPP cost,
-//   unaffordability, and food supply — each in its own unit with zero unit conversion).
-// - Preset 4: Resource use and production (land, experimental MODIS land cover, irrigation, water
-//   stress, yield, and farm-gate vs agrifood-system emissions kept strictly separate via
-//   `compareSeries`, with flag F forecasts excluded and documented per D-111 / owner action 4).
+// Story Presets 2, 3, and 4 (M5-05, refined M5-06; BUILD_BRIEF 6.3, R-STORY 2, 3, 4; R-STAT-01,
+// R-STAT-03, R-STAT-04, D-111, D-112, D-117, D-125).
+// - Story-computed correlation facts use the `story.` prefix (`story.pearson.*`, `story.spearman.*`).
+// - All display labels live in `src/i18n/messages/` (`stories.labels.*`), never hardcoded in core.
 import type { Geography, Observation, Period, Series } from '../contracts';
 import { buildScatter, matchScatterPeriods } from '../statistics/scatter';
 import { hasNumber, numericOrNull } from '../values';
@@ -27,7 +21,7 @@ import type {
   StoryStatement,
 } from './types';
 
-const CORR_UNIT: Series['unit'] = { code: 'r', label: { en: 'correlation (−1 to 1)', fr: 'corrélation (−1 à 1)' }, multiplier: 1 };
+const CORR_UNIT: Series['unit'] = { code: 'r', label: { en: '', fr: '' }, multiplier: 1 };
 
 export interface Preset2Input {
   ctx: StoryCatalogueContext;
@@ -61,9 +55,7 @@ export function buildClimateProductionStory(input: Preset2Input): StoryResult {
       kind: 'unavailable',
       params: {
         area: geography.label,
-        seriesLabel: !yieldSeries
-          ? { en: 'Crop yield', fr: 'Rendement des cultures' }
-          : { en: 'Temperature change on land', fr: 'Variation de température sur les terres' },
+        seriesLabelKey: !yieldSeries ? 'stories.labels.cropYield' : 'stories.labels.temperatureChange',
       },
       facts: [],
       link: null,
@@ -80,7 +72,7 @@ export function buildClimateProductionStory(input: Preset2Input): StoryResult {
           slot: { series: yieldSeries, loadState: yieldLoadState, observation: null, period: null, source: null },
           geography,
           fallbackSeriesId: yieldSeries.series_id,
-          fallbackLabel: yieldSeries.label,
+          fallbackLabelKey: 'stories.labels.cropYield',
           link: { module: 'agriculture', geography: geography.geo_id, indicator: yieldSeries.series_id, labelKey: 'stories.links.openAgriculture' },
         }),
       );
@@ -93,7 +85,7 @@ export function buildClimateProductionStory(input: Preset2Input): StoryResult {
           slot: { series: temperatureSeries, loadState: state, observation: null, period: null, source: null },
           geography,
           fallbackSeriesId: temperatureSeries.series_id,
-          fallbackLabel: temperatureSeries.label,
+          fallbackLabelKey: 'stories.labels.temperatureChange',
           link: { module: 'climate', geography: geography.geo_id, indicator: temperatureSeries.series_id, labelKey: 'stories.links.openClimate' },
         }),
       );
@@ -169,7 +161,7 @@ export function buildClimateProductionStory(input: Preset2Input): StoryResult {
           },
           geography,
           fallbackSeriesId: yieldSeries.series_id,
-          fallbackLabel: yieldSeries.label,
+          fallbackLabelKey: 'stories.labels.cropYield',
         });
         const tFact = buildSeriesFact({
           factId: 'temperature_latest_common',
@@ -182,7 +174,7 @@ export function buildClimateProductionStory(input: Preset2Input): StoryResult {
           },
           geography,
           fallbackSeriesId: temperatureSeries.series_id,
-          fallbackLabel: temperatureSeries.label,
+          fallbackLabelKey: 'stories.labels.temperatureChange',
         });
         statements.push({
           id: 'climate-yield-paired',
@@ -287,8 +279,8 @@ export function buildClimateProductionStory(input: Preset2Input): StoryResult {
             facts: [
               buildDerivedFact({
                 factId: 'scatter_pearson',
-                seriesId: `derived.pearson.${yieldSeries.series_id}.${temperatureSeries.series_id}`,
-                seriesLabel: { en: 'Cross-country Pearson r', fr: 'Corrélation r de Pearson entre pays' },
+                seriesId: `story.pearson.${yieldSeries.series_id}.${temperatureSeries.series_id}`,
+                labelKey: 'stories.labels.pearsonCorrelation',
                 geography,
                 periodId: xPid,
                 period: scatter.period.xPeriod,
@@ -303,8 +295,8 @@ export function buildClimateProductionStory(input: Preset2Input): StoryResult {
               }),
               buildDerivedFact({
                 factId: 'scatter_spearman',
-                seriesId: `derived.spearman.${yieldSeries.series_id}.${temperatureSeries.series_id}`,
-                seriesLabel: { en: 'Cross-country Spearman ρ', fr: 'Corrélation ρ de Spearman entre pays' },
+                seriesId: `story.spearman.${yieldSeries.series_id}.${temperatureSeries.series_id}`,
+                labelKey: 'stories.labels.spearmanCorrelation',
                 geography,
                 periodId: xPid,
                 period: scatter.period.xPeriod,
@@ -388,7 +380,7 @@ export function buildDietAffordabilityMarketsStory(input: Preset3Input): StoryRe
       slot: input.foodCpi,
       geography,
       fallbackSeriesId: cpiId,
-      fallbackLabel: { en: 'Food consumer price index', fr: 'Indice des prix à la consommation alimentaire' },
+      fallbackLabelKey: 'stories.labels.foodCpi',
       link: {
         module: 'food-security',
         geography: geography.geo_id,
@@ -407,7 +399,7 @@ export function buildDietAffordabilityMarketsStory(input: Preset3Input): StoryRe
       slot: input.foodInflation,
       geography,
       fallbackSeriesId: infId,
-      fallbackLabel: { en: 'Food price inflation', fr: 'Inflation des prix alimentaires' },
+      fallbackLabelKey: 'stories.labels.foodInflation',
       link: {
         module: 'food-security',
         geography: geography.geo_id,
@@ -426,7 +418,7 @@ export function buildDietAffordabilityMarketsStory(input: Preset3Input): StoryRe
       slot: input.healthyDietCost,
       geography,
       fallbackSeriesId: costId,
-      fallbackLabel: { en: 'Cost of a healthy diet (PPP)', fr: 'Coût d’une alimentation saine (PPA)' },
+      fallbackLabelKey: 'stories.labels.healthyDietCost',
       link: {
         module: 'food-security',
         geography: geography.geo_id,
@@ -445,10 +437,7 @@ export function buildDietAffordabilityMarketsStory(input: Preset3Input): StoryRe
       slot: input.dietUnaffordability,
       geography,
       fallbackSeriesId: unaffId,
-      fallbackLabel: {
-        en: 'Share unable to afford a healthy diet',
-        fr: 'Part de la population ne pouvant s’offrir une alimentation saine',
-      },
+      fallbackLabelKey: 'stories.labels.dietUnaffordability',
       denominator: 'total_population',
       link: {
         module: 'food-security',
@@ -468,7 +457,7 @@ export function buildDietAffordabilityMarketsStory(input: Preset3Input): StoryRe
       slot: input.foodSupply,
       geography,
       fallbackSeriesId: supplyId,
-      fallbackLabel: { en: 'Dietary energy supply', fr: 'Disponibilités énergétiques alimentaires' },
+      fallbackLabelKey: 'stories.labels.foodSupply',
       link: {
         module: 'food-security',
         geography: geography.geo_id,
@@ -509,6 +498,8 @@ export interface Preset4Input {
   cropYield: StorySeriesSlot;
   farmGateEmissions: StorySeriesSlot;
   agrifoodEmissions: StorySeriesSlot;
+  /** Optional enteric fermentation emissions slot (demonstrates non-F fallback when latest row carries flag F). */
+  entericEmissions?: StorySeriesSlot;
 }
 
 /** Preset 4 (R-STORY 4): Resource use and production (separate emissions scopes, flag F excluded per D-111). */
@@ -524,7 +515,7 @@ export function buildResourceUseProductionStory(input: Preset4Input): StoryResul
       slot: input.land,
       geography,
       fallbackSeriesId: landId,
-      fallbackLabel: { en: 'Agricultural land', fr: 'Terres agricoles' },
+      fallbackLabelKey: 'stories.labels.agriculturalLand',
       link: {
         module: 'climate',
         geography: geography.geo_id,
@@ -544,7 +535,7 @@ export function buildResourceUseProductionStory(input: Preset4Input): StoryResul
         slot: input.experimentalLandCover,
         geography,
         fallbackSeriesId: lcId,
-        fallbackLabel: input.experimentalLandCover.series.label,
+        fallbackLabelKey: 'stories.labels.landCoverExperimental',
         link: {
           module: 'climate',
           geography: geography.geo_id,
@@ -564,7 +555,7 @@ export function buildResourceUseProductionStory(input: Preset4Input): StoryResul
       slot: input.irrigation,
       geography,
       fallbackSeriesId: irrId,
-      fallbackLabel: { en: 'Land area equipped for irrigation', fr: 'Superficie équipée pour l’irrigation' },
+      fallbackLabelKey: 'stories.labels.irrigation',
       link: {
         module: 'climate',
         geography: geography.geo_id,
@@ -583,7 +574,7 @@ export function buildResourceUseProductionStory(input: Preset4Input): StoryResul
       slot: input.waterStress,
       geography,
       fallbackSeriesId: wsId,
-      fallbackLabel: { en: 'Level of water stress (SDG 6.4.2)', fr: 'Niveau de stress hydrique (ODD 6.4.2)' },
+      fallbackLabelKey: 'stories.labels.waterStress',
       link: {
         module: 'climate',
         geography: geography.geo_id,
@@ -602,7 +593,7 @@ export function buildResourceUseProductionStory(input: Preset4Input): StoryResul
       slot: input.cropYield,
       geography,
       fallbackSeriesId: yldId,
-      fallbackLabel: { en: 'Crop yield', fr: 'Rendement des cultures' },
+      fallbackLabelKey: 'stories.labels.cropYield',
       link: {
         module: 'agriculture',
         geography: geography.geo_id,
@@ -622,10 +613,7 @@ export function buildResourceUseProductionStory(input: Preset4Input): StoryResul
       slot: input.farmGateEmissions,
       geography,
       fallbackSeriesId: fgId,
-      fallbackLabel: {
-        en: 'Farm-gate emissions (CO2 equivalent, AR5)',
-        fr: 'Émissions à la ferme (équivalent CO2, AR5)',
-      },
+      fallbackLabelKey: 'stories.labels.farmGateEmissions',
       link: {
         module: 'climate',
         geography: geography.geo_id,
@@ -645,10 +633,7 @@ export function buildResourceUseProductionStory(input: Preset4Input): StoryResul
       slot: input.agrifoodEmissions,
       geography,
       fallbackSeriesId: afId,
-      fallbackLabel: {
-        en: 'Agrifood-system emissions (CO2 equivalent, AR5)',
-        fr: 'Émissions des systèmes agroalimentaires (équivalent CO2, AR5)',
-      },
+      fallbackLabelKey: 'stories.labels.agrifoodEmissions',
       link: {
         module: 'climate',
         geography: geography.geo_id,
@@ -659,6 +644,28 @@ export function buildResourceUseProductionStory(input: Preset4Input): StoryResul
       excludeForecast: true,
     }),
   );
+
+  if (input.entericEmissions?.series) {
+    const entId = input.entericEmissions.series.series_id;
+    statements.push(
+      buildSeriesStatement({
+        id: 'emissions-enteric',
+        factId: 'emissions_enteric',
+        slot: input.entericEmissions,
+        geography,
+        fallbackSeriesId: entId,
+        fallbackLabelKey: 'stories.labels.entericEmissions',
+        link: {
+          module: 'climate',
+          geography: geography.geo_id,
+          indicator: entId,
+          period: input.entericEmissions.observation?.period_id ?? null,
+          labelKey: 'stories.links.openClimate',
+        },
+        excludeForecast: true,
+      }),
+    );
+  }
 
   // Enforce M4-02 climate comparability rule (`compareSeries`) between the two emissions scopes.
   if (input.farmGateEmissions.series && input.agrifoodEmissions.series) {

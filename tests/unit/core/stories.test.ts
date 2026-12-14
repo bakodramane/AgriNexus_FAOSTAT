@@ -9,6 +9,7 @@ import {
   buildResourceUseProductionStory,
   buildTradeExposureStory,
   type Geography,
+  latestNonForecastObservation,
   type Observation,
   type Period,
   type Series,
@@ -285,8 +286,10 @@ describe('Preset 1: Production, trade, and food security (R-STORY 1)', () => {
     expect(sup?.params.coveragePct).toBeCloseTo(80, 6);
     const shareTotal = sup?.facts.find((f) => f.factId === 'top_supplier_share_total');
     const shareObs = sup?.facts.find((f) => f.factId === 'top_supplier_share_observed');
+    expect(shareTotal?.seriesId).toBe('story.supplier_share_total.tm.15.5622');
     expect(shareTotal?.numericValue).toBeCloseTo(40, 6);
     expect(shareTotal?.denominator).toBe('reported_total');
+    expect(shareObs?.seriesId).toBe('story.supplier_share_observed.tm.15.5622');
     expect(shareObs?.numericValue).toBeCloseTo(50, 6);
     expect(shareObs?.denominator).toBe('identified_partner_sum');
 
@@ -380,17 +383,22 @@ describe('Preset 5: Trade exposure and static hypothetical supplier loss (R-STOR
     const exp = story.statements.find((s) => s.id === 'hypothetical-exposure');
     expect(exp?.hypothetical).toBe(true);
     expect(exp?.facts.every((f) => f.hypothetical)).toBe(true);
+    expect(exp?.facts.every((f) => f.seriesId.startsWith('story.'))).toBe(true);
+    expect(exp?.facts.find((f) => f.factId === 'hypothetical_loss_amount')?.seriesId).toBe('story.exposure_amount.tm.15.5622');
     expect(exp?.facts.find((f) => f.factId === 'hypothetical_loss_amount')?.numericValue).toBeCloseTo(150, 8);
+    expect(exp?.facts.find((f) => f.factId === 'hypothetical_share_official_total')?.seriesId).toBe('story.exposure_share_total.tm.15.5622');
     expect(exp?.facts.find((f) => f.factId === 'hypothetical_share_official_total')?.numericValue).toBeCloseTo(15, 8);
     expect(exp?.facts.find((f) => f.factId === 'hypothetical_share_official_total')?.denominator).toBe('reported_total');
+    expect(exp?.facts.find((f) => f.factId === 'hypothetical_share_observed')?.seriesId).toBe('story.exposure_share_observed.tm.15.5622');
     expect(exp?.facts.find((f) => f.factId === 'hypothetical_share_observed')?.numericValue).toBeCloseTo((150 * 100) / 950, 8);
     expect(exp?.facts.find((f) => f.factId === 'hypothetical_share_observed')?.denominator).toBe('identified_partner_sum');
 
-    // CSV marks hypothetical=true on exposure rows and false on observed rows.
+    // CSV marks hypothetical=true on exposure rows, uses `story.*` IDs, and marks false on observed rows.
     const csv = storyCsv('fixture-0001', story, 'en');
     const lines = csv.slice(1).trimEnd().split('\r\n');
     expect(lines[0]).toBe(STORY_CSV_COLUMNS.join(','));
     expect(csv).toContain(',hypothetical-exposure,hypothetical,true,hypothetical_loss_amount,derived,static_supplier_exposure,');
+    expect(csv).toContain(',story.exposure_amount.tm.15.5622,');
     expect(csv).toContain(',reported-total,observation,false,reported_import_total,faostat,');
   });
 
@@ -457,6 +465,7 @@ describe('Preset 2: Climate and production (R-STORY 2, D-117, M5-03 scatter)', (
     expect(corr?.params.n).toBe(10);
     expect(corr?.params.pearson).toBeCloseTo(1, 10);
     expect(corr?.params.spearman).toBeCloseTo(1, 10);
+    expect(corr?.facts.every((f) => f.seriesId.startsWith('story.'))).toBe(true);
     expect(story10.notes.map((n) => n.id)).toEqual(expect.arrayContaining(['d117-pairing', 'ecological', 'selection', 'non-causal']));
 
     // With 9 countries, correlation is withheld (too_few_pairs).
@@ -589,6 +598,67 @@ describe('Preset 4: Resource use and production (R-STORY 4, D-111, D-112)', () =
 
     const lc = story.statements.find((s) => s.id === 'land-cover-experimental');
     expect(lc?.facts[0]?.experimental).toBe(true);
+    expect(story.notes.some((n) => n.id === 'flag-f-d111')).toBe(true);
+  });
+
+  it('picks the newest non-F observation when a series carries a newer 2030 flag F forecast (M5-06 Step 0)', () => {
+    const p2030: Period = {
+      period_id: '2030',
+      frequency: 'annual',
+      window_years: 1,
+      start: '2030-01-01',
+      end: '2030-12-31',
+      calendar: 'gregorian',
+      reference_year_policy: 'calendar_year',
+      season: null,
+      label: { en: '2030', fr: '2030' },
+    };
+    const periods = new Map([p2023, p2024, p2030].map((p) => [p.period_id, p]));
+    const obs2024 = makeObs('faostat.gt.5058.723113.source-3050', bfa.geo_id, '2024', 4321, {
+      flags: ['E'],
+      status: 'estimated',
+      dimensions: { source: '3050' },
+    });
+    const obs2024Other = makeObs('faostat.gt.5058.723113.source-3050', bfa.geo_id, '2024', 9999, {
+      flags: ['A'],
+      dimensions: { source: '3051' },
+    });
+    const obs2030F = makeObs('faostat.gt.5058.723113.source-3050', bfa.geo_id, '2030', 5000, {
+      flags: ['F'],
+      status: 'estimated',
+      dimensions: { source: '3050' },
+    });
+
+    const picked = latestNonForecastObservation([obs2030F, obs2024Other, obs2024], bfa.geo_id, periods, {
+      source: '3050',
+    });
+    expect(picked?.period_id).toBe('2024');
+    expect(picked?.numeric_value).toBe(4321);
+    expect(picked?.flags).toEqual(['E']);
+
+    const entS = makeSeries({
+      series_id: 'faostat.gt.5058.723113.source-3050',
+      domain: 'GT',
+      dimensions: [{ name: 'source', values: ['3050'] }],
+      emissions_scope: 'farm_gate',
+      gwp_basis: 'AR5',
+      unit: { code: 'kt', label: { en: 'kilotonnes', fr: 'kilotonnes' }, multiplier: 1000 },
+    });
+    const story = buildResourceUseProductionStory({
+      ctx: baseCtx(),
+      geography: bfa,
+      land: slot(landS, makeObs(landS.series_id, bfa.geo_id, '2024', 12000), p2024),
+      irrigation: slot(irrS, makeObs(irrS.series_id, bfa.geo_id, '2024', 55), p2024),
+      waterStress: slot(wsS, makeObs(wsS.series_id, bfa.geo_id, '2024', 112.93), p2024),
+      cropYield: slot(yldS, makeObs(yldS.series_id, bfa.geo_id, '2024', 1234), p2024),
+      farmGateEmissions: slot(fgS, makeObs(fgS.series_id, bfa.geo_id, '2024', 12345.6, { flags: ['E'] }), p2024),
+      agrifoodEmissions: slot(afS, makeObs(afS.series_id, bfa.geo_id, '2024', 25432.1, { flags: ['E'] }), p2024),
+      entericEmissions: slot(entS, picked, p2024),
+    });
+    const ent = story.statements.find((s) => s.id === 'emissions-enteric');
+    expect(ent?.templateKey).toBe('stories.statements.seriesValue');
+    expect(ent?.facts[0]?.periodId).toBe('2024');
+    expect(ent?.facts[0]?.numericValue).toBe(4321);
     expect(story.notes.some((n) => n.id === 'flag-f-d111')).toBe(true);
   });
 

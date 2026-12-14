@@ -1,9 +1,9 @@
-// Story facts CSV export (M5-05; R-EXP-02, R-EXP-03, R-BRAND-06, D-126).
+// Story facts CSV export (M5-05, refined M5-06; R-EXP-02, R-EXP-03, R-BRAND-06, D-126, D-127).
 // Exports every fact backing a story preset with provenance, formula/inputs for derived facts,
 // explicit denominator, M5-04 load states (`missing` vs `not_loaded_held` vs `not_loaded_error`),
 // and the `hypothetical` flag on static supplier-loss arithmetic.
 import type { StateLang } from '../state/model';
-import type { StoryResult } from '../stories/types';
+import type { StoryFact, StoryResult } from '../stories/types';
 import { type Cell, toCsv } from './csv';
 
 const t = (text: string | null | undefined): Cell => ({ text });
@@ -46,11 +46,17 @@ export const STORY_CSV_COLUMNS = [
   'experimental',
 ] as const;
 
-export function storyCsv(releaseId: string, story: StoryResult, lang: StateLang): string {
+export function storyCsv(
+  releaseId: string,
+  story: StoryResult,
+  lang: StateLang,
+  resolveLabel?: (fact: StoryFact) => string,
+): string {
   const rows: Cell[][] = [];
   for (const st of story.statements) {
     for (const f of st.facts) {
       const derived = f.provenance.kind === 'derived' ? f.provenance : null;
+      const label = resolveLabel ? resolveLabel(f) : (f.seriesLabel?.[lang] ?? f.labelKey ?? f.seriesId);
       rows.push([
         t(releaseId),
         t(story.presetId),
@@ -64,7 +70,7 @@ export function storyCsv(releaseId: string, story: StoryResult, lang: StateLang)
         t(derived ? derived.inputs.join('; ') : ''),
         t(f.denominator === 'none' ? '' : f.denominator),
         t(f.seriesId),
-        t(f.seriesLabel[lang]),
+        t(label),
         t(f.geoId),
         t(f.geoLabel[lang]),
         t(f.periodId ?? ''),

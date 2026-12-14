@@ -1,5 +1,5 @@
-// Pure story engine data contracts (M5-05; BUILD_BRIEF 6.3, R-STORY 1 to 5, R-STAT-01 to R-STAT-04,
-// R-BRAND-06, R-DATA-10, R-DATA-12). Zero React or browser imports.
+// Pure story engine data contracts (M5-05, refined M5-06; BUILD_BRIEF 6.3, R-STORY 1 to 5,
+// R-STAT-01 to R-STAT-04, R-BRAND-06, R-DATA-10, R-DATA-12). Zero React, browser, or UI copy.
 import type {
   Geography,
   LocalisedText,
@@ -37,8 +37,18 @@ export type StoryDenominatorKind =
 /** One traceable, verifiable fact backing a story statement. */
 export interface StoryFact {
   factId: string;
+  /** Release `series_id`, or a `story.*` identifier for figures calculated only inside a story. */
   seriesId: string;
-  seriesLabel: LocalisedText;
+  /** Release series bilingual label when backed by a catalogue Series; null for story-computed facts. */
+  seriesLabel: LocalisedText | null;
+  /** i18n label key (under `stories.labels.*`) used when `seriesLabel` is null. */
+  labelKey?: string;
+  /** Structured interpolation parameters for `labelKey`. */
+  labelParams?: {
+    commodity?: LocalisedText;
+    partner?: LocalisedText;
+    reductionPct?: number;
+  };
   geoId: string;
   geoLabel: LocalisedText;
   periodId: string | null;
@@ -95,7 +105,9 @@ export interface StoryStatementParams {
   area?: LocalisedText;
   commodity?: LocalisedText;
   seriesLabel?: LocalisedText;
+  seriesLabelKey?: string;
   secondSeriesLabel?: LocalisedText;
+  secondSeriesLabelKey?: string;
   partner?: LocalisedText;
   partners?: LocalisedText[];
   tiedCount?: number;

@@ -1,12 +1,8 @@
-// Story Presets 1 and 5 (M5-05; BUILD_BRIEF 6.3, R-STORY 1 & 5, R-STAT-01, R-STAT-02, P-TR-12).
-// - Preset 1: Production, trade, and food security (cereal production & yield, validated FBS import
-//   dependence, observed top suppliers with exact tie handling, and PoU & FIES kept distinct with
-//   their own multi-year periods).
-// - Preset 5: Trade exposure (reported TCL total, FBS dependency, observed supplier shares with both
-//   denominators, conditional HHI, and static hypothetical supplier loss via `exposure` from
-//   `src/core/trade/metrics.ts`, labelled hypothetical with no substitution or price forecast).
-// Both degrade cleanly with an explicit availability notice when bilateral TM shards are absent
-// under owner action 12 (D-123).
+// Story Presets 1 and 5 (M5-05, refined M5-06; BUILD_BRIEF 6.3, R-STORY 1 & 5, R-STAT-01,
+// R-STAT-02, P-TR-12).
+// - Story-computed facts carry the `story.` prefix (never `derived.*`) so they stay distinct from
+//   release series.
+// - All display labels live in `src/i18n/messages/` (`stories.labels.*`), never hardcoded in core.
 import type { Geography, LocalisedText, Period, Series, SourceRelease } from '../contracts';
 import { DEFAULT_STORY_REDUCTION_PCT } from '../state/model';
 import { exposure, share } from '../trade/metrics';
@@ -26,8 +22,9 @@ import type {
   StoryStatement,
 } from './types';
 
-const PERCENT_UNIT: Series['unit'] = { code: '%', label: { en: 'percent', fr: 'pour cent' }, multiplier: 1 };
-const INDEX_UNIT: Series['unit'] = { code: 'index', label: { en: 'index (0–1)', fr: 'indice (0–1)' }, multiplier: 1 };
+const PERCENT_UNIT: Series['unit'] = { code: '%', label: { en: '%', fr: '%' }, multiplier: 1 };
+const INDEX_UNIT: Series['unit'] = { code: 'index', label: { en: '', fr: '' }, multiplier: 1 };
+const FALLBACK_USD_UNIT: Series['unit'] = { code: '1000 USD', label: { en: '1000 USD', fr: '1000 USD' }, multiplier: 1000 };
 
 const yearOf = (periodId: string | null | undefined): string | null =>
   periodId && /^\d{4}$/.test(periodId) ? periodId : null;
@@ -40,11 +37,7 @@ function partnerValuesForFlow(
   const matching = bilateral.rows.filter(
     (r) => r.period_id === periodId && r.direction === 'import' && r.measure === 'value' && r.partner_geo_id !== null,
   );
-  const unit: Series['unit'] = matching[0]?.unit ?? {
-    code: '1000 USD',
-    label: { en: 'thousand US dollars', fr: 'milliers de dollars des États-Unis' },
-    multiplier: 1000,
-  };
+  const unit: Series['unit'] = matching[0]?.unit ?? FALLBACK_USD_UNIT;
   const flagsByPartner = new Map<string, string[]>();
   const values: PartnerValue[] = matching.map((r) => {
     const pid = r.partner_geo_id as string;
@@ -68,17 +61,16 @@ function buildTradeLoadFact(
   return {
     factId,
     seriesId: `faostat.tm.${commodity}.5622`,
-    seriesLabel: {
-      en: `Bilateral import value, ${commodityLabel.en}`,
-      fr: `Valeur des importations bilatérales : ${commodityLabel.fr}`,
-    },
+    seriesLabel: null,
+    labelKey: 'stories.labels.bilateralImports',
+    labelParams: { commodity: commodityLabel },
     geoId: geography.geo_id,
     geoLabel: geography.label,
     periodId: null,
     period: null,
     rawValue: null,
     numericValue: null,
-    unit: { code: '1000 USD', label: { en: 'thousand US dollars', fr: 'milliers de dollars des États-Unis' }, multiplier: 1000 },
+    unit: FALLBACK_USD_UNIT,
     displayPrecision: 0,
     status: loadState === 'held' ? 'not_loaded_held' : 'not_loaded_error',
     loadState,
@@ -129,7 +121,7 @@ function buildTopSuppliersStatement(opts: {
     period: null,
     reportedTotal: null,
     partnerValues: [] as PartnerValue[],
-    unit: { code: '1000 USD', label: { en: 'thousand US dollars', fr: 'milliers de dollars des États-Unis' }, multiplier: 1000 },
+    unit: FALLBACK_USD_UNIT,
     flagsByPartner: new Map<string, string[]>(),
     leaders: [] as { partner_geo_id: string; value: number }[],
     ranked: [] as { partner_geo_id: string; value: number }[],
@@ -158,7 +150,12 @@ function buildTopSuppliersStatement(opts: {
         id,
         templateKey: bilateral.loadState === 'held' ? 'stories.statements.seriesHeld' : 'stories.statements.seriesError',
         kind: 'notice',
-        params: { area: geography.label, seriesLabel: fact.seriesLabel, factId: fact.factId },
+        params: {
+          area: geography.label,
+          seriesLabelKey: 'stories.labels.bilateralImports',
+          commodity: commodityLabel,
+          factId: fact.factId,
+        },
         facts: [fact],
         link: tradeLink,
         hypothetical: false,
@@ -223,10 +220,9 @@ function buildTopSuppliersStatement(opts: {
     facts.push({
       factId: leaders.length === 1 ? 'top_supplier_value' : `tied_supplier_value_${leader.partner_geo_id}`,
       seriesId: tmSeriesId,
-      seriesLabel: {
-        en: `Reported imports from ${partnerLabel.en} (${commodityLabel.en})`,
-        fr: `Importations déclarées en provenance de ${partnerLabel.fr} (${commodityLabel.fr})`,
-      },
+      seriesLabel: null,
+      labelKey: 'stories.labels.partnerImports',
+      labelParams: { partner: partnerLabel, commodity: commodityLabel },
       geoId: geography.geo_id,
       geoLabel: geography.label,
       periodId,
@@ -255,11 +251,9 @@ function buildTopSuppliersStatement(opts: {
   facts.push(
     buildDerivedFact({
       factId: 'top_supplier_share_total',
-      seriesId: `derived.supplier_share_total.tm.${commodity}.5622`,
-      seriesLabel: {
-        en: `Share of official reported total (${commodityLabel.en})`,
-        fr: `Part du total officiel déclaré (${commodityLabel.fr})`,
-      },
+      seriesId: `story.supplier_share_total.tm.${commodity}.5622`,
+      labelKey: 'stories.labels.shareOfficialTotal',
+      labelParams: { commodity: commodityLabel },
       geography,
       periodId,
       period,
@@ -274,11 +268,9 @@ function buildTopSuppliersStatement(opts: {
     }),
     buildDerivedFact({
       factId: 'top_supplier_share_observed',
-      seriesId: `derived.supplier_share_observed.tm.${commodity}.5622`,
-      seriesLabel: {
-        en: `Share of observed identified-partner imports (${commodityLabel.en})`,
-        fr: `Part des importations de partenaires identifiés observés (${commodityLabel.fr})`,
-      },
+      seriesId: `story.supplier_share_observed.tm.${commodity}.5622`,
+      labelKey: 'stories.labels.shareObservedPartners',
+      labelParams: { commodity: commodityLabel },
       geography,
       periodId,
       period,
@@ -378,7 +370,7 @@ export function buildProductionTradeFoodSecurityStory(input: Preset1Input): Stor
       slot: input.cerealProduction,
       geography,
       fallbackSeriesId: prodSeriesId,
-      fallbackLabel: { en: 'Cereal production', fr: 'Production de céréales' },
+      fallbackLabelKey: 'stories.labels.cerealProduction',
       link: {
         module: 'agriculture',
         geography: geography.geo_id,
@@ -397,7 +389,7 @@ export function buildProductionTradeFoodSecurityStory(input: Preset1Input): Stor
       slot: input.cerealYield,
       geography,
       fallbackSeriesId: yieldSeriesId,
-      fallbackLabel: { en: 'Cereal yield', fr: 'Rendement des céréales' },
+      fallbackLabelKey: 'stories.labels.cerealYield',
       link: {
         module: 'agriculture',
         geography: geography.geo_id,
@@ -416,10 +408,8 @@ export function buildProductionTradeFoodSecurityStory(input: Preset1Input): Stor
       slot: input.fbsImportDependency,
       geography,
       fallbackSeriesId: depSeriesId,
-      fallbackLabel: {
-        en: `Food-balance import dependency (${commodityLabel.en})`,
-        fr: `Dépendance aux importations du bilan alimentaire (${commodityLabel.fr})`,
-      },
+      fallbackLabelKey: 'stories.labels.fbsImportDependency',
+      fallbackLabelParams: { commodity: commodityLabel },
       valueTemplateKey: 'stories.statements.fbsDependencyValue',
       denominator: 'domestic_supply_P_plus_M_minus_X',
       link: {
@@ -450,7 +440,7 @@ export function buildProductionTradeFoodSecurityStory(input: Preset1Input): Stor
     slot: input.pou,
     geography,
     fallbackSeriesId: pouSeriesId,
-    fallbackLabel: { en: 'Prevalence of undernourishment', fr: 'Prévalence de la sous-alimentation' },
+    fallbackLabelKey: 'stories.labels.pou',
     denominator: 'total_population',
     link: {
       module: 'food-security',
@@ -469,7 +459,7 @@ export function buildProductionTradeFoodSecurityStory(input: Preset1Input): Stor
     slot: input.fies,
     geography,
     fallbackSeriesId: fiesSeriesId,
-    fallbackLabel: { en: 'Food insecurity (FIES)', fr: 'Insécurité alimentaire (FIES)' },
+    fallbackLabelKey: 'stories.labels.fies',
     denominator: 'total_population',
     link: {
       module: 'food-security',
@@ -489,8 +479,8 @@ export function buildProductionTradeFoodSecurityStory(input: Preset1Input): Stor
       templateKey: 'stories.statements.periodsDifferNotice',
       kind: 'notice',
       params: {
-        seriesLabel: pouFact.seriesLabel,
-        secondSeriesLabel: fiesFact.seriesLabel,
+        ...(pouFact.seriesLabel ? { seriesLabel: pouFact.seriesLabel } : { seriesLabelKey: 'stories.labels.pou' }),
+        ...(fiesFact.seriesLabel ? { secondSeriesLabel: fiesFact.seriesLabel } : { secondSeriesLabelKey: 'stories.labels.fies' }),
         periodId: pouFact.periodId,
         secondPeriodId: fiesFact.periodId,
       },
@@ -554,10 +544,8 @@ export function buildTradeExposureStory(input: Preset5Input): StoryResult {
       slot: input.importTotal,
       geography,
       fallbackSeriesId: tclSeriesId,
-      fallbackLabel: {
-        en: `Official import value total (${commodityLabel.en})`,
-        fr: `Total officiel de la valeur des importations (${commodityLabel.fr})`,
-      },
+      fallbackLabelKey: 'stories.labels.officialImportTotal',
+      fallbackLabelParams: { commodity: commodityLabel },
       link: {
         module: 'trade',
         geography: geography.geo_id,
@@ -576,10 +564,8 @@ export function buildTradeExposureStory(input: Preset5Input): StoryResult {
       slot: input.fbsImportDependency,
       geography,
       fallbackSeriesId: depSeriesId,
-      fallbackLabel: {
-        en: `Food-balance import dependency (${commodityLabel.en})`,
-        fr: `Dépendance aux importations du bilan alimentaire (${commodityLabel.fr})`,
-      },
+      fallbackLabelKey: 'stories.labels.fbsImportDependency',
+      fallbackLabelParams: { commodity: commodityLabel },
       valueTemplateKey: 'stories.statements.fbsDependencyValue',
       denominator: 'domestic_supply_P_plus_M_minus_X',
       link: {
@@ -630,8 +616,8 @@ export function buildTradeExposureStory(input: Preset5Input): StoryResult {
         facts: [
           buildDerivedFact({
             factId: 'hhi',
-            seriesId: `derived.hhi.tm.${commodity}.5622`,
-            seriesLabel: { en: 'Conditional HHI (0–1 scale)', fr: 'IHH conditionnel (échelle 0–1)' },
+            seriesId: `story.hhi.tm.${commodity}.5622`,
+            labelKey: 'stories.labels.conditionalHhi',
             geography,
             periodId,
             period,
@@ -646,11 +632,8 @@ export function buildTradeExposureStory(input: Preset5Input): StoryResult {
           }),
           buildDerivedFact({
             factId: 'top_three_share',
-            seriesId: `derived.top_three.tm.${commodity}.5622`,
-            seriesLabel: {
-              en: 'Top three suppliers share of official total',
-              fr: 'Part des trois premiers fournisseurs dans le total officiel',
-            },
+            seriesId: `story.top_three.tm.${commodity}.5622`,
+            labelKey: 'stories.labels.topThreeShare',
             geography,
             periodId,
             period,
@@ -724,11 +707,9 @@ export function buildTradeExposureStory(input: Preset5Input): StoryResult {
         facts: [
           buildDerivedFact({
             factId: 'hypothetical_loss_amount',
-            seriesId: `derived.exposure_amount.tm.${commodity}.5622`,
-            seriesLabel: {
-              en: `Hypothetical ${reductionPct}% reduction in imports from ${partnerLabel.en}`,
-              fr: `Réduction hypothétique de ${reductionPct}\u202f% des importations depuis ${partnerLabel.fr}`,
-            },
+            seriesId: `story.exposure_amount.tm.${commodity}.5622`,
+            labelKey: 'stories.labels.hypotheticalReductionAmount',
+            labelParams: { reductionPct, partner: partnerLabel },
             geography,
             periodId,
             period,
@@ -744,11 +725,8 @@ export function buildTradeExposureStory(input: Preset5Input): StoryResult {
           }),
           buildDerivedFact({
             factId: 'hypothetical_share_official_total',
-            seriesId: `derived.exposure_share_total.tm.${commodity}.5622`,
-            seriesLabel: {
-              en: 'Hypothetical loss as share of official reported total',
-              fr: 'Perte hypothétique en part du total officiel déclaré',
-            },
+            seriesId: `story.exposure_share_total.tm.${commodity}.5622`,
+            labelKey: 'stories.labels.hypotheticalShareOfficialTotal',
             geography,
             periodId,
             period,
@@ -764,11 +742,8 @@ export function buildTradeExposureStory(input: Preset5Input): StoryResult {
           }),
           buildDerivedFact({
             factId: 'hypothetical_share_observed',
-            seriesId: `derived.exposure_share_observed.tm.${commodity}.5622`,
-            seriesLabel: {
-              en: 'Hypothetical loss as share of observed identified-partner imports',
-              fr: 'Perte hypothétique en part des importations de partenaires identifiés observés',
-            },
+            seriesId: `story.exposure_share_observed.tm.${commodity}.5622`,
+            labelKey: 'stories.labels.hypotheticalShareObservedPartners',
             geography,
             periodId,
             period,
