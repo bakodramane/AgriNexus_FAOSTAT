@@ -34,15 +34,21 @@ function parsePngHeader(buf: Buffer): { width: number; height: number } {
 
 async function clickShareAndVerifyPin(page: Page, expectedRelease: string): Promise<string> {
   await page.getByTestId('share-link').click();
-  // Either clipboard succeeded ("Link copied" / "Lien copié") or fallback input appeared.
+  // Wait for the async clipboard write to settle (either status announcement or fallback input).
   const fallbackInput = page.getByTestId('share-link-input');
+  await expect
+    .poll(async () => {
+      if (await fallbackInput.isVisible()) return 'fallback';
+      const status = (await page.getByTestId('share-link-status').textContent()) ?? '';
+      return status.includes(expectedRelease) ? 'copied' : 'pending';
+    })
+    .not.toBe('pending');
   if (await fallbackInput.isVisible()) {
     const url = await fallbackInput.inputValue();
     expect(url).toContain(`r=${expectedRelease}`);
     return url;
   }
-  const statusText = await page.getByTestId('share-link-status').textContent();
-  expect(statusText).toContain(expectedRelease);
+  await expect(page.getByTestId('share-link-status')).toContainText(expectedRelease);
   const clip = await page.evaluate(async () => {
     try {
       return await navigator.clipboard.readText();
