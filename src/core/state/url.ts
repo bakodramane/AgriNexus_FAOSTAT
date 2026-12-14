@@ -24,7 +24,7 @@ export const URL_VERSION = 1;
 export const MAX_HASH_LENGTH = 2048;
 
 /** Query keys in canonical order. */
-export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam', 'i2', 'link', 'p2', 'g2', 'cam2', 'preset'] as const;
+export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam', 'i2', 'link', 'p2', 'g2', 'cam2', 'preset', 'sx', 'sy', 'sa'] as const;
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export type UrlIssueReason =
@@ -237,6 +237,26 @@ export function parseHash(hash: string): ParsedUrl {
     else if (state.module === 'compare') state.preset = preset;
     else issues.push({ key: 'preset', reason: 'conflict' });
   }
+  const sx = get('sx');
+  const sy = get('sy');
+  const sa = get('sa');
+  if (sx !== undefined && !isSeriesId(sx)) bad('sx');
+  if (sy !== undefined && !isSeriesId(sy)) bad('sy');
+  if (sa !== undefined && sa !== 'yt') bad('sa');
+  const sxValid = sx !== undefined && isSeriesId(sx);
+  const syValid = sy !== undefined && isSeriesId(sy);
+  if (sxValid && syValid) {
+    if (state.module === 'compare') {
+      state.scatter = { x: sx, y: sy, alignment: sa === 'yt' ? 'yield_temperature' : 'strict' };
+    } else {
+      issues.push({ key: 'sx', reason: 'conflict' }, { key: 'sy', reason: 'conflict' });
+      if (sa === 'yt') issues.push({ key: 'sa', reason: 'conflict' });
+    }
+  } else {
+    if (sxValid) issues.push({ key: 'sx', reason: 'conflict' });
+    if (syValid) issues.push({ key: 'sy', reason: 'conflict' });
+    if (sa === 'yt') issues.push({ key: 'sa', reason: 'conflict' });
+  }
   return { state, issues };
 }
 
@@ -275,6 +295,11 @@ export function serialiseHash(state: ViewState): string {
     }
   }
   if (state.module === 'compare' && state.preset) p.set('preset', state.preset);
+  if (state.module === 'compare' && state.scatter) {
+    p.set('sx', state.scatter.x);
+    p.set('sy', state.scatter.y);
+    if (state.scatter.alignment === 'yield_temperature') p.set('sa', 'yt');
+  }
   // Commas and colons are safe in a fragment; keep them readable.
   return `${path}?${p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':')}`;
 }

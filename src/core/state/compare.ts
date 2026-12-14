@@ -55,6 +55,9 @@ export function switchModule(
     next.splitMap = null;
     next.changeFrom = null;
   }
+  if (to !== 'compare' && state.scatter) {
+    next.scatter = null;
+  }
   if (to === state.module || state.indicator === null) return { state: next, reset: [] };
   if (shows(state.indicator, to) === false) {
     next.indicator = null;

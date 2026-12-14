@@ -53,6 +53,16 @@ export type StateLang = 'en' | 'fr';
 export const CLIMATE_PRESETS = ['yield-temperature', 'sahel-millet', 'yield-rainfall', 'sorghum-spi', 'irrigation-water-stress', 'cropland-forest-change', 'production-emissions', 'same-indicator-years'] as const;
 export type ClimatePresetId = (typeof CLIMATE_PRESETS)[number];
 
+export const SCATTER_ALIGNMENTS = ['strict', 'yield_temperature'] as const;
+export type ScatterAlignmentMode = (typeof SCATTER_ALIGNMENTS)[number];
+
+/** Cross-sectional scatter view in Compare (M5-03, R-CMP-03). */
+export interface ScatterState {
+  x: string;
+  y: string;
+  alignment: ScatterAlignmentMode;
+}
+
 export interface ViewState {
   module: ModuleId;
   lang: StateLang | null;
@@ -78,6 +88,7 @@ export interface ViewState {
   camera: Camera | null;
   splitMap: SplitMapState | null;
   preset: ClimatePresetId | null;
+  scatter: ScatterState | null;
 }
 
 export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
@@ -99,6 +110,7 @@ export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
   camera: null,
   splitMap: null,
   preset: null,
+  scatter: null,
 });
 
 // Identifier patterns follow schemas/common.schema.json (GeoId, PeriodId, SeriesId, ReleaseId),

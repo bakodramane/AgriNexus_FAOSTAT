@@ -40,6 +40,17 @@ describe('validation against a release catalogue (R-UX-04)', () => {
     validateAgainstCatalogue(view, { geographies: new Set() });
     expect(view).toEqual(copy);
   });
+
+  it('drops scatter state when either scatter series is unknown in the release', () => {
+    const scatterView: ViewState = {
+      ...DEFAULT_VIEW,
+      module: 'compare',
+      scatter: { x: 'faostat.qcl.56.5412', y: 'faostat.unknown.1.2', alignment: 'strict' },
+    };
+    const { state, issues } = validateAgainstCatalogue(scatterView, { series: new Set(['faostat.qcl.56.5412']) });
+    expect(state.scatter).toBeNull();
+    expect(issues).toEqual([{ key: 'sy', reason: 'invalid_value' }]);
+  });
 });
 
 describe('release pin status', () => {

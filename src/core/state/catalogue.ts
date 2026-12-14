@@ -54,6 +54,13 @@ export function validateAgainstCatalogue(state: ViewState, cat: StateCatalogue):
       next.splitMap = split;
     }
   }
+  if (next.scatter) {
+    const badX = unknown(cat.series, next.scatter.x);
+    const badY = unknown(cat.series, next.scatter.y);
+    if (badX) issues.push({ key: 'sx', reason: 'invalid_value' });
+    if (badY) issues.push({ key: 'sy', reason: 'invalid_value' });
+    if (badX || badY) next.scatter = null;
+  }
   if (unknown(cat.commodities, next.commodity)) {
     next.commodity = null;
     issues.push({ key: 'c', reason: 'invalid_value' });
