@@ -66,7 +66,7 @@ export function buildSearchIndex(input: SearchIndexInput): SearchIndex {
       g.geo_id,
       g.iso3 ?? '',
       g.m49 ?? '',
-      ...g.source_codes.map((sc) => sc.code),
+      ...(g.source_codes ?? []).map((sc) => sc.code),
     ]
       .map(normaliseSearchText)
       .filter(Boolean);

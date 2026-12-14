@@ -901,4 +901,44 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(expCard).toContainText('17.2%');
     await expectNoAxeViolations(page);
   });
+
+  test('Data Catalogue domain inventory matches datasets_E.json, marks TM restricted/pending, and preserves raw source codes (M5-06)', async ({ page }) => {
+    const domainsFile = resolve(RELEASE as string, 'catalogue/domains.json');
+    test.skip(!existsSync(domainsFile), 'this release predates contracts 1.16.0 (catalogue/domains.json)');
+
+    // Independently verified against the fetched FAOSTAT datasets_E.json (cached 2026-12-14):
+    //   jq '.Datasets.Dataset | length' datasets_E.json
+    //   -> 69
+    //   jq -r '.Datasets.Dataset[] | select(.DatasetCode == "TM") | [.DatasetCode, .DatasetName]' datasets_E.json
+    //   -> ["TM", "Trade: Detailed trade matrix"]
+    //   Raw GT archive (Emissions_Totals_E_All_Data_(Normalized).csv):
+    //     Item Code = '6518' (Agrifood systems), Element Code = '723113' (Emissions (CO2eq) (AR5)), Source Code = '3050' (FAO TIER 1)
+    const inv = JSON.parse(readFileSync(domainsFile, 'utf8')) as {
+      counts: { total_live: number; in_agrinexus: number; at_source_not_integrated: number; restricted_or_pending: number };
+      domains: { code: string; availability: string }[];
+    };
+    expect(inv.counts.total_live).toBe(69);
+    expect(inv.domains.length).toBe(69);
+
+    await page.goto('./#/catalogue?v=1&cv=domains');
+    await expect(page.getByTestId('catalogue-domain-counts')).toContainText(
+      `${inv.counts.in_agrinexus} of ${inv.counts.total_live} live FAOSTAT domains`,
+      { timeout: 30_000 },
+    );
+    await expect(page.getByTestId('domain-availability-TM')).toHaveText('Restricted or pending verification');
+    await expect(page.getByTestId('domain-reason-TM')).toContainText('owner action 12');
+    await expect(page.getByTestId('domain-availability-OEA')).toHaveText('Restricted or pending verification');
+    await expect(page.getByTestId('domain-availability-PP')).toHaveText('At source, not yet integrated');
+    await expectNoAxeViolations(page);
+
+    // Stable series entry for agrifood emissions preserves original FAOSTAT domain, item, element, and fixed source dimension.
+    await page.goto('./#/catalogue/faostat.gt.6518.723113.source-3050?v=1');
+    const detail = page.getByTestId('catalogue-series-detail');
+    await expect(detail).toBeVisible({ timeout: 30_000 });
+    await expect(detail.getByTestId('detail-codes')).toContainText('GT');
+    await expect(detail.getByTestId('detail-codes')).toContainText('6518');
+    await expect(detail.getByTestId('detail-codes')).toContainText('723113');
+    await expect(detail.getByTestId('detail-dimensions')).toContainText('source=3050');
+    await expectNoAxeViolations(page);
+  });
 });
