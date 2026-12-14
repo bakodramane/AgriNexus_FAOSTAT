@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 13 December 2026, M5 planning. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 13 December 2026, M5-01 session. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M5 — Integrated analysis and FAOSTAT toolkit (planned).** M1 to M4 are closed and merged to `main` (`bf3f9e2`; M4 merged in PRs 41 to 48). The M5 plan in `docs/IMPLEMENTATION_PLAN.md` breaks M5 into twelve PRs (`M5-01` to `M5-12`): M4 review carry-overs first (bilateral trade publication gate in `M5-01`; fixed-dimension latest index and climate fixtures retiring `tests/e2e/climate-overlay.ts` in `M5-02`), followed by Compare scatter with Pearson and Spearman (`M5-03`), full country profile with regional comparison, CSV, and print brief (`M5-04`), deterministic rule-based story presets `R-STORY` 1 to 5 (`M5-05`), Data Catalogue and universal search (`M5-06`), bilingual release-pinned Example Gallery (`M5-07`), Build with FAOSTAT hub with tested Python, R, and TypeScript recipes (`M5-08`), Reproduce this view, release-pinned share, and SVG/PNG export (`M5-09`), theme switch, forced-colours high contrast, globe toggle, and period playback (`M5-10`), section 12 integrated-workflow and FAOSTAT showcase acceptance gates (`M5-11`), and M5 performance budgets, parity exit review, and report (`M5-12`). `P-FS-11` (Scenario Lab) is deferred to M7 (D-122). Nothing is deployed, and the integrated real release `2026-12-agri-fs-climate-14` remains local-only.
+**M5 — Integrated analysis and FAOSTAT toolkit (in progress).** M1 to M4 are closed and merged to `main`, and the M5 plan is merged (PR 49, `20556da`). M5-01 (bilateral trade publication gate, M4 carry-over) enforces owner action 12 in `config/publish-allowlist.json` and `scripts/check-dist.mjs` so bilateral trade flow shards, trade indexes, regional shares, partner CSVs, and `L-02` / `TM` release metadata are refused before publication while non-bilateral `TCL` and `FBS` series under `L-01` remain publishable (D-123). Nothing is deployed, and the integrated real release `2026-12-agri-fs-climate-14` remains local-only.
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,28 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M5-01 Bilateral trade publication gate (done)
+
+Requirements R-REL-05 and R-DATA-04; owner action 12; M4 review carry-over. Decision D-123.
+
+- **Allowlist and publication gate (`config/publish-allowlist.json`, `scripts/check-dist.mjs`):** removed `data/*/index/trade/*.json` and `data/*/trade/*/*/*.json` from `files`, and added `local_only_licences` (`L-02`), `local_only_domains` (`TM`), and `local_only_paths` (bilateral flow shards, trade indexes, regional shares, and trade/partner CSVs). `check-dist.mjs` refuses bilateral trade shards, regional-share indexes, partner CSVs, `L-02` / `TM` source and series entries, and `manifest.json` / `entry.json` bilateral trade metadata (`counts.trade_observations`, `trade[].index/regions/rows`, and `trade-*` file entries) while owner action 12 is open, even though `L-02` is recorded as `cleared` (owner decision) in `docs/LICENCE_REGISTER.md`. Non-bilateral `TCL` and `FBS` trade series under `L-01` remain publishable.
+- **Reversibility:** documented in `config/publish-allowlist.json` and D-123. Once owner action 12 is closed by the owner, the single reversible change is to re-add `data/*/index/trade/*.json` and `data/*/trade/*/*/*.json` to `files` and clear `local_only_licences`, `local_only_domains`, and the JSON entries in `local_only_paths` (partner CSVs stay excluded permanently).
+- **Tests (`tests/unit/check-dist.test.ts`):** 19/19 tests pass, covering refusal of bilateral shards, trade indexes, regional shares, `L-02`/`TM` metadata, and partner CSVs; acceptance of `TCL` and `FBS` under `L-01`; and reversibility via `--allowlist`.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | Passed (0 errors, 0 warnings; contract types up to date) |
+| `npx vitest run tests/unit/check-dist.test.ts` | Passed (19/19) |
+| `npm test` | 61 test files passed: 683 passed, 1 skipped (Windows symlink privilege in `dev-data.test.ts`; runs on Linux CI) |
+| `npm run build`, `npm run size`, `npm run check:dist` | Passed; 135.6 KiB gzip initial shell (within 500 KiB budget); 36 files all on the production allowlist |
+| `node scripts/check-dist.mjs` on a temporary staged copy of `dist/` + `2026-12-agri-fs-climate-14` | Refused as required (exit 1, 11,260 bilateral trade violations reported; temporary staging directory removed afterwards) |
+
+**Not run here**
+
+- Pipeline pytest/ruff and Playwright e2e were not run locally because M5-01 changes only `config/publish-allowlist.json`, `scripts/check-dist.mjs`, and `tests/unit/check-dist.test.ts`; all three CI jobs (`web`, `pipeline`, and `e2e`) run on the PR.
+- One Windows symlink-privilege unit test (`dev-data.test.ts`) skips locally on non-elevated Windows; it runs on Ubuntu in GitHub Actions CI.
+- No deployment or GitHub Pages change was performed (owner checkpoints).
 
 ## M4-08 Quarantine, budgets, and M4 exit (done)
 
@@ -1583,7 +1605,7 @@ FAO Database Terms of Use were read in this session: FAOSTAT is CC BY 4.0 with a
 
 ## Blocked
 
-Nothing blocks M5-01. OEA employment remains held until its projection start year is verified (Owner actions, item 8), and bilateral trade stays in local releases only while owner action 12 stays open.
+Nothing blocks M5-02. OEA employment remains held until its projection start year is verified (Owner actions, item 8), and bilateral trade stays in local releases only (enforced by `check:dist`, D-123) while owner action 12 stays open.
 
 ## Owner actions (open)
 
@@ -1599,11 +1621,11 @@ Nothing blocks M5-01. OEA employment remains held until its projection start yea
 10. **UNICEF terms of use (non-blocking, D-47, L-07):** data.unicef.org blocks automated reads (bot challenge), so the JME terms could not be read. JME is published under your OD-01 permission, named "UNICEF terms of use not yet verified". If you can send the terms page (or a saved copy), its licence and link replace that wording.
 
 11. **GPU measurement (non-blocking, ADR 0005):** M3-11 measured the interactive map on this Windows 11 laptop's Intel Graphics GPU (`ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)`, Chrome `159.0.8154.58`, `docs/perf/2026-12-12-m3-11-gpu.json`): desktop unthrottled filter response is **p50 31 ms, p95 80 ms** (simple SVG p50 30 ms, p95 90 ms; Egypt trade-flows cold p50 1,331 ms; Belgium trade-dense cold p50 1,321 ms). Under 4× CDP CPU throttling in full Chrome `--headless=new` on Windows, both maps hit periodic frame-pacing stalls (interactive p95 976 ms, simple SVG p95 776 ms), whereas Playwright's `chromium_headless_shell` passes at 187 ms interactive / 107 ms simple. Left open for the owner to review and close.
-12. **TM third-party terms (before any public release carries bilateral flows; L-02, D-15):** FAO's TM page (read 2026-12-11) licenses TM under CC BY 4.0 but says data from UNSD and Eurostat "might be subject to additional restrictions" and points to https://comtrade.un.org/licenseagreement.html and https://ec.europa.eu/eurostat/help/copyright-notice. Those hosts are not allowed in this environment, so they were not read. Either confirm that OD-01 covers TM with this caveat, or allow those two hosts so the terms can be read and recorded. Bilateral flows, regional shares, and partner CSVs stay in local releases only until resolved; `M5-01` adds a hard `check:dist` refusal gate for them while this action stays open.
+12. **TM third-party terms (before any public release carries bilateral flows; L-02, D-15, D-123):** FAO's TM page (read 2026-12-11) licenses TM under CC BY 4.0 but says data from UNSD and Eurostat "might be subject to additional restrictions" and points to https://comtrade.un.org/licenseagreement.html and https://ec.europa.eu/eurostat/help/copyright-notice. Those hosts are not allowed in this environment, so they were not read. Either confirm that OD-01 covers TM with this caveat, or allow those two hosts so the terms can be read and recorded. Bilateral flows, regional shares, and partner CSVs stay in local releases only until resolved, enforced by `scripts/check-dist.mjs` and `config/publish-allowlist.json` (M5-01, D-123).
 13. **"Build with FAOSTAT" hub and recipe naming (non-blocking until M6 public release; R-BRAND-01, R-BRAND-03, D-12, D-122):** confirm that descriptive use of "FAOSTAT" in the "Build with FAOSTAT" hub name, navigation label, and recipe titles (with explicit non-endorsement wording) is acceptable, or specify an alternative title before public release.
 
 ## Next
 
-**M5-01 — Bilateral trade publication gate (M4 carry-over).** Update `config/publish-allowlist.json` and `scripts/check-dist.mjs` so bilateral trade flows (`data/*/trade/*/*/*.json`), regional shares (`data/*/index/trade/*.json`), and partner CSVs are refused by `check:dist` while owner action 12 is open, with refusal unit tests in `tests/unit/check-dist.test.ts` (`docs/IMPLEMENTATION_PLAN.md`, M5-01).
+**M5-02 — Fixed-dimension latest index and climate fixtures (M4 carry-overs).** Include single-valued fixed-dimension series (such as FAOSTAT GT emissions with `source: 3050`) in the release builder's per-area `index/latest/<area>.json` (keeping pipeline and `src/core/statistics/latest.ts` aligned under `release-latest.test.ts` and removing the M4-07 shard fallback in `src/data/react.tsx`), and add synthetic GT, SDGB, LC, and RL climate rows to `fixtures/` to retire `tests/e2e/climate-overlay.ts` (`docs/IMPLEMENTATION_PLAN.md`, M5-02).
 
-Owner actions 1 (licence evidence pages and LC third-party GLC terms), 4 (flag F display confirmation), 8 (OEA projection start year), 9 (FIES confidence level), 10 (UNICEF JME terms), 11 (GPU measurement review), 12 (TM third-party terms; bilateral flows, regional shares, and partner CSVs stay in local releases only), and 13 ("Build with FAOSTAT" hub and recipe naming) remain open.
+Owner actions 1 (licence evidence pages and LC third-party GLC terms), 4 (flag F display confirmation), 8 (OEA projection start year), 9 (FIES confidence level), 10 (UNICEF JME terms), 11 (GPU measurement review), 12 (TM third-party terms; bilateral flows, regional shares, and partner CSVs refused by `check:dist` while open), and 13 ("Build with FAOSTAT" hub and recipe naming) remain open.
