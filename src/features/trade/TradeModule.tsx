@@ -9,7 +9,7 @@
 // to the same commodity's production (crop thread, M3-10). The view state comes from the shell as props (D-18).
 import { useMemo } from 'react';
 import type { Series, ViewState } from '@/core';
-import { type LoadedRelease, useReleaseState } from '@/data';
+import { type LoadedRelease, tradeItems, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
 import { chooseSeries, CommodityThread, IndicatorView, moduleSeries } from '@/ui';
 import './trade.css';
@@ -36,13 +36,14 @@ function Trade({ release, view, update }: TradeProps & { release: LoadedRelease 
   if (!series) return <p data-testid="trade-empty">{t('trade.noSeries')}</p>;
   const key = tradeKey(series);
   const linked = linkFor(release.manifest.trade, key?.item ?? null, series.series_id);
+  const bilateralAbsent = tradeItems(release).size === 0;
   return (
     <div className="indicator" data-testid="trade">
       <p>{t('trade.intro')}</p>
       {key && <FlowMeasure options={options} current={key} onPick={(id) => update({ indicator: id })} />}
       <p data-testid="trade-reported">{t('trade.reported')}</p>
       {inDollars(series) && <p data-testid="trade-nominal">{t('trade.nominal')}</p>}
-      <IndicatorView module="trade" release={release} series={series} options={options} view={view} update={update} growth />
+      <IndicatorView module="trade" release={release} series={series} options={options} view={view} update={update} growth bilateralAbsent={bilateralAbsent} />
       {key && (key.flow === 'import' || key.flow === 'export') && (key.measure === 'quantity' || key.measure === 'value') && (
         <Partners release={release} series={series} item={key.item} direction={key.flow} measure={key.measure} view={view} update={update} />
       )}

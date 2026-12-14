@@ -6,10 +6,10 @@
 // with its main suppliers; climate and resources (M4-07, ./ProfileClimate.tsx) shows temperature, emissions
 // by scope, water stress, irrigation, and land.
 import { useCallback, useMemo, useState } from 'react';
-import { lowBandwidthOn, type Observation, profileCsv, type ProfileCsvLoadState, type ProfileCsvRow, safeFileName, type Series, type SourceRelease, type ViewState } from '@/core';
+import { buildViewMetadataJson, lowBandwidthOn, type Observation, pinnedShareHash, profileCsv, type ProfileCsvLoadState, type ProfileCsvRow, safeFileName, type Series, type SourceRelease, type ViewState } from '@/core';
 import { type LatestValue, type LoadedRelease, useLatestValues, useReleaseState } from '@/data';
-import { compareNames, DEVELOPER_NAME, useLang } from '@/i18n';
-import { downloadText, isAreaType, saveDataRequested, ValueCard } from '@/ui';
+import { compareNames, DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
+import { downloadText, isAreaType, ReproducePanel, saveDataRequested, ValueCard } from '@/ui';
 import { climateCardIds, coverage, keyCrops, profileCards, profileSections, regionalAggregates, regionalComparisonIds, type SectionKey, suggestedRegionId } from './model';
 import { ProfileClimate } from './ProfileClimate';
 import { ProfileRegional } from './ProfileRegional';
@@ -37,7 +37,7 @@ const moduleOf = (s: Series) => {
 };
 
 function Profile({ release, view, update }: ProfileProps & { release: LoadedRelease }) {
-  const { t, lang } = useLang();
+  const { t, lang, fixedT } = useLang();
   const byName = compareNames(lang);
   const geoId = view.geography && release.geoById.has(view.geography) ? view.geography : null;
   const geography = geoId ? release.geoById.get(geoId) : undefined;
@@ -199,6 +199,32 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
     downloadText(file, csv, 'text/csv;charset=utf-8');
   };
 
+  const profileSeriesList: Series[] = [...new Set([...allIds, ...tradeCardList, ...climateIds])]
+    .map((id) => release.seriesById.get(id))
+    .filter((s): s is Series => Boolean(s));
+
+  const downloadProfileMetadata = () => {
+    const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as { en: string; fr: string };
+    const meta = buildViewMetadataJson({
+      viewType: 'country_profile',
+      release: { manifest: release.manifest, manifestSha256: release.pointer.manifest_sha256 },
+      shareHash: pinnedShareHash(view, release.pointer.release_id),
+      series: profileSeriesList,
+      sources: briefSources,
+      filters: {
+        geography: geography.geo_id,
+        regional_aggregate: selectedRegionId,
+        low_bandwidth: holdOlder,
+      },
+      transformations: ['per_series_latest_value_without_period_merging', ...(selectedRegionId ? ['published_regional_aggregate_comparison'] : [])],
+      disclaimer,
+      exportedAt: new Date().toISOString(),
+    });
+    const suffix = release.manifest.synthetic ? '_SYNTHETIC' : '';
+    const file = `${safeFileName(`${release.pointer.release_id}_${geography.geo_id}_profile_metadata${suffix}`)}.json`;
+    downloadText(file, `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
+  };
+
   const geoCodes = [
     geography.iso3 ? `ISO3: ${geography.iso3}` : null,
     geography.m49 ? `M49: ${geography.m49}` : null,
@@ -228,6 +254,14 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
           onClick={downloadProfileCsv}
         >
           {t('profile.brief.downloadCsv')}
+        </button>
+        <button
+          type="button"
+          data-testid="download-profile-metadata"
+          disabled={!exportReady}
+          onClick={downloadProfileMetadata}
+        >
+          {t('reproduce.downloadMetadataJson')}
         </button>
         <button type="button" data-testid="print-profile" onClick={() => window.print()}>
           {t('profile.brief.print')}
@@ -304,6 +338,18 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
         <p data-testid="profile-brief-boundary">{release.manifest.disclaimer[lang]}</p>
         <p>{t('profile.brief.noScores')}</p>
       </footer>
+      <ReproducePanel
+        release={release}
+        view={view}
+        update={update}
+        seriesList={profileSeriesList}
+        observedSourceIds={new Set(briefSources.map((s) => s.source_release_id))}
+        extraNote={hasExportError ? t('profile.brief.csvLoadErrorNote') : null}
+        downloads={[
+          { id: 'profile-csv', label: t('profile.brief.downloadCsv'), disabled: !exportReady, onClick: downloadProfileCsv },
+          { id: 'profile-metadata-json', label: t('reproduce.downloadMetadataJson'), disabled: !exportReady, onClick: downloadProfileMetadata },
+        ]}
+      />
     </div>
   );
 }

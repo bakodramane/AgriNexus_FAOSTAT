@@ -34,7 +34,7 @@ export interface ReproducePanelProps {
   /** Series displayed in this view (deduplicated automatically). */
   seriesList: readonly Series[];
   /** Optional observed source release IDs for exact provenance; falls back to matching domain sources. */
-  observedSourceIds?: ReadonlySet<string>;
+  observedSourceIds?: ReadonlySet<string> | undefined;
   /** Existing view CSV and metadata JSON download handlers (single export path per view). */
   downloads: readonly ReproduceDownloadAction[];
   /** Trade bilateral-absent notice when TM bilateral shards are excluded (owner action 12, D-123). */

@@ -3,13 +3,16 @@
 // native-period matching (with the sole documented D-117 opt-in for crop yield year N against Dec–Nov
 // temperature ending in N), full exclusion reporting, Pearson and Spearman correlation gated at n >= 10,
 // accessible matched and excluded tables, and provenance CSV. Never fits or draws a trend line.
-import { type ChangeEvent, memo, useDeferredValue, useId, useMemo } from 'react';
+import { type ChangeEvent, memo, useDeferredValue, useId, useMemo, useRef } from 'react';
 import {
   buildScatterForPeriod,
+  buildViewMetadataJson,
   compareSeries,
   type ExclusionReason,
+  imageFileName,
   MIN_PAIRS_FOR_CORRELATION,
   type Observation,
+  pinnedShareHash,
   prepareScatter,
   safeFileName,
   scatterCsv,
@@ -19,8 +22,8 @@ import {
 } from '@/core';
 import { type LoadedRelease, useSeries } from '@/data';
 import { useColourScheme } from '@/geo';
-import { compareNames, formatCompact, formatNumber, formatObservationValue, useLang } from '@/i18n';
-import { ClimateMethod, downloadText, periodText, ScatterChart, type ScatterPlotPoint, themeGroups } from '@/ui';
+import { compareNames, DEVELOPER_NAME, formatCompact, formatNumber, formatObservationValue, LANGS, useLang } from '@/i18n';
+import { buildSeriesCaptionLines, ClimateMethod, downloadText, ImageExportButtons, periodText, ReproducePanel, resolveSeriesSources, ScatterChart, type ScatterPlotPoint, themeGroups } from '@/ui';
 import type { CompareProps } from './CompareModule';
 import { compareGroups } from './model';
 
@@ -202,7 +205,8 @@ const ScatterTables = memo(function ScatterTables({
 });
 
 export function ScatterView({ release, view, update, scatter }: ScatterViewProps) {
-  const { t, lang } = useLang();
+  const { t, lang, fixedT } = useLang();
+  const chartBox = useRef<HTMLDivElement>(null);
   const scheme = useColourScheme();
   const byName = useMemo(() => compareNames(lang), [lang]);
   const geoOrder = useMemo(() => {
@@ -416,15 +420,56 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
             )}
 
             {readyPoints.length > 0 ? (
-              <ScatterChart
-                points={readyPoints}
-                xLabel={xAxisLabel}
-                yLabel={yAxisLabel}
-                formatXAxis={formatXAxis}
-                formatYAxis={formatYAxis}
-                scheme={scheme}
-                loading={t('data.loading')}
-              />
+              <>
+                <div ref={chartBox}>
+                  <ScatterChart
+                    points={readyPoints}
+                    xLabel={xAxisLabel}
+                    yLabel={yAxisLabel}
+                    formatXAxis={formatXAxis}
+                    formatYAxis={formatYAxis}
+                    scheme={scheme}
+                    loading={t('data.loading')}
+                  />
+                </div>
+                <ImageExportButtons
+                  kind="chart"
+                  testIdPrefix="export-scatter-chart"
+                  onExport={async (format) => {
+                    const { exportChartImage } = await import('@/ui/exportImage');
+                    const pLabel = periodPairLabel(result.period.xPeriod, result.period.yPeriod);
+                    const statsNote =
+                      result.stats.pearson !== null && result.stats.spearman !== null
+                        ? `n = ${result.stats.n}; Pearson r = ${formatNumber(result.stats.pearson, lang, { digits: 3 })}; Spearman ρ = ${formatNumber(result.stats.spearman, lang, { digits: 3 })}`
+                        : `n = ${result.stats.n}; ${t('compare.scatter.withheldLabel')}`;
+                    const captionLines = buildSeriesCaptionLines({
+                      kind: 'chart',
+                      release,
+                      seriesList: [xSeries, ySeries],
+                      title: `${xSeries.label[lang]} × ${ySeries.label[lang]}`,
+                      unit: `${xSeries.unit.label[lang]} / ${ySeries.unit.label[lang]}`,
+                      periods: pLabel,
+                      observedSourceIds: new Set(result.points.flatMap((pt) => [pt.x.source_release_id, pt.y.source_release_id])),
+                      extraNotes: [statsNote, ...caveats],
+                      lang,
+                      t,
+                    });
+                    const periodSlug =
+                      result.period.xPeriod.period_id === result.period.yPeriod.period_id
+                        ? result.period.xPeriod.period_id
+                        : `${result.period.xPeriod.period_id}_${result.period.yPeriod.period_id}`;
+                    await exportChartImage({
+                      container: chartBox.current,
+                      format,
+                      fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${xSeries.series_id}_vs_${ySeries.series_id}_${periodSlug}_scatter`, format),
+                      title: `${xSeries.label[lang]} × ${ySeries.label[lang]}`,
+                      subtitle: `${pLabel} (${statsNote})`,
+                      scheme,
+                      captionLines,
+                    });
+                  }}
+                />
+              </>
             ) : (
               <p data-testid="scatter-no-points">{t('compare.scatter.noPoints')}</p>
             )}
@@ -474,6 +519,46 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
               <button type="button" data-testid="download-scatter" onClick={downloadScatter}>
                 {t('compare.scatter.download')}
               </button>
+              <button
+                type="button"
+                data-testid="download-scatter-metadata"
+                onClick={() => {
+                  const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as { en: string; fr: string };
+                  const observedIds = new Set(result.points.flatMap((pt) => [pt.x.source_release_id, pt.y.source_release_id]));
+                  const periodSlug =
+                    result.period.xPeriod.period_id === result.period.yPeriod.period_id
+                      ? result.period.xPeriod.period_id
+                      : `${result.period.xPeriod.period_id}_${result.period.yPeriod.period_id}`;
+                  const meta = buildViewMetadataJson({
+                    viewType: 'compare_scatter',
+                    release: { manifest: release.manifest, manifestSha256: release.pointer.manifest_sha256 },
+                    shareHash: pinnedShareHash(view, release.pointer.release_id),
+                    series: [xSeries, ySeries],
+                    sources: resolveSeriesSources(release, [xSeries, ySeries], observedIds),
+                    filters: {
+                      x: xSeries.series_id,
+                      y: ySeries.series_id,
+                      alignment: scatter.alignment,
+                      x_period: result.period.xPeriod.period_id,
+                      y_period: result.period.yPeriod.period_id,
+                      n_matched: result.stats.n,
+                      n_excluded: result.excluded.length,
+                    },
+                    transformations: [
+                      'country_only_pairing',
+                      scatter.alignment === 'yield_temperature' ? 'd117_yield_temperature_opt_in' : 'strict_native_period_alignment',
+                      'pearson_and_spearman_gated_n_ge_10',
+                    ],
+                    disclaimer,
+                    exportedAt: new Date().toISOString(),
+                    notes: { caveats: caveats.join(' ') },
+                  });
+                  const suffix = release.manifest.synthetic ? '_SYNTHETIC' : '';
+                  downloadText(`${safeFileName(`agrinexus_${release.pointer.release_id}_scatter_${periodSlug}_metadata${suffix}`)}.json`, `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
+                }}
+              >
+                {t('reproduce.downloadMetadataJson')}
+              </button>
             </div>
           </section>
 
@@ -491,6 +576,49 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
           )}
         </>
       )}
+      <ReproducePanel
+        release={release}
+        view={view}
+        update={update}
+        seriesList={[xSeries, ySeries]}
+        observedSourceIds={
+          result?.kind === 'ready'
+            ? new Set(result.points.flatMap((pt) => [pt.x.source_release_id, pt.y.source_release_id]))
+            : undefined
+        }
+        downloads={
+          result?.kind === 'ready'
+            ? [
+                { id: 'scatter-csv', label: t('compare.scatter.download'), onClick: downloadScatter },
+                {
+                  id: 'scatter-metadata-json',
+                  label: t('reproduce.downloadMetadataJson'),
+                  onClick: () => {
+                    const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as { en: string; fr: string };
+                    const observedIds = new Set(result.points.flatMap((pt) => [pt.x.source_release_id, pt.y.source_release_id]));
+                    const periodSlug =
+                      result.period.xPeriod.period_id === result.period.yPeriod.period_id
+                        ? result.period.xPeriod.period_id
+                        : `${result.period.xPeriod.period_id}_${result.period.yPeriod.period_id}`;
+                    const meta = buildViewMetadataJson({
+                      viewType: 'compare_scatter',
+                      release: { manifest: release.manifest, manifestSha256: release.pointer.manifest_sha256 },
+                      shareHash: pinnedShareHash(view, release.pointer.release_id),
+                      series: [xSeries, ySeries],
+                      sources: resolveSeriesSources(release, [xSeries, ySeries], observedIds),
+                      filters: { x: xSeries.series_id, y: ySeries.series_id, alignment: scatter.alignment, x_period: result.period.xPeriod.period_id, y_period: result.period.yPeriod.period_id },
+                      transformations: ['country_only_pairing', 'pearson_and_spearman_gated_n_ge_10'],
+                      disclaimer,
+                      exportedAt: new Date().toISOString(),
+                    });
+                    const suffix = release.manifest.synthetic ? '_SYNTHETIC' : '';
+                    downloadText(`${safeFileName(`agrinexus_${release.pointer.release_id}_scatter_${periodSlug}_metadata${suffix}`)}.json`, `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
+                  },
+                },
+              ]
+            : []
+        }
+      />
     </div>
   );
 }

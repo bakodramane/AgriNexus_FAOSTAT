@@ -11,6 +11,7 @@ import {
   buildProductionTradeFoodSecurityStory,
   buildResourceUseProductionStory,
   buildTradeExposureStory,
+  buildViewMetadataJson,
   DEFAULT_STORY_REDUCTION_PCT,
   fixedDimensions,
   type Geography,
@@ -19,8 +20,10 @@ import {
   type LocalisedText,
   lowBandwidthOn,
   type Period,
+  pinnedShareHash,
   safeFileName,
   serialiseHash,
+  type Series,
   STORY_PRESETS,
   storyCsv,
   type StoryCatalogueContext,
@@ -35,8 +38,8 @@ import {
   type ViewState,
 } from '@/core';
 import { type LatestValue, type LoadedRelease, type SeriesResult, tradeItems, useLatestValues, useSeries, useTradeRows } from '@/data';
-import { compareNames, formatNumber, formatPercent, type Lang, useLang } from '@/i18n';
-import { downloadText, isAreaType, periodText, saveDataRequested } from '@/ui';
+import { compareNames, DEVELOPER_NAME, formatNumber, formatPercent, type Lang, LANGS, useLang } from '@/i18n';
+import { downloadText, isAreaType, periodText, ReproducePanel, resolveSeriesSources, saveDataRequested } from '@/ui';
 import type { CompareProps } from './CompareModule';
 import './stories.css';
 
@@ -264,7 +267,7 @@ function provenanceBadgeText(fact: StoryFact, t: TFunction): string {
 }
 
 export function StoriesView({ release, view, update, storyId }: StoriesViewProps) {
-  const { t, lang } = useLang();
+  const { t, lang, fixedT } = useLang();
   const tableCaptionId = useId();
   const byName = compareNames(lang);
   const lite = lowBandwidthOn(view, saveDataRequested());
@@ -618,6 +621,49 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
     downloadText(fileName, csv, 'text/csv;charset=utf-8');
   };
 
+  const storySeriesList: Series[] = useMemo(() => {
+    const out: Series[] = [];
+    const seen = new Set<string>();
+    for (const { fact } of allFacts) {
+      if (!fact.seriesId || seen.has(fact.seriesId)) continue;
+      const s = release.seriesById.get(fact.seriesId);
+      if (s) {
+        seen.add(s.series_id);
+        out.push(s);
+      }
+    }
+    return out;
+  }, [allFacts, release]);
+
+  const storySourceIds = useMemo(
+    () => new Set(allFacts.map(({ fact }) => fact.sourceReleaseId).filter((id): id is string => Boolean(id))),
+    [allFacts],
+  );
+
+  const downloadStoryMetadata = () => {
+    if (!story) return;
+    const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as { en: string; fr: string };
+    const meta = buildViewMetadataJson({
+      viewType: `story_${story.presetId}`,
+      release: { manifest: release.manifest, manifestSha256: release.pointer.manifest_sha256 },
+      shareHash: pinnedShareHash(view, release.pointer.release_id),
+      series: storySeriesList,
+      sources: resolveSeriesSources(release, storySeriesList, storySourceIds),
+      filters: {
+        preset: story.presetId,
+        geography: story.geoId,
+        commodity: view.commodity,
+        partner: view.partner,
+        reduction_pct: story.presetId === 'trade-exposure' ? activeReduction : null,
+      },
+      transformations: ['deterministic_rule_based_story_engine'],
+      disclaimer,
+      exportedAt: new Date().toISOString(),
+    });
+    const suffix = release.manifest.synthetic ? '_SYNTHETIC' : '';
+    downloadText(`${safeFileName(`${release.pointer.release_id}_${story.presetId}_${story.geoId}_metadata${suffix}`)}.json`, `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
+  };
+
   return (
     <section className="stories" data-testid="compare-stories" aria-busy={loading} aria-labelledby="stories-heading">
       <div className="stories__header">
@@ -878,6 +924,19 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
               ))}
             </ul>
           </aside>
+          <ReproducePanel
+            release={release}
+            view={view}
+            update={update}
+            seriesList={storySeriesList}
+            observedSourceIds={storySourceIds}
+            bilateralAbsent={needsTrade && tradeItems(release).size === 0}
+            extraNote={hasLoadError ? t('stories.csv.errorNote') : null}
+            downloads={[
+              { id: 'story-csv', label: t('stories.csv.download'), onClick: downloadCsv },
+              { id: 'story-metadata-json', label: t('reproduce.downloadMetadataJson'), onClick: downloadStoryMetadata },
+            ]}
+          />
         </>
       )}
     </section>

@@ -4,12 +4,14 @@
 // flags, the trend of a selected area with its bounds band, and exports. The view state comes from the
 // shell as props (D-18): the series id and period travel in the URL; the theme follows the series.
 // Moved here from the agriculture module so that feature modules share it without importing each other.
-import { type ChangeEvent, type ReactNode, useCallback, useId, useMemo, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react';
 import {
   type BoundaryFeature,
   effectiveScale,
+  type ExportLegendSwatch,
   type Geography,
   hasNumber,
+  imageFileName,
   lowBandwidthOn,
   type Observation,
   type Period,
@@ -32,7 +34,10 @@ import {
   useLang,
 } from '@/i18n';
 import { saveDataRequested } from '../bandwidth';
+import { buildSeriesCaptionLines } from '../captionMeta';
 import { downloadText } from '../download';
+import { ImageExportButtons } from '../ImageExportButtons';
+import { ReproducePanel } from '../ReproducePanel';
 import { TrendChart, type TrendPoint } from '../TrendChart';
 import { offersChange, offersSymbols, rankInfo, symbolRadii, symbolSizes } from './change';
 import { ChangeSection } from './ChangeSection';
@@ -79,6 +84,8 @@ export interface IndicatorViewProps {
   update: (patch: Partial<ViewState>, mode?: 'push' | 'replace') => void;
   /** Show compound annual growth with its missing years under the trend (M3-06, P-TR-08). */
   growth?: boolean;
+  /** Trade bilateral-absent notice in Reproduce panel when TM shards are omitted (owner action 12). */
+  bilateralAbsent?: boolean;
   seriesDetails?: ReactNode;
   periodActions?: (period: Period) => ReactNode;
 }
@@ -107,7 +114,7 @@ function boundsText(o: Observation, series: Series, lang: Lang, t: T): string {
   return lower === null && upper === null ? t('indicator.noBounds') : t('indicator.boundsRange', { lower: lower ?? '–', upper: upper ?? '–' });
 }
 
-export function IndicatorView({ module, release, series, options, view, update, growth = false, seriesDetails, periodActions }: IndicatorViewProps) {
+export function IndicatorView({ module, release, series, options, view, update, growth = false, bilateralAbsent = false, seriesDetails, periodActions }: IndicatorViewProps) {
   const { t, lang } = useLang();
   const [requestedTheme, setRequestedTheme] = useState<string | null>(null);
   const groups = useMemo(() => themeGroups(options, module, lang, compareNames(lang)), [options, module, lang]);
@@ -163,7 +170,7 @@ export function IndicatorView({ module, release, series, options, view, update, 
     </>
   );
 
-  return <SeriesView key={series.series_id} release={release} series={series} picker={picker} view={view} update={update} growth={growth} seriesDetails={seriesDetails} periodActions={periodActions} />;
+  return <SeriesView key={series.series_id} release={release} series={series} picker={picker} view={view} update={update} growth={growth} bilateralAbsent={bilateralAbsent} seriesDetails={seriesDetails} periodActions={periodActions} />;
 }
 
 interface SeriesViewProps {
@@ -173,11 +180,12 @@ interface SeriesViewProps {
   view: ViewState;
   update: IndicatorViewProps['update'];
   growth: boolean;
+  bilateralAbsent: boolean;
   seriesDetails?: ReactNode;
   periodActions?: IndicatorViewProps['periodActions'];
 }
 
-function SeriesView({ release, series, picker, view, update, growth, seriesDetails, periodActions }: SeriesViewProps) {
+function SeriesView({ release, series, picker, view, update, growth, bilateralAbsent, seriesDetails, periodActions }: SeriesViewProps) {
   const { t, lang, fixedT } = useLang();
   const scheme = useColourScheme();
   const geometryResult = useGeometry();
@@ -432,40 +440,49 @@ function SeriesView({ release, series, picker, view, update, growth, seriesDetai
             <h2 id="ind-downloads">{t('indicator.downloads')}</h2>
             <p>{t('indicator.downloadNote')}</p>
             {held && olderShards && !complete && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} place="downloads" meteorological={meteorological} />}
-            <div className="indicator__buttons">
-              <button
-                type="button"
-                data-testid="download-year"
-                onClick={() =>
-                  downloadText(exportFileName(release, series, latestPerArea ? 'latest' : period.period_id, 'csv'), csvFor(shown, series, release, lang), 'text/csv;charset=utf-8')
-                }
-              >
-                {t('indicator.downloadPeriod')}
-              </button>
-              <button
-                type="button"
-                data-testid="download-series"
-                disabled={!complete}
-                onClick={() => downloadText(exportFileName(release, series, 'all', 'csv'), csvFor(observations, series, release, lang), 'text/csv;charset=utf-8')}
-              >
-                {t('indicator.downloadSeries')}
-              </button>
-              <button
-                type="button"
-                data-testid="download-metadata"
-                disabled={!complete}
-                onClick={() => {
-                  const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as {
-                    en: string;
-                    fr: string;
-                  };
-                  const meta = metadata({ release, series, observations, period: latestPerArea ? null : period, geometry, disclaimer, exportedAt: new Date().toISOString() });
-                  downloadText(exportFileName(release, series, 'metadata', 'json'), `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
-                }}
-              >
-                {t('indicator.downloadMetadata')}
-              </button>
-            </div>
+            {(() => {
+              const downloadPeriodCsv = () =>
+                downloadText(exportFileName(release, series, latestPerArea ? 'latest' : period.period_id, 'csv'), csvFor(shown, series, release, lang), 'text/csv;charset=utf-8');
+              const downloadSeriesCsv = () =>
+                downloadText(exportFileName(release, series, 'all', 'csv'), csvFor(observations, series, release, lang), 'text/csv;charset=utf-8');
+              const downloadMetadataJson = () => {
+                const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as {
+                  en: string;
+                  fr: string;
+                };
+                const meta = metadata({ release, series, observations, period: latestPerArea ? null : period, geometry, disclaimer, exportedAt: new Date().toISOString() });
+                downloadText(exportFileName(release, series, 'metadata', 'json'), `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
+              };
+              const observedSourceIds = new Set(observations.map((o) => o.source_release_id));
+              return (
+                <>
+                  <div className="indicator__buttons">
+                    <button type="button" data-testid="download-year" onClick={downloadPeriodCsv}>
+                      {t('indicator.downloadPeriod')}
+                    </button>
+                    <button type="button" data-testid="download-series" disabled={!complete} onClick={downloadSeriesCsv}>
+                      {t('indicator.downloadSeries')}
+                    </button>
+                    <button type="button" data-testid="download-metadata" disabled={!complete} onClick={downloadMetadataJson}>
+                      {t('indicator.downloadMetadata')}
+                    </button>
+                  </div>
+                  <ReproducePanel
+                    release={release}
+                    view={view}
+                    update={update}
+                    seriesList={[series]}
+                    observedSourceIds={observedSourceIds}
+                    bilateralAbsent={bilateralAbsent}
+                    downloads={[
+                      { id: 'period-csv', label: t('indicator.downloadPeriod'), onClick: downloadPeriodCsv },
+                      { id: 'series-csv', label: t('indicator.downloadSeries'), disabled: !complete, onClick: downloadSeriesCsv },
+                      { id: 'metadata-json', label: t('indicator.downloadMetadata'), disabled: !complete, onClick: downloadMetadataJson },
+                    ]}
+                  />
+                </>
+              );
+            })()}
           </section>
         </>
       )}
@@ -590,6 +607,50 @@ function MapSection(props: MapSectionProps) {
             label={label}
             symbols={symbols}
             startSimple={lite}
+          />
+          <ImageExportButtons
+            kind="map"
+            testIdPrefix="export-map"
+            onExport={async (format) => {
+              const { exportMapImage } = await import('../exportImage');
+              const swatches: ExportLegendSwatch[] = [
+                ...(symbolsOn ? [{ label: t('indicator.symbolBase'), colour: PALETTES[scheme].symbolBase }] : []),
+                ...legendClasses.map((c) => ({ label: c.label, colour: c.colour })),
+                { label: t('map.noData'), colour: PALETTES[scheme].noData },
+                ...(hasReported ? [{ label: t('map.reported'), hatch: 'reported' as const }] : []),
+                ...(hasDisputed ? [{ label: t('map.disputed'), hatch: 'disputed' as const }] : []),
+              ];
+              const observedSources = new Set(shown.map((o) => o.source_release_id));
+              const captionLines = buildSeriesCaptionLines({
+                kind: 'map',
+                release,
+                seriesList: [series],
+                periods: periodText(period, lang, t),
+                observedSourceIds: observedSources,
+                geometry,
+                lang,
+                t,
+              });
+              await exportMapImage({
+                format,
+                fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${series.series_id}_${period.period_id}_map`, format),
+                collection: geometry.collection,
+                fills,
+                colours,
+                scheme,
+                selected: view.geography,
+                symbols,
+                title: heading,
+                subtitle: series.unit.label[lang],
+                legend: {
+                  title: series.unit.label[lang],
+                  swatches,
+                  ...(sizes.length > 0 ? { circles: sizes } : {}),
+                  ...(legendText.length > 0 ? { notes: legendText } : {}),
+                },
+                captionLines,
+              });
+            }}
           />
           <Legend
             title={series.unit.label[lang]}
@@ -802,6 +863,7 @@ interface TrendSectionProps {
 
 function TrendSection({ release, series, observations, complete, held, geography, scheme, onClear, growth }: TrendSectionProps) {
   const { t, lang } = useLang();
+  const chartBox = useRef<HTMLDivElement>(null);
   const rows = useMemo(() => trend(observations, geography.geo_id, release.periodById), [observations, geography, release]);
   const points: TrendPoint[] = useMemo(
     () => rows.map((r) => ({ label: r.period.label[lang], value: hasNumber(r.observation) ? r.observation.numeric_value : null, band: band(r.observation) })),
@@ -835,7 +897,42 @@ function TrendSection({ release, series, observations, complete, held, geography
         <p>{t('indicator.trendEmpty', { area })}</p>
       ) : (
         <>
-          {points.some((p) => p.value !== null) && <TrendChart points={points} formatValue={formatValue} formatAxis={formatAxis} scheme={scheme} loading={t('indicator.trendLoading')} />}
+          {points.some((p) => p.value !== null) && (
+            <>
+              <div ref={chartBox}>
+                <TrendChart points={points} formatValue={formatValue} formatAxis={formatAxis} scheme={scheme} loading={t('indicator.trendLoading')} />
+              </div>
+              <ImageExportButtons
+                kind="chart"
+                testIdPrefix="export-trend"
+                onExport={async (format) => {
+                  const { exportChartImage } = await import('../exportImage');
+                  const firstP = rows[0]?.period.label[lang] ?? '';
+                  const lastP = rows.at(-1)?.period.label[lang] ?? '';
+                  const periodSpan = firstP && lastP && firstP !== lastP ? `${firstP}–${lastP}` : firstP;
+                  const captionLines = buildSeriesCaptionLines({
+                    kind: 'chart',
+                    release,
+                    seriesList: [series],
+                    title: `${series.label[lang]} — ${area}`,
+                    periods: periodSpan,
+                    observedSourceIds: new Set(rows.map((r) => r.observation.source_release_id)),
+                    lang,
+                    t,
+                  });
+                  await exportChartImage({
+                    container: chartBox.current,
+                    format,
+                    fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${series.series_id}_${geography.geo_id}_trend`, format),
+                    title: t('indicator.trendHeading', { series: series.label[lang], area }),
+                    subtitle: unit,
+                    scheme,
+                    captionLines,
+                  });
+                }}
+              />
+            </>
+          )}
           {growth && <GrowthNote rows={rows} />}
           {showsBand && series.uncertainty_type && (
             <p data-testid="trend-band-note">{t('indicator.trendBand', { type: t(`indicator.boundsType.${series.uncertainty_type}`) })}</p>
