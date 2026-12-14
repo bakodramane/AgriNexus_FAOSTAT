@@ -146,7 +146,9 @@ export function parseHash(hash: string): ParsedUrl {
     else issues.push({ key: 'module', reason: 'unknown_module' });
   }
   if (secondSeg !== undefined) {
-    if (state.module === 'catalogue' && isSeriesId(secondSeg)) {
+    if (state.module === 'catalogue' && secondSeg === 'examples') {
+      state.catalogue = { ...DEFAULT_CATALOGUE_STATE, tab: 'examples' };
+    } else if (state.module === 'catalogue' && isSeriesId(secondSeg)) {
       state.catalogueSeries = secondSeg;
     } else if (PATTERNS.geo.test(secondSeg)) {
       state.geography = secondSeg;
@@ -344,8 +346,8 @@ export function parseHash(hash: string): ParsedUrl {
         if (get(k) !== undefined) issues.push({ key: k, reason: 'conflict' });
       }
     } else {
-      const cat: CatalogueState = { ...DEFAULT_CATALOGUE_STATE };
-      let anySet = false;
+      const cat: CatalogueState = state.catalogue ? { ...state.catalogue } : { ...DEFAULT_CATALOGUE_STATE };
+      let anySet = state.catalogue !== null;
       const cv = get('cv');
       if (cv !== undefined) {
         if (isOneOf(CATALOGUE_TABS, cv)) {
@@ -456,9 +458,11 @@ export function serialiseHash(state: ViewState): string {
   const path =
     state.module === 'catalogue' && state.catalogueSeries
       ? `#/catalogue/${state.catalogueSeries}`
-      : state.geography
-        ? `#/${state.module}/${state.geography}`
-        : `#/${state.module}`;
+      : state.module === 'catalogue' && state.catalogue?.tab === 'examples'
+        ? '#/catalogue/examples'
+        : state.geography
+          ? `#/${state.module}/${state.geography}`
+          : `#/${state.module}`;
   const p = new URLSearchParams();
   p.set('v', String(URL_VERSION));
   if (state.release) p.set('r', state.release);
@@ -499,7 +503,7 @@ export function serialiseHash(state: ViewState): string {
   }
   if (state.module === 'catalogue' && state.catalogue) {
     const c = state.catalogue;
-    if (c.tab !== DEFAULT_CATALOGUE_STATE.tab) p.set('cv', c.tab);
+    if (c.tab !== DEFAULT_CATALOGUE_STATE.tab && c.tab !== 'examples') p.set('cv', c.tab);
     if (c.groupBy !== DEFAULT_CATALOGUE_STATE.groupBy) p.set('cg', c.groupBy);
     if (c.query) p.set('cq', c.query);
     if (c.theme) p.set('ct', c.theme);

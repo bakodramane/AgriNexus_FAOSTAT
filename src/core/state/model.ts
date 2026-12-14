@@ -75,7 +75,7 @@ export interface ScatterState {
   alignment: ScatterAlignmentMode;
 }
 
-export const CATALOGUE_TABS = ['series', 'domains', 'glossary'] as const;
+export const CATALOGUE_TABS = ['series', 'domains', 'examples', 'glossary'] as const;
 export type CatalogueTab = (typeof CATALOGUE_TABS)[number];
 
 export const CATALOGUE_GROUP_BY = ['domain', 'theme'] as const;

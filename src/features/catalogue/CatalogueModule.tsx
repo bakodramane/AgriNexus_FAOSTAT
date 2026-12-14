@@ -1,7 +1,7 @@
 // Data Catalogue module (M5-06; R-MOD-01, R-FAO-01, R-FAO-05, R-EXP-01, R-BRAND-06, P-CA-01, P-SH-19).
 // Displays verified indicators published in the active release, every live FAOSTAT domain from
 // catalogue/domains.json with its exact availability state and proposed roadmap, and the glossary/almanac.
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import type { TFunction } from 'i18next';
 import {
   CATALOGUE_AVAILABILITIES,
@@ -18,6 +18,7 @@ import {
   domainSummaryCounts,
   filterCatalogueDomains,
   filterCatalogueSeries,
+  GALLERY_EXAMPLES,
   groupCatalogueSeries,
   type Series,
   serialiseHash,
@@ -28,6 +29,8 @@ import { formatNumber, useLang } from '@/i18n';
 import { GlossarySection } from './GlossarySection';
 import { SeriesDetail } from './SeriesDetail';
 import './catalogue.css';
+
+const ExampleGallery = lazy(() => import('./ExampleGallery'));
 
 interface CatalogueModuleProps {
   view: ViewState;
@@ -167,6 +170,7 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
   const tabs: { id: CatalogueTab; label: string }[] = [
     { id: 'series', label: t('catalogue.tabs.series', { count: filteredSeries.length }) },
     { id: 'domains', label: t('catalogue.tabs.domains', { count: filteredDomains.length }) },
+    { id: 'examples', label: t('catalogue.tabs.examples', { count: GALLERY_EXAMPLES.length }) },
     { id: 'glossary', label: t('catalogue.tabs.glossary') },
   ];
 
@@ -210,7 +214,8 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
         ))}
       </div>
 
-      {/* Filter bar (R-EXP-01: all 9 facets persisted in URL) */}
+      {/* Filter bar (R-EXP-01: all 9 facets persisted in URL; omitted on Example Gallery tab) */}
+      {catState.tab !== 'examples' && (
       <form
         className="catalogue__filters"
         aria-label={t('catalogue.filtersHeading')}
@@ -422,6 +427,7 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
           </button>
         </div>
       </form>
+      )}
 
       {/* Series tab */}
       {catState.tab === 'series' && (
@@ -639,6 +645,13 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
             <p>{t('catalogue.noDomains')}</p>
           )}
         </div>
+      )}
+
+      {/* Example gallery tab (lazy-loaded chunk, M5-07, R-FAO-02) */}
+      {catState.tab === 'examples' && (
+        <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+          <ExampleGallery release={release} view={view} update={update} />
+        </Suspense>
       )}
 
       {/* Glossary & Almanac tab */}

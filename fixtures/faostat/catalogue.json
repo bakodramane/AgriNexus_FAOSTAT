@@ -30,6 +30,20 @@
         "FileLocation": "https://bulks-faostat.fao.org/production/Food_Security_Data_E_All_Data_(Normalized).zip"
       },
       {
+        "DatasetCode": "CAHD",
+        "DatasetName": "Cost and Affordability of a Healthy Diet (CoAHD) (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-07-15T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "4",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Cost_Affordability_Healthy_Diet_(CoAHD)_E_All_Data_(Normalized).zip"
+      },
+      {
         "DatasetCode": "RL",
         "DatasetName": "Land Use (synthetic fixture)",
         "Topic": "Synthetic",

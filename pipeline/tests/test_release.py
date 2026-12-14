@@ -149,11 +149,13 @@ def test_manifest_content(built: Path) -> None:
     # 1 RL irrigation, and 2 experimental LC MODIS); plus 19 synthetic observations added in M5-03 (9
     # countries and World in SDGB, 9 countries in RL so water stress vs irrigation pairs 10 countries);
     # plus 2 synthetic GT enteric fermentation observations added in M5-06 Step 0 (2024 flag E and 2030
-    # flag F so stories prove they read the newest non-F value rather than hiding 2024 behind 2030).
-    assert m["counts"]["observations"] == 106
-    assert sum(m["counts"]["by_status"].values()) == 106
-    assert sum(s["rows"] for s in m["shards"]) == 106
-    assert sum(c["observations"] for c in m["coverage"]) == 106
+    # flag F so stories prove they read the newest non-F value rather than hiding 2024 behind 2030);
+    # plus 4 synthetic CAHD observations added in M5-07 (2024 cost of a healthy diet and unaffordability
+    # share for Burkina Faso and Côte d'Ivoire so Example Gallery example 2 exercises both FS and CAHD).
+    assert m["counts"]["observations"] == 110
+    assert sum(m["counts"]["by_status"].values()) == 110
+    assert sum(s["rows"] for s in m["shards"]) == 110
+    assert sum(c["observations"] for c in m["coverage"]) == 110
     # Nine bilateral rows in scope of eleven synthetic TM rows (one before 2010, one item outside).
     assert m["counts"]["trade_observations"] == 9
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
@@ -182,7 +184,7 @@ def test_shard_rows_expand_to_valid_observations(built: Path) -> None:
             assert contracts.errors("observation", obs) == []
             assert shard_rows([obs]) == [row]
             seen += 1
-    assert seen == 106
+    assert seen == 110
 
 
 def test_censored_and_zero_values_in_the_release(built: Path) -> None:

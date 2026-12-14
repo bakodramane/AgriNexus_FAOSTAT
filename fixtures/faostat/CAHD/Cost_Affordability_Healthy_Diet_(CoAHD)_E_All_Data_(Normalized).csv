@@ -1,0 +1,5 @@
+Area Code,Area Code (M49),Area,Item Code,Item,Element Code,Element,Year Code,Year,Release Code,Release,Unit,Value,Flag
+"233","'854","Burkina Faso","70040","Cost of a healthy diet (CoHD)","6226","Value","2024","2024","SYNTH","Synthetic fixture release","Int$ (PPP) per person per day","3.45","E"
+"107","'384","Côte d'Ivoire","70040","Cost of a healthy diet (CoHD)","6226","Value","2024","2024","SYNTH","Synthetic fixture release","Int$ (PPP) per person per day","3.82","E"
+"233","'854","Burkina Faso","7005","Percentage of the population unable to afford a healthy diet (percent)","6121","Value","2024","2024","SYNTH","Synthetic fixture release","%","62.4","E"
+"107","'384","Côte d'Ivoire","7005","Percentage of the population unable to afford a healthy diet (percent)","6121","Value","2024","2024","SYNTH","Synthetic fixture release","%","48.1","E"

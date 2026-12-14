@@ -1,6 +1,21 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, and D-128; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, and D-129; ADR 0004, ADR 0005, and ADR 0006.
+
+## Example gallery (M5-07)
+
+Measured on 14 December 2026 (M5-07) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) as M4-08 to M5-06, on `2026-12-agri-fs-climate-16`, opening `/#/catalogue/examples?v=1` (six release-pinned examples computing live figures from `index/latest`, wheat bilateral trade shard, and newest-decade ET/QCL shards for D-117 scatter). Ten cold and ten warm loads per profile, and sixty cached example-type filter switches (`All`, `Thematic`, `Cross-theme`) per profile. Raw report: [`docs/perf/2026-12-14-m5-07-gallery.json`](perf/2026-12-14-m5-07-gallery.json). `ExampleGallery` loads as its own standalone Vite chunk (`17.43 kB` raw / `4.62 kB` gzip). No budget was changed.
+
+| Budget / measure (Example gallery, 10 runs on `-16`) | Target | Mid-tier (p50 / p95) | Desktop (p50 / p95) | Verdict (mid-tier) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 177.5 KiB | 177.5 KiB | **pass** |
+| Cached filter response (60 switches) | < 300 ms (p95) | 51 ms / **84 ms** | 33 ms / 34 ms | **pass** |
+| Cold ready (6 examples + live figures rendered) | — | 4,292 / 4,500 ms | 633 / 726 ms | recorded |
+| Warm ready (6 examples + live figures rendered) | — | 1,152 / 1,252 ms | 452 / 478 ms | recorded |
+| Cold transferred (shell / lazy code / data / geometry) | — | 177.5 / 13.5 / 231.8 / 0.0 KiB | same | recorded |
+| Warm transferred (shell / lazy code / data / geometry) | — | 0.2 / 0.0 / 0.2 / 0.0 KiB | same | recorded |
+| Cold CPU, all tasks / script (p50) | — | 1,772 / 678 ms | 307 / 117 ms | recorded |
+| JS heap after ready / after filter switches (p50) | — | 10.6 / 17.8 MiB | 9.7 / 17.1 MiB | recorded |
 
 ## Data Catalogue and universal search (M5-06)
 

@@ -26,8 +26,9 @@ test('one area across themes: each card with its own period, unit, status, and s
   const fs = page.getByTestId('profile-section-foodSecurity');
   await expect(fs.getByTestId('card-faostat.fs.210041.6121').getByTestId('card-period')).toHaveText('2023–2025');
   await expect(fs.getByTestId('card-faostat.fs.210041.6121').getByTestId('card-value')).toHaveText('<2.5%');
-  // The profile lists data gaps and replaces the former coming-soon card with climate cards.
-  await expect(page.getByTestId('profile-section-diet').getByTestId('profile-section-status')).toHaveText('This release has no indicator for this section.');
+  // Diet cost is populated from synthetic CAHD (M5-07), while livestock still lists the release gap.
+  await expect(page.getByTestId('profile-section-diet').getByTestId('card-faostat.cahd.70040.6226').getByTestId('card-value')).toHaveText('3.45');
+  await expect(page.getByTestId('profile-section-livestock').getByTestId('profile-section-status')).toHaveText('This release has no indicator for this section.');
   await expect(page.getByTestId('coming-trade')).toHaveCount(0);
   await expect(page.getByTestId('coming-climate')).toHaveCount(0);
   const climate = page.getByTestId('profile-section-climate');

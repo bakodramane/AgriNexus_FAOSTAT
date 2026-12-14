@@ -335,3 +335,26 @@ series:
     display_precision: 0
     rank_eligible: false
     status: experimental
+  - series_id: faostat.cahd.70040.6226
+    themes: [food_security.diet_cost, agriculture.context]
+    domain: CAHD
+    item: {code: '70040', label: {en: Cost of a healthy diet (CoHD), fr: Coût d’une alimentation saine (CoHD)}, taxonomy: faostat_item}
+    element: {code: '6226', label: {en: Value, fr: Valeur}}
+    label: {en: Cost of a healthy diet, fr: Coût d’une alimentation saine}
+    source_unit: Int$ (PPP) per person per day
+    unit: {code: Int$ (PPP) per person per day, label: {en: international dollars (PPP) per person per day, fr: dollars internationaux (PPA) par personne et par jour}, multiplier: 1}
+    period_frequency: annual
+    display_precision: 2
+    status: stable
+  - series_id: faostat.cahd.7005.6121
+    themes: [food_security.diet_cost]
+    domain: CAHD
+    item: {code: '7005', label: {en: Percentage of the population unable to afford a healthy diet (percent), fr: Part de la population n’ayant pas les moyens d’une alimentation saine (pour cent)}, taxonomy: faostat_item}
+    element: {code: '6121', label: {en: Value, fr: Valeur}}
+    label: {en: People unable to afford a healthy diet (share), fr: Personnes n’ayant pas les moyens d’une alimentation saine (part)}
+    source_unit: '%'
+    unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
+    denominator: {en: total population, fr: population totale}
+    period_frequency: annual
+    display_precision: 1
+    status: stable

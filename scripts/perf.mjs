@@ -144,8 +144,9 @@ if (!ROUTE.startsWith('/#/')) fail('--route must be an app route starting with /
 const IS_PROFILE_ROUTE = ROUTE.startsWith('/#/profile');
 const IS_SCATTER_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]sx=/.test(ROUTE) && /[?&]sy=/.test(ROUTE);
 const IS_STORY_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]story=/.test(ROUTE);
-const IS_CATALOGUE_ROUTE = ROUTE.startsWith('/#/catalogue');
-const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE || IS_STORY_ROUTE || IS_CATALOGUE_ROUTE;
+const IS_GALLERY_ROUTE = ROUTE.startsWith('/#/catalogue/examples') || (ROUTE.startsWith('/#/catalogue') && /[?&]cv=examples/.test(ROUTE));
+const IS_CATALOGUE_ROUTE = ROUTE.startsWith('/#/catalogue') && !IS_GALLERY_ROUTE;
+const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE || IS_STORY_ROUTE || IS_GALLERY_ROUTE || IS_CATALOGUE_ROUTE;
 
 /** Resolves with performance.now() once the map and its table are drawn. */
 const USABLE = `(() => {
@@ -436,6 +437,71 @@ async function profileRun(name, profile, index) {
       warmBytes,
       coldRequests: coldList,
       coldShardRequests,
+      filterMs: filter,
+      filterSimpleMs: filter,
+      coldMetrics,
+      warmMetrics,
+      errors,
+    };
+  }
+  if (IS_GALLERY_ROUTE) {
+    const GALLERY_READY = `(() => {
+      const root = document.querySelector('[data-testid="gallery-module"][aria-busy="false"]');
+      if (!root) return false;
+      const cards = root.querySelectorAll('[data-testid^="gallery-example-"]');
+      return cards.length === 6 ? performance.now() : false;
+    })()`;
+    const coldAt = await (await page.waitForFunction(GALLERY_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const coldMetrics = await metrics(cdp);
+    const coldBytes = bytesByClass(coldRequests, shellAssets);
+    const coldList = coldRequests.map((r) => ({ ...r }));
+
+    coldRequests.length = 0;
+    await page.reload();
+    const warmAt = await (await page.waitForFunction(GALLERY_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const warmBytes = bytesByClass(coldRequests, shellAssets);
+
+    const filter = await page.evaluate(async () => {
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const steps = [
+        { id: 'gallery-filter-thematic', expectCount: 4 },
+        { id: 'gallery-filter-cross-theme', expectCount: 2 },
+        { id: 'gallery-filter-all', expectCount: 6 },
+        { id: 'gallery-filter-thematic', expectCount: 4 },
+        { id: 'gallery-filter-cross-theme', expectCount: 2 },
+        { id: 'gallery-filter-all', expectCount: 6 },
+      ];
+      const out = [];
+      for (const s of steps) {
+        const btn = document.querySelector(`[data-testid="${s.id}"]`);
+        if (!btn) return null;
+        const start = performance.now();
+        btn.click();
+        for (;;) {
+          const cards = document.querySelectorAll('[data-testid^="gallery-example-"]');
+          if (cards.length === s.expectCount) break;
+          if (performance.now() - start > 10_000) return 'no-response';
+          await frame();
+        }
+        await frame();
+        out.push(Math.round(performance.now() - start));
+      }
+      return out;
+    });
+    if (filter === null) throw new Error('perf: gallery filter buttons not found.');
+    if (filter === 'no-response') throw new Error('perf: gallery filter did not update within 10 s.');
+    const warmMetrics = await metrics(cdp);
+    await context.close();
+    if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
+    return {
+      coldMs: Math.round(coldAt),
+      warmMs: Math.round(warmAt),
+      coldInteractiveMs: null,
+      warmInteractiveMs: null,
+      firstRenderer: 'gallery',
+      coldBytes,
+      warmBytes,
+      coldRequests: coldList,
       filterMs: filter,
       filterSimpleMs: filter,
       coldMetrics,
