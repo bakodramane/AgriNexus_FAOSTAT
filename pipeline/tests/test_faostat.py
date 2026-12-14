@@ -59,7 +59,7 @@ def test_renamed_file_in_catalogue_needs_review(source: FaostatSource) -> None:
     with pytest.raises(faostat.SourceChanged, match="changed"):
         faostat.entry_for(cat, source.domain("QCL"))
     with pytest.raises(faostat.SourceChanged, match="no longer listed"):
-        faostat.entry_for(cat, source.domain("CAHD"))
+        faostat.entry_for(cat, source.domain("CP"))
 
 
 # -- bulk fetch --------------------------------------------------------------------------------------
