@@ -846,4 +846,59 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await page.emulateMedia({ media: 'screen' });
     await expectNoAxeViolations(page);
   });
+
+  test('Story presets 1 and 5 on the real release match DuckDB-verified Egypt FAOSTAT source rows (M5-05)', async ({ page }) => {
+    // Egypt (m49:818, FAOSTAT Area Code '59') goldens queried independently from raw FAOSTAT ZIPs via DuckDB:
+    //   QCL (Production_Crops_Livestock_E_All_Data_(Normalized).csv):
+    //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
+    //     FROM read_csv(?, all_varchar=true)
+    //     WHERE "Area Code" = '59' AND "Item Code" = '1717' AND "Element Code" = '5412'
+    //     ORDER BY Year DESC LIMIT 1;
+    //     -> ('59', 'Egypt', '1717', '5412', '2024', 'kg/ha', '7360.400000', 'E')
+    //   TCL (Trade_CropsLivestock_E_All_Data_(Normalized).csv):
+    //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
+    //     FROM read_csv(?, all_varchar=true)
+    //     WHERE "Area Code" = '59' AND "Item Code" = '15' AND "Element Code" = '5622'
+    //     ORDER BY Year DESC LIMIT 1;
+    //     -> ('59', 'Egypt', '15', '5622', '2024', '1000 USD', '4442761.000000', 'A')
+    //   FBS (FoodBalanceSheets_E_All_Data_(Normalized).csv):
+    //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
+    //     FROM read_csv(?, all_varchar=true)
+    //     WHERE "Area Code" = '59' AND "Item Code" = '2511' AND "Element Code" IN ('5511', '5611', '5911') AND Year = '2024';
+    //     -> P = 9437, M = 13430, X = 1749 (1000 t) -> M / (P + M - X) = 13430 / 21118 = 63.595% -> 63.6%
+    //   FS (Food_Security_Data_E_All_Data_(Normalized).csv):
+    //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
+    //     FROM read_csv(?, all_varchar=true)
+    //     WHERE "Area Code" = '59' AND "Item Code" = '210041' AND "Element Code" = '6121'
+    //     ORDER BY Year DESC LIMIT 1;
+    //     -> ('59', 'Egypt', '210041', '6121', '2023-2025', '%', '8.4', 'E')
+    //   TM (FTN audit §12 spot-check & local TM archive):
+    //     Egypt (59) <- Russian Federation (185) item 15 element 5622 year 2024 = 3,057,344 (1000 USD, flag A).
+    //     Static 25% hypothetical exposure: 3,057,344 * 0.25 = 764,336 (1000 USD); 100 * 764,336 / 4,442,761 = 17.2%.
+
+    // Preset 1: Production, trade, and food security for Egypt, wheat (c=15).
+    await page.goto('./#/compare/m49:818?v=1&c=15&story=production-trade-food-security');
+    const root = page.getByTestId('compare-stories');
+    await expect(root).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('story-statement-cereal-yield')).toContainText('7,360');
+    await expect(page.getByTestId('story-statement-cereal-yield')).toContainText('2024');
+    await expect(page.getByTestId('story-statement-import-dependency')).toContainText('63.6%');
+    await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('Russian Federation');
+    await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('3,057,344');
+    await expect(page.getByTestId('story-statement-pou')).toContainText('8.4%');
+    await expect(page.getByTestId('story-statement-pou')).toContainText('2023–2025');
+    await expectNoAxeViolations(page);
+
+    // Preset 5: Trade exposure for Egypt, wheat (c=15), default 25% static hypothetical reduction.
+    await page.getByTestId('story-tab-trade-exposure').click();
+    await expect(root).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('story-statement-reported-total')).toContainText('4,442,761');
+    const expCard = page.getByTestId('story-statement-hypothetical-exposure');
+    await expect(expCard).toHaveAttribute('data-hypothetical', 'true');
+    await expect(expCard.getByTestId('story-hypothetical-badge')).toHaveText('Hypothetical');
+    await expect(expCard).toContainText('Russian Federation');
+    await expect(expCard).toContainText('764,336');
+    await expect(expCard).toContainText('17.2%');
+    await expectNoAxeViolations(page);
+  });
 });

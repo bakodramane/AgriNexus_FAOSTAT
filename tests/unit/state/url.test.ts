@@ -288,6 +288,43 @@ describe('rejection of malformed or malicious links', () => {
     expect(badAlign.state.scatter).toEqual({ x: 'faostat.qcl.56.5412', y: 'faostat.et.7020.7271', alignment: 'strict' });
     expect(badAlign.issues).toEqual([{ key: 'sa', reason: 'invalid_value' }]);
   });
+
+  it('round-trips story presets and hypothetical supplier reduction in Compare, and rejects invalid or conflicting values (M5-05)', () => {
+    const tradeStory: ViewState = {
+      ...DEFAULT_VIEW,
+      module: 'compare',
+      geography: 'm49:854',
+      commodity: '15',
+      partner: 'm49:384',
+      story: 'trade-exposure',
+      storyReduction: 50,
+    };
+    const hash = serialiseHash(tradeStory);
+    expect(hash).toBe('#/compare/m49:854?v=1&c=15&pt=m49:384&story=trade-exposure&sr=50');
+    expect(parseHash(hash)).toEqual({ state: tradeStory, issues: [] });
+
+    // Unknown story preset is invalid_value; sr on non-trade-exposure story is conflict; story outside Compare is conflict.
+    const badStory = parseHash('#/compare?v=1&story=invented');
+    expect(badStory.state.story).toBeNull();
+    expect(badStory.issues).toEqual([{ key: 'story', reason: 'invalid_value' }]);
+
+    const wrongModule = parseHash('#/agriculture?v=1&story=trade-exposure&sr=25');
+    expect(wrongModule.state.story).toBeNull();
+    expect(wrongModule.state.storyReduction).toBeNull();
+    expect(wrongModule.issues).toEqual([
+      { key: 'story', reason: 'conflict' },
+      { key: 'sr', reason: 'conflict' },
+    ]);
+
+    const srOnPreset1 = parseHash('#/compare?v=1&story=production-trade-food-security&sr=25');
+    expect(srOnPreset1.state.story).toBe('production-trade-food-security');
+    expect(srOnPreset1.state.storyReduction).toBeNull();
+    expect(srOnPreset1.issues).toEqual([{ key: 'sr', reason: 'conflict' }]);
+
+    const badSr = parseHash('#/compare?v=1&story=trade-exposure&sr=101');
+    expect(badSr.state.storyReduction).toBeNull();
+    expect(badSr.issues).toEqual([{ key: 'sr', reason: 'invalid_value' }]);
+  });
 });
 
 describe('history policy', () => {
