@@ -180,7 +180,13 @@ test('a derived series is labelled derived, with its method, and no axe violatio
 test('the picker groups indicators by theme and item, and switching theme picks one of its indicators (R-UX-02)', async ({ page }) => {
   await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
   const theme = page.getByTestId('theme-select');
-  await expect(theme.locator('option')).toHaveText(['Production', 'Area harvested', 'Yield', 'Population and food security context']);
+  await expect(theme.locator('option')).toHaveText([
+    'Production',
+    'Area harvested',
+    'Yield',
+    'Fertilisers, pesticides, and irrigation',
+    'Population and food security context',
+  ]);
   await expect(theme).toHaveValue('agriculture.production');
   const series = page.getByTestId('series-select');
   // Maize, millet, and wheat (synthetic wheat production from M3-10), by name.
