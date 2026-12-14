@@ -37,6 +37,10 @@ export function validateAgainstCatalogue(state: ViewState, cat: StateCatalogue):
     next.indicator = null;
     issues.push({ key: 'i', reason: 'invalid_value' });
   }
+  if (unknown(cat.series, next.catalogueSeries)) {
+    next.catalogueSeries = null;
+    issues.push({ key: 'series', reason: 'invalid_value' });
+  }
   if (next.splitMap) {
     const split = { ...next.splitMap };
     if (unknown(cat.series, split.indicator)) {

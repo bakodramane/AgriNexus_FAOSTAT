@@ -75,6 +75,69 @@ export interface ScatterState {
   alignment: ScatterAlignmentMode;
 }
 
+export const CATALOGUE_TABS = ['series', 'domains', 'glossary'] as const;
+export type CatalogueTab = (typeof CATALOGUE_TABS)[number];
+
+export const CATALOGUE_GROUP_BY = ['domain', 'theme'] as const;
+export type CatalogueGroupBy = (typeof CATALOGUE_GROUP_BY)[number];
+
+export const CATALOGUE_AVAILABILITIES = [
+  'in_agrinexus',
+  'at_source_not_integrated',
+  'restricted_or_pending',
+] as const;
+export type CatalogueAvailabilityFilter = (typeof CATALOGUE_AVAILABILITIES)[number];
+
+export const CATALOGUE_COVERAGES = ['high', 'medium', 'low', 'recent'] as const;
+export type CatalogueCoverageFilter = (typeof CATALOGUE_COVERAGES)[number];
+
+export const CATALOGUE_METHODOLOGIES = [
+  'annual',
+  'multi_year',
+  'monthly',
+  'census_round',
+  'survey',
+  'experimental',
+  'derived',
+  'has_uncertainty',
+  'has_baseline',
+  'emissions',
+] as const;
+export type CatalogueMethodologyFilter = (typeof CATALOGUE_METHODOLOGIES)[number];
+
+/** Data Catalogue filters & view state stored in the URL (M5-06, R-EXP-01, R-FAO-01). */
+export interface CatalogueState {
+  tab: CatalogueTab;
+  groupBy: CatalogueGroupBy;
+  query: string | null;
+  theme: string | null;
+  domain: string | null;
+  item: string | null;
+  geography: string | null;
+  source: string | null;
+  coverage: CatalogueCoverageFilter | null;
+  availability: CatalogueAvailabilityFilter | null;
+  licence: string | null;
+  release: string | null;
+  methodology: CatalogueMethodologyFilter | null;
+}
+
+export const DEFAULT_CATALOGUE_STATE: Readonly<CatalogueState> = Object.freeze({
+  tab: 'series',
+  groupBy: 'domain',
+  query: null,
+  theme: null,
+  domain: null,
+  item: null,
+  geography: null,
+  source: null,
+  coverage: null,
+  availability: null,
+  licence: null,
+  release: null,
+  methodology: null,
+});
+
 export interface ViewState {
   module: ModuleId;
   lang: StateLang | null;
@@ -105,6 +168,10 @@ export interface ViewState {
   story: StoryPresetId | null;
   /** Hypothetical supplier-loss percentage (1–100) for story preset 5 (`trade-exposure`); null uses default 25 %. */
   storyReduction: number | null;
+  /** Selected series entry in Data Catalogue (`#/catalogue/<series_id>`, M5-06). */
+  catalogueSeries: string | null;
+  /** Active Data Catalogue tab, grouping, and 9-facet filters (`#/catalogue?...`, M5-06, R-EXP-01). */
+  catalogue: CatalogueState | null;
 }
 
 export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
@@ -129,6 +196,8 @@ export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
   scatter: null,
   story: null,
   storyReduction: null,
+  catalogueSeries: null,
+  catalogue: null,
 });
 
 // Identifier patterns follow schemas/common.schema.json (GeoId, PeriodId, SeriesId, ReleaseId),
@@ -140,8 +209,15 @@ export const PATTERNS = {
   release: /^[a-z0-9][a-z0-9._-]{0,63}$/,
   commodity: /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/,
   measure: /^[a-z][a-z0-9_]{0,31}$/,
+  theme: /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$/,
+  domain: /^[A-Z0-9_-]{1,16}$/,
+  licence: /^L-[0-9]{2}$/,
+  sourceRelease: /^[a-z][a-z0-9_]*:[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$/,
+  sourceFilter: /^[a-z][a-z0-9_]{0,31}$/,
+  geoFilter: /^(country|territory|aggregate|historical|custom|[a-z][a-z0-9]*:[A-Za-z0-9_-]{1,40})$/,
 } as const;
 export const MAX_SERIES_ID_LENGTH = 128;
+export const MAX_CATALOGUE_QUERY_LENGTH = 80;
 
 /** Low-bandwidth mode (P-SH-16): the reader's choice, or else the browser's Save-Data request. */
 export function lowBandwidthOn(state: Pick<ViewState, 'lite'>, saveData: boolean): boolean {

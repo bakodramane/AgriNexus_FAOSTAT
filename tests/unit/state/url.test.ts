@@ -37,6 +37,8 @@ const full: ViewState = {
   scatter: null,
   story: null,
   storyReduction: null,
+  catalogueSeries: null,
+  catalogue: null,
 };
 
 describe('split maps in the link (M4-05)', () => {
@@ -324,6 +326,57 @@ describe('rejection of malformed or malicious links', () => {
     const badSr = parseHash('#/compare?v=1&story=trade-exposure&sr=101');
     expect(badSr.state.storyReduction).toBeNull();
     expect(badSr.issues).toEqual([{ key: 'sr', reason: 'invalid_value' }]);
+  });
+
+  it('round-trips Data Catalogue series entry links and all 9 filter facets, and rejects conflicts (M5-06)', () => {
+    const entryState: ViewState = {
+      ...DEFAULT_VIEW,
+      module: 'catalogue',
+      catalogueSeries: 'faostat.qcl.15.5510',
+    };
+    const entryHash = serialiseHash(entryState);
+    expect(entryHash).toBe('#/catalogue/faostat.qcl.15.5510?v=1');
+    expect(parseHash(entryHash)).toEqual({ state: entryState, issues: [] });
+
+    const filteredState: ViewState = {
+      ...DEFAULT_VIEW,
+      module: 'catalogue',
+      catalogue: {
+        tab: 'domains',
+        groupBy: 'theme',
+        query: 'ble',
+        theme: 'climate.land_and_irrigation',
+        domain: 'LC',
+        item: '6974',
+        geography: 'm49:854',
+        source: 'faostat',
+        coverage: 'recent',
+        availability: 'in_agrinexus',
+        licence: 'L-06',
+        release: 'faostat:LC:2026-07-17',
+        methodology: 'experimental',
+      },
+    };
+    const filteredHash = serialiseHash(filteredState);
+    expect(filteredHash).toBe(
+      '#/catalogue?v=1&cv=domains&cg=theme&cq=ble&ct=climate.land_and_irrigation&cd=LC&ci=6974&cgeo=m49:854&cs=faostat&cc=recent&ca=in_agrinexus&cl=L-06&cr=faostat:LC:2026-07-17&cm=experimental',
+    );
+    expect(parseHash(filteredHash)).toEqual({ state: filteredState, issues: [] });
+
+    // Catalogue parameters outside #/catalogue are rejected as conflicts.
+    const wrongMod = parseHash('#/agriculture?v=1&cd=QCL&ca=in_agrinexus');
+    expect(wrongMod.state.catalogue).toBeNull();
+    expect(wrongMod.issues).toEqual([
+      { key: 'cd', reason: 'conflict' },
+      { key: 'ca', reason: 'conflict' },
+    ]);
+
+    const badAvail = parseHash('#/catalogue?v=1&ca=invented&cl=not-a-licence');
+    expect(badAvail.state.catalogue).toBeNull();
+    expect(badAvail.issues).toEqual([
+      { key: 'ca', reason: 'invalid_value' },
+      { key: 'cl', reason: 'invalid_value' },
+    ]);
   });
 });
 

@@ -5,6 +5,8 @@
 // code generation, which the planned Content-Security-Policy forbids (decision D-19).
 import {
   type AreaLatest,
+  type DerivedIndicator,
+  type DomainInventory,
   SCHEMA_FAMILY_VERSION,
   SHARD_COLUMNS,
   type Geography,
@@ -248,6 +250,34 @@ export const checkGeographies = (v: unknown) => checkCatalogue<Geography>(v, 'ca
 export const checkPeriods = (v: unknown) => checkCatalogue<Period>(v, 'catalogue/periods.json', 'period_id');
 export const checkSources = (v: unknown) =>
   checkCatalogue<SourceRelease>(v, 'catalogue/source-releases.json', 'source_release_id');
+export const checkDerivedIndicators = (v: unknown) =>
+  checkCatalogue<DerivedIndicator>(v, 'catalogue/derived-indicators.json', 'output_series_id');
+
+const VALID_AVAIL = new Set(['in_agrinexus', 'at_source_not_integrated', 'restricted_or_pending']);
+
+/** catalogue/domains.json (1.16.0, M5-06): live FAOSTAT domain inventory and proposed roadmap. */
+export function checkDomainInventory(v: unknown, pointer: ReleasePointer): DomainInventory {
+  const what = 'catalogue/domains.json';
+  checkIndexIdentity(v, what, pointer);
+  if (typeof v.catalogue_date !== 'string' || typeof v.catalogue_url !== 'string') {
+    fail(what, 'catalogue metadata missing');
+  }
+  if (!isRecord(v.counts) || !Array.isArray(v.domains) || !Array.isArray(v.supplementary_sources)) {
+    fail(what, 'counts, domains, or supplementary_sources missing');
+  }
+  const seen = new Set<string>();
+  for (const d of v.domains as unknown[]) {
+    if (!isRecord(d) || typeof d.code !== 'string' || !d.code || typeof d.name !== 'string') {
+      fail(what, 'bad domain entry');
+    }
+    if (typeof d.availability !== 'string' || !VALID_AVAIL.has(d.availability)) {
+      fail(what, `bad availability on ${d.code}`);
+    }
+    if (seen.has(d.code)) fail(what, `duplicate domain ${d.code}`);
+    seen.add(d.code);
+  }
+  return v as unknown as DomainInventory;
+}
 
 export function checkShard(v: unknown, releaseId: string, seriesId: string, shardId: string): Shard {
   if (!isRecord(v)) fail(shardId, 'not an object');
