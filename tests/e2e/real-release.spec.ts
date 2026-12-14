@@ -778,4 +778,52 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     expect(csv).toContain(`summary,${JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')).release_id},strict,pearson_and_spearman,${n},`);
     await expectNoAxeViolations(page);
   });
+
+  test('Profile regional comparison (published Africa aggregate), full CSV, and print brief on the real release (M5-04)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      release_id: string;
+      schema_family_version?: string;
+    };
+    const since115 = isFixedDimensionLatestVersion(manifest.schema_family_version ?? '');
+    const shardRequests: string[] = [];
+    page.on('request', (req) => {
+      if (/\/data\/[^/]+\/shards\//.test(req.url())) shardRequests.push(req.url());
+    });
+
+    await page.goto('./#/profile/m49:854?v=1&lite=1');
+    await expect(page.getByTestId('profile')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('profile-section-climate')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+
+    // Burkina Faso suggests the published Africa aggregate (fao:5100), loaded from index/latest with zero shards.
+    const regional = page.getByTestId('profile-section-regional');
+    await expect(regional.getByTestId('profile-region-quick')).toContainText('Compare with Africa');
+    await regional.getByTestId('profile-region-quick').click();
+    const regTable = regional.getByTestId('profile-regional-table');
+    await expect(regTable).toHaveAttribute('data-region', 'fao:5100', { timeout: 30_000 });
+    await expect(regTable.locator('tr[data-series="faostat.qcl.1717.5510"]')).toBeVisible();
+    await expect(regTable.locator('tr[data-series="faostat.fs.210041.6121"]')).toBeVisible();
+    await expect(regTable.locator('tr[data-series="faostat.et.7020.7271"]')).toContainText('(Dec to Nov)');
+    if (since115) expect(shardRequests).toEqual([]);
+
+    // Full profile CSV carries all themes plus the active Africa regional aggregate rows.
+    const csvBtn = page.getByTestId('download-profile-csv');
+    await expect(csvBtn).toBeEnabled({ timeout: 30_000 });
+    const [dl] = await Promise.all([page.waitForEvent('download'), csvBtn.click()]);
+    const csv = readFileSync((await dl.path()) as string, 'utf8');
+    expect(csv).toContain(`${manifest.release_id},production,subject,faostat.qcl.1717.5510,`);
+    expect(csv).toContain(`${manifest.release_id},foodSecurity,subject,faostat.fs.210041.6121,`);
+    expect(csv).toContain(`${manifest.release_id},climate,subject,faostat.gt.6518.723113.source-3050,`);
+    expect(csv).toContain(`${manifest.release_id},regional_comparison,regional_aggregate,`);
+    expect(csv).toContain(',fao:5100,Africa,aggregate,');
+
+    // Print media hides interactive navigation and controls while keeping brief content and citations visible.
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.shell__nav')).toBeHidden();
+    await expect(page.getByTestId('profile-actions')).toBeHidden();
+    await expect(page.getByTestId('profile-brief-disclaimer')).toBeVisible();
+    await expect(regTable).toBeVisible();
+    await expect(page.getByTestId('profile-brief-footer')).toBeVisible();
+    await page.emulateMedia({ media: 'screen' });
+    await expectNoAxeViolations(page);
+  });
 });

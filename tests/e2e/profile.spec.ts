@@ -1,5 +1,6 @@
 // Country profile with the synthetic fixture release (M2-11; R-PROF-01, R-PROF-02, P-PR-01). Runs on
 // desktop and at 360 px (playwright.config.ts projects).
+import { readFileSync } from 'node:fs';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
 
@@ -153,5 +154,74 @@ test('climate in the profile: temperature, separate emissions scopes, water stre
   await expect(climate.getByRole('heading', { name: 'Climat et ressources', exact: true })).toBeVisible();
   await expect(climate.getByTestId(`card-${CLIMATE_IDS.landCover}`).getByTestId('climate-experimental')).toHaveText('Indicateur expérimental');
   await expect(climate.getByTestId(`card-${CLIMATE_IDS.farmGate}`).getByTestId('climate-emissions-scope')).toContainText('À la ferme');
+  await expectNoAxeViolations(page);
+});
+
+test('regional comparison, full profile CSV export, and print-friendly country brief (M5-04; R-PROF-04, R-DATA-12, P-PR-02, P-SH-14)', async ({ page }) => {
+  const shardRequests: string[] = [];
+  page.on('request', (req) => {
+    if (/\/data\/[^/]+\/shards\//.test(req.url())) shardRequests.push(req.url());
+  });
+
+  await page.goto('./#/profile/m49:854?v=1');
+  await expect(page.getByTestId('profile')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.getByTestId('profile-section-climate')).toHaveAttribute('aria-busy', 'false');
+
+  // Regional comparison uses published aggregates only, loaded on demand from index/latest with zero shards.
+  const regional = page.getByTestId('profile-section-regional');
+  await expect(regional.getByTestId('profile-regional-note')).toContainText('never averages country rates or sums countries');
+  await regional.getByTestId('profile-region-quick').click();
+  const regTable = regional.getByTestId('profile-regional-table');
+  await expect(regTable).toHaveAttribute('data-region', 'fao:5000');
+  await expect(regTable.locator('tr[data-series="faostat.qcl.56.5510"]')).toContainText('1,100');
+  await expect(regTable.locator('tr[data-series="faostat.qcl.56.5510"]')).toContainText('9,999');
+  await expect(regTable.locator('tr[data-series="faostat.sdgb.24027-_T.6121"]')).toContainText('112.9%');
+  await expect(regTable.locator('tr[data-series="faostat.sdgb.24027-_T.6121"]')).toContainText('18.2%');
+  await expect(regTable.locator('tr[data-series="faostat.fs.210041.6121"]')).toContainText('<2.5%');
+  await expect(regTable.locator('tr[data-series="faostat.fs.210041.6121"]')).toContainText('Not reported');
+  expect(shardRequests).toEqual([]);
+  await expectNoAxeViolations(page);
+
+  // Full profile CSV export covers all themes plus the active regional aggregate, with provenance.
+  const csvButton = page.getByTestId('download-profile-csv');
+  await expect(csvButton).toBeEnabled();
+  const [download] = await Promise.all([page.waitForEvent('download'), csvButton.click()]);
+  expect(download.suggestedFilename()).toMatch(/fixture-0001_m49_854_profile_SYNTHETIC\.csv$/);
+  const csv = readFileSync((await download.path()) as string, 'utf8');
+  expect(csv).toContain('release_id,section,role,series_id,series_label,');
+  expect(csv).toContain('fixture-0001,crops,subject,faostat.qcl.56.5510,');
+  expect(csv).toContain('fixture-0001,foodSecurity,subject,faostat.fs.210041.6121,');
+  expect(csv).toContain(',<2.5,,censored,<,2.5,');
+  expect(csv).toContain('fixture-0001,trade,subject,faostat.tcl.15.5610,');
+  expect(csv).toContain('fixture-0001,climate,subject,faostat.gt.6996.723113.source-3050,');
+  expect(csv).toContain(',farm_gate,AR5,stable');
+  expect(csv).toContain(',experimental');
+  expect(csv).toContain('fixture-0001,regional_comparison,regional_aggregate,faostat.qcl.56.5510,');
+  expect(csv).toContain(',fao:5000,World,aggregate,');
+
+  // Brief metadata header and source-cited footer carry codes, release id, citations, and boundary disclaimer.
+  await expect(page.getByTestId('profile-brief-header')).toContainText('ISO3: BFA');
+  await expect(page.getByTestId('profile-brief-header')).toContainText('Release: fixture-0001');
+  await expect(page.getByTestId('profile-brief-citations').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByTestId('profile-brief-boundary')).not.toBeEmpty();
+
+  // Print media emulation hides interactive chrome while preserving cards, periods, regional table, and citations.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.shell__nav')).toBeHidden();
+  await expect(page.getByTestId('profile-actions')).toBeHidden();
+  await expect(page.getByTestId('profile-area')).toBeHidden();
+  await expect(page.getByTestId('profile-brief-disclaimer')).toBeVisible();
+  await expect(page.getByTestId('profile-heading')).toBeVisible();
+  await expect(regTable).toBeVisible();
+  await expect(page.getByTestId('profile-brief-footer')).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+  await expectNoAxeViolations(page);
+
+  // French regional comparison (active selection kept across language switch), CSV label, and brief footer pass axe.
+  await page.goto('./#/profile/m49:854?v=1&lang=fr');
+  await expect(page.getByTestId('download-profile-csv')).toHaveText('Profil complet (CSV)');
+  await expect(page.getByTestId('print-profile')).toHaveText('Imprimer la fiche pays');
+  await expect(page.getByTestId('profile-regional-table')).toContainText('Monde');
+  await expect(page.getByTestId('profile-brief-footer')).toContainText('Sources et notes de la fiche');
   await expectNoAxeViolations(page);
 });
