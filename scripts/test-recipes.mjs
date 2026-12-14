@@ -50,16 +50,20 @@ function assertMatchesExpected(label, actualStdout, expectedPath) {
 }
 
 function buildDeterministicFixtureZip(outZip) {
-  // Fixed 1980-01-01 timestamps produce byte-identical ZIPs across OSes.
+  // Fixed timestamps, POSIX metadata, CRLF CSV bytes, and ZIP_STORED produce byte-identical ZIPs
+  // across Windows, macOS, and Linux regardless of host zlib or Git checkout EOL settings.
   const py = [
     'import pathlib, zipfile, sys',
     'src = pathlib.Path("fixtures/faostat/QCL")',
     'out = pathlib.Path(sys.argv[1])',
-    'with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:',
+    'with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as zf:',
     '    for p in sorted(src.glob("*.csv")):',
     '        zi = zipfile.ZipInfo(p.name, date_time=(1980, 1, 1, 0, 0, 0))',
-    '        zi.compress_type = zipfile.ZIP_DEFLATED',
-    '        zf.writestr(zi, p.read_bytes())',
+    '        zi.create_system = 3',
+    '        zi.external_attr = 0o644 << 16',
+    '        zi.compress_type = zipfile.ZIP_STORED',
+    '        data = p.read_bytes().replace(b"\\r\\n", b"\\n").replace(b"\\n", b"\\r\\n")',
+    '        zf.writestr(zi, data)',
   ].join('\n');
   run('uv', ['run', '--project', 'recipes/python', 'python', '-c', py, outZip], 'build-fixture-zip');
 }
