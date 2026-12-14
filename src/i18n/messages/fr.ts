@@ -620,10 +620,12 @@ export const fr: Messages = {
       empty: 'Aucune valeur de comparaison n’est publiée pour {{area}} ou {{region}} dans cette édition.',
       caption: '{{area}} face à l’agrégat publié {{region}}, chaque indicateur dans sa propre période de référence',
       columnIndicator: 'Indicateur',
+      differentPeriods: 'Périodes différentes',
     },
     brief: {
       release: 'Édition\u202f: {{release}}',
       downloadCsv: 'Profil complet (CSV)',
+      csvLoadErrorNote: 'Certaines valeurs n’ont pas pu être chargées\u202f; elles sont signalées dans le CSV.',
       print: 'Imprimer la fiche pays',
       sourcesHeading: 'Sources et notes de la fiche',
       releaseCitation: 'Édition de données AgriNexus {{release}}. Chaque indicateur conserve sa période de référence, son unité, son statut et ses drapeaux tels que publiés.',

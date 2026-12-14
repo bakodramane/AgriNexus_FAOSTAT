@@ -620,10 +620,12 @@ export const en = {
       empty: 'No comparison values are published for {{area}} or {{region}} in this release.',
       caption: '{{area}} beside published aggregate {{region}}, each indicator in its own reporting period',
       columnIndicator: 'Indicator',
+      differentPeriods: 'Different periods',
     },
     brief: {
       release: 'Release: {{release}}',
       downloadCsv: 'Full profile (CSV)',
+      csvLoadErrorNote: 'Some values could not be loaded; they are marked in the CSV.',
       print: 'Print country brief',
       sourcesHeading: 'Sources and brief notes',
       releaseCitation: 'AgriNexus data release {{release}}. Each indicator keeps its own published reporting period, unit, status, and flags.',

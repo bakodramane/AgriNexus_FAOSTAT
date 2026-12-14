@@ -6,7 +6,7 @@
 // with its main suppliers; climate and resources (M4-07, ./ProfileClimate.tsx) shows temperature, emissions
 // by scope, water stress, irrigation, and land.
 import { useCallback, useMemo, useState } from 'react';
-import { lowBandwidthOn, type Observation, profileCsv, type ProfileCsvRow, safeFileName, type Series, type SourceRelease, type ViewState } from '@/core';
+import { lowBandwidthOn, type Observation, profileCsv, type ProfileCsvLoadState, type ProfileCsvRow, safeFileName, type Series, type SourceRelease, type ViewState } from '@/core';
 import { type LatestValue, type LoadedRelease, useLatestValues, useReleaseState } from '@/data';
 import { compareNames, DEVELOPER_NAME, useLang } from '@/i18n';
 import { downloadText, isAreaType, saveDataRequested, ValueCard } from '@/ui';
@@ -127,6 +127,18 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
     ...tradeLatest,
   ]);
 
+  const loadStateOf = (v: LatestValue | undefined): ProfileCsvLoadState => {
+    if (v?.status === 'error') return 'error';
+    if (v?.status === 'held') return 'held';
+    return 'ready';
+  };
+
+  const hasExportError =
+    allIds.some((id) => latest.get(id)?.status === 'error') ||
+    tradeCardList.some((id) => tradeLatest.get(id)?.status === 'error') ||
+    climateIds.some((id) => climateLatest.get(id)?.status === 'error') ||
+    (selectedRegionId !== null && comparisonIds.some((id) => regionLatest.get(id)?.status === 'error'));
+
   // Deduplicated source releases cited across the loaded profile observations (for the source-cited print brief).
   const briefSources: SourceRelease[] = (() => {
     const seen = new Map<string, SourceRelease>();
@@ -141,27 +153,43 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
 
   const downloadProfileCsv = () => {
     const rows: ProfileCsvRow[] = [];
-    const pushRow = (section: string, role: 'subject' | 'regional_aggregate', seriesId: string, geo: typeof geography, obs: Observation | null) => {
+    const pushRow = (
+      section: string,
+      role: 'subject' | 'regional_aggregate',
+      seriesId: string,
+      geo: typeof geography,
+      value: LatestValue | undefined,
+      periodsDiffer: boolean | null = null,
+    ) => {
       const series = release.seriesById.get(seriesId);
       if (!series) return;
+      const loadState = loadStateOf(value);
+      const obs = loadState === 'ready' ? (value?.observation ?? null) : null;
       const period = obs ? (release.periodById.get(obs.period_id) ?? null) : null;
       const source = obs ? (release.sourceById.get(obs.source_release_id) ?? null) : null;
-      rows.push({ section, role, series, geography: geo, observation: obs, period, source });
+      rows.push({ section, role, loadState, periodsDiffer, series, geography: geo, observation: obs, period, source });
     };
     for (const section of sections) {
       const ids = section.key === 'crops'
-        ? keyCrops(section.seriesIds, observed(section.seriesIds), label)
+        ? (section.seriesIds.some((id) => latest.get(id)?.status === 'error' || latest.get(id)?.status === 'held')
+            ? section.seriesIds
+            : keyCrops(section.seriesIds, observed(section.seriesIds), label))
         : section.seriesIds;
-      for (const id of ids) pushRow(section.key, 'subject', id, geography, latest.get(id)?.observation ?? null);
+      for (const id of ids) pushRow(section.key, 'subject', id, geography, latest.get(id));
     }
-    for (const id of tradeCardList) pushRow('trade', 'subject', id, geography, tradeLatest.get(id)?.observation ?? null);
-    for (const id of climateIds) pushRow('climate', 'subject', id, geography, climateLatest.get(id)?.observation ?? null);
+    for (const id of tradeCardList) pushRow('trade', 'subject', id, geography, tradeLatest.get(id));
+    for (const id of climateIds) pushRow('climate', 'subject', id, geography, climateLatest.get(id));
     const regionGeo = selectedRegionId ? release.geoById.get(selectedRegionId) : undefined;
     if (regionGeo) {
       for (const id of comparisonIds) {
-        const obs = regionLatest.get(id)?.observation ?? null;
-        if (obs || subjectLatestAll.get(id)?.observation) {
-          pushRow('regional_comparison', 'regional_aggregate', id, regionGeo, obs);
+        const regVal = regionLatest.get(id);
+        const subVal = subjectLatestAll.get(id);
+        const regState = loadStateOf(regVal);
+        const subObs = loadStateOf(subVal) === 'ready' ? (subVal?.observation ?? null) : null;
+        const regObs = regState === 'ready' ? (regVal?.observation ?? null) : null;
+        if (regState !== 'ready' || regObs || subObs) {
+          const periodsDiffer = subObs && regObs ? subObs.period_id !== regObs.period_id : null;
+          pushRow('regional_comparison', 'regional_aggregate', id, regionGeo, regVal, periodsDiffer);
         }
       }
     }
@@ -192,12 +220,23 @@ function Profile({ release, view, update }: ProfileProps & { release: LoadedRele
         </p>
       </header>
       <div className="profile__actions" data-testid="profile-actions">
-        <button type="button" data-testid="download-profile-csv" disabled={!exportReady} onClick={downloadProfileCsv}>
+        <button
+          type="button"
+          data-testid="download-profile-csv"
+          disabled={!exportReady}
+          aria-describedby={hasExportError ? 'profile-csv-error-note' : undefined}
+          onClick={downloadProfileCsv}
+        >
           {t('profile.brief.downloadCsv')}
         </button>
         <button type="button" data-testid="print-profile" onClick={() => window.print()}>
           {t('profile.brief.print')}
         </button>
+        {hasExportError && (
+          <p id="profile-csv-error-note" role="status" className="indicator__note" data-testid="profile-csv-error-note">
+            {t('profile.brief.csvLoadErrorNote')}
+          </p>
+        )}
       </div>
       {!isAreaType(geography) && <p className="indicator__note">{t('profile.aggregate')}</p>}
       <p className="indicator__note">{t('profile.periodsNote')}</p>

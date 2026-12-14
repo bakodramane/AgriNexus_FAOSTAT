@@ -188,15 +188,15 @@ test('regional comparison, full profile CSV export, and print-friendly country b
   const [download] = await Promise.all([page.waitForEvent('download'), csvButton.click()]);
   expect(download.suggestedFilename()).toMatch(/fixture-0001_m49_854_profile_SYNTHETIC\.csv$/);
   const csv = readFileSync((await download.path()) as string, 'utf8');
-  expect(csv).toContain('release_id,section,role,series_id,series_label,');
-  expect(csv).toContain('fixture-0001,crops,subject,faostat.qcl.56.5510,');
-  expect(csv).toContain('fixture-0001,foodSecurity,subject,faostat.fs.210041.6121,');
+  expect(csv).toContain('release_id,section,role,periods_differ,series_id,series_label,');
+  expect(csv).toContain('fixture-0001,crops,subject,,faostat.qcl.56.5510,');
+  expect(csv).toContain('fixture-0001,foodSecurity,subject,,faostat.fs.210041.6121,');
   expect(csv).toContain(',<2.5,,censored,<,2.5,');
-  expect(csv).toContain('fixture-0001,trade,subject,faostat.tcl.15.5610,');
-  expect(csv).toContain('fixture-0001,climate,subject,faostat.gt.6996.723113.source-3050,');
+  expect(csv).toContain('fixture-0001,trade,subject,,faostat.tcl.15.5610,');
+  expect(csv).toContain('fixture-0001,climate,subject,,faostat.gt.6996.723113.source-3050,');
   expect(csv).toContain(',farm_gate,AR5,stable');
   expect(csv).toContain(',experimental');
-  expect(csv).toContain('fixture-0001,regional_comparison,regional_aggregate,faostat.qcl.56.5510,');
+  expect(csv).toContain('fixture-0001,regional_comparison,regional_aggregate,false,faostat.qcl.56.5510,');
   expect(csv).toContain(',fao:5000,World,aggregate,');
 
   // Brief metadata header and source-cited footer carry codes, release id, citations, and boundary disclaimer.
@@ -223,5 +223,32 @@ test('regional comparison, full profile CSV export, and print-friendly country b
   await expect(page.getByTestId('print-profile')).toHaveText('Imprimer la fiche pays');
   await expect(page.getByTestId('profile-regional-table')).toContainText('Monde');
   await expect(page.getByTestId('profile-brief-footer')).toContainText('Sources et notes de la fiche');
+  await expectNoAxeViolations(page);
+});
+
+test('failed latest-index fetch marks unloaded rows as not_loaded_error in CSV and shows the accessible note (M5-04)', async ({ page }) => {
+  // Registered after the fixture route so it intercepts Burkina Faso's per-area latest file with HTTP 500.
+  await page.route('**/data/fixture-0001/index/latest/m49/854.json', (route) =>
+    route.fulfill({ status: 500, contentType: 'text/plain', body: 'server error' }),
+  );
+  await page.goto('./#/profile/m49:854?v=1');
+  const note = page.getByTestId('profile-csv-error-note');
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText('Some values could not be loaded; they are marked in the CSV.');
+  const csvButton = page.getByTestId('download-profile-csv');
+  await expect(csvButton).toBeEnabled();
+  await expect(csvButton).toHaveAttribute('aria-describedby', 'profile-csv-error-note');
+  const [download] = await Promise.all([page.waitForEvent('download'), csvButton.click()]);
+  const csv = readFileSync((await download.path()) as string, 'utf8');
+  expect(csv).toContain('fixture-0001,foodSecurity,subject,,faostat.fs.210041.6121,');
+  expect(csv).toContain(',not_loaded_error,');
+  expect(csv).not.toContain(',missing,');
+  await expectNoAxeViolations(page);
+
+  // French error note uses French typography and remains associated with the button.
+  await page.goto('./#/profile/m49:854?v=1&lang=fr');
+  await expect(page.getByTestId('profile-csv-error-note')).toHaveText(
+    'Certaines valeurs n’ont pas pu être chargées\u202f; elles sont signalées dans le CSV.',
+  );
   await expectNoAxeViolations(page);
 });

@@ -1,5 +1,5 @@
-// Unit tests for full country profile CSV export with provenance and formula-injection guard
-// (M5-04; R-EXP-02, R-EXP-03, P-PR-02).
+// Unit tests for full country profile CSV export with provenance, load states, periods_differ,
+// and formula-injection guard (M5-04; R-EXP-02, R-EXP-03, P-PR-02).
 import { describe, expect, it } from 'vitest';
 import {
   type Geography,
@@ -132,7 +132,7 @@ const makeObs = (series_id: string, geo_id: string, period_id: string, extra: Pa
 });
 
 describe('profileCsv (M5-04; R-EXP-02, R-EXP-03, P-PR-02)', () => {
-  it('exports multi-theme sections, climate metadata, censored/missing statuses, bounds, and regional aggregate role', () => {
+  it('exports multi-theme sections, climate metadata, censored/missing statuses, bounds, and regional periods_differ', () => {
     const pou = makeSeries({
       series_id: 'faostat.fs.210041.6121',
       domain: 'FS',
@@ -161,6 +161,7 @@ describe('profileCsv (M5-04; R-EXP-02, R-EXP-03, P-PR-02)', () => {
         {
           section: 'foodSecurity',
           role: 'subject',
+          loadState: 'ready',
           series: pou,
           geography: bfa,
           observation: makeObs(pou.series_id, bfa.geo_id, '2023-2025', {
@@ -178,6 +179,7 @@ describe('profileCsv (M5-04; R-EXP-02, R-EXP-03, P-PR-02)', () => {
         {
           section: 'climate',
           role: 'subject',
+          loadState: 'ready',
           series: emissions,
           geography: bfa,
           observation: makeObs(emissions.series_id, bfa.geo_id, '2024', {
@@ -191,6 +193,7 @@ describe('profileCsv (M5-04; R-EXP-02, R-EXP-03, P-PR-02)', () => {
         {
           section: 'climate',
           role: 'subject',
+          loadState: 'ready',
           series: modis,
           geography: bfa,
           observation: null,
@@ -200,6 +203,8 @@ describe('profileCsv (M5-04; R-EXP-02, R-EXP-03, P-PR-02)', () => {
         {
           section: 'regional_comparison',
           role: 'regional_aggregate',
+          loadState: 'ready',
+          periodsDiffer: false,
           series: emissions,
           geography: world,
           observation: makeObs(emissions.series_id, world.geo_id, '2024', {
@@ -210,16 +215,30 @@ describe('profileCsv (M5-04; R-EXP-02, R-EXP-03, P-PR-02)', () => {
           period: p2024,
           source: src,
         },
+        {
+          section: 'regional_comparison',
+          role: 'regional_aggregate',
+          loadState: 'ready',
+          periodsDiffer: true,
+          series: pou,
+          geography: world,
+          observation: makeObs(pou.series_id, world.geo_id, '2023-2025', {
+            raw_value: '8.1',
+            numeric_value: 8.1,
+          }),
+          period: pRoll,
+          source: src,
+        },
       ],
     });
 
     expect(csv.startsWith('\uFEFF')).toBe(true);
     const lines = csv.slice(1).trimEnd().split('\r\n');
     expect(lines[0]).toBe(PROFILE_CSV_COLUMNS.join(','));
-    expect(lines).toHaveLength(5);
+    expect(lines).toHaveLength(6);
 
     // Censored row keeps <2.5, empty numeric_value, bound qualifier <0.5, and uncertainty_type.
-    expect(lines[1]).toContain('fixture-0001,foodSecurity,subject,faostat.fs.210041.6121,');
+    expect(lines[1]).toContain('fixture-0001,foodSecurity,subject,,faostat.fs.210041.6121,');
     expect(lines[1]).toContain(',2023-2025,2023-01-01,2025-12-31,multi_year,<2.5,,censored,<,2.5,E,<0.5,4.1,confidence_interval,');
     expect(lines[1]).toContain(',2025-12-31,FAOSTAT synthetic citation,L-14,');
 
@@ -227,14 +246,36 @@ describe('profileCsv (M5-04; R-EXP-02, R-EXP-03, P-PR-02)', () => {
     expect(lines[2]).toContain(',source=3050,');
     expect(lines[2]).toContain(',farm_gate,AR5,stable');
 
-    // Missing observation keeps status=missing, empty numeric_value (never 0), and experimental status.
-    expect(lines[3]).toContain('fixture-0001,climate,subject,faostat.lc.6974.5007,');
+    // Ready + null observation keeps status=missing, empty numeric_value (never 0), and experimental status.
+    expect(lines[3]).toContain('fixture-0001,climate,subject,,faostat.lc.6974.5007,');
     expect(lines[3]).toContain(',,,,,,missing,');
     expect(lines[3]).toMatch(/,experimental$/);
 
-    // Regional aggregate row is explicitly marked regional_aggregate, distinct from subject.
-    expect(lines[4]).toContain('fixture-0001,regional_comparison,regional_aggregate,faostat.gt.6996.723113.source-3050,');
+    // Regional aggregate rows carry periods_differ (false when matching, true when different).
+    expect(lines[4]).toContain('fixture-0001,regional_comparison,regional_aggregate,false,faostat.gt.6996.723113.source-3050,');
     expect(lines[4]).toContain(',fao:5000,World,aggregate,');
+    expect(lines[5]).toContain('fixture-0001,regional_comparison,regional_aggregate,true,faostat.fs.210041.6121,');
+  });
+
+  it('distinguishes ready-missing from not_loaded_held and not_loaded_error (never writing missing for unloaded rows)', () => {
+    const s = makeSeries({ series_id: 'faostat.qcl.56.5510' });
+    const csv = profileCsv({
+      releaseId: 'fixture-0001',
+      lang: 'en',
+      rows: [
+        { section: 'crops', role: 'subject', loadState: 'ready', series: s, geography: bfa, observation: null, period: null, source: null },
+        { section: 'crops', role: 'subject', loadState: 'held', series: s, geography: bfa, observation: null, period: null, source: null },
+        { section: 'crops', role: 'subject', loadState: 'error', series: s, geography: bfa, observation: null, period: null, source: null },
+        { section: 'regional_comparison', role: 'regional_aggregate', loadState: 'error', series: s, geography: world, observation: null, period: null, source: null },
+      ],
+    });
+    const lines = csv.slice(1).trimEnd().split('\r\n');
+    expect(lines).toHaveLength(5);
+    expect(lines[1]).toContain(',,,,,,missing,');
+    expect(lines[2]).toContain(',,,,,,not_loaded_held,');
+    expect(lines[3]).toContain(',,,,,,not_loaded_error,');
+    expect(lines[4]).toContain('fixture-0001,regional_comparison,regional_aggregate,,faostat.qcl.56.5510,');
+    expect(lines[4]).toContain(',,,,,,not_loaded_error,');
   });
 
   it('neutralises spreadsheet formula payloads while preserving plain negative numbers (R-EXP-03)', () => {
@@ -251,6 +292,7 @@ describe('profileCsv (M5-04; R-EXP-02, R-EXP-03, P-PR-02)', () => {
         {
           section: 'climate',
           role: 'subject',
+          loadState: 'ready',
           series: s,
           geography: { ...bfa, label: { en: '\t=1+1', fr: '@area' } },
           observation: makeObs(s.series_id, bfa.geo_id, '2024', {

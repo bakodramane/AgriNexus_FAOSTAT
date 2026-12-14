@@ -2,18 +2,24 @@
 // Exports every loaded theme section for the selected area (agriculture, food security, active trade
 // commodity, and climate and resources), plus any active published regional aggregate comparison rows
 // (marked with role = "regional_aggregate" so subject and aggregate values are never mixed or summed).
-// Every text cell passes through `toCsv` (UTF-8 BOM, CRLF, formula-injection guarded).
+// Unloaded rows keep their load state (`not_loaded_held` or `not_loaded_error`) instead of being
+// misreported as `missing`. Every text cell passes through `toCsv` (UTF-8 BOM, CRLF, formula-safe).
 import type { Geography, Observation, Period, Series, SourceRelease } from '../contracts';
 import { type Cell, SERIES_METADATA_CSV_COLUMNS, seriesMetadataCells, toCsv } from './csv';
 
 export type ProfileCsvRole = 'subject' | 'regional_aggregate';
+export type ProfileCsvLoadState = 'ready' | 'held' | 'error';
 
 export interface ProfileCsvRow {
   section: string;
   role: ProfileCsvRole;
+  /** Load outcome of this value: only `ready` with `observation === null` is exported as `missing`. */
+  loadState: ProfileCsvLoadState;
+  /** For `regional_aggregate` rows: true when subject and aggregate have different native period IDs. */
+  periodsDiffer?: boolean | null;
   series: Series;
   geography: Geography;
-  /** Null when the release has no observation for this geography in the series (missing is not zero). */
+  /** Null when the release has no observation for this geography or the value could not be loaded. */
   observation: Observation | null;
   period: Period | null;
   source: SourceRelease | null;
@@ -29,6 +35,7 @@ export const PROFILE_CSV_COLUMNS = [
   'release_id',
   'section',
   'role',
+  'periods_differ',
   'series_id',
   'series_label',
   'provenance_class',
@@ -74,8 +81,17 @@ function boundCell(value: number | null | undefined, qualifier: { comparator: st
   return qualifier ? { text: `${qualifier.comparator}${String(qualifier.bound)}` } : { num: value ?? null };
 }
 
+function resolveStatus(loadState: ProfileCsvLoadState, observation: Observation | null): string {
+  if (loadState === 'error') return 'not_loaded_error';
+  if (loadState === 'held') return 'not_loaded_held';
+  return observation?.status ?? 'missing';
+}
+
 export function profileCsv({ releaseId, rows, lang }: ProfileCsvInput): string {
-  const body = rows.map(({ section, role, series: s, geography: g, observation: o, period: p, source }): Cell[] => {
+  const body = rows.map(({ section, role, loadState, periodsDiffer, series: s, geography: g, observation, period, source }): Cell[] => {
+    const o = loadState === 'ready' ? observation : null;
+    const p = loadState === 'ready' ? period : null;
+    const src = loadState === 'ready' ? source : null;
     const faostatArea = g.source_codes.find((c) => c.namespace === 'faostat_area')?.code ?? null;
     const dims = o
       ? Object.entries(o.dimensions)
@@ -83,10 +99,15 @@ export function profileCsv({ releaseId, rows, lang }: ProfileCsvInput): string {
           .map(([k, v]) => `${k}=${v}`)
           .join(';')
       : '';
+    const diffText =
+      role === 'regional_aggregate' && periodsDiffer !== null && periodsDiffer !== undefined
+        ? String(periodsDiffer)
+        : null;
     return [
       { text: releaseId },
       { text: section },
       { text: role },
+      { text: diffText },
       { text: s.series_id },
       { text: s.label[lang] },
       { text: s.provenance_class },
@@ -109,7 +130,7 @@ export function profileCsv({ releaseId, rows, lang }: ProfileCsvInput): string {
       { text: p?.frequency ?? null },
       { text: o?.raw_value ?? null },
       { num: o?.numeric_value ?? null },
-      { text: o?.status ?? 'missing' },
+      { text: resolveStatus(loadState, o) },
       { text: o?.qualifier?.comparator ?? null },
       { num: o?.qualifier?.bound ?? null },
       { text: o ? o.flags.join(' ') : '' },
@@ -119,7 +140,7 @@ export function profileCsv({ releaseId, rows, lang }: ProfileCsvInput): string {
       { num: o?.uncertainty?.level ?? null },
       { text: dims },
       { text: o?.source_release_id ?? null },
-      { text: source?.edition ?? null },
+      { text: src?.edition ?? null },
       { text: s.citation },
       { text: s.licence_id },
       { text: o?.transformation_id ?? null },

@@ -49,6 +49,7 @@ export function ProfileRegional({
 
   const selectedRegion = selectedRegionId ? aggregates.find((g) => g.geo_id === selectedRegionId) ?? null : null;
   const loading = selectedRegion !== null && comparisonIds.some((id) => regionLatest.get(id)?.status === 'loading');
+  const allRegionError = selectedRegion !== null && !loading && comparisonIds.every((id) => regionLatest.get(id)?.status === 'error');
   const expSuffix = t('climate.experimentalSuffix');
 
   const rows = selectedRegion
@@ -103,12 +104,13 @@ export function ProfileRegional({
       </div>
 
       {selectedRegion && loading && <p role="status">{t('data.loading')}</p>}
-      {selectedRegion && !loading && rows.length === 0 && (
+      {selectedRegion && allRegionError && <p role="alert" data-testid="profile-regional-error">{t('valueCard.error')}</p>}
+      {selectedRegion && !loading && !allRegionError && rows.length === 0 && (
         <p data-testid="profile-regional-empty">
           {t('profile.regional.empty', { area: subject.label[lang], region: selectedRegion.label[lang] })}
         </p>
       )}
-      {selectedRegion && !loading && rows.length > 0 && (
+      {selectedRegion && !loading && !allRegionError && rows.length > 0 && (
         <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={captionId}>
           <table data-testid="profile-regional-table" data-region={selectedRegion.geo_id}>
             <caption id={captionId}>
@@ -126,16 +128,25 @@ export function ProfileRegional({
               {rows.map(({ series, left, right }) => {
                 const leftPeriod = left ? release.periodById.get(left.period_id) : undefined;
                 const rightPeriod = right ? release.periodById.get(right.period_id) : undefined;
+                const periodsDiffer = Boolean(left && right && left.period_id !== right.period_id);
                 const sample = left ?? right;
                 const label = series.status === 'experimental' && !series.label[lang].endsWith(expSuffix)
                   ? `${series.label[lang]} ${expSuffix}`
                   : series.label[lang];
                 return (
-                  <tr key={series.series_id} data-series={series.series_id}>
+                  <tr key={series.series_id} data-series={series.series_id} data-periods-differ={periodsDiffer ? 'true' : 'false'}>
                     <th scope="row">
                       {label}
                       <br />
                       <small>{series.unit.label[lang]}</small>
+                      {periodsDiffer && (
+                        <>
+                          <br />
+                          <span className="indicator__status" data-testid="regional-periods-differ">
+                            {t('profile.regional.differentPeriods')}
+                          </span>
+                        </>
+                      )}
                     </th>
                     <td className="num">
                       {formatCell(left, series, lang, t('compare.notReported'))}
