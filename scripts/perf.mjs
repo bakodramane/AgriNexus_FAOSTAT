@@ -143,7 +143,8 @@ const ROUTE = args.route;
 if (!ROUTE.startsWith('/#/')) fail('--route must be an app route starting with /#/.');
 const IS_PROFILE_ROUTE = ROUTE.startsWith('/#/profile');
 const IS_SCATTER_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]sx=/.test(ROUTE) && /[?&]sy=/.test(ROUTE);
-const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE;
+const IS_STORY_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]story=/.test(ROUTE);
+const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE || IS_STORY_ROUTE;
 
 /** Resolves with performance.now() once the map and its table are drawn. */
 const USABLE = `(() => {
@@ -169,6 +170,14 @@ const SCATTER_READY = `(() => {
   const svg = document.querySelector('[data-testid="scatter-chart"] svg');
   const table = document.querySelector('[data-testid="scatter-table"] tbody tr');
   if (!root || !svg || !table) return false;
+  return performance.now();
+})()`;
+
+/** Resolves with performance.now() once the Compare story preset has finished loading and rendered its statements. */
+const STORY_READY = `(() => {
+  const root = document.querySelector('[data-testid="compare-stories"][aria-busy="false"]');
+  const items = document.querySelectorAll('[data-testid="story-statements"] > li');
+  if (!root || items.length === 0) return false;
   return performance.now();
 })()`;
 
@@ -362,6 +371,61 @@ async function profileRun(name, profile, index) {
       coldBytes,
       warmBytes,
       coldRequests: coldList,
+      filterMs: filter,
+      filterSimpleMs: filter,
+      coldMetrics,
+      warmMetrics,
+      errors,
+    };
+  }
+  if (IS_STORY_ROUTE) {
+    const coldAt = await (await page.waitForFunction(STORY_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const coldMetrics = await metrics(cdp);
+    const coldBytes = bytesByClass(coldRequests, shellAssets);
+    const coldList = coldRequests.map((r) => ({ ...r }));
+    const coldShardRequests = coldList.filter((r) => /\/data\/[^/]+\/shards\//.test(r.path)).length;
+
+    coldRequests.length = 0;
+    await page.reload();
+    const warmAt = await (await page.waitForFunction(STORY_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const warmBytes = bytesByClass(coldRequests, shellAssets);
+    // Measure cached filter response on story reduction selector (Preset 5) or preset tabs (cached index/latest).
+    const filter = await page.evaluate(async () => {
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const redSel = document.querySelector('[data-testid="story-reduction"]');
+      const out = [];
+      if (redSel) {
+        const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+        for (const val of ['50', '10', '100', '25']) {
+          const before = document.querySelector('[data-testid="story-statement-hypothetical-exposure"]')?.textContent ?? '';
+          const start = performance.now();
+          setValue.call(redSel, val);
+          redSel.dispatchEvent(new Event('change', { bubbles: true }));
+          for (;;) {
+            const after = document.querySelector('[data-testid="story-statement-hypothetical-exposure"]')?.textContent ?? '';
+            if (after && after !== before) break;
+            if (performance.now() - start > 10_000) break;
+            await frame();
+          }
+          await frame();
+          out.push(Math.round(performance.now() - start));
+        }
+      }
+      return out;
+    });
+    const warmMetrics = await metrics(cdp);
+    await context.close();
+    if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
+    return {
+      coldMs: Math.round(coldAt),
+      warmMs: Math.round(warmAt),
+      coldInteractiveMs: null,
+      warmInteractiveMs: null,
+      firstRenderer: 'story',
+      coldBytes,
+      warmBytes,
+      coldRequests: coldList,
+      coldShardRequests,
       filterMs: filter,
       filterSimpleMs: filter,
       coldMetrics,
