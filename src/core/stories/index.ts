@@ -2,3 +2,4 @@
 export * from './types';
 export * from './engine';
 export * from './presetsTrade';
+export * from './presetsClimateDiet';
