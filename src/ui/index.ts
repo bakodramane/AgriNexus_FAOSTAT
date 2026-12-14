@@ -10,6 +10,7 @@ export * from './indicator/change';
 export { ChangeSection } from './indicator/ChangeSection';
 export { csvFor, exportFileName, exportRows, metadata, type MetadataInput } from './indicator/exports';
 export { CompareChart, type CompareChartProps, type CompareLine } from './CompareChart';
+export { ScatterChart, type ScatterChartProps, type ScatterPlotPoint } from './ScatterChart';
 export { assignSlots, COMPARE_COLOURS } from './compare';
 export { latestObservation, WORLD_GEO_IDS, worldGeoId } from './world';
 export { sourceText, ValueCard, type ValueCardProps } from './ValueCard';

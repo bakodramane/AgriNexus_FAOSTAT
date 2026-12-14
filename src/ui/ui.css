@@ -4,6 +4,11 @@
   height: 16rem;
 }
 
+.scatter-chart__canvas {
+  width: 100%;
+  height: 20rem;
+}
+
 .table-scroll {
   max-width: 100%;
   overflow-x: auto;
