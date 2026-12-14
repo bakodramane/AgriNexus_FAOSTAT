@@ -36,11 +36,12 @@ test('all five story presets on fixtures in EN and FR, URL round-trip, Story CSV
   await expect(page.getByTestId('story-notes')).toContainText('Ecological-inference caveat');
   await expectNoAxeViolations(page);
 
-  // Preset 3: Diet affordability and markets (distinct units; missing domains clearly stated).
+  // Preset 3: Diet affordability and markets (distinct units; synthetic CAHD present, food CPI missing).
   await page.getByTestId('story-tab-diet-affordability-markets').click();
   await expect(root).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByTestId('story-statement-food-supply')).toContainText('0%');
-  await expect(page.getByTestId('story-statement-healthy-diet-cost')).toContainText('not published in this release');
+  await expect(page.getByTestId('story-statement-healthy-diet-cost')).toContainText('3.45');
+  await expect(page.getByTestId('story-statement-food-cpi')).toContainText('not published in this release');
   await expect(page.getByTestId('story-notes')).toContainText('never converted into one another');
   await expectNoAxeViolations(page);
 
