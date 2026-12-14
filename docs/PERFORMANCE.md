@@ -1,6 +1,21 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, and D-125; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, and D-127; ADR 0004, ADR 0005, and ADR 0006.
+
+## Story presets (M5-05)
+
+Measured on 14 December 2026 (M5-05) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) as M4-08 to M5-03, on `2026-12-agri-fs-climate-15`, opening `/#/compare/m49:818?v=1&c=15&story=trade-exposure` (Egypt wheat trade exposure: `index/latest`, TCL, FBS, bilateral TM shard, and static hypothetical supplier reduction). Ten cold and ten warm loads per profile, and forty cached hypothetical-reduction filter switches (`story-reduction` across 50 %, 10 %, 100 %, and 25 %) per profile. Raw report: [`docs/perf/2026-12-14-m5-05-story.json`](perf/2026-12-14-m5-05-story.json). No budget was changed.
+
+| Budget / measure (Compare Story preset 5, 10 runs on `-15`) | Target | Mid-tier (p50 / p95) | Desktop (p50 / p95) | Verdict (mid-tier) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 157.8 KiB | 157.8 KiB | **pass** |
+| Cached filter response (40 switches) | < 300 ms (p95) | 36 ms / **66 ms** | 16 ms / 18 ms | **pass** |
+| Cold ready (story statements rendered) | — | 4,153 / 4,550 ms | 272 / 303 ms | recorded |
+| Warm ready (story statements rendered) | — | 756 / 904 ms | 120 / 140 ms | recorded |
+| Cold transferred (shell / lazy code / data / geometry) | — | 157.8 / 44.3 / 178.0 / 0.0 KiB | same | recorded |
+| Warm transferred (shell / lazy code / data / geometry) | — | 0.2 / 0.0 / 0.2 / 0.0 KiB | same | recorded |
+| Cold CPU, all tasks / script (p50) | — | 1,716 / 624 ms | 233 / 87 ms | recorded |
+| JS heap after ready / after filter switches (p50) | — | 7.1 / 10.9 MiB | 7.1 / 11.4 MiB | recorded |
 
 ## Compare scatter mode (M5-03)
 
