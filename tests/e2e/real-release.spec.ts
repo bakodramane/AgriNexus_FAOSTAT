@@ -658,11 +658,21 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     expect(readFileSync(await download.path(), 'utf8')).toMatch(/,experimental\r?\n/);
   });
 
-  test('Profile climate cards show Germany, Egypt, and Brazil with separate emissions scopes and experimental MODIS (M4-07)', async ({ page }) => {
+  test('Profile climate cards show Germany, Egypt, and Brazil with separate emissions scopes and experimental MODIS (M4-07, M5-02)', async ({ page }) => {
+    const manifest = RELEASE ? (JSON.parse(readFileSync(resolve(RELEASE, 'manifest.json'), 'utf8')) as { schema_family_version?: string }) : null;
+    const vMatch = /^(\d+)\.(\d+)\.(\d+)$/.exec(manifest?.schema_family_version ?? '');
+    const since115 = vMatch ? Number(vMatch[1]) > 1 || (Number(vMatch[1]) === 1 && Number(vMatch[2]) >= 15) : false;
+    const shardRequests: string[] = [];
+    page.on('request', (req) => {
+      const url = req.url();
+      if (/\/data\/[^/]+\/shards\//.test(url)) shardRequests.push(url);
+    });
+
     await page.goto('./#/profile/m49:276?v=1&lite=1');
     await expect(page.getByTestId('coming-climate')).toHaveCount(0);
     const climate = page.getByTestId('profile-section-climate');
     await expect(climate.getByRole('heading', { name: 'Climate and resources', exact: true })).toBeVisible();
+    await expect(climate).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
     await expect(climate.locator('.value-card')).toHaveCount(8);
 
     const temp = climate.getByTestId('card-faostat.et.7020.7271');
@@ -707,6 +717,11 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(brazilAgrifood.getByTestId('card-period')).toHaveText('2024');
     await expect(brazilAgrifood.getByTestId('card-flag')).toContainText('Estimated (flags: E)');
     await expect(climate.getByTestId('card-faostat.gt.6996.723113.source-3050').getByTestId('card-value')).toHaveText('616,611');
+    await expect(climate).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    if (since115) {
+      expect(shardRequests.filter((u) => u.includes('/faostat.gt.'))).toEqual([]);
+      expect(shardRequests).toEqual([]);
+    }
     await expectNoAxeViolations(page);
   });
 

@@ -67,6 +67,55 @@ def test_latest_rule_matches_the_app():
     assert rev["m49:1"]["s.a"][0][1] == "2020"
 
 
+def test_latest_rule_fixed_dimensions_and_exclusions():
+    # M5-02 (contracts 1.15.0): a fixed-dimension series keeps rows whose dimensions equal the series'
+    # single-valued dimensions; rows with different dimensions and series with multi-valued dimensions are
+    # excluded from area files.
+    series = {
+        "s.fixed": {"series_id": "s.fixed", "dimensions": [{"name": "source", "values": ["3050"]}]},
+        "s.multi": {"series_id": "s.multi", "dimensions": [{"name": "sex", "values": ["F", "M"]}]},
+        "s.none": {"series_id": "s.none", "dimensions": []},
+    }
+    shards = [
+        _shard(
+            "s.fixed",
+            "2020-01-01",
+            [
+                _row("m49:1", "2019", 10.0, dims={"source": "3050"}),
+                _row("m49:1", "2020", 20.0, dims={"source": "3050"}),
+                _row("m49:1", "2020-2022", 99.0, dims={"source": "3051"}),  # wrong value
+                _row("m49:2", "2020", 30.0, dims={}),  # missing fixed dimension
+                _row("m49:3", "2020", 40.0, dims={"source": "3050", "sex": "F"}),  # extra breakdown
+            ],
+        ),
+        _shard(
+            "s.multi",
+            "2020-01-01",
+            [
+                _row("m49:1", "2020", 5.0, dims={"sex": "F"}),
+                _row("m49:4", "2020", 6.0, dims={}),  # even empty dims stay out when series is multi-valued
+            ],
+        ),
+        _shard(
+            "s.none",
+            "2020-01-01",
+            [
+                _row("m49:1", "2020", 1.0, dims={}),
+                _row("m49:5", "2020", 2.0, dims={"source": "3050"}),  # unexpected dim on zero-dim series
+            ],
+        ),
+    ]
+    got = indexes.latest_rows(shards, PERIODS, series)
+    assert set(got) == {"m49:1"}
+    assert set(got["m49:1"]) == {"s.fixed", "s.none"}
+    assert got["m49:1"]["s.fixed"][0][1] == "2020"
+    assert got["m49:1"]["s.fixed"][0][3] == 20.0
+    assert got["m49:1"]["s.fixed"][0][12] == {"source": "3050"}
+    assert "s.multi" not in got["m49:1"]
+    doc = indexes.area_latest_document("fixture-0001", True, "m49:1", got["m49:1"])
+    assert contracts.errors("area-latest", {**doc, "series_ids": ["fixture.fixed.1", "fixture.none.1"]}) == []
+
+
 def test_area_document_keeps_bound_qualifiers_on_the_right_row():
     q_row = _row("m49:1", "2020", 7.0)
     shards = [
@@ -164,11 +213,18 @@ def test_fixture_release_latest_values_equal_a_recomputation_from_the_shards(tmp
     base = _fixture(tmp_path)
     manifest = _read(base, "manifest.json")
     periods = {p["period_id"]: p for p in _read(base, "catalogue/periods.json")}
-    # Independent of indexes.latest_rows: expand every observation, then pick by sorting.
+    series_by_id = {s["series_id"]: s for s in _read(base, "catalogue/series.json")}
+    # Independent of indexes.latest_rows: expand every observation, match single-valued fixed dimensions,
+    # then pick by sorting.
     expected: dict[str, dict[str, dict[str, Any]]] = {}
     for entry in sorted(manifest["shards"], key=lambda e: e["period_start"]):
+        sdef = series_by_id[entry["series_id"]]
+        dims = sdef.get("dimensions") or []
+        if any(len(d.get("values") or []) != 1 for d in dims):
+            continue
+        fixed = {d["name"]: d["values"][0] for d in dims}
         for order, o in enumerate(expand_shard(_read(base, entry["path"]))):
-            if o["dimensions"]:
+            if (o["dimensions"] or {}) != fixed:
                 continue
             p = periods[o["period_id"]]
             key = (p["start"], p["end"])

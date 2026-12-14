@@ -1,8 +1,16 @@
 // Country profile with the synthetic fixture release (M2-11; R-PROF-01, R-PROF-02, P-PR-01). Runs on
 // desktop and at 360 px (playwright.config.ts projects).
 import { expectNoAxeViolations } from './axe';
-import { OVERLAY_IDS, serveClimateOverlay } from './climate-overlay';
 import { expect, test } from './data';
+
+const CLIMATE_IDS = {
+  temperature: 'faostat.et.7020.7271',
+  farmGate: 'faostat.gt.6996.723113.source-3050',
+  agrifood: 'faostat.gt.6518.723113.source-3050',
+  waterStress: 'faostat.sdgb.24027-_T.6121',
+  irrigation: 'faostat.rl.6690.5110',
+  landCover: 'faostat.lc.6974.5007',
+} as const;
 
 test('one area across themes: each card with its own period, unit, status, and source, and no axe violations', async ({ page }) => {
   await page.goto('./#/profile/m49:854?v=1');
@@ -86,52 +94,64 @@ test('trade in the profile: one commodity’s cards, each with its own year, and
   await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&i=faostat\.tcl\.15\.5622/);
 });
 
-test('climate in the profile: temperature, separate emissions scopes, water stress, irrigation, experimental land cover, and missing values (M4-07)', async ({ page }) => {
-  await serveClimateOverlay(page);
+test('climate in the profile: temperature, separate emissions scopes, water stress, irrigation, experimental land cover, missing values, and zero GT shard requests (M4-07, M5-02)', async ({ page }) => {
+  const shardRequests: string[] = [];
+  page.on('request', (req) => {
+    const url = req.url();
+    if (/\/data\/[^/]+\/shards\//.test(url)) shardRequests.push(url);
+  });
+
   await page.goto('./#/profile/m49:854?v=1');
   const climate = page.getByTestId('profile-section-climate');
   await expect(climate.getByRole('heading', { name: 'Climate and resources', exact: true })).toBeVisible();
+  await expect(climate).toHaveAttribute('aria-busy', 'false');
 
-  const temp = climate.getByTestId(`card-${OVERLAY_IDS.temperature}`);
+  const temp = climate.getByTestId(`card-${CLIMATE_IDS.temperature}`);
   await expect(temp.getByTestId('card-period')).toHaveText('2024 (Dec to Nov)');
   await expect(temp.getByTestId('climate-baseline')).toContainText('1951–1980 (Synthetic fixture)');
 
-  const farmGate = climate.getByTestId(`card-${OVERLAY_IDS.farmGate}`);
+  const farmGate = climate.getByTestId(`card-${CLIMATE_IDS.farmGate}`);
   await expect(farmGate.getByTestId('card-value')).toHaveText('12,346');
   await expect(farmGate.getByTestId('card-period')).toHaveText('2024');
   await expect(farmGate.getByTestId('card-flag')).toContainText('flags: E');
   await expect(farmGate.getByTestId('climate-emissions-scope')).toContainText('Farm gate');
   await expect(farmGate.getByTestId('climate-gwp')).toContainText('AR5');
 
-  const agrifood = climate.getByTestId(`card-${OVERLAY_IDS.agrifood}`);
+  const agrifood = climate.getByTestId(`card-${CLIMATE_IDS.agrifood}`);
   await expect(agrifood.getByTestId('card-value')).toHaveText('25,432');
   await expect(agrifood.getByTestId('climate-emissions-scope')).toContainText('Agrifood systems');
   await expect(agrifood.getByTestId('climate-gwp')).toContainText('AR5');
   await expect(climate.getByTestId('profile-climate-scopes')).toContainText('Adding the two totals would count those emissions twice.');
 
-  const water = climate.getByTestId(`card-${OVERLAY_IDS.waterStress}`);
+  const water = climate.getByTestId(`card-${CLIMATE_IDS.waterStress}`);
   await expect(water.getByTestId('card-value')).toHaveText('112.9%');
   await expect(water.getByTestId('card-period')).toHaveText('2023');
 
-  const irrigation = climate.getByTestId(`card-${OVERLAY_IDS.irrigation}`);
+  const irrigation = climate.getByTestId(`card-${CLIMATE_IDS.irrigation}`);
   await expect(irrigation.getByTestId('card-value')).toHaveText('55');
 
-  const lc = climate.getByTestId(`card-${OVERLAY_IDS.landCover}`);
+  const lc = climate.getByTestId(`card-${CLIMATE_IDS.landCover}`);
   await expect(lc.getByTestId('card-value')).toHaveText('4,200');
   await expect(lc.getByTestId('climate-experimental')).toHaveText('Experimental indicator');
+
+  // Contracts 1.15.0: fixed-dimension GT series come from index/latest/<area>.json with zero shard requests.
+  expect(shardRequests.filter((u) => u.includes('/faostat.gt.'))).toEqual([]);
+  expect(shardRequests).toEqual([]);
   await expectNoAxeViolations(page);
 
-  // An area without data says so (missing is not zero), and a card opens in Climate & Resources.
+  // An area without data says so (missing is not zero), still making zero GT shard requests, and a card opens in Climate & Resources.
   await page.goto('./#/profile/m49:384?v=1');
-  await expect(climate.getByTestId(`card-${OVERLAY_IDS.irrigation}`).getByTestId('card-status')).toHaveText('No value for this area in this release.');
-  await expect(climate.getByTestId(`card-${OVERLAY_IDS.irrigation}`)).not.toContainText(/\b0\.0\b/);
-  await climate.getByTestId(`card-${OVERLAY_IDS.waterStress}`).getByRole('button', { name: 'Open in Climate & Resources' }).click();
+  await expect(climate).toHaveAttribute('aria-busy', 'false');
+  await expect(climate.getByTestId(`card-${CLIMATE_IDS.irrigation}`).getByTestId('card-status')).toHaveText('No value for this area in this release.');
+  await expect(climate.getByTestId(`card-${CLIMATE_IDS.irrigation}`)).not.toContainText(/\b0\.0\b/);
+  expect(shardRequests.filter((u) => u.includes('/faostat.gt.'))).toEqual([]);
+  await climate.getByTestId(`card-${CLIMATE_IDS.waterStress}`).getByRole('button', { name: 'Open in Climate & Resources' }).click();
   await expect(page).toHaveURL(/#\/climate\/m49:384\?v=1&i=faostat\.sdgb\.24027-_T\.6121/);
 
   // French profile climate labels and metadata.
   await page.goto('./#/profile/m49:854?v=1&lang=fr');
   await expect(climate.getByRole('heading', { name: 'Climat et ressources', exact: true })).toBeVisible();
-  await expect(climate.getByTestId(`card-${OVERLAY_IDS.landCover}`).getByTestId('climate-experimental')).toHaveText('Indicateur expérimental');
-  await expect(climate.getByTestId(`card-${OVERLAY_IDS.farmGate}`).getByTestId('climate-emissions-scope')).toContainText('À la ferme');
+  await expect(climate.getByTestId(`card-${CLIMATE_IDS.landCover}`).getByTestId('climate-experimental')).toHaveText('Indicateur expérimental');
+  await expect(climate.getByTestId(`card-${CLIMATE_IDS.farmGate}`).getByTestId('climate-emissions-scope')).toContainText('À la ferme');
   await expectNoAxeViolations(page);
 });

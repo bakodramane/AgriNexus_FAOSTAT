@@ -531,8 +531,58 @@ describe('series indexes and latest values (contracts 1.9.0, ADR 0006)', () => {
     ['an area file naming a series the release lacks', { editIndex: (p: string, d: Record<string, unknown>) => {
       if (p.endsWith('/m49/854.json')) d.series_ids = ['faostat.qcl.15.5510'];
     } }, 'invalid'],
+    ['an area file row with unexpected dimensions on a zero-dimension series', { editIndex: (p: string, d: Record<string, unknown>) => {
+      if (p.endsWith('/m49/854.json')) ((d.rows as unknown[][])[0] as unknown[])[12] = { source: '3050' };
+    } }, 'invalid'],
   ])('fails closed on %s', async (_name, opts, code) => {
     const { client } = await ready(buildFakeRelease(opts));
     expect(await codeOf(client.latest('m49:854'))).toBe(code);
+  });
+
+  it('accepts area-latest rows carrying the series fixed dimensions and refuses mismatched or multi-valued dimensions (M5-02)', async () => {
+    const gtId = 'faostat.gt.6996.723113.source-3050';
+    const files = await buildFakeRelease({
+      seriesId: gtId,
+      dimensions: [{ name: 'source', values: ['3050'] }],
+      shards: { '2020': [row('m49:854', '2024', '12345.6', 12345.6, 'estimated', 'E', { source: '3050' })] },
+    });
+    const { server, client } = await ready(files);
+    const latest = await client.latest('m49:854');
+    expect(latest?.get(gtId)).toMatchObject({ numeric_value: 12345.6, dimensions: { source: '3050' } });
+    expect(server.requests.filter((u) => u.includes('/shards/'))).toEqual([]);
+
+    // Mismatched dimension value is refused.
+    const mismatched = await ready(
+      buildFakeRelease({
+        seriesId: gtId,
+        dimensions: [{ name: 'source', values: ['3050'] }],
+        shards: { '2020': [row('m49:854', '2024', '12345.6', 12345.6, 'estimated', 'E', { source: '3050' })] },
+        editIndex: (p, d) => {
+          if (p.endsWith('/m49/854.json')) ((d.rows as unknown[][])[0] as unknown[])[12] = { source: '3051' };
+        },
+      }),
+    );
+    expect(await codeOf(mismatched.client.latest('m49:854'))).toBe('invalid');
+
+    // A series with multi-valued dimensions is omitted from area files by the builder, and refused if injected.
+    const multi = await ready(
+      buildFakeRelease({
+        seriesId: gtId,
+        dimensions: [{ name: 'sex', values: ['F', 'M'] }],
+        shards: { '2020': [row('m49:854', '2024', '1', 1, 'estimated', 'E', { sex: 'F' })] },
+      }),
+    );
+    expect((await multi.client.latest('m49:854'))?.size).toBe(0);
+
+    const injected = await ready(
+      buildFakeRelease({
+        seriesId: gtId,
+        dimensions: [{ name: 'source', values: ['3050'] }],
+        shards: { '2020': [row('m49:854', '2024', '1', 1, 'estimated', 'E', { source: '3050' })] },
+      }),
+    );
+    const s = injected.client.getState().release?.seriesById.get(gtId) as { dimensions: { name: string; values: string[] }[] };
+    s.dimensions = [{ name: 'sex', values: ['F', 'M'] }];
+    expect(await codeOf(injected.client.latest('m49:854'))).toBe('invalid');
   });
 });

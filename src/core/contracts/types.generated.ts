@@ -1095,7 +1095,7 @@ export interface Shard {
   notes?: Notes;
 }
 /**
- * index/latest/<area>.json (1.9.0, ADR 0006): for one area, the latest observation of each series, in shard row form with every column. series_ids[i] names the series of rows[i]. Each row is the one the app's rule picks from all of the series' shards: no dimensions; latest period start, then latest end; the first in shard order on a tie. Series without an observation of the area are absent.
+ * index/latest/<area>.json (1.9.0, ADR 0006; fixed dimensions added in 1.15.0, M5-02): for one area, the latest observation of each series, in shard row form with every column. series_ids[i] names the series of rows[i]. Each row is the one the app's rule picks from all of the series' shards: dimensions equal to the series' single-valued fixed dimensions (empty when the series has none; series with multi-valued dimensions are excluded); latest period start, then latest end; the first in shard order on a tie. Series without an observation of the area are absent.
  */
 export interface AreaLatest {
   schema_family_version: string;

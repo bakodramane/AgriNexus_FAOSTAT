@@ -1,0 +1,7 @@
+Area Code,Area Code (M49),Area,Item Code,Item,Element Code,Element,Year Code,Year,Source Code,Source,Unit,Value,Flag,Note
+233,'854,Burkina Faso,6996,Farm gate,723113,Emissions (CO2eq) (AR5),2024,2024,3050,FAO TIER 1,kt,12345.6,E,
+107,'384,Côte d'Ivoire,6996,Farm gate,723113,Emissions (CO2eq) (AR5),2024,2024,3050,FAO TIER 1,kt,9876.5,E,
+233,'854,Burkina Faso,6996,Farm gate,723113,Emissions (CO2eq) (AR5),2024,2024,3051,UNFCCC,kt,11111.0,A,
+233,'854,Burkina Faso,6518,Agrifood systems,723113,Emissions (CO2eq) (AR5),2024,2024,3050,FAO TIER 1,kt,25432.1,E,
+107,'384,Côte d'Ivoire,6518,Agrifood systems,723113,Emissions (CO2eq) (AR5),2024,2024,3050,FAO TIER 1,kt,19876.5,E,
+233,'854,Burkina Faso,6996,Farm gate,723114,Emissions (CO2eq) (AR6 synthetic),2024,2024,3050,FAO TIER 1,kt,12500.0,E,

@@ -1,6 +1,28 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, and D-121; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, and D-124; ADR 0004, ADR 0005, and ADR 0006.
+
+## Fixed-dimension latest index on the country profile (M5-02)
+
+Measured on 14 December 2026 (M5-02) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) as M4-08, comparing pre-1.15.0 `2026-12-agri-fs-climate-14` (where GT fixed-dimension series `source: '3050'` fall back to shard reads) against contracts `1.15.0` `2026-12-agri-fs-climate-15` (334 series, 369 geographies, 699 periods, 2,823,210 series observations, 1,157,284 local-only bilateral trade observations; 568.55 MiB across 6,280 files; +0.24 MiB over `-14`). Ten cold and ten warm runs per profile on `/#/profile/m49:854?v=1` (Burkina Faso), waiting for both the main profile and the climate section (`aria-busy="false"`). No budget was changed.
+
+Raw reports:
+
+- Before (`2026-12-agri-fs-climate-14`, pre-1.15.0 GT shard fallback, 10 runs): [`docs/perf/2026-12-14-m5-02-profile-before-14.json`](perf/2026-12-14-m5-02-profile-before-14.json).
+- After (`2026-12-agri-fs-climate-15`, contracts 1.15.0 fixed-dimension latest index, 10 runs): [`docs/perf/2026-12-14-m5-02-profile-after-15.json`](perf/2026-12-14-m5-02-profile-after-15.json).
+
+| Profile metric (`/#/profile/m49:854?v=1`, 10 runs) | `-14` (pre-1.15.0) | `-15` (contracts 1.15.0) | Delta |
+|---|---|---|---|
+| Cold requests (total / shard / GT shard) | 20 / 2 / 2 | **16 / 0 / 0** | −4 requests (−2 GT shards, −2 GT series indexes) |
+| Cold data transferred, compressed | 199.7 KiB | **157.0 KiB** | −42.7 KiB (−21.4 %) |
+| Warm data transferred, compressed | 18.1 KiB | **0.2 KiB** | −17.9 KiB |
+| Mid-tier cold ready (p50 / p95) | 3,819 / 3,949 ms | **3,408 / 3,690 ms** | −411 ms p50 / −259 ms p95 |
+| Mid-tier warm ready (p50 / p95) | 951 / 1,079 ms | **784 / 945 ms** | −167 ms p50 / −134 ms p95 |
+| Desktop cold ready (p50 / p95) | 301 / 391 ms | **267 / 329 ms** | −34 ms p50 / −62 ms p95 |
+| Desktop warm ready (p50 / p95) | 146 / 166 ms | **130 / 157 ms** | −16 ms p50 / −9 ms p95 |
+| Initial shell JS + CSS, compressed (budget ≤ 500 KiB) | 136.9 KiB | **136.9 KiB** | 0.0 KiB (pass) |
+
+- **Release build on this laptop:** 5,870.3 s (1 h 38 min) and 568.55 MiB on disk for `2026-12-agri-fs-climate-15` (6,280 files; 0 errors, 5 expected warnings, 0 reconciliation mismatches across 1,610 source rows, 927,211 derived values, and 703 bilateral trade rows).
 
 ## Climate & Resources, comparison maps, and M4 exit (M4-08)
 

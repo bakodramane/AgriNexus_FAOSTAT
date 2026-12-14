@@ -22,9 +22,10 @@ export function ProfileClimate({ release, geoId, holdOlder, update }: Props) {
   const cardIds = useMemo(() => climateCardIds((id) => release.seriesById.has(id)), [release]);
   const cards = useLatestValues(cardIds, geoId, holdOlder);
   const hasScopes = cardIds.some((id) => Boolean(release.seriesById.get(id)?.emissions_scope));
+  const loading = cardIds.some((id) => cards.get(id)?.status === 'loading');
 
   return (
-    <section aria-labelledby="profile-climate" data-testid="profile-section-climate">
+    <section aria-labelledby="profile-climate" data-testid="profile-section-climate" aria-busy={loading}>
       <h2 id="profile-climate">{t('profile.climate.heading')}</h2>
       <p className="indicator__note">{t('profile.climate.intro')}</p>
       {cardIds.length === 0 ? (
