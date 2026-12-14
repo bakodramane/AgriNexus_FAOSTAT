@@ -75,6 +75,37 @@ jobs:
       - name: Fixture release builds
         run: uv run --project pipeline agrinexus release --fixtures --out "$RUNNER_TEMP/releases"
 
+  recipes:
+    name: recipes (Python, R, TypeScript on fixtures)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
+        with:
+          r-version: "4.4.3"
+      - run: uv sync --locked --project pipeline
+      - run: uv run --project pipeline ruff check recipes/python
+      - run: uv run --project pipeline ruff format --check recipes/python
+      - name: Build synthetic fixture release for TypeScript recipe
+        run: uv run --project pipeline agrinexus release --fixtures --out "$RUNNER_TEMP/releases"
+      - name: Run Python, R, and TypeScript recipes against expected fixture outputs
+        env:
+          AGRINEXUS_RECIPE_RELEASES_DIR: ${{ runner.temp }}/releases
+          AGRINEXUS_REQUIRE_R: "1"
+        run: npm run recipes:test
+
   e2e:
     name: e2e (Playwright and axe, desktop and 360 px)
     runs-on: ubuntu-24.04
