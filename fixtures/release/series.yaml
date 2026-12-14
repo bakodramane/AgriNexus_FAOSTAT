@@ -229,3 +229,93 @@ series:
     baseline: {id: synthetic-1951-1980, period: 1951-1980, provider: Synthetic fixture}
     display_precision: 2
     status: stable
+  - series_id: faostat.et.7020.7272
+    # Fixture-only synthetic alternative baseline for Compare M4-02 baseline-mismatch tests (M5-02).
+    themes: [climate.temperature]
+    domain: ET
+    item: {code: '7020', label: {en: Meteorological year, fr: Année météorologique}, taxonomy: faostat_item}
+    element: {code: '7272', label: {en: Temperature change (synthetic 1991-2020 baseline), fr: Variation de température (référence synthétique 1991-2020)}}
+    label: {en: Temperature change (1991–2020 baseline), fr: Variation de température (référence 1991–2020)}
+    source_unit: °C
+    unit: {code: °C, label: {en: degrees Celsius, fr: degrés Celsius}, multiplier: 1}
+    period_frequency: annual
+    baseline: {id: synthetic-1991-2020, period: 1991-2020, provider: Synthetic fixture}
+    display_precision: 2
+    status: stable
+  - series_id: faostat.gt.6996.723113.source-3050
+    themes: [climate.emissions]
+    domain: GT
+    item: {code: '6996', label: {en: Farm gate, fr: À la ferme}, taxonomy: faostat_item}
+    element: {code: '723113', label: {en: 'Emissions (CO2eq) (AR5)', fr: 'Émissions (équivalent CO2) (AR5)'}}
+    label: {en: 'Farm-gate emissions (CO2 equivalent, AR5)', fr: 'Émissions à la ferme (équivalent CO2, AR5)'}
+    dimensions: [{name: source, values: ['3050']}]
+    source_unit: kt
+    unit: {code: kt, label: {en: kilotonnes, fr: kilotonnes}, multiplier: 1000}
+    period_frequency: annual
+    emissions_scope: farm_gate
+    gwp_basis: AR5
+    display_precision: 0
+    status: stable
+  - series_id: faostat.gt.6518.723113.source-3050
+    themes: [climate.emissions]
+    domain: GT
+    item: {code: '6518', label: {en: Agrifood systems, fr: Systèmes agroalimentaires}, taxonomy: faostat_item}
+    element: {code: '723113', label: {en: 'Emissions (CO2eq) (AR5)', fr: 'Émissions (équivalent CO2) (AR5)'}}
+    label: {en: 'Agrifood-system emissions (CO2 equivalent, AR5)', fr: 'Émissions des systèmes agroalimentaires (équivalent CO2, AR5)'}
+    dimensions: [{name: source, values: ['3050']}]
+    source_unit: kt
+    unit: {code: kt, label: {en: kilotonnes, fr: kilotonnes}, multiplier: 1000}
+    period_frequency: annual
+    emissions_scope: agrifood_systems
+    gwp_basis: AR5
+    display_precision: 0
+    status: stable
+  - series_id: faostat.gt.6996.723114.source-3050
+    # Fixture-only synthetic AR6 GWP-basis variant for Compare M4-02 gwp_basis_mismatch tests (M5-02).
+    themes: [climate.emissions]
+    domain: GT
+    item: {code: '6996', label: {en: Farm gate, fr: À la ferme}, taxonomy: faostat_item}
+    element: {code: '723114', label: {en: 'Emissions (CO2eq) (AR6 synthetic)', fr: 'Émissions (équivalent CO2) (AR6 synthétique)'}}
+    label: {en: 'Farm-gate emissions (CO2 equivalent, AR6)', fr: 'Émissions à la ferme (équivalent CO2, AR6)'}
+    dimensions: [{name: source, values: ['3050']}]
+    source_unit: kt
+    unit: {code: kt, label: {en: kilotonnes, fr: kilotonnes}, multiplier: 1000}
+    period_frequency: annual
+    emissions_scope: farm_gate
+    gwp_basis: AR6
+    display_precision: 0
+    status: stable
+  - series_id: faostat.sdgb.24027-_T.6121
+    themes: [climate.water]
+    domain: SDGB
+    item: {code: '24027-_T', label: {en: Level of water stress, fr: Niveau de stress hydrique}, taxonomy: faostat_item}
+    element: {code: '6121', label: {en: Value, fr: Valeur}}
+    label: {en: 'Level of water stress (SDG 6.4.2)', fr: 'Niveau de stress hydrique (ODD 6.4.2)'}
+    source_unit: '%'
+    unit: {code: '%', label: {en: percent, fr: pour cent}, multiplier: 1}
+    period_frequency: annual
+    display_precision: 1
+    status: stable
+  - series_id: faostat.rl.6690.5110
+    themes: [agriculture.inputs, climate.land_and_irrigation]
+    domain: RL
+    item: {code: '6690', label: {en: Land area equipped for irrigation, fr: Superficie équipée pour l’irrigation}, taxonomy: faostat_item}
+    element: {code: '5110', label: {en: Area, fr: Superficie}}
+    label: {en: Land area equipped for irrigation, fr: Superficie équipée pour l’irrigation}
+    source_unit: 1000 ha
+    unit: {code: 1000 ha, label: {en: thousand hectares, fr: milliers d’hectares}, multiplier: 1000}
+    period_frequency: annual
+    display_precision: 0
+    status: stable
+  - series_id: faostat.lc.6974.5007
+    themes: [climate.land_and_irrigation]
+    domain: LC
+    item: {code: '6974', label: {en: Tree-covered areas, fr: Surfaces couvertes d’arbres}, taxonomy: faostat_item}
+    element: {code: '5007', label: {en: Area from MODIS, fr: Superficie MODIS}}
+    label: {en: 'Tree-covered area, MODIS (experimental)', fr: 'Surface couverte d’arbres, MODIS (expérimental)'}
+    source_unit: 1000 ha
+    unit: {code: 1000 ha, label: {en: thousand hectares, fr: milliers d’hectares}, multiplier: 1000}
+    period_frequency: annual
+    display_precision: 0
+    rank_eligible: false
+    status: experimental

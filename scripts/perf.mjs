@@ -141,6 +141,7 @@ const webglRenderer = await detectWebglRenderer();
 
 const ROUTE = args.route;
 if (!ROUTE.startsWith('/#/')) fail('--route must be an app route starting with /#/.');
+const IS_PROFILE_ROUTE = ROUTE.startsWith('/#/profile');
 
 /** Resolves with performance.now() once the map and its table are drawn. */
 const USABLE = `(() => {
@@ -149,6 +150,15 @@ const USABLE = `(() => {
   const svg = document.querySelector('[data-testid="svg-map"] path[data-feature]');
   if (!table || !(gl || svg)) return false;
   return { at: performance.now(), renderer: gl ? 'interactive' : 'simple' };
+})()`;
+
+/** Resolves with performance.now() once the profile and its climate section are both ready. */
+const PROFILE_READY = `(() => {
+  const profile = document.querySelector('[data-testid="profile"][aria-busy="false"]');
+  if (!profile) return false;
+  const climate = document.querySelector('[data-testid="profile-section-climate"]');
+  if (climate && climate.getAttribute('aria-busy') !== 'false') return false;
+  return performance.now();
 })()`;
 
 async function throttle(cdp, profile) {
@@ -249,6 +259,39 @@ async function profileRun(name, profile, index) {
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.goto(`${origin}${ROUTE}`);
+  if (IS_PROFILE_ROUTE) {
+    const coldAt = await (await page.waitForFunction(PROFILE_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const coldMetrics = await metrics(cdp);
+    const coldBytes = bytesByClass(coldRequests, shellAssets);
+    const coldList = coldRequests.map((r) => ({ ...r }));
+    const coldShardRequests = coldList.filter((r) => /\/data\/[^/]+\/shards\//.test(r.path)).length;
+    const coldGtShardRequests = coldList.filter((r) => /\/data\/[^/]+\/shards\/faostat\.gt\./.test(r.path)).length;
+
+    coldRequests.length = 0;
+    await page.reload();
+    const warmAt = await (await page.waitForFunction(PROFILE_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const warmBytes = bytesByClass(coldRequests, shellAssets);
+    const warmMetrics = await metrics(cdp);
+    await context.close();
+    if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
+    return {
+      coldMs: Math.round(coldAt),
+      warmMs: Math.round(warmAt),
+      coldInteractiveMs: null,
+      warmInteractiveMs: null,
+      firstRenderer: 'profile',
+      coldBytes,
+      warmBytes,
+      coldRequests: coldList,
+      coldShardRequests,
+      coldGtShardRequests,
+      filterMs: [],
+      filterSimpleMs: [],
+      coldMetrics,
+      warmMetrics,
+      errors,
+    };
+  }
   const cold = await waitUsable(page);
   const coldInteractive = await waitInteractive(page);
   const coldMetrics = await metrics(cdp);
@@ -374,8 +417,8 @@ const PAGES = [
   { key: 'overview', route: '/#/overview?v=1', ready: '[data-testid="headlines"][aria-busy="false"]' },
   ...(profileGeo
     ? [
-        { key: 'profile', route: `/#/profile/${profileGeo}?v=1`, ready: '[data-testid="profile"][aria-busy="false"]' },
-        { key: 'profile-lite', route: `/#/profile/${profileGeo}?v=1&lite=1`, ready: '[data-testid="profile"][aria-busy="false"]' },
+        { key: 'profile', route: `/#/profile/${profileGeo}?v=1`, readyFn: PROFILE_READY },
+        { key: 'profile-lite', route: `/#/profile/${profileGeo}?v=1&lite=1`, readyFn: PROFILE_READY },
       ]
     : []),
   { key: 'lite', route: '/#/agriculture?v=1&lite=1', ready: null },
@@ -585,8 +628,11 @@ async function pageRun(profile, page) {
       ? await (await tab.waitForFunction(`document.querySelector('${page.ready}') ? performance.now() : false`, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
       : (await waitUsable(tab)).at;
   const bytes = bytesByClass(requests, shellAssets);
+  const requestCount = requests.length;
+  const shardRequests = requests.filter((r) => /\/data\/[^/]+\/shards\//.test(r.path)).length;
+  const gtShardRequests = requests.filter((r) => /\/data\/[^/]+\/shards\/faostat\.gt\./.test(r.path)).length;
   await context.close();
-  return { ms: Math.round(at), bytes };
+  return { ms: Math.round(at), bytes, requestCount, shardRequests, gtShardRequests };
 }
 
 function summarise(raw) {
@@ -621,13 +667,22 @@ try {
       runs: each,
     };
     const pages = {};
-    for (const page of PAGES) {
-      const list = [];
-      for (let i = 0; i < runs; i += 1) list.push(await pageRun(profile, page));
-      pages[page.key] = { route: page.route, coldMs: summarise(list.map((r) => r.ms)), coldBytes: list[0].bytes };
+    if (!IS_PROFILE_ROUTE) {
+      for (const page of PAGES) {
+        const list = [];
+        for (let i = 0; i < runs; i += 1) list.push(await pageRun(profile, page));
+        pages[page.key] = {
+          route: page.route,
+          coldMs: summarise(list.map((r) => r.ms)),
+          coldBytes: list[0].bytes,
+          requestCount: list[0].requestCount,
+          shardRequests: list[0].shardRequests,
+          gtShardRequests: list[0].gtShardRequests,
+        };
+      }
     }
     results[name].pages = pages;
-    if (denseTrade) results[name].tradeStress = await tradeStressRun(profile, denseTrade);
+    if (denseTrade && !IS_PROFILE_ROUTE) results[name].tradeStress = await tradeStressRun(profile, denseTrade);
   }
 } finally {
   await browser.close();
@@ -638,9 +693,12 @@ const kib = (b) => `${(b / 1024).toFixed(1)} KiB`;
 const mid = results['mid-tier'] ?? results[profileNames[0]];
 const checks = verdicts({
   shellBytes: mid.coldBytes.shell,
-  firstMapBytes: mid.coldBytes.data + mid.coldBytes.geometry,
-  usableP95Ms: results['mid-tier']?.coldMs?.p95 ?? null,
-  filterP95Ms: results['mid-tier']?.filterMs && results['mid-tier']?.filterSimpleMs ? Math.max(results['mid-tier'].filterMs.p95, results['mid-tier'].filterSimpleMs.p95) : null,
+  firstMapBytes: IS_PROFILE_ROUTE ? null : mid.coldBytes.data + mid.coldBytes.geometry,
+  usableP95Ms: IS_PROFILE_ROUTE ? null : (results['mid-tier']?.coldMs?.p95 ?? null),
+  filterP95Ms:
+    !IS_PROFILE_ROUTE && results['mid-tier']?.filterMs && results['mid-tier']?.filterSimpleMs
+      ? Math.max(results['mid-tier'].filterMs.p95, results['mid-tier'].filterSimpleMs.p95)
+      : null,
 });
 
 const report = {
@@ -672,6 +730,12 @@ for (const [name, r] of Object.entries(results)) {
   });
   console.log(`  transferred cold: shell ${kib(r.coldBytes.shell)}, lazy code ${kib(r.coldBytes.code)}, data ${kib(r.coldBytes.data)}, geometry ${kib(r.coldBytes.geometry)}`);
   console.log(`  transferred warm: shell ${kib(r.warmBytes.shell)}, lazy code ${kib(r.warmBytes.code)}, data ${kib(r.warmBytes.data)}, geometry ${kib(r.warmBytes.geometry)}`);
+  if (IS_PROFILE_ROUTE) {
+    const firstRun = r.runs[0];
+    console.log(
+      `  profile requests (cold): ${firstRun.coldRequests.length} total, ${firstRun.coldShardRequests} shard, ${firstRun.coldGtShardRequests} GT shard`,
+    );
+  }
   console.log(`  JS heap after usable map p50 ${kib(r.heapAfterUsableBytes.p50)}, after filter changes p50 ${kib(r.heapAfterFiltersBytes.p50)}`);
   for (const [key, p] of Object.entries(r.pages)) {
     console.log(`  ${key} (${p.route}): cold p50 ${p.coldMs.p50} ms, p95 ${p.coldMs.p95} ms; data ${kib(p.coldBytes.data)}, geometry ${kib(p.coldBytes.geometry)}, lazy code ${kib(p.coldBytes.code)}`);

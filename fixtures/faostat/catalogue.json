@@ -96,8 +96,50 @@
         "CompressionFormat": "zip",
         "FileType": "csv",
         "FileSize": "1KB",
-        "FileRows": "5",
+        "FileRows": "6",
         "FileLocation": "https://bulks-faostat.fao.org/production/Environment_Temperature_change_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "GT",
+        "DatasetName": "Emissions totals (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-11-06T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "6",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Emissions_Totals_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "SDGB",
+        "DatasetName": "SDG indicators (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2027-02-28T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "2",
+        "FileLocation": "https://bulks-faostat.fao.org/production/SDG_BulkDownloads_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "LC",
+        "DatasetName": "Land cover (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-07-17T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "2",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Environment_LandCover_E_All_Data_(Normalized).zip"
       }
     ]
   }

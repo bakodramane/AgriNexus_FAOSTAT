@@ -2,10 +2,18 @@
 // R-UX-02, R-UX-03, R-PROF-02; P-AG-08, P-FS-09). Runs on desktop and at 360 px.
 import { readFileSync } from 'node:fs';
 import { expectNoAxeViolations } from './axe';
-import { OVERLAY_IDS, serveClimateOverlay } from './climate-overlay';
 import { expect, test } from './data';
 
 const PRODUCTION = 'faostat.qcl.56.5510'; // synthetic maize production: Burkina Faso and Côte d'Ivoire, 2023 and 2024
+const CLIMATE_IDS = {
+  temperature: 'faostat.et.7020.7271',
+  temperatureAlt: 'faostat.et.7020.7272', // fixture-only synthetic 1991-2020 baseline (M5-02)
+  farmGate: 'faostat.gt.6996.723113.source-3050',
+  agrifood: 'faostat.gt.6518.723113.source-3050',
+  farmGateAr6: 'faostat.gt.6996.723114.source-3050', // fixture-only synthetic AR6 GWP basis (M5-02)
+  waterStress: 'faostat.sdgb.24027-_T.6121',
+  landCover: 'faostat.lc.6974.5007',
+} as const;
 
 test('a comparison is built in the link, shown as aligned trends and a table, with no axe violations (P-AG-08)', async ({ page }) => {
   await page.goto(`./#/compare?v=1&i=${PRODUCTION}`);
@@ -94,11 +102,10 @@ test('Compare accepts trade totals (M3-10)', async ({ page }) => {
   await expectNoAxeViolations(page);
 });
 
-test('Compare accepts climate trends and enforces M4-02 comparability on split maps (M4-07)', async ({ page }) => {
-  await serveClimateOverlay(page);
+test('Compare accepts climate trends and enforces M4-02 comparability on split maps (M4-07, M5-02)', async ({ page }) => {
   // Trend mode accepts climate series, preserves meteorological-year labels, metadata, and missing values.
-  await page.goto(`./#/compare/m49:854?v=1&cmp=m49:854,m49:384&i=${OVERLAY_IDS.temperature}`);
-  await expect(page.getByTestId('compare-series')).toHaveValue(OVERLAY_IDS.temperature);
+  await page.goto(`./#/compare/m49:854?v=1&cmp=m49:854,m49:384&i=${CLIMATE_IDS.temperature}`);
+  await expect(page.getByTestId('compare-series')).toHaveValue(CLIMATE_IDS.temperature);
   await expect(page.getByTestId('climate-baseline')).toContainText('1951–1980 (Synthetic fixture)');
   const table = page.getByTestId('compare-table');
   await expect(table.getByRole('row', { name: /2023 \(Dec to Nov\)/ })).toContainText('1.25');
@@ -108,32 +115,32 @@ test('Compare accepts climate trends and enforces M4-02 comparability on split m
   await expectNoAxeViolations(page);
 
   // Experimental land cover shows its experimental label in Compare trends.
-  await page.getByTestId('compare-series').selectOption(OVERLAY_IDS.landCover);
+  await page.getByTestId('compare-series').selectOption(CLIMATE_IDS.landCover);
   await expect(page.getByTestId('climate-experimental')).toHaveText('Experimental indicator');
 
   // Split maps: shared scale only on a match; independent legends for different units; blocked pairs state why.
-  await page.goto(`./#/compare/m49:854?v=1&i=${OVERLAY_IDS.farmGate}&p=2024&lite=1&i2=${OVERLAY_IDS.farmGate}`);
+  await page.goto(`./#/compare/m49:854?v=1&i=${CLIMATE_IDS.farmGate}&p=2024&lite=1&i2=${CLIMATE_IDS.farmGate}`);
   await expect(page.getByTestId('map-legend')).toHaveCount(1);
   await expect(page.getByTestId('map-legend')).toContainText('Shared legend (kilotonnes)');
   await expectNoAxeViolations(page);
 
-  await page.getByTestId('split-series-right').selectOption(OVERLAY_IDS.waterStress);
+  await page.getByTestId('split-series-right').selectOption(CLIMATE_IDS.waterStress);
   await page.getByTestId('split-link').click();
   await expect(page.getByTestId('map-legend')).toHaveCount(2);
   await expect(page.getByTestId('map-legend').first()).toContainText('kilotonnes');
   await expect(page.getByTestId('map-legend').last()).toContainText('percent');
   await expectNoAxeViolations(page);
 
-  await page.getByTestId('split-series-right').selectOption(OVERLAY_IDS.agrifood);
+  await page.getByTestId('split-series-right').selectOption(CLIMATE_IDS.agrifood);
   await expect(page.getByTestId('split-blocked')).toContainText('The emissions scopes differ.');
   await expect(page.getByTestId('svg-map')).toHaveCount(0);
   await expectNoAxeViolations(page);
 
-  await page.getByTestId('split-series-right').selectOption(OVERLAY_IDS.farmGateAr6);
+  await page.getByTestId('split-series-right').selectOption(CLIMATE_IDS.farmGateAr6);
   await expect(page.getByTestId('split-blocked')).toContainText('different global warming potential bases');
   await expect(page.getByTestId('svg-map')).toHaveCount(0);
 
-  await page.goto(`./#/compare/m49:854?v=1&i=${OVERLAY_IDS.temperature}&p=met-2023&lite=1&i2=${OVERLAY_IDS.temperatureAlt}`);
+  await page.goto(`./#/compare/m49:854?v=1&i=${CLIMATE_IDS.temperature}&p=met-2023&lite=1&i2=${CLIMATE_IDS.temperatureAlt}`);
   await expect(page.getByTestId('split-blocked')).toContainText('The temperature baselines differ.');
   await expect(page.getByTestId('svg-map')).toHaveCount(0);
   await expectNoAxeViolations(page);

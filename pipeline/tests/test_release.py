@@ -143,18 +143,26 @@ def test_manifest_content(built: Path) -> None:
     # value (M2-04), so 16 published observations; plus 3 derived shares of world maize production (M2-06);
     # plus 10 of the 11 synthetic TCL rows (M3-04; maize has no series definition); plus 2 wheat trade
     # balances (quantity) and 2 unit values of wheat imports (M3-06); plus the 30 synthetic FBS rows of
-    # wheat's food-balance group and 3 import dependencies and 3 self-sufficiencies (M3-09), plus
-    # 3 meteorological-year temperature anomalies (M4-04).
-    assert m["counts"]["observations"] == 74
-    assert sum(m["counts"]["by_status"].values()) == 74
-    assert sum(s["rows"] for s in m["shards"]) == 74
-    assert sum(c["observations"] for c in m["coverage"]) == 74
+    # wheat's food-balance group and 3 import dependencies and 3 self-sufficiencies (M3-09); plus 3
+    # meteorological-year temperature anomalies (M4-04); plus 11 climate fixture observations added in
+    # M5-02 (1 alt-baseline ET, 5 GT with source 3050 while source 3051 is skipped, 2 SDGB water stress,
+    # 1 RL irrigation, and 2 experimental LC MODIS).
+    assert m["counts"]["observations"] == 85
+    assert sum(m["counts"]["by_status"].values()) == 85
+    assert sum(s["rows"] for s in m["shards"]) == 85
+    assert sum(c["observations"] for c in m["coverage"]) == 85
     # Nine bilateral rows in scope of eleven synthetic TM rows (one before 2010, one item outside).
     assert m["counts"]["trade_observations"] == 9
     report = json.loads((built / "fixture-0001" / "validation.json").read_text(encoding="utf-8"))
     skipped = {s["code"]: s["examples"] for s in report["skipped"]}
     assert report["errors"] == []
-    assert skipped["no_series_definition"] == ["FS:21047:6125", "TCL:56:5610", "ET:7001:7271", "ET:7020:6078"]
+    assert skipped["no_series_definition"] == [
+        "FS:21047:6125",
+        "TCL:56:5610",
+        "ET:7001:7271",
+        "ET:7020:6078",
+        "GT:6996:723113",
+    ]
     assert skipped["boundary_feature_without_area"] == ["ZZA (Synthetic area without data, M49 None)"]
     catalogue = built / "fixture-0001" / "catalogue/geometries.json"
     geometry = json.loads(catalogue.read_text(encoding="utf-8"))[0]
@@ -171,7 +179,7 @@ def test_shard_rows_expand_to_valid_observations(built: Path) -> None:
             assert contracts.errors("observation", obs) == []
             assert shard_rows([obs]) == [row]
             seen += 1
-    assert seen == 74
+    assert seen == 85
 
 
 def test_censored_and_zero_values_in_the_release(built: Path) -> None:
@@ -240,7 +248,7 @@ def test_et_release_keeps_its_own_calendar_and_reconciles_source_rows(tmp_path: 
     imported = faostat.import_local(source, "ET", archive.parent, tmp_path / "data")
     limits = faostat.archive_limits(source)
     selected = faostat.read_data_for_items(imported.archive, domain, {"7020"}, limits)
-    assert selected.rows_read == 5 and selected.rows_dropped == 1
+    assert selected.rows_read == 6 and selected.rows_dropped == 1
     en = labels.english_code_lists(
         imported.archive, imported.receipt.members, limits, data_items=selected.label_pairs["items"]
     )

@@ -12,6 +12,16 @@ Layout mirrors the official normalised bulk archives as inspected on 2026-12-10 
 - `QCL/`, `FS/`: the CSV members of each archive. Tests zip them at run time (`*.zip` is git-ignored).
 - `QCL-fr/`, `FS-fr/`: French code lists for the same codes, as read from the French archives.
 - `ET/`: a temperature-change archive without an item list, as ET publishes (M4-01): `Months Code` names
-  the period averaged. Synthetic values.
+  the period averaged. Includes a synthetic alternative-baseline element (`7272`) for fixture-only
+  comparability tests (M5-02). Synthetic values.
+- `GT/`: emissions totals with `Source Code` (`3050` FAO TIER 1 and `3051` UNFCCC, so the fixed-dimension
+  filter is tested), farm-gate (`6996`) and agrifood-systems (`6518`) scopes, and a synthetic fixture-only
+  AR6 element (`723114`) for GWP-basis comparability tests (M5-02). Synthetic values.
+- `SDGB/`: SDG indicators with water stress (`24027-_T`, including a valid value above 100 %) (M5-02).
+  Synthetic values.
+- `RL/`: land use with area equipped for irrigation (`6690`, Burkina Faso only so Côte d'Ivoire exercises
+  missing-is-not-zero) (M5-02). Synthetic values.
+- `LC/`: land cover (experimental MODIS tree-covered areas `6974`, element `5007`, no `Note` column as in
+  the official archive) (M5-02). Synthetic values.
 
 The production allowlist excludes `fixtures/` from releases.

@@ -11,7 +11,7 @@ publisher: AgriNexus synthetic fixture (not FAO data)
 title:
   en: Synthetic fixture release (not real statistics)
   fr: Version de test synthétique (pas de statistiques réelles)
-domains: [QCL, FS, TCL, FBS, ET]
+domains: [QCL, FS, TCL, FBS, ET, GT, SDGB, RL, LC]
 # M3-04: bilateral trade rows from the synthetic detailed trade matrix, in the scope of config/trade.yaml,
 # with the coverage of identified partners against the TCL totals above.
 trade: {matrix: TM}
