@@ -1,6 +1,21 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, and D-129; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, and D-130; ADR 0004, ADR 0005, and ADR 0006.
+
+## Build with FAOSTAT hub (M5-08)
+
+Measured on 14 December 2026 (M5-08) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) as M4-08 to M5-07, on `2026-12-agri-fs-climate-16`, opening `/#/build?v=1`. Ten cold and ten warm loads per profile, and sixty copy-button interactions across the recipe commands and data-free capacity templates per profile. Raw report: [`docs/perf/2026-12-14-m5-08-build.json`](perf/2026-12-14-m5-08-build.json). `BuildModule` loads as its own standalone Vite chunk (`8.93 kB` raw / `2.15 kB` gzip JS, `2.64 kB` raw / `0.82 kB` gzip CSS). No budget was changed.
+
+| Budget / measure (Build with FAOSTAT hub, 10 runs on `-16`) | Target | Mid-tier (p50 / p95) | Desktop (p50 / p95) | Verdict (mid-tier) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 184.4 KiB | 184.4 KiB | **pass** |
+| Copy interaction response (60 clicks) | < 300 ms (p95) | 33 ms / **70 ms** | 33 ms / 34 ms | **pass** |
+| Cold ready (hub rendered) | — | 1,953 / 2,213 ms | 208 / 231 ms | recorded |
+| Warm ready (hub rendered) | — | 637 / 772 ms | 98 / 129 ms | recorded |
+| Cold transferred (shell / lazy code / data / geometry) | — | 184.4 / 3.4 / 0.5 / 0.0 KiB | 184.4 / 3.4 / 156.8 / 0.0 KiB | recorded |
+| Warm transferred (shell / lazy code / data / geometry) | — | 0.2 / 0.0 / 69.0 / 0.0 KiB | 0.2 / 0.0 / 0.2 / 0.0 KiB | recorded |
+| Cold CPU, all tasks / script (p50) | — | 984 / 347 ms | 211 / 67 ms | recorded |
+| JS heap after ready / after clicks (p50) | — | 3.4 / 7.7 MiB | 6.4 / 12.7 MiB | recorded |
 
 ## Example gallery (M5-07)
 
