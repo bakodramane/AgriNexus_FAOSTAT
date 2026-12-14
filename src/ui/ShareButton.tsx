@@ -61,7 +61,7 @@ export function ShareButton({ view, releaseId, testIdPrefix = 'share-link' }: Sh
       >
         {status === 'copied' ? t('share.copied') : t('share.button')}
       </button>
-      <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-testid={`${testIdPrefix}-status`}>
+      <span className="visually-hidden" aria-live="polite" aria-atomic="true" data-testid={`${testIdPrefix}-status`}>
         {status === 'copied'
           ? t('share.copiedAnnouncement', { release: releaseId })
           : status === 'fallback'
