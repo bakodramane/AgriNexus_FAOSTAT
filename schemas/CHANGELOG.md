@@ -1,5 +1,11 @@
 # Schema changelog
 
+## 1.15.0 — 14 December 2026 (M5-02)
+
+Additive:
+
+- `AreaLatest` (`index/latest/<area>.json`): rows may carry the series' single-valued fixed dimensions (such as FAOSTAT GT emissions `source: '3050'`), matching `fixedDimensions` and `matchesFixedDimensions` in `src/core/statistics/latest.ts`. A series with no dimensions keeps the empty-dimensions rule; series with a multi-valued dimension stay excluded from area-latest files. 1.14.0 instances stay valid.
+
 ## 1.14.0 — 13 December 2026 (M4-02)
 
 - Series can carry a typed `baseline` with its id, inclusive year range, and provider, plus optional `emissions_scope` and `gwp_basis`. The climate register uses the typed baseline. Previously valid Series records, including records with a text or null baseline, stay valid.

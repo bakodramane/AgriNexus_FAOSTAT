@@ -484,7 +484,16 @@ def build_release(
     files["validation.json"] = ("report", "validation-report", dumps(report))
     try:
         files.update(
-            indexes.build_indexes(release_id, synthetic, files, shards, h.periods, dumps, sha256_bytes)
+            indexes.build_indexes(
+                release_id,
+                synthetic,
+                files,
+                shards,
+                h.periods,
+                dumps,
+                sha256_bytes,
+                series={r["series_id"]: r for r in series_records},
+            )
         )
     except indexes.IndexPathError as err:
         issues.error("index_path", "An index file path is unsafe or not unique.", str(err))

@@ -84,14 +84,24 @@ export function fakeBoundaries(): { type: 'FeatureCollection'; features: Record<
 }
 
 type Row = unknown[];
-export const row = (geo: string, period: string, raw: string | null, num: number | null, status: string, flag = 'A'): Row => [
-  geo, period, raw, num, status, null, null, [flag], null, null, null, null, {}, SRID, `QCL:x:${period}`, null,
+export const row = (
+  geo: string,
+  period: string,
+  raw: string | null,
+  num: number | null,
+  status: string,
+  flag = 'A',
+  dimensions: Record<string, string> = {},
+): Row => [
+  geo, period, raw, num, status, null, null, [flag], null, null, null, null, dimensions, SRID, `QCL:x:${period}`, null,
 ];
 
 export interface FakeOptions {
   releaseId?: string;
   /** Series id of the one series (default SERIES_ID). */
   seriesId?: string;
+  /** Dimensions declared on the series (for fixed-dimension or multi-valued tests, contracts 1.15.0). */
+  dimensions?: { name: string; values: string[] }[];
   synthetic?: boolean;
   shards?: Record<string, Row[]>; // decade start -> rows
   /** Censored bounds per decade start (contracts 1.5.0): [row index, side, comparator, bound]. */
@@ -142,6 +152,7 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
     ...fixture('series--faostat'),
     series_id: opts.seriesId ?? SERIES_ID,
     themes: [{ id: 'agriculture.production', label: { en: 'Production', fr: 'Production' }, order: 0 }],
+    ...(opts.dimensions ? { dimensions: opts.dimensions } : {}),
     ...(opts.fixedClasses ? { fixed_classes: opts.fixedClasses } : {}),
   };
   const source = { ...fixture('source-release--faostat-bulk'), source_release_id: SRID, release_id: id };
@@ -214,11 +225,28 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
     const seriesIndexPath = `index/series/${seriesId.toLowerCase()}.json`;
     opts.editIndex?.(seriesIndexPath, seriesIndex);
     await add(seriesIndexPath, 'index', 'series-index', seriesIndex);
-    // Latest per area by the app's rule over annual periods, oldest shard first (ADR 0006).
+    // Latest per area by the app's rule over annual periods, oldest shard first (ADR 0006; 1.15.0 adds
+    // single-valued fixed dimensions, while pre-1.15.0 releases leave fixed-dimension rows out).
+    const vMatch = /^(\d+)\.(\d+)\.(\d+)$/.exec(familyVersion);
+    const includesFixed = vMatch ? Number(vMatch[1]) > 1 || (Number(vMatch[1]) === 1 && Number(vMatch[2]) >= 15) : true;
+    const dimsDef = opts.dimensions ?? [];
+    const hasMulti = dimsDef.some((d) => d.values.length !== 1);
+    const expectedDims: Record<string, string> | null = hasMulti
+      ? null
+      : includesFixed
+        ? Object.fromEntries(dimsDef.map((d) => [d.name, d.values[0] as string]))
+        : dimsDef.length === 0
+          ? {}
+          : null;
+    const dimsEqual = (a: Record<string, string>, b: Record<string, string>) => {
+      const ak = Object.keys(a);
+      const bk = Object.keys(b);
+      return ak.length === bk.length && bk.every((k) => a[k] === b[k]);
+    };
     const best = new Map<string, { row: Row; quals: unknown[][] }>();
     for (const start of Object.keys(shardRows).sort()) {
       (shardRows[start] as Row[]).forEach((r, i) => {
-        if (Object.keys(r[12] as object).length > 0) return;
+        if (expectedDims === null || !dimsEqual((r[12] as Record<string, string>) ?? {}, expectedDims)) return;
         const geo = r[0] as string;
         const cur = best.get(geo);
         if (!cur || (r[1] as string) > (cur.row[1] as string)) {

@@ -12,10 +12,12 @@ The pointer pins the entry; the entry pins the indexes; the indexes pin the shar
 manifest stays complete and lists all of them.
 
 The latest observation of a series for an area follows the app's rule (``src/core/statistics/latest.ts``,
-``latestObservation``) over all of the series' shards, oldest shard first and rows in file order: rows
-with dimensions are skipped; a row replaces the current one only if its period starts later, or starts
-at the same time and ends later. ``tests/unit/data/release-latest.test.ts`` checks the result against the
-app's own function.
+``latestObservation``, ``fixedDimensions``, ``matchesFixedDimensions``) over all of the series' shards,
+oldest shard first and rows in file order: a row belongs when its dimensions exactly equal the series'
+single-valued fixed dimensions (empty when the series has none; series with a multi-valued dimension stay
+out of area files, contracts 1.15.0); a row replaces the current one only if its period starts later, or
+starts at the same time and ends later. ``tests/unit/data/release-latest.test.ts`` checks the result
+against the app's own function.
 """
 
 from __future__ import annotations
@@ -60,16 +62,40 @@ def _safe(path: str) -> str:
 Latest = tuple[list[Any], list[list[Any]], str | None]  # row, bound qualifiers, note
 
 
+def fixed_dimensions(series: Mapping[str, Any] | None) -> dict[str, str] | None:
+    """Single-valued dimensions fixed on the series itself (M5-02, contracts 1.15.0).
+
+    Returns ``{}`` when the series has no dimensions, ``{name: value, ...}`` when every dimension has
+    exactly one value, and ``None`` when any dimension has several values (or none), so breakdown series
+    stay out of per-area latest files.
+    """
+    dims = (series or {}).get("dimensions") or []
+    if not dims:
+        return {}
+    fixed: dict[str, str] = {}
+    for d in dims:
+        values = d.get("values") or []
+        if len(values) != 1:
+            return None
+        fixed[str(d["name"])] = str(values[0])
+    return fixed
+
+
 def latest_rows(
     shards: Iterable[tuple[Mapping[str, Any], Mapping[str, Any]]],
     periods: Mapping[str, Mapping[str, Any]],
+    series: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, dict[str, Latest]]:
     """geo_id -> series_id -> (row, bound qualifiers [side, comparator, bound], note) by the app's rule."""
     by_series: dict[str, list[tuple[Mapping[str, Any], Mapping[str, Any]]]] = {}
     for entry, shard in shards:
         by_series.setdefault(entry["series_id"], []).append((entry, shard))
+    series_map = series or {}
     out: dict[str, dict[str, Latest]] = {}
     for sid in sorted(by_series):
+        expected_dims = fixed_dimensions(series_map.get(sid))
+        if expected_dims is None:
+            continue
         best: dict[str, tuple[str, str, list[Any], list[list[Any]], str | None]] = {}
         for _, shard in sorted(by_series[sid], key=lambda es: es[0]["period_start"]):
             quals: dict[int, list[list[Any]]] = {}
@@ -77,7 +103,8 @@ def latest_rows(
                 quals.setdefault(i, []).append([side, comparator, bound])
             notes = {i: note for i, note in shard.get("notes", [])}
             for i, row in enumerate(shard["rows"]):
-                if row[_DIMENSIONS_COL]:
+                actual_dims = row[_DIMENSIONS_COL] or {}
+                if actual_dims != expected_dims:
                     continue
                 period = periods.get(row[_PERIOD_COL])
                 if period is None:
@@ -120,6 +147,7 @@ def build_indexes(
     periods: Mapping[str, Mapping[str, Any]],
     dumps: Any,
     sha256_bytes: Any,
+    series: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> Files:
     """The series indexes, the per-area files, and the latest index, each validated against its contract."""
     out: Files = {}
@@ -141,7 +169,7 @@ def build_indexes(
         out[path] = ("index", "series-index", dumps(doc))
 
     areas = []
-    for geo_id, by in sorted(latest_rows(shards, periods).items()):
+    for geo_id, by in sorted(latest_rows(shards, periods, series).items()):
         path = _safe(area_path(geo_id))
         if path in out:
             raise IndexPathError(f"two areas share the latest-value path {path}")

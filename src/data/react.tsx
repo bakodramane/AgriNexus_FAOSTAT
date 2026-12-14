@@ -6,7 +6,7 @@ import { fixedDimensions, latestObservation, type Observation, type TradeRegions
 import type { DataClient, ReleaseState, TradeRowsResult } from './client';
 import type { ReleaseChecks } from './checks';
 import type { LoadedGeometry } from './geometry';
-import { hasLatestIndex } from './indexes';
+import { hasFixedDimensionLatestIndex, hasLatestIndex } from './indexes';
 import { earlierShards } from './shards';
 import { DataError, type DataErrorCode, isAbort } from './verified';
 
@@ -196,15 +196,17 @@ export function useLatestValues(seriesIds: readonly string[], geoId: string | nu
       }
     };
     if (hasLatestIndex(release)) {
-      // One small file for the area holds every zero-dimension series' latest value (ADR 0006). Series
-      // whose contract fixes a dimension (such as GT emissions `source: '3050'`) are omitted from the
-      // 1.9.0 latest index, so fall back to their newest shard only when absent from the area file (M4-07).
+      // One small file for the area holds every series' latest value (ADR 0006), including single-valued
+      // fixed-dimension series from contracts 1.15.0 (M5-02). Pre-1.15.0 releases (1.9.0 to 1.14.x, such as
+      // local -14) omit fixed-dimension rows from area files, so keep the shard fallback for those releases
+      // only; 1.15.0+ releases never fall back to shards and show an absent series as missing.
+      const includesFixed = hasFixedDimensionLatestIndex(release);
       client.latest(geoId, controller.signal).then(
         (found) => {
           const fallback: string[] = [];
           for (const id of ids) {
             const obs = found?.get(id) ?? null;
-            if (!obs && Object.keys(fixedDimensions(release.seriesById.get(id))).length > 0) {
+            if (!obs && !includesFixed && Object.keys(fixedDimensions(release.seriesById.get(id))).length > 0) {
               fallback.push(id);
             } else {
               values.set(id, { status: 'ready', observation: obs });

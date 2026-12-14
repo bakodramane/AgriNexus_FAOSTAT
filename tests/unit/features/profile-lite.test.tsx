@@ -73,4 +73,73 @@ describe('country profile from the latest-value index (M3-02, ADR 0006)', () => 
       expect(requested.some((u) => u.endsWith('/manifest.json'))).toBe(false);
     },
   );
+
+  it('on contracts 1.15.0, reads fixed-dimension GT from the area file with zero shard requests (M5-02)', async () => {
+    const gtId = 'faostat.gt.6996.723113.source-3050';
+    const files = await buildFakeRelease({
+      indexed: true,
+      familyVersion: '1.15.0',
+      seriesId: gtId,
+      dimensions: [{ name: 'source', values: ['3050'] }],
+      years: ['2024'],
+      shards: { '2020': [row('m49:854', '2024', '12345.6', 12345.6, 'estimated', 'E', { source: '3050' })] },
+    });
+    const server = fakeServer(files);
+    const requested: string[] = [];
+    const r = renderAtHash(<App />, '#/profile/m49:854?v=1', 'en', async (url, init) => {
+      requested.push(url);
+      return server.fetcher(url, init);
+    });
+    stops.push(r.stop);
+    const climate = await screen.findByTestId('profile-section-climate');
+    await waitFor(() => expect(climate).toHaveAttribute('aria-busy', 'false'));
+    expect(within(climate).getByTestId(`card-${gtId}`).querySelector('[data-testid="card-value"]')).toHaveTextContent('12,346');
+    expect(requested.filter((u) => u.includes('/shards/'))).toEqual([]);
+  });
+
+  it('on contracts 1.15.0, shows missing fixed-dimension GT as missing with zero shard requests (M5-02)', async () => {
+    const gtId = 'faostat.gt.6996.723113.source-3050';
+    const files = await buildFakeRelease({
+      indexed: true,
+      familyVersion: '1.15.0',
+      seriesId: gtId,
+      dimensions: [{ name: 'source', values: ['3050'] }],
+      years: ['2024'],
+      shards: { '2020': [row('m49:854', '2024', '12345.6', 12345.6, 'estimated', 'E', { source: '3050' })] },
+    });
+    const server = fakeServer(files);
+    const requested: string[] = [];
+    const r = renderAtHash(<App />, '#/profile/fao:5000?v=1', 'en', async (url, init) => {
+      requested.push(url);
+      return server.fetcher(url, init);
+    });
+    stops.push(r.stop);
+    const climate = await screen.findByTestId('profile-section-climate');
+    await waitFor(() => expect(climate).toHaveAttribute('aria-busy', 'false'));
+    expect(within(climate).getByTestId(`card-${gtId}`).querySelector('[data-testid="card-status"]')).toHaveTextContent('No value');
+    expect(requested.filter((u) => u.includes('/shards/'))).toEqual([]);
+  });
+
+  it('on pre-1.15.0 releases (1.14.0), keeps the shard fallback for fixed-dimension GT so data is never shown as missing (M5-02)', async () => {
+    const gtId = 'faostat.gt.6996.723113.source-3050';
+    const files = await buildFakeRelease({
+      indexed: true,
+      familyVersion: '1.14.0',
+      seriesId: gtId,
+      dimensions: [{ name: 'source', values: ['3050'] }],
+      years: ['2024'],
+      shards: { '2020': [row('m49:854', '2024', '12345.6', 12345.6, 'estimated', 'E', { source: '3050' })] },
+    });
+    const server = fakeServer(files);
+    const requested: string[] = [];
+    const r = renderAtHash(<App />, '#/profile/m49:854?v=1', 'en', async (url, init) => {
+      requested.push(url);
+      return server.fetcher(url, init);
+    });
+    stops.push(r.stop);
+    const climate = await screen.findByTestId('profile-section-climate');
+    await waitFor(() => expect(climate).toHaveAttribute('aria-busy', 'false'));
+    expect(within(climate).getByTestId(`card-${gtId}`).querySelector('[data-testid="card-value"]')).toHaveTextContent('12,346');
+    expect(requested.some((u) => u.includes(`/shards/${gtId}/`))).toBe(true);
+  });
 });
