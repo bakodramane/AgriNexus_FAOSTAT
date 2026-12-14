@@ -15,7 +15,7 @@
 // and reads shards for the profile, as for a release built before 1.9.0: the "before" of a comparison.
 //
 // The release is read from disk and never copied into dist/. Exit status 1 when a budget fails.
-/* global document, requestAnimationFrame, HTMLInputElement -- used only inside page.evaluate, which runs in the browser */
+/* global document, requestAnimationFrame, HTMLInputElement, HTMLSelectElement -- used only inside page.evaluate, which runs in the browser */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -142,6 +142,8 @@ const webglRenderer = await detectWebglRenderer();
 const ROUTE = args.route;
 if (!ROUTE.startsWith('/#/')) fail('--route must be an app route starting with /#/.');
 const IS_PROFILE_ROUTE = ROUTE.startsWith('/#/profile');
+const IS_SCATTER_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]sx=/.test(ROUTE) && /[?&]sy=/.test(ROUTE);
+const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE;
 
 /** Resolves with performance.now() once the map and its table are drawn. */
 const USABLE = `(() => {
@@ -158,6 +160,15 @@ const PROFILE_READY = `(() => {
   if (!profile) return false;
   const climate = document.querySelector('[data-testid="profile-section-climate"]');
   if (climate && climate.getAttribute('aria-busy') !== 'false') return false;
+  return performance.now();
+})()`;
+
+/** Resolves with performance.now() once the Compare scatter chart and table are rendered. */
+const SCATTER_READY = `(() => {
+  const root = document.querySelector('[data-testid="compare-scatter"]');
+  const svg = document.querySelector('[data-testid="scatter-chart"] svg');
+  const table = document.querySelector('[data-testid="scatter-table"] tbody tr');
+  if (!root || !svg || !table) return false;
   return performance.now();
 })()`;
 
@@ -249,6 +260,42 @@ async function filterResponses(page) {
   return found;
 }
 
+/**
+ * Steps the scatter period selector across up to 6 cached periods, measuring each change from the
+ * change event to the next painted frame after the matched-period text updates.
+ */
+async function scatterFilterResponses(page) {
+  const found = await page.evaluate(async () => {
+    const sel = document.querySelector('[data-testid="scatter-period"]');
+    if (!sel || !(sel instanceof HTMLSelectElement)) return null;
+    const values = Array.from(sel.options, (o) => o.value).slice(0, 6);
+    if (values.length < 2) return 'one-period';
+    const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const periodEl = () => document.querySelector('[data-testid="scatter-matched-period"]')?.textContent ?? '';
+    const out = [];
+    for (const value of [...values.slice(1), values[0]]) {
+      const before = periodEl();
+      const start = performance.now();
+      setValue.call(sel, value);
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      for (;;) {
+        const after = periodEl();
+        if (after && after !== before) break;
+        if (performance.now() - start > 10_000) return 'no-response';
+        await frame();
+      }
+      await frame();
+      out.push(Math.round(performance.now() - start));
+    }
+    return out;
+  });
+  if (found === null) throw new Error('perf: the scatter period selector was not found.');
+  if (found === 'one-period') throw new Error(`perf: the scatter pair on ${ROUTE} has one matched period; pick a pair with two or more.`);
+  if (found === 'no-response') throw new Error('perf: the scatter plot did not update within 10 s of changing the period.');
+  return found;
+}
+
 async function profileRun(name, profile, index) {
   const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB' });
   const page = await context.newPage();
@@ -287,6 +334,36 @@ async function profileRun(name, profile, index) {
       coldGtShardRequests,
       filterMs: [],
       filterSimpleMs: [],
+      coldMetrics,
+      warmMetrics,
+      errors,
+    };
+  }
+  if (IS_SCATTER_ROUTE) {
+    const coldAt = await (await page.waitForFunction(SCATTER_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const coldMetrics = await metrics(cdp);
+    const coldBytes = bytesByClass(coldRequests, shellAssets);
+    const coldList = coldRequests.map((r) => ({ ...r }));
+
+    coldRequests.length = 0;
+    await page.reload();
+    const warmAt = await (await page.waitForFunction(SCATTER_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const warmBytes = bytesByClass(coldRequests, shellAssets);
+    const filter = await scatterFilterResponses(page);
+    const warmMetrics = await metrics(cdp);
+    await context.close();
+    if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
+    return {
+      coldMs: Math.round(coldAt),
+      warmMs: Math.round(warmAt),
+      coldInteractiveMs: null,
+      warmInteractiveMs: null,
+      firstRenderer: 'scatter',
+      coldBytes,
+      warmBytes,
+      coldRequests: coldList,
+      filterMs: filter,
+      filterSimpleMs: filter,
       coldMetrics,
       warmMetrics,
       errors,
@@ -399,6 +476,7 @@ const worldTradeSeries = seriesIds.has('faostat.tcl.1882.5622')
     : null;
 const hasTemperature = seriesIds.has('faostat.et.7020.7271');
 const hasEmissions = seriesIds.has('faostat.gt.6518.723113.source-3050');
+const hasScatterPair = seriesIds.has('faostat.sdgb.24027-_T.6121') && seriesIds.has('faostat.rl.6690.5110');
 // Ready predicates for two synchronised comparison maps: usable (SVG or WebGL) and both WebGL canvases ready.
 const SPLIT_MAPS_READY = `(() => {
   const root = document.querySelector('[data-testid="split-maps"]');
@@ -435,6 +513,9 @@ const PAGES = [
     : []),
   ...(hasEmissions
     ? [{ key: 'climate-emissions', route: '/#/climate?v=1&i=faostat.gt.6518.723113.source-3050', ready: null }]
+    : []),
+  ...(hasScatterPair
+    ? [{ key: 'compare-scatter', route: '/#/compare?v=1&p=2021&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110', readyFn: SCATTER_READY }]
     : []),
   // M3-07: the Trade page of a reporter, ready when the interactive flow map has drawn its lines.
   ...(tradeGeo
@@ -667,7 +748,7 @@ try {
       runs: each,
     };
     const pages = {};
-    if (!IS_PROFILE_ROUTE) {
+    if (!IS_CUSTOM_ROUTE) {
       for (const page of PAGES) {
         const list = [];
         for (let i = 0; i < runs; i += 1) list.push(await pageRun(profile, page));
@@ -682,7 +763,7 @@ try {
       }
     }
     results[name].pages = pages;
-    if (denseTrade && !IS_PROFILE_ROUTE) results[name].tradeStress = await tradeStressRun(profile, denseTrade);
+    if (denseTrade && !IS_CUSTOM_ROUTE) results[name].tradeStress = await tradeStressRun(profile, denseTrade);
   }
 } finally {
   await browser.close();
@@ -693,8 +774,8 @@ const kib = (b) => `${(b / 1024).toFixed(1)} KiB`;
 const mid = results['mid-tier'] ?? results[profileNames[0]];
 const checks = verdicts({
   shellBytes: mid.coldBytes.shell,
-  firstMapBytes: IS_PROFILE_ROUTE ? null : mid.coldBytes.data + mid.coldBytes.geometry,
-  usableP95Ms: IS_PROFILE_ROUTE ? null : (results['mid-tier']?.coldMs?.p95 ?? null),
+  firstMapBytes: IS_CUSTOM_ROUTE ? null : mid.coldBytes.data + mid.coldBytes.geometry,
+  usableP95Ms: IS_CUSTOM_ROUTE ? null : (results['mid-tier']?.coldMs?.p95 ?? null),
   filterP95Ms:
     !IS_PROFILE_ROUTE && results['mid-tier']?.filterMs && results['mid-tier']?.filterSimpleMs
       ? Math.max(results['mid-tier'].filterMs.p95, results['mid-tier'].filterSimpleMs.p95)

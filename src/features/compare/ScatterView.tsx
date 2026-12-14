@@ -3,15 +3,17 @@
 // native-period matching (with the sole documented D-117 opt-in for crop yield year N against Dec–Nov
 // temperature ending in N), full exclusion reporting, Pearson and Spearman correlation gated at n >= 10,
 // accessible matched and excluded tables, and provenance CSV. Never fits or draws a trend line.
-import { type ChangeEvent, useId, useMemo } from 'react';
+import { type ChangeEvent, memo, useDeferredValue, useId, useMemo } from 'react';
 import {
-  buildScatter,
+  buildScatterForPeriod,
   compareSeries,
   type ExclusionReason,
   MIN_PAIRS_FOR_CORRELATION,
   type Observation,
+  prepareScatter,
   safeFileName,
   scatterCsv,
+  type ScatterResult,
   type ScatterState,
   type Series,
 } from '@/core';
@@ -42,12 +44,171 @@ function formatWithUnit(obs: Observation | null, series: Series, lang: 'en' | 'f
     : `${formatted} ${series.unit.label[lang]}`;
 }
 
+const SeriesOptions = memo(function SeriesOptions({
+  groups,
+  lang,
+  expSuffix,
+  moduleLabel,
+  byName,
+}: {
+  groups: ReturnType<typeof compareGroups>;
+  lang: 'en' | 'fr';
+  expSuffix: string;
+  moduleLabel: (module: 'agriculture' | 'food_security' | 'trade' | 'climate') => string;
+  byName: (a: string, b: string) => number;
+}) {
+  return (
+    <>
+      {groups.map((g) =>
+        themeGroups(g.series, g.module, lang, byName).map((theme) => (
+          <optgroup key={`${g.module}:${theme.theme.id}`} label={`${moduleLabel(g.module)}: ${theme.theme.label[lang]}`}>
+            {theme.items.flatMap((item) =>
+              item.series.map((s) => {
+                const label = s.label[lang];
+                return (
+                  <option key={s.series_id} value={s.series_id}>
+                    {s.status === 'experimental' && !label.endsWith(expSuffix) ? `${label} ${expSuffix}` : label}
+                  </option>
+                );
+              }),
+            )}
+          </optgroup>
+        )),
+      )}
+    </>
+  );
+});
+
+type ReadyScatter = Extract<ScatterResult, { kind: 'ready' }>;
+
+const ScatterTables = memo(function ScatterTables({
+  result,
+  xSeries,
+  ySeries,
+  xAxisLabel,
+  yAxisLabel,
+  periodLabel,
+  geoOrder,
+  lang,
+}: {
+  result: ReadyScatter;
+  xSeries: Series;
+  ySeries: Series;
+  xAxisLabel: string;
+  yAxisLabel: string;
+  periodLabel: string;
+  geoOrder: ReadonlyMap<string, number>;
+  lang: 'en' | 'fr';
+}) {
+  const { t } = useLang();
+  const matchedCaptionId = useId();
+  const excludedCaptionId = useId();
+  const notReported = t('compare.notReported');
+
+  const sortedPoints = useMemo(
+    () =>
+      [...result.points].sort(
+        (a, b) => (geoOrder.get(a.geography.geo_id) ?? 0) - (geoOrder.get(b.geography.geo_id) ?? 0),
+      ),
+    [result.points, geoOrder],
+  );
+  const sortedExcluded = useMemo(
+    () =>
+      [...result.excluded].sort(
+        (a, b) => (geoOrder.get(a.geo_id) ?? 0) - (geoOrder.get(b.geo_id) ?? 0),
+      ),
+    [result.excluded, geoOrder],
+  );
+
+  return (
+    <>
+      <section aria-labelledby="scatter-table-heading">
+        <h3 id="scatter-table-heading">{t('compare.scatter.matchedTableHeading', { n: result.points.length })}</h3>
+        {sortedPoints.length > 0 ? (
+          <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={matchedCaptionId}>
+            <table data-testid="scatter-table">
+              <caption id={matchedCaptionId}>
+                {t('compare.scatter.matchedTableCaption', {
+                  x: xAxisLabel,
+                  y: yAxisLabel,
+                  period: periodLabel,
+                })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('indicator.columns.area')}</th>
+                  <th scope="col">{xAxisLabel}</th>
+                  <th scope="col">{yAxisLabel}</th>
+                  <th scope="col">{t('indicator.columns.period')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedPoints.map((pt) => (
+                  <tr key={pt.geography.geo_id} data-geo={pt.geography.geo_id}>
+                    <th scope="row">{pt.geography.label[lang]}</th>
+                    <td className="num">
+                      {formatWithUnit(pt.x, xSeries, lang, notReported)}
+                      <br />
+                      <small>{[t(`status.${pt.x.status}`), ...pt.x.flags].join(' · ')}</small>
+                    </td>
+                    <td className="num">
+                      {formatWithUnit(pt.y, ySeries, lang, notReported)}
+                      <br />
+                      <small>{[t(`status.${pt.y.status}`), ...pt.y.flags].join(' · ')}</small>
+                    </td>
+                    <td>{periodLabel}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p>{t('compare.scatter.noPoints')}</p>
+        )}
+      </section>
+
+      <section aria-labelledby="scatter-excluded-heading">
+        <h3 id="scatter-excluded-heading">{t('compare.scatter.excludedTableHeading', { n: sortedExcluded.length })}</h3>
+        {sortedExcluded.length > 0 ? (
+          <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={excludedCaptionId}>
+            <table data-testid="scatter-excluded-table">
+              <caption id={excludedCaptionId}>{t('compare.scatter.excludedTableCaption')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('indicator.columns.area')}</th>
+                  <th scope="col">{t('compare.scatter.columnReason')}</th>
+                  <th scope="col">{xAxisLabel}</th>
+                  <th scope="col">{yAxisLabel}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedExcluded.map((ex) => (
+                  <tr key={ex.geo_id} data-geo={ex.geo_id} data-reason={ex.reason}>
+                    <th scope="row">{ex.geography?.label[lang] ?? ex.geo_id}</th>
+                    <td>{t(`compare.scatter.exclusion.${ex.reason}`)}</td>
+                    <td className="num">{formatWithUnit(ex.x, xSeries, lang, notReported)}</td>
+                    <td className="num">{formatWithUnit(ex.y, ySeries, lang, notReported)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p data-testid="scatter-no-excluded">{t('compare.scatter.noExcluded')}</p>
+        )}
+      </section>
+    </>
+  );
+});
+
 export function ScatterView({ release, view, update, scatter }: ScatterViewProps) {
   const { t, lang } = useLang();
   const scheme = useColourScheme();
-  const matchedCaptionId = useId();
-  const excludedCaptionId = useId();
-  const byName = compareNames(lang);
+  const byName = useMemo(() => compareNames(lang), [lang]);
+  const geoOrder = useMemo(() => {
+    const sorted = [...release.geographies].sort((a, b) => byName(a.label[lang], b.label[lang]));
+    return new Map(sorted.map((g, idx) => [g.geo_id, idx]));
+  }, [release, lang, byName]);
 
   const groups = useMemo(() => compareGroups(release.series), [release]);
   const options = useMemo(() => groups.flatMap((g) => g.series), [groups]);
@@ -64,21 +225,27 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
   const xData = useSeries(!blocked && xSeries ? xSeries.series_id : null);
   const yData = useSeries(!blocked && ySeries ? ySeries.series_id : null);
 
-  const result = useMemo(() => {
-    if (!xSeries || !ySeries) return null;
-    if (blocked) return { kind: 'blocked' as const, reason: blocked };
-    if (!xData.observations || !yData.observations) return null;
-    return buildScatter({
+  const prepared = useMemo(() => {
+    if (!xSeries || !ySeries || blocked || !xData.observations || !yData.observations) return null;
+    return prepareScatter({
       xSeries,
       ySeries,
       xObservations: xData.observations,
       yObservations: yData.observations,
       geographies: release.geoById,
       periods: release.periodById,
-      periodId: view.period,
       alignment: scatter.alignment,
     });
-  }, [xSeries, ySeries, blocked, xData.observations, yData.observations, release, view.period, scatter.alignment]);
+  }, [xSeries, ySeries, blocked, xData.observations, yData.observations, release, scatter.alignment]);
+
+  const result = useMemo(() => {
+    if (!xSeries || !ySeries) return null;
+    if (blocked) return { kind: 'blocked' as const, reason: blocked };
+    if (!prepared) return null;
+    return buildScatterForPeriod(prepared, view.period);
+  }, [xSeries, ySeries, blocked, prepared, view.period]);
+
+  const deferredResult = useDeferredValue(result);
 
   const loading = !blocked && (xData.status === 'loading' || yData.status === 'loading');
   const failed = !blocked && (xData.status === 'error' || yData.status === 'error');
@@ -86,6 +253,11 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
   const expSuffix = t('climate.experimentalSuffix');
   const formatXAxis = useMemo(() => (v: number) => formatCompact(v, lang), [lang]);
   const formatYAxis = useMemo(() => (v: number) => formatCompact(v, lang), [lang]);
+  const moduleLabel = useMemo(
+    () => (module: 'agriculture' | 'food_security' | 'trade' | 'climate') =>
+      t(`modules.${module === 'food_security' ? 'food-security' : module}`),
+    [t],
+  );
 
   if (!xSeries || !ySeries) {
     return <p data-testid="scatter-unavailable">{t('compare.noSeries')}</p>;
@@ -101,27 +273,6 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
   const onChangeY = (e: ChangeEvent<HTMLSelectElement>) => {
     update({ scatter: { x: xSeries.series_id, y: e.target.value, alignment: 'strict' }, period: null });
   };
-
-  const renderOptions = () =>
-    groups.map((g) =>
-      themeGroups(g.series, g.module, lang, byName).map((theme) => (
-        <optgroup
-          key={`${g.module}:${theme.theme.id}`}
-          label={`${t(`modules.${g.module === 'food_security' ? 'food-security' : g.module}`)}: ${theme.theme.label[lang]}`}
-        >
-          {theme.items.flatMap((item) =>
-            item.series.map((s) => {
-              const label = s.label[lang];
-              return (
-                <option key={s.series_id} value={s.series_id}>
-                  {s.status === 'experimental' && !label.endsWith(expSuffix) ? `${label} ${expSuffix}` : label}
-                </option>
-              );
-            }),
-          )}
-        </optgroup>
-      )),
-    );
 
   const caveats = [
     t('compare.scatter.caveats.ecological'),
@@ -158,18 +309,6 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
       ? [...result.excluded.reduce((acc, ex) => acc.set(ex.reason, (acc.get(ex.reason) ?? 0) + 1), new Map<ExclusionReason, number>())]
       : [];
 
-  const sortedPoints =
-    result?.kind === 'ready'
-      ? [...result.points].sort((a, b) => byName(a.geography.label[lang], b.geography.label[lang]))
-      : [];
-
-  const sortedExcluded =
-    result?.kind === 'ready'
-      ? [...result.excluded].sort((a, b) =>
-          byName(a.geography?.label[lang] ?? a.geo_id, b.geography?.label[lang] ?? b.geo_id),
-        )
-      : [];
-
   const downloadScatter = () => {
     if (result?.kind !== 'ready') return;
     const csv = scatterCsv({
@@ -192,13 +331,13 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
         <label>
           {t('compare.scatter.xLabel')}{' '}
           <select value={xSeries.series_id} onChange={onChangeX} data-testid="scatter-x">
-            {renderOptions()}
+            <SeriesOptions groups={groups} lang={lang} expSuffix={expSuffix} moduleLabel={moduleLabel} byName={byName} />
           </select>
         </label>
         <label>
           {t('compare.scatter.yLabel')}{' '}
           <select value={ySeries.series_id} onChange={onChangeY} data-testid="scatter-y">
-            {renderOptions()}
+            <SeriesOptions groups={groups} lang={lang} expSuffix={expSuffix} moduleLabel={moduleLabel} byName={byName} />
           </select>
         </label>
         {result?.kind === 'ready' && (
@@ -338,85 +477,18 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
             </div>
           </section>
 
-          <section aria-labelledby="scatter-table-heading">
-            <h3 id="scatter-table-heading">{t('compare.scatter.matchedTableHeading', { n: result.points.length })}</h3>
-            {sortedPoints.length > 0 ? (
-              <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={matchedCaptionId}>
-                <table data-testid="scatter-table">
-                  <caption id={matchedCaptionId}>
-                    {t('compare.scatter.matchedTableCaption', {
-                      x: xAxisLabel,
-                      y: yAxisLabel,
-                      period: periodPairLabel(result.period.xPeriod, result.period.yPeriod),
-                    })}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('indicator.columns.area')}</th>
-                      <th scope="col">{xAxisLabel}</th>
-                      <th scope="col">{yAxisLabel}</th>
-                      <th scope="col">{t('indicator.columns.period')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedPoints.map((pt) => (
-                      <tr key={pt.geography.geo_id} data-geo={pt.geography.geo_id}>
-                        <th scope="row">{pt.geography.label[lang]}</th>
-                        <td className="num">
-                          {formatWithUnit(pt.x, xSeries, lang, t('compare.notReported'))}
-                          <br />
-                          <small>{[t(`status.${pt.x.status}`), ...pt.x.flags].join(' · ')}</small>
-                        </td>
-                        <td className="num">
-                          {formatWithUnit(pt.y, ySeries, lang, t('compare.notReported'))}
-                          <br />
-                          <small>{[t(`status.${pt.y.status}`), ...pt.y.flags].join(' · ')}</small>
-                        </td>
-                        <td>{periodPairLabel(result.period.xPeriod, result.period.yPeriod)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p>{t('compare.scatter.noPoints')}</p>
-            )}
-          </section>
-
-          <section aria-labelledby="scatter-excluded-heading">
-            <h3 id="scatter-excluded-heading">{t('compare.scatter.excludedTableHeading', { n: sortedExcluded.length })}</h3>
-            {sortedExcluded.length > 0 ? (
-              <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={excludedCaptionId}>
-                <table data-testid="scatter-excluded-table">
-                  <caption id={excludedCaptionId}>{t('compare.scatter.excludedTableCaption')}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('indicator.columns.area')}</th>
-                      <th scope="col">{t('compare.scatter.columnReason')}</th>
-                      <th scope="col">{xAxisLabel}</th>
-                      <th scope="col">{yAxisLabel}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedExcluded.map((ex) => (
-                      <tr key={ex.geo_id} data-geo={ex.geo_id} data-reason={ex.reason}>
-                        <th scope="row">{ex.geography?.label[lang] ?? ex.geo_id}</th>
-                        <td>{t(`compare.scatter.exclusion.${ex.reason}`)}</td>
-                        <td className="num">
-                          {formatWithUnit(ex.x, xSeries, lang, t('compare.notReported'))}
-                        </td>
-                        <td className="num">
-                          {formatWithUnit(ex.y, ySeries, lang, t('compare.notReported'))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p data-testid="scatter-no-excluded">{t('compare.scatter.noExcluded')}</p>
-            )}
-          </section>
+          {deferredResult?.kind === 'ready' && (
+            <ScatterTables
+              result={deferredResult}
+              xSeries={xSeries}
+              ySeries={ySeries}
+              xAxisLabel={xAxisLabel}
+              yAxisLabel={yAxisLabel}
+              periodLabel={periodPairLabel(deferredResult.period.xPeriod, deferredResult.period.yPeriod)}
+              geoOrder={geoOrder}
+              lang={lang}
+            />
+          )}
         </>
       )}
     </div>

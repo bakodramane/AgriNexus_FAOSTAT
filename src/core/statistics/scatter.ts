@@ -249,61 +249,177 @@ export function matchScatterPeriods(
   };
 }
 
+export interface PreparedScatter {
+  readonly xSeries: Series;
+  readonly ySeries: Series;
+  readonly alignment: ScatterAlignment;
+  readonly geographies: ReadonlyMap<string, Geography>;
+  readonly periods: ReadonlyMap<string, Period>;
+  readonly blocked: Extract<SeriesComparison, { kind: 'blocked' }>['reason'] | null;
+  readonly matched:
+    | { ok: true; pairs: MatchedPeriodPair[] }
+    | { ok: false; reason: ScatterPeriodRejection; canOptInYieldTemperature: boolean }
+    | null;
+  readonly xByPeriod: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
+  readonly yByPeriod: ReadonlyMap<string, ReadonlyMap<string, Observation>>;
+  readonly xDifferentKind: readonly { period: Period; rows: ReadonlyMap<string, Observation> }[];
+  readonly yDifferentKind: readonly { period: Period; rows: ReadonlyMap<string, Observation> }[];
+}
+
+function groupByPeriod(
+  observations: readonly Observation[],
+  fixed: Readonly<Record<string, string>>,
+): Map<string, Map<string, Observation>> {
+  const byPeriod = new Map<string, Map<string, Observation>>();
+  for (const o of observations) {
+    if (!matchesFixedDimensions(o, fixed)) continue;
+    let bucket = byPeriod.get(o.period_id);
+    if (!bucket) {
+      bucket = new Map();
+      byPeriod.set(o.period_id, bucket);
+    }
+    if (!bucket.has(o.geo_id)) bucket.set(o.geo_id, o);
+  }
+  return byPeriod;
+}
+
 /**
- * Pair two series cross-sectionally over one matched period, applying climate comparability checks,
- * country-only filtering, validity-window checks, full exclusion reporting, and Pearson + Spearman
- * correlation gated at MIN_PAIRS_FOR_CORRELATION (10).
+ * Pre-index two series for fast period switching: runs climate comparability, fixed-dimension
+ * filtering, and period matching once per series pair so changing `periodId` is O(areas in period).
  */
-export function buildScatter(input: BuildScatterInput): ScatterResult {
+export function prepareScatter(input: Omit<BuildScatterInput, 'periodId'>): PreparedScatter {
   const { xSeries, ySeries, xObservations, yObservations, geographies, periods } = input;
   const alignment: ScatterAlignment = input.alignment ?? 'strict';
-
-  // 1. Climate comparability gate (R-STAT-03, R-CMP-01).
   const comparison = compareSeries(xSeries, ySeries);
   if (comparison.kind === 'blocked') {
-    return { kind: 'blocked', reason: comparison.reason };
+    return {
+      xSeries,
+      ySeries,
+      alignment,
+      geographies,
+      periods,
+      blocked: comparison.reason,
+      matched: null,
+      xByPeriod: new Map(),
+      yByPeriod: new Map(),
+      xDifferentKind: [],
+      yDifferentKind: [],
+    };
+  }
+  const xByPeriod = groupByPeriod(xObservations, fixedDimensions(xSeries));
+  const yByPeriod = groupByPeriod(yObservations, fixedDimensions(ySeries));
+
+  const xPeriods = sortPeriods([...xByPeriod.keys()].flatMap((id) => {
+    const p = periods.get(id);
+    return p ? [p] : [];
+  }));
+  const yPeriods = sortPeriods([...yByPeriod.keys()].flatMap((id) => {
+    const p = periods.get(id);
+    return p ? [p] : [];
+  }));
+  const eligibleYT = isYieldTemperaturePair(xSeries, ySeries);
+
+  let matched: PreparedScatter['matched'];
+  if (alignment === 'yield_temperature') {
+    if (!eligibleYT) {
+      matched = { ok: false, reason: 'alignment_not_eligible', canOptInYieldTemperature: false };
+    } else {
+      const xIsYield = isYieldSeries(xSeries);
+      const yieldPeriods = xIsYield ? xPeriods : yPeriods;
+      const tempPeriods = xIsYield ? yPeriods : xPeriods;
+      const tempByYear = new Map(tempPeriods.filter(isMeteorologicalAnnual).map((p) => [p.end.slice(0, 4), p]));
+      const pairs: MatchedPeriodPair[] = [];
+      for (const yp of yieldPeriods) {
+        if (!isCalendarAnnual(yp)) continue;
+        const year = yp.end.slice(0, 4);
+        const tp = tempByYear.get(year);
+        if (!tp) continue;
+        pairs.push(xIsYield ? { id: year, xPeriod: yp, yPeriod: tp } : { id: year, xPeriod: tp, yPeriod: yp });
+      }
+      matched = pairs.length > 0
+        ? { ok: true, pairs }
+        : { ok: false, reason: 'no_common_period', canOptInYieldTemperature: false };
+    }
+  } else {
+    const yById = new Map(yPeriods.map((p) => [p.period_id, p]));
+    const pairs: MatchedPeriodPair[] = [];
+    for (const xp of xPeriods) {
+      const yp = yById.get(xp.period_id);
+      if (yp && periodMismatch(xp, yp) === null) {
+        pairs.push({ id: xp.period_id, xPeriod: xp, yPeriod: yp });
+      }
+    }
+    if (pairs.length > 0) {
+      matched = { ok: true, pairs };
+    } else {
+      let rejection: ScatterPeriodRejection = 'no_common_period';
+      for (const xp of xPeriods) {
+        for (const yp of yPeriods) {
+          const kind = classifyIncompatiblePeriods(xp, yp);
+          if (kind === 'annual_vs_rolling' || kind === 'calendar_vs_meteorological') {
+            rejection = kind;
+            break;
+          }
+          if (kind === 'incompatible_frequency') rejection = kind;
+        }
+        if (rejection === 'annual_vs_rolling' || rejection === 'calendar_vs_meteorological') break;
+      }
+      matched = {
+        ok: false,
+        reason: rejection,
+        canOptInYieldTemperature: rejection === 'calendar_vs_meteorological' && eligibleYT,
+      };
+    }
   }
 
-  // 2. Period alignment (R-CMP-02, D-117).
-  const matched = matchScatterPeriods(xSeries, ySeries, xObservations, yObservations, periods, alignment);
-  if (!matched.ok) {
+  const xDifferentKind = xPeriods.map((period) => ({ period, rows: xByPeriod.get(period.period_id) as ReadonlyMap<string, Observation> }));
+  const yDifferentKind = yPeriods.map((period) => ({ period, rows: yByPeriod.get(period.period_id) as ReadonlyMap<string, Observation> }));
+
+  return {
+    xSeries,
+    ySeries,
+    alignment,
+    geographies,
+    periods,
+    blocked: null,
+    matched,
+    xByPeriod,
+    yByPeriod,
+    xDifferentKind,
+    yDifferentKind,
+  };
+}
+
+/** Build the scatter result for one matched period from a pre-indexed `PreparedScatter`. */
+export function buildScatterForPeriod(prepared: PreparedScatter, periodId?: string | null): ScatterResult {
+  if (prepared.blocked) return { kind: 'blocked', reason: prepared.blocked };
+  if (!prepared.matched || !prepared.matched.ok) {
     return {
       kind: 'period_rejected',
-      reason: matched.reason,
-      canOptInYieldTemperature: matched.canOptInYieldTemperature,
+      reason: prepared.matched?.reason ?? 'no_common_period',
+      canOptInYieldTemperature: prepared.matched?.canOptInYieldTemperature ?? false,
     };
   }
 
-  const period = (input.periodId ? matched.pairs.find((p) => p.id === input.periodId) : undefined)
-    ?? (matched.pairs[matched.pairs.length - 1] as MatchedPeriodPair);
+  const period = (periodId ? prepared.matched.pairs.find((p) => p.id === periodId) : undefined)
+    ?? (prepared.matched.pairs[prepared.matched.pairs.length - 1] as MatchedPeriodPair);
 
-  // 3. Index fixed-dimension observations at the matched period and track overlapping mismatched periods.
-  const xFixed = fixedDimensions(xSeries);
-  const yFixed = fixedDimensions(ySeries);
-  const xAtPeriod = new Map<string, Observation>();
-  const yAtPeriod = new Map<string, Observation>();
+  const xAtPeriod = prepared.xByPeriod.get(period.xPeriod.period_id) ?? new Map<string, Observation>();
+  const yAtPeriod = prepared.yByPeriod.get(period.yPeriod.period_id) ?? new Map<string, Observation>();
+
   const xOverlapMismatch = new Map<string, Observation>();
-  const yOverlapMismatch = new Map<string, Observation>();
-
-  for (const o of xObservations) {
-    if (!matchesFixedDimensions(o, xFixed)) continue;
-    if (o.period_id === period.xPeriod.period_id) {
-      if (!xAtPeriod.has(o.geo_id)) xAtPeriod.set(o.geo_id, o);
-    } else {
-      const p = periods.get(o.period_id);
-      if (p && periodsOverlap(p, period.xPeriod) && periodMismatch(p, period.xPeriod) === 'different_kind') {
-        if (!xOverlapMismatch.has(o.geo_id)) xOverlapMismatch.set(o.geo_id, o);
+  for (const { period: p, rows } of prepared.xDifferentKind) {
+    if (p.period_id !== period.xPeriod.period_id && periodsOverlap(p, period.xPeriod) && periodMismatch(p, period.xPeriod) === 'different_kind') {
+      for (const [geoId, obs] of rows) {
+        if (!xOverlapMismatch.has(geoId)) xOverlapMismatch.set(geoId, obs);
       }
     }
   }
-  for (const o of yObservations) {
-    if (!matchesFixedDimensions(o, yFixed)) continue;
-    if (o.period_id === period.yPeriod.period_id) {
-      if (!yAtPeriod.has(o.geo_id)) yAtPeriod.set(o.geo_id, o);
-    } else {
-      const p = periods.get(o.period_id);
-      if (p && periodsOverlap(p, period.yPeriod) && periodMismatch(p, period.yPeriod) === 'different_kind') {
-        if (!yOverlapMismatch.has(o.geo_id)) yOverlapMismatch.set(o.geo_id, o);
+  const yOverlapMismatch = new Map<string, Observation>();
+  for (const { period: p, rows } of prepared.yDifferentKind) {
+    if (p.period_id !== period.yPeriod.period_id && periodsOverlap(p, period.yPeriod) && periodMismatch(p, period.yPeriod) === 'different_kind') {
+      for (const [geoId, obs] of rows) {
+        if (!yOverlapMismatch.has(geoId)) yOverlapMismatch.set(geoId, obs);
       }
     }
   }
@@ -319,7 +435,7 @@ export function buildScatter(input: BuildScatterInput): ScatterResult {
   const excluded: ScatterExclusion[] = [];
 
   for (const geoId of [...candidateGeos].sort()) {
-    const geo = geographies.get(geoId) ?? null;
+    const geo = prepared.geographies.get(geoId) ?? null;
     const xObs = xAtPeriod.get(geoId) ?? null;
     const yObs = yAtPeriod.get(geoId) ?? null;
     const xAlt = xOverlapMismatch.get(geoId) ?? null;
@@ -339,7 +455,6 @@ export function buildScatter(input: BuildScatterInput): ScatterResult {
     }
 
     if (!xObs && !yObs) {
-      // Only overlapping different-kind period rows existed for this country.
       excluded.push({ geo_id: geoId, geography: geo, reason: 'period_mismatch', x: xAlt, y: yAlt });
       continue;
     }
@@ -384,7 +499,6 @@ export function buildScatter(input: BuildScatterInput): ScatterResult {
     });
   }
 
-  // 4. Pearson and Spearman correlation gated at n >= MIN_PAIRS_FOR_CORRELATION (10).
   const n = points.length;
   let stats: ScatterStats;
   if (n < MIN_PAIRS_FOR_CORRELATION) {
@@ -404,15 +518,24 @@ export function buildScatter(input: BuildScatterInput): ScatterResult {
 
   return {
     kind: 'ready',
-    alignment,
+    alignment: prepared.alignment,
     period,
-    availablePeriods: matched.pairs,
+    availablePeriods: prepared.matched.pairs,
     points,
     excluded,
     stats,
     experimental: {
-      x: xSeries.status === 'experimental',
-      y: ySeries.status === 'experimental',
+      x: prepared.xSeries.status === 'experimental',
+      y: prepared.ySeries.status === 'experimental',
     },
   };
+}
+
+/**
+ * Pair two series cross-sectionally over one matched period, applying climate comparability checks,
+ * country-only filtering, validity-window checks, full exclusion reporting, and Pearson + Spearman
+ * correlation gated at MIN_PAIRS_FOR_CORRELATION (10).
+ */
+export function buildScatter(input: BuildScatterInput): ScatterResult {
+  return buildScatterForPeriod(prepareScatter(input), input.periodId);
 }
