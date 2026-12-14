@@ -1,0 +1,227 @@
+/* Data Catalogue module styles (M5-06; R-FAO-01, R-FAO-05, R-EXP-01, P-CA-01, P-SH-19).
+   Reflows cleanly down to 320–360 CSS px with high contrast in both light and dark modes. */
+
+.catalogue {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.catalogue__banner {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--muted);
+  border-left: 4px solid var(--link);
+  border-radius: 0.25rem;
+}
+
+.catalogue__banner p {
+  margin: 0.25rem 0;
+}
+
+.catalogue__tabs,
+.catalogue__group-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.catalogue__tab,
+.catalogue__btn {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.catalogue__tab[aria-pressed='true'],
+.catalogue__btn[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+.catalogue__tab:focus-visible,
+.catalogue__btn:focus-visible,
+.catalogue__filters input:focus-visible,
+.catalogue__filters select:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.catalogue__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+}
+
+.catalogue__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.catalogue__filters input,
+.catalogue__filters select {
+  font: inherit;
+  font-weight: 400;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  max-width: 100%;
+}
+
+.catalogue__filters-actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+.catalogue__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.catalogue__group h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.catalogue__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.catalogue__card {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.catalogue__card-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.catalogue__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.catalogue__badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.2rem;
+}
+
+.catalogue__badge--in {
+  border-color: var(--fg);
+}
+
+.catalogue__badge--restricted {
+  border-width: 2px;
+  border-style: dashed;
+}
+
+.catalogue__badge--experimental {
+  border-width: 2px;
+}
+
+.catalogue__meta {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin: 0;
+  word-break: break-word;
+}
+
+.catalogue__reason {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.catalogue__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.catalogue__roadmap {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.catalogue__roadmap summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.catalogue__dl {
+  display: grid;
+  grid-template-columns: minmax(9rem, max-content) 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0.5rem 0;
+}
+
+.catalogue__dl dt {
+  font-weight: 600;
+}
+
+.catalogue__dl dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+@media (max-width: 34rem) {
+  .catalogue__dl {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+
+  .catalogue__dl dt {
+    margin-top: 0.4rem;
+  }
+}
+
+.catalogue__glossary-section {
+  border-top: 1px solid var(--muted);
+  padding-top: 0.75rem;
+}
+
+.catalogue__glossary-section h3 {
+  margin: 0 0 0.5rem;
+}
+
+.catalogue__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+  word-break: break-all;
+}

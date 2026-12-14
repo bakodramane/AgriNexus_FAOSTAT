@@ -144,7 +144,8 @@ if (!ROUTE.startsWith('/#/')) fail('--route must be an app route starting with /
 const IS_PROFILE_ROUTE = ROUTE.startsWith('/#/profile');
 const IS_SCATTER_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]sx=/.test(ROUTE) && /[?&]sy=/.test(ROUTE);
 const IS_STORY_ROUTE = ROUTE.startsWith('/#/compare') && /[?&]story=/.test(ROUTE);
-const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE || IS_STORY_ROUTE;
+const IS_CATALOGUE_ROUTE = ROUTE.startsWith('/#/catalogue');
+const IS_CUSTOM_ROUTE = IS_PROFILE_ROUTE || IS_SCATTER_ROUTE || IS_STORY_ROUTE || IS_CATALOGUE_ROUTE;
 
 /** Resolves with performance.now() once the map and its table are drawn. */
 const USABLE = `(() => {
@@ -178,6 +179,15 @@ const STORY_READY = `(() => {
   const root = document.querySelector('[data-testid="compare-stories"][aria-busy="false"]');
   const items = document.querySelectorAll('[data-testid="story-statements"] > li');
   if (!root || items.length === 0) return false;
+  return performance.now();
+})()`;
+
+/** Resolves with performance.now() once the Data Catalogue and universal search index are ready. */
+const CATALOGUE_READY = `(() => {
+  const root = document.querySelector('[data-testid="catalogue-module"]');
+  const search = document.querySelector('[data-testid="universal-search-input"]');
+  const items = document.querySelectorAll('[data-testid="catalogue-series-groups"] li, [data-testid="catalogue-domain-list"] li');
+  if (!root || !search || search.hasAttribute('disabled') || items.length === 0) return false;
   return performance.now();
 })()`;
 
@@ -426,6 +436,69 @@ async function profileRun(name, profile, index) {
       warmBytes,
       coldRequests: coldList,
       coldShardRequests,
+      filterMs: filter,
+      filterSimpleMs: filter,
+      coldMetrics,
+      warmMetrics,
+      errors,
+    };
+  }
+  if (IS_CATALOGUE_ROUTE) {
+    const coldAt = await (await page.waitForFunction(CATALOGUE_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const searchIndexBuildMs = await page.evaluate(() => {
+      const v = document.querySelector('[data-testid="universal-search"]')?.getAttribute('data-build-ms');
+      return v !== null && v !== undefined ? Number(v) : null;
+    });
+    const coldMetrics = await metrics(cdp);
+    const coldBytes = bytesByClass(coldRequests, shellAssets);
+    const coldList = coldRequests.map((r) => ({ ...r }));
+
+    coldRequests.length = 0;
+    await page.reload();
+    const warmAt = await (await page.waitForFunction(CATALOGUE_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
+    const warmBytes = bytesByClass(coldRequests, shellAssets);
+
+    // Measure universal search combobox response across 6 accent/code/text queries (< 300 ms p95 budget).
+    const filter = await page.evaluate(async () => {
+      const input = document.querySelector('[data-testid="universal-search-input"]');
+      if (!input || !(input instanceof HTMLInputElement)) return null;
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+      const queries = ["cote d'ivoire", 'ble', 'wheat', 'tm', '854', 'maize'];
+      const out = [];
+      input.focus();
+      for (const q of queries) {
+        const before = document.querySelector('[data-testid="universal-search-results"]')?.textContent ?? '';
+        const start = performance.now();
+        setValue.call(input, q);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        for (;;) {
+          const list = document.querySelector('[data-testid="universal-search-results"]');
+          const text = list?.textContent ?? '';
+          if (list && text && text !== before) break;
+          if (performance.now() - start > 10_000) return 'no-response';
+          await frame();
+        }
+        await frame();
+        out.push(Math.round(performance.now() - start));
+      }
+      return out;
+    });
+    if (filter === null) throw new Error('perf: universal search input not found on catalogue route.');
+    if (filter === 'no-response') throw new Error('perf: universal search did not update within 10 s.');
+    const warmMetrics = await metrics(cdp);
+    await context.close();
+    if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
+    return {
+      coldMs: Math.round(coldAt),
+      warmMs: Math.round(warmAt),
+      coldInteractiveMs: null,
+      warmInteractiveMs: null,
+      firstRenderer: 'catalogue',
+      searchIndexBuildMs,
+      coldBytes,
+      warmBytes,
+      coldRequests: coldList,
       filterMs: filter,
       filterSimpleMs: filter,
       coldMetrics,

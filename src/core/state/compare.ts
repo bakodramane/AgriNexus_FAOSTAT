@@ -62,6 +62,10 @@ export function switchModule(
     next.story = null;
     next.storyReduction = null;
   }
+  if (to !== 'catalogue') {
+    next.catalogue = null;
+    next.catalogueSeries = null;
+  }
   if (to === state.module || state.indicator === null) return { state: next, reset: [] };
   if (shows(state.indicator, to) === false) {
     next.indicator = null;
