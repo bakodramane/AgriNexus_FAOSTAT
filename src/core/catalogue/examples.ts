@@ -181,7 +181,6 @@ export const GALLERY_EXAMPLES: readonly GalleryExampleSpec[] = [
         geography: null,
         camera: null,
       },
-      preset: 'irrigation-water-stress',
     }),
   },
   {

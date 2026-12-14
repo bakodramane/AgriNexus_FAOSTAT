@@ -941,4 +941,67 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(detail.getByTestId('detail-dimensions')).toContainText('source=3050');
     await expectNoAxeViolations(page);
   });
+
+  test('Example Gallery opens all six release-pinned examples and matches DuckDB-verified FAOSTAT goldens (M5-07)', async ({ page }) => {
+    const domainsFile = resolve(RELEASE as string, 'catalogue/domains.json');
+    test.skip(!existsSync(domainsFile), 'this release predates contracts 1.16.0 (catalogue/domains.json)');
+
+    // Independently verified against the fetched FAOSTAT raw archives via DuckDB (2026-12-14):
+    //   QCL (Production_Crops_Livestock_E_All_Data_(Normalized).csv):
+    //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
+    //     FROM read_csv_auto('Production_Crops_Livestock_E_All_Data_(Normalized).csv', all_varchar=true)
+    //     WHERE "Area Code" = '233' AND "Item Code" = '56' AND "Element Code" = '5412'
+    //     ORDER BY CAST(Year AS INTEGER) DESC LIMIT 1;
+    //     -> ('233', 'Burkina Faso', '56', '5412', '2024', 'kg/ha', '1681.800000', 'X')  [display_precision 0 -> 1,682]
+    //   CAHD (Cost_Affordability_Healthy_Diet_(CoAHD)_E_All_Data_(Normalized).csv):
+    //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
+    //     FROM read_csv_auto('Cost_Affordability_Healthy_Diet_(CoAHD)_E_All_Data_(Normalized).csv', all_varchar=true)
+    //     WHERE "Area Code" = '233' AND "Item Code" = '70040' AND "Element Code" = '6226'
+    //     ORDER BY CAST(Year AS INTEGER) DESC LIMIT 1;
+    //     -> ('233', 'Burkina Faso', '70040', '6226', '2025', 'Int$ (PPP) per person per day', '3.92', 'E')
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
+      release_id: string;
+    };
+    const releaseId = manifest.release_id;
+
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto('./#/catalogue/examples?v=1');
+    const gallery = page.getByTestId('gallery-module');
+    await expect(gallery).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('gallery-pinned-release')).toContainText(`r=${releaseId}`);
+    await expect(gallery.locator('[data-testid^="gallery-example-"]')).toHaveCount(6);
+
+    // Live gallery figures match the raw FAOSTAT archives (never hardcoded in gallery copy).
+    await expect(page.getByTestId('gallery-live-yield')).toContainText('1,682');
+    await expect(page.getByTestId('gallery-live-yield')).toContainText('2024');
+    await expect(page.getByTestId('gallery-live-yield')).toContainText('X');
+    await expect(page.getByTestId('gallery-live-cahd')).toContainText('3.92');
+    await expect(page.getByTestId('gallery-live-cahd')).toContainText('2025');
+    await expect(page.getByTestId('gallery-live-cahd')).toContainText('E');
+    await expect(page.getByTestId('gallery-live-hhi')).toContainText('0–1 scale');
+    await expect(page.getByTestId('gallery-live-d117-strict')).toContainText('calendar_vs_meteorological');
+    await expectNoAxeViolations(page);
+
+    // Every one of the six release-pinned examples opens its target view cleanly on the real release.
+    const targets = [
+      { id: 'production-and-yield', readyTestId: 'values-table' },
+      { id: 'food-security-diet-affordability', readyTestId: 'values-table' },
+      { id: 'bilateral-trade-supplier-concentration', readyTestId: 'trade' },
+      { id: 'environmental-comparison', readyTestId: 'split-maps' },
+      { id: 'cereal-production-trade-food-security', readyTestId: 'compare-stories' },
+      { id: 'temperature-anomaly-crop-yield', readyTestId: 'compare-scatter' },
+    ] as const;
+
+    for (const target of targets) {
+      await page.goto('./#/catalogue/examples?v=1');
+      await expect(gallery).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+      await page.getByTestId(`gallery-open-${target.id}`).click();
+      await expect.poll(() => page.evaluate(() => window.location.hash)).toContain(`r=${releaseId}`);
+      await expect(page.getByTestId(target.readyTestId)).toBeVisible({ timeout: 30_000 });
+    }
+
+    expect(errors).toEqual([]);
+  });
 });
