@@ -20,9 +20,10 @@ const Compare = lazy(() => import('@/features/compare'));
 const Overview = lazy(() => import('@/features/overview'));
 const Profile = lazy(() => import('@/features/profile'));
 const Catalogue = lazy(() => import('@/features/catalogue'));
+const Build = lazy(() => import('@/features/build'));
 
 /** Modules with a view; the others say they are not built yet. */
-const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'trade', 'climate', 'compare', 'profile', 'catalogue']);
+const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'trade', 'climate', 'compare', 'profile', 'catalogue', 'build']);
 
 /** Modules that pick indicators by theme; the others keep any indicator (R-UX-03). */
 const INDICATOR_MODULES: Partial<Record<ModuleId, IndicatorModule>> = { agriculture: 'agriculture', 'food-security': 'food_security', trade: 'trade', climate: 'climate' };
@@ -217,6 +218,11 @@ export function App() {
         {view.module === 'catalogue' && (
           <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
             <Catalogue view={view} update={update} />
+          </Suspense>
+        )}
+        {view.module === 'build' && (
+          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+            <Build view={view} update={update} />
           </Suspense>
         )}
         {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}

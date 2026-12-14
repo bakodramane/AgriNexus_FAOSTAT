@@ -280,7 +280,24 @@ export default function ExampleGallery({ release, view, update }: ExampleGallery
         <h2>{t('gallery.heading')}</h2>
         <p className="catalogue__meta">{t('gallery.intro')}</p>
         <p className="catalogue__meta" data-testid="gallery-pinned-release">
-          <strong>{t('gallery.pinnedRelease', { releaseId })}</strong>
+          <strong>{t('gallery.pinnedRelease', { releaseId })}</strong>{' '}
+          <a
+            href={serialiseHash({
+              ...view,
+              module: 'build',
+              release: releaseId,
+              catalogue: null,
+              catalogueSeries: null,
+            })}
+            data-testid="gallery-open-build"
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              update({ module: 'build', release: releaseId, catalogue: null, catalogueSeries: null }, 'push');
+            }}
+          >
+            {t('catalogue.links.openBuild')}
+          </a>
         </p>
       </header>
 

@@ -30,7 +30,9 @@ async function runAsync(cmd, args, label) {
     return stdout;
   } catch (err) {
     const e = err;
-    throw new Error(`${label}: failed\nSTDOUT:\n${e.stdout ?? ''}\nSTDERR:\n${e.stderr ?? e.message}`);
+    throw new Error(`${label}: failed\nSTDOUT:\n${e.stdout ?? ''}\nSTDERR:\n${e.stderr ?? e.message}`, {
+      cause: err,
+    });
   }
 }
 
