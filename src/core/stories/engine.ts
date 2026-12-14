@@ -1,9 +1,11 @@
-// Shared deterministic building blocks for all five story presets (M5-05; R-STORY 1 to 5).
+// Shared deterministic building blocks for all five story presets (M5-05, refined M5-06; R-STORY 1 to 5).
 // Pure TypeScript: enforces missing != 0, censored preservation, M5-04 load states, flag F forecast
-// exclusion (D-111 / owner action 4), exact tie detection, explicit denominators (R-STAT-02),
-// distinct native periods, and M4-02 climate comparability gating (R-STAT-03).
+// exclusion with non-F fallback (D-111 / owner action 4), exact tie detection, explicit denominators
+// (R-STAT-02), distinct native periods, and M4-02 climate comparability gating (R-STAT-03).
+// Holds no EN/FR UI prose: all display labels live in src/i18n/messages/.
 import type { Geography, Observation, Period, Series, SourceRelease } from '../contracts';
 import { compareSeries } from '../statistics/comparability';
+import { latestObservation } from '../statistics/latest';
 import type { PartnerValue } from '../trade/partners';
 import { hasNumber, numericOrNull } from '../values';
 import type {
@@ -24,6 +26,21 @@ const TIE_EPSILON = 1e-12;
 export function isFlagFForecast(obs: Observation | null | undefined): boolean {
   if (!obs) return false;
   return obs.flags.includes('F');
+}
+
+/**
+ * Pick the newest observation for `geoId` that does NOT carry flag F (M5-06 review carry-over; D-111).
+ * Used when the per-area latest index points at a forecast row (such as 2030 flag F), so stories
+ * report the newest non-forecast value with its own period rather than hiding historical data.
+ */
+export function latestNonForecastObservation(
+  observations: readonly Observation[],
+  geoId: string,
+  periods: ReadonlyMap<string, Period>,
+  fixedDims: Readonly<Record<string, string>> = {},
+): Observation | null {
+  const nonForecast = observations.filter((o) => !isFlagFForecast(o));
+  return latestObservation(nonForecast, geoId, periods, fixedDims);
 }
 
 /** Map a series' provenance class and source release to its R-BRAND-06 provenance tag. */
@@ -67,14 +84,24 @@ export interface BuildFactOptions {
   slot: StorySeriesSlot;
   geography: Geography;
   fallbackSeriesId: string;
-  fallbackLabel: { en: string; fr: string };
+  fallbackLabelKey: string;
+  fallbackLabelParams?: StoryFact['labelParams'];
   denominator?: StoryDenominatorKind;
   excludeForecast?: boolean;
 }
 
 /** Build a traceable StoryFact from a release series slot while enforcing load states, censoring, and flag F exclusion. */
 export function buildSeriesFact(opts: BuildFactOptions): StoryFact {
-  const { factId, slot, geography, fallbackSeriesId, fallbackLabel, denominator = 'none', excludeForecast = true } = opts;
+  const {
+    factId,
+    slot,
+    geography,
+    fallbackSeriesId,
+    fallbackLabelKey,
+    fallbackLabelParams,
+    denominator = 'none',
+    excludeForecast = true,
+  } = opts;
   const series = slot.series;
   const status = resolveFactStatus(slot.loadState, slot.observation, excludeForecast);
   const usable = slot.loadState === 'ready' && slot.observation !== null && status !== 'excluded_forecast';
@@ -85,7 +112,8 @@ export function buildSeriesFact(opts: BuildFactOptions): StoryFact {
   return {
     factId,
     seriesId: series?.series_id ?? fallbackSeriesId,
-    seriesLabel: series?.label ?? fallbackLabel,
+    seriesLabel: series?.label ?? null,
+    ...(!series ? { labelKey: fallbackLabelKey, ...(fallbackLabelParams ? { labelParams: fallbackLabelParams } : {}) } : {}),
     geoId: geography.geo_id,
     geoLabel: geography.label,
     periodId: obs?.period_id ?? null,
@@ -113,8 +141,10 @@ export function buildSeriesFact(opts: BuildFactOptions): StoryFact {
 
 export interface BuildDerivedFactOptions {
   factId: string;
+  /** Story-computed identifier prefixed with `story.` (never `derived.*` so it stays distinct from release series). */
   seriesId: string;
-  seriesLabel: { en: string; fr: string };
+  labelKey: string;
+  labelParams?: StoryFact['labelParams'];
   geography: Geography;
   periodId: string | null;
   period: Period | null;
@@ -130,12 +160,13 @@ export interface BuildDerivedFactOptions {
   flags?: string[];
 }
 
-/** Build a traceable StoryFact for a documented AgriNexus calculation (share, difference, static exposure, correlation). */
+/** Build a traceable StoryFact for a documented AgriNexus calculation (share, static exposure, correlation). */
 export function buildDerivedFact(opts: BuildDerivedFactOptions): StoryFact {
   const {
     factId,
     seriesId,
-    seriesLabel,
+    labelKey,
+    labelParams,
     geography,
     periodId,
     period,
@@ -153,7 +184,9 @@ export function buildDerivedFact(opts: BuildDerivedFactOptions): StoryFact {
   return {
     factId,
     seriesId,
-    seriesLabel,
+    seriesLabel: null,
+    labelKey,
+    ...(labelParams ? { labelParams } : {}),
     geoId: geography.geo_id,
     geoLabel: geography.label,
     periodId,
@@ -185,7 +218,8 @@ export interface SeriesStatementOptions {
   slot: StorySeriesSlot;
   geography: Geography;
   fallbackSeriesId: string;
-  fallbackLabel: { en: string; fr: string };
+  fallbackLabelKey: string;
+  fallbackLabelParams?: StoryFact['labelParams'];
   valueTemplateKey?: string;
   denominator?: StoryDenominatorKind;
   link: StoryLink | null;
@@ -208,7 +242,8 @@ export function buildSeriesStatement(opts: SeriesStatementOptions): StoryStateme
     slot,
     geography,
     fallbackSeriesId,
-    fallbackLabel,
+    fallbackLabelKey,
+    fallbackLabelParams,
     valueTemplateKey = 'stories.statements.seriesValue',
     denominator = 'none',
     link,
@@ -220,7 +255,11 @@ export function buildSeriesStatement(opts: SeriesStatementOptions): StoryStateme
       id,
       templateKey: 'stories.statements.seriesNotInRelease',
       kind: 'unavailable',
-      params: { area: geography.label, seriesLabel: fallbackLabel },
+      params: {
+        area: geography.label,
+        seriesLabelKey: fallbackLabelKey,
+        ...(fallbackLabelParams?.commodity ? { commodity: fallbackLabelParams.commodity } : {}),
+      },
       facts: [],
       link: null,
       hypothetical: false,
@@ -232,17 +271,22 @@ export function buildSeriesStatement(opts: SeriesStatementOptions): StoryStateme
     slot,
     geography,
     fallbackSeriesId,
-    fallbackLabel,
+    fallbackLabelKey,
+    ...(fallbackLabelParams ? { fallbackLabelParams } : {}),
     denominator,
     excludeForecast,
   });
+
+  const labelParams = fact.seriesLabel
+    ? { seriesLabel: fact.seriesLabel }
+    : { seriesLabelKey: fallbackLabelKey };
 
   if (fact.status === 'not_loaded_held') {
     return {
       id,
       templateKey: 'stories.statements.seriesHeld',
       kind: 'notice',
-      params: { area: geography.label, seriesLabel: fact.seriesLabel, factId },
+      params: { area: geography.label, ...labelParams, factId },
       facts: [fact],
       link,
       hypothetical: false,
@@ -253,7 +297,7 @@ export function buildSeriesStatement(opts: SeriesStatementOptions): StoryStateme
       id,
       templateKey: 'stories.statements.seriesError',
       kind: 'notice',
-      params: { area: geography.label, seriesLabel: fact.seriesLabel, factId },
+      params: { area: geography.label, ...labelParams, factId },
       facts: [fact],
       link,
       hypothetical: false,
@@ -264,7 +308,7 @@ export function buildSeriesStatement(opts: SeriesStatementOptions): StoryStateme
       id,
       templateKey: 'stories.statements.excludedForecast',
       kind: 'notice',
-      params: { area: geography.label, seriesLabel: fact.seriesLabel, factId },
+      params: { area: geography.label, ...labelParams, factId },
       facts: [fact],
       link,
       hypothetical: false,
@@ -277,7 +321,7 @@ export function buildSeriesStatement(opts: SeriesStatementOptions): StoryStateme
       kind: 'observation',
       params: {
         area: geography.label,
-        seriesLabel: fact.seriesLabel,
+        ...labelParams,
         factId,
         ...(fact.periodId ? { periodId: fact.periodId } : {}),
         denominator,
@@ -292,7 +336,7 @@ export function buildSeriesStatement(opts: SeriesStatementOptions): StoryStateme
       id,
       templateKey: 'stories.statements.seriesMissing',
       kind: 'observation',
-      params: { area: geography.label, seriesLabel: fact.seriesLabel, factId },
+      params: { area: geography.label, ...labelParams, factId },
       facts: [fact],
       link,
       hypothetical: false,
@@ -305,7 +349,7 @@ export function buildSeriesStatement(opts: SeriesStatementOptions): StoryStateme
     kind: 'observation',
     params: {
       area: geography.label,
-      seriesLabel: fact.seriesLabel,
+      ...labelParams,
       factId,
       ...(fact.periodId ? { periodId: fact.periodId } : {}),
       denominator,

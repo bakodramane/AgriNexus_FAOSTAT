@@ -2,8 +2,26 @@
 // release and the hash of its entry (contracts 1.9.0, ADR 0006) or, for older releases, its manifest;
 // that document names every file the page may read with its hash, the shards through per-series
 // indexes; nothing outside the chain is ever requested.
-import type { Geography, Period, ReleaseManifest, ReleasePointer, Series, SourceRelease } from '@/core';
-import { checkGeographies, checkManifest, checkPeriods, checkPointer, checkSeries, checkSources } from './guards';
+import type {
+  DerivedIndicator,
+  DomainInventory,
+  Geography,
+  Period,
+  ReleaseManifest,
+  ReleasePointer,
+  Series,
+  SourceRelease,
+} from '@/core';
+import {
+  checkDerivedIndicators,
+  checkDomainInventory,
+  checkGeographies,
+  checkManifest,
+  checkPeriods,
+  checkPointer,
+  checkSeries,
+  checkSources,
+} from './guards';
 import { DataError, type Expected, type Fetcher, fetchJson, joinPath } from './verified';
 
 export interface LoadedRelease {
@@ -18,10 +36,16 @@ export interface LoadedRelease {
   geographies: Geography[];
   periods: Period[];
   sources: SourceRelease[];
+  /** Live FAOSTAT domain inventory (contracts 1.16.0); null on older releases. */
+  domains: DomainInventory | null;
+  /** Derived indicator method records (contracts 1.6.0); empty when absent. */
+  derivedIndicators: DerivedIndicator[];
   seriesById: ReadonlyMap<string, Series>;
   geoById: ReadonlyMap<string, Geography>;
   periodById: ReadonlyMap<string, Period>;
   sourceById: ReadonlyMap<string, SourceRelease>;
+  derivedBySeriesId: ReadonlyMap<string, DerivedIndicator>;
+  coverageBySeriesId: ReadonlyMap<string, ReleaseManifest['coverage'][number]>;
   /** File entries by path, for hash checks on every later request; shards come from series indexes. */
   fileByPath: ReadonlyMap<string, Expected>;
 }
@@ -31,6 +55,8 @@ export const CATALOGUE_FILES = {
   geographies: 'catalogue/geographies.json',
   periods: 'catalogue/periods.json',
   sources: 'catalogue/source-releases.json',
+  domains: 'catalogue/domains.json',
+  derived: 'catalogue/derived-indicators.json',
 } as const;
 
 export function expectedFor(fileByPath: ReadonlyMap<string, Expected>, path: string): Expected {
@@ -63,11 +89,17 @@ export async function loadRelease(base: string, fetcher: Fetcher, signal?: Abort
 
   const get = async (path: string) =>
     (await fetchJson(fetcher, joinPath(root, path), expectedFor(fileByPath, path), signal)).json;
-  const [series, geographies, periods, sources] = await Promise.all([
+  const [series, geographies, periods, sources, domains, derivedIndicators] = await Promise.all([
     get(CATALOGUE_FILES.series).then(checkSeries),
     get(CATALOGUE_FILES.geographies).then(checkGeographies),
     get(CATALOGUE_FILES.periods).then(checkPeriods),
     get(CATALOGUE_FILES.sources).then(checkSources),
+    fileByPath.has(CATALOGUE_FILES.domains)
+      ? get(CATALOGUE_FILES.domains).then((v) => checkDomainInventory(v, pointer))
+      : Promise.resolve(null),
+    fileByPath.has(CATALOGUE_FILES.derived)
+      ? get(CATALOGUE_FILES.derived).then(checkDerivedIndicators)
+      : Promise.resolve<DerivedIndicator[]>([]),
   ]);
   for (const s of sources) {
     if (s.release_id !== pointer.release_id) {
@@ -83,10 +115,14 @@ export async function loadRelease(base: string, fetcher: Fetcher, signal?: Abort
     geographies,
     periods,
     sources,
+    domains,
+    derivedIndicators,
     seriesById: new Map(series.map((s) => [s.series_id, s])),
     geoById: new Map(geographies.map((g) => [g.geo_id, g])),
     periodById: new Map(periods.map((p) => [p.period_id, p])),
     sourceById: new Map(sources.map((s) => [s.source_release_id, s])),
+    derivedBySeriesId: new Map(derivedIndicators.map((d) => [d.output_series_id, d])),
+    coverageBySeriesId: new Map(manifest.coverage.map((c) => [c.series_id, c])),
     fileByPath,
   };
 }

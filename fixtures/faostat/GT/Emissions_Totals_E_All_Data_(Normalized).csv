@@ -5,3 +5,5 @@ Area Code,Area Code (M49),Area,Item Code,Item,Element Code,Element,Year Code,Yea
 233,'854,Burkina Faso,6518,Agrifood systems,723113,Emissions (CO2eq) (AR5),2024,2024,3050,FAO TIER 1,kt,25432.1,E,
 107,'384,Côte d'Ivoire,6518,Agrifood systems,723113,Emissions (CO2eq) (AR5),2024,2024,3050,FAO TIER 1,kt,19876.5,E,
 233,'854,Burkina Faso,6996,Farm gate,723114,Emissions (CO2eq) (AR6 synthetic),2024,2024,3050,FAO TIER 1,kt,12500.0,E,
+233,'854,Burkina Faso,5058,Enteric fermentation,723113,Emissions (CO2eq) (AR5),2024,2024,3050,FAO TIER 1,kt,4321.0,E,
+233,'854,Burkina Faso,5058,Enteric fermentation,723113,Emissions (CO2eq) (AR5),2030,2030,3050,FAO TIER 1,kt,5000.0,F,

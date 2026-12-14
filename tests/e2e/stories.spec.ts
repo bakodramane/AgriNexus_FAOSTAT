@@ -49,6 +49,12 @@ test('all five story presets on fixtures in EN and FR, URL round-trip, Story CSV
   await expect(root).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByTestId('story-statement-emissions-farm-gate')).toContainText('12,346');
   await expect(page.getByTestId('story-statement-emissions-agrifood')).toContainText('25,432');
+  // M5-06 Step 0: Enteric fermentation has a 2030 flag F forecast row in index/latest, so the story
+  // reads the series shard to display the newest non-F observation (2024, 4,321 kt) while keeping D-111.
+  await expect(page.getByTestId('story-statement-emissions-enteric')).toContainText('4,321');
+  await expect(page.getByTestId('story-statement-emissions-enteric')).toContainText('2024');
+  await expect(page.getByTestId('story-statement-emissions-enteric')).not.toContainText('5,000');
+  await expect(page.getByTestId('story-statement-emissions-enteric')).not.toContainText('2030');
   await expect(page.getByTestId('story-statement-emissions-scope-guard')).toContainText('never added together');
   await expect(page.getByTestId('story-statement-land-cover-experimental').getByTestId('story-experimental-badge')).toHaveText('Experimental');
   await expect(page.getByTestId('story-notes')).toContainText('flag F');
@@ -78,6 +84,7 @@ test('all five story presets on fixtures in EN and FR, URL round-trip, Story CSV
   const csv = readFileSync((await download.path()) as string, 'utf8');
   expect(csv).toContain('release_id,story_preset,statement_id,statement_kind,hypothetical,fact_id,provenance,');
   expect(csv).toContain(',hypothetical-exposure,hypothetical,true,hypothetical_loss_amount,derived,static_supplier_exposure,');
+  expect(csv).toContain(',story.exposure_amount.tm.15.5622,');
   expect(csv).toContain(',reported_total,');
   expect(csv).toContain(',identified_partner_sum,');
   await expectNoAxeViolations(page);

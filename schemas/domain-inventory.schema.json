@@ -1,0 +1,361 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/domain-inventory.schema.json",
+  "title": "DomainInventory",
+  "description": "Live FAOSTAT domain inventory pinned to the fetched datasets_E.json catalogue (1.16.0, M5-06; R-FAO-01, R-FAO-05). Lists every live FAOSTAT domain with its AgriNexus availability state, owner-action/decision caveats, and proposed owner-editable coverage roadmap, plus supplementary non-FAOSTAT sources. Never implies complete FAOSTAT coverage.",
+  "type": "object",
+  "properties": {
+    "schema_family_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "release_id": {
+      "$ref": "common.schema.json#/$defs/ReleaseId"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "catalogue_date": {
+      "$ref": "common.schema.json#/$defs/IsoDate",
+      "description": "Date the FAOSTAT datasets_E.json catalogue was pinned."
+    },
+    "catalogue_url": {
+      "$ref": "common.schema.json#/$defs/HttpsUrl"
+    },
+    "catalogue_sha256": {
+      "$ref": "common.schema.json#/$defs/Sha256"
+    },
+    "roadmap_status": {
+      "const": "proposed",
+      "description": "Coverage roadmap priorities are owner-editable proposals, never computed scores (R-FAO-05)."
+    },
+    "non_faostat_note": {
+      "$ref": "common.schema.json#/$defs/LocalisedText",
+      "description": "Explicit note stating that fisheries and other FAO databases are outside FAOSTAT unless listed in datasets_E.json."
+    },
+    "counts": {
+      "$ref": "#/$defs/DomainCounts"
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DomainEntry"
+      }
+    },
+    "supplementary_sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SupplementarySourceNote"
+      }
+    }
+  },
+  "required": [
+    "schema_family_version",
+    "release_id",
+    "synthetic",
+    "catalogue_date",
+    "catalogue_url",
+    "catalogue_sha256",
+    "roadmap_status",
+    "non_faostat_note",
+    "counts",
+    "domains",
+    "supplementary_sources"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "DomainAvailability": {
+      "title": "DomainAvailability",
+      "description": "Exactly three availability states (R-FAO-01): in AgriNexus, at source (not yet integrated), or restricted/pending verification.",
+      "type": "string",
+      "enum": [
+        "in_agrinexus",
+        "at_source_not_integrated",
+        "restricted_or_pending"
+      ]
+    },
+    "RoadmapPriority": {
+      "title": "RoadmapPriority",
+      "type": "string",
+      "enum": [
+        "integrated",
+        "high",
+        "medium",
+        "low",
+        "deferred"
+      ]
+    },
+    "DomainCounts": {
+      "title": "DomainCounts",
+      "type": "object",
+      "properties": {
+        "total_live": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "in_agrinexus": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at_source_not_integrated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "restricted_or_pending": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "total_live",
+        "in_agrinexus",
+        "at_source_not_integrated",
+        "restricted_or_pending"
+      ],
+      "additionalProperties": false
+    },
+    "DomainRoadmapReasons": {
+      "title": "DomainRoadmapReasons",
+      "type": "object",
+      "properties": {
+        "demand": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        "coverage": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        "quality": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        "relevance": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        "licence": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        "size": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        }
+      },
+      "required": [
+        "demand",
+        "coverage",
+        "quality",
+        "relevance",
+        "licence",
+        "size"
+      ],
+      "additionalProperties": false
+    },
+    "DomainRoadmap": {
+      "title": "DomainRoadmap",
+      "type": "object",
+      "properties": {
+        "priority": {
+          "$ref": "#/$defs/RoadmapPriority"
+        },
+        "proposed": {
+          "const": true
+        },
+        "reasons": {
+          "$ref": "#/$defs/DomainRoadmapReasons"
+        }
+      },
+      "required": [
+        "priority",
+        "proposed",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "DomainEntry": {
+      "title": "DomainEntry",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topic": {
+          "type": "string"
+        },
+        "fao_date": {
+          "$ref": "common.schema.json#/$defs/IsoDate"
+        },
+        "official_url": {
+          "$ref": "common.schema.json#/$defs/HttpsUrl"
+        },
+        "bulk_url": {
+          "$ref": "common.schema.json#/$defs/HttpsUrl"
+        },
+        "file_size": {
+          "type": "string"
+        },
+        "file_rows": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "availability": {
+          "$ref": "#/$defs/DomainAvailability"
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "$ref": "common.schema.json#/$defs/LocalisedText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner_actions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "uniqueItems": true
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^D-[0-9]+$"
+          },
+          "uniqueItems": true
+        },
+        "series_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "licence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/LicenceId"
+          },
+          "uniqueItems": true
+        },
+        "experimental": {
+          "type": "boolean"
+        },
+        "roadmap": {
+          "$ref": "#/$defs/DomainRoadmap"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "group",
+        "topic",
+        "fao_date",
+        "official_url",
+        "bulk_url",
+        "file_size",
+        "file_rows",
+        "availability",
+        "reason",
+        "owner_actions",
+        "decisions",
+        "series_count",
+        "themes",
+        "licence_ids",
+        "experimental",
+        "roadmap"
+      ],
+      "allOf": [
+        {
+          "$comment": "Every restricted or pending domain must carry an explicit bilingual reason.",
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "restricted_or_pending"
+              }
+            },
+            "required": [
+              "availability"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "$ref": "common.schema.json#/$defs/LocalisedText"
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "SupplementarySourceNote": {
+      "title": "SupplementarySourceNote",
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        "availability": {
+          "$ref": "#/$defs/DomainAvailability"
+        },
+        "licence_id": {
+          "$ref": "common.schema.json#/$defs/LicenceId"
+        },
+        "official_url": {
+          "$ref": "common.schema.json#/$defs/HttpsUrl"
+        },
+        "reason": {
+          "$ref": "common.schema.json#/$defs/LocalisedText"
+        },
+        "owner_actions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "uniqueItems": true
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^D-[0-9]+$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "source_id",
+        "name",
+        "availability",
+        "licence_id",
+        "official_url",
+        "reason",
+        "owner_actions",
+        "decisions"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

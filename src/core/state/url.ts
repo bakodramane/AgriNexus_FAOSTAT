@@ -5,11 +5,19 @@
 // src/utils/url.ts (see tests/unit/state/url.test.ts for citations and SHAs).
 import {
   type Camera,
+  CATALOGUE_AVAILABILITIES,
+  CATALOGUE_COVERAGES,
+  CATALOGUE_GROUP_BY,
+  CATALOGUE_METHODOLOGIES,
+  CATALOGUE_TABS,
+  type CatalogueState,
   CLIMATE_PRESETS,
   COMPARE_MAX,
   COMPARE_MIN,
+  DEFAULT_CATALOGUE_STATE,
   DEFAULT_VIEW,
   MAP_MODES,
+  MAX_CATALOGUE_QUERY_LENGTH,
   MAX_SERIES_ID_LENGTH,
   type ModuleId,
   MODULES,
@@ -25,7 +33,47 @@ export const URL_VERSION = 1;
 export const MAX_HASH_LENGTH = 2048;
 
 /** Query keys in canonical order. */
-export const PARAM_KEYS = ['v', 'r', 'lang', 'cmp', 'p', 'f', 'pp', 'i', 'c', 'pt', 'm', 'mm', 's', 'lite', 'cam', 'i2', 'link', 'p2', 'g2', 'cam2', 'preset', 'sx', 'sy', 'sa', 'story', 'sr'] as const;
+export const PARAM_KEYS = [
+  'v',
+  'r',
+  'lang',
+  'cmp',
+  'p',
+  'f',
+  'pp',
+  'i',
+  'c',
+  'pt',
+  'm',
+  'mm',
+  's',
+  'lite',
+  'cam',
+  'i2',
+  'link',
+  'p2',
+  'g2',
+  'cam2',
+  'preset',
+  'sx',
+  'sy',
+  'sa',
+  'story',
+  'sr',
+  'cv',
+  'cg',
+  'cq',
+  'ct',
+  'cd',
+  'ci',
+  'cgeo',
+  'cs',
+  'cc',
+  'ca',
+  'cl',
+  'cr',
+  'cm',
+] as const;
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export type UrlIssueReason =
@@ -65,6 +113,13 @@ const round = (x: number, digits: number) => {
 };
 const serialiseCamera = ({ lon, lat, zoom }: Camera): string => `${round(lon, 4)},${round(lat, 4)},${round(zoom, 2)}`;
 const isSeriesId = (id: string): boolean => id.length <= MAX_SERIES_ID_LENGTH && PATTERNS.series.test(id);
+const hasControlChar = (s: string): boolean => {
+  for (let i = 0; i < s.length; i += 1) {
+    const code = s.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+};
 
 /** Parse a location hash ("#/trade/m49:854?v=1&…"). Unknown or invalid parts fall back to defaults. */
 export function parseHash(hash: string): ParsedUrl {
@@ -85,14 +140,19 @@ export function parseHash(hash: string): ParsedUrl {
   } catch {
     issues.push({ key: 'module', reason: 'unknown_module' });
   }
-  const [mod, geo, ...extra] = decoded;
+  const [mod, secondSeg, ...extra] = decoded;
   if (mod !== undefined) {
     if (isOneOf<ModuleId>(MODULES, mod)) state.module = mod;
     else issues.push({ key: 'module', reason: 'unknown_module' });
   }
-  if (geo !== undefined) {
-    if (PATTERNS.geo.test(geo)) state.geography = geo;
-    else issues.push({ key: 'geography', reason: 'invalid_geography' });
+  if (secondSeg !== undefined) {
+    if (state.module === 'catalogue' && isSeriesId(secondSeg)) {
+      state.catalogueSeries = secondSeg;
+    } else if (PATTERNS.geo.test(secondSeg)) {
+      state.geography = secondSeg;
+    } else {
+      issues.push({ key: state.module === 'catalogue' ? 'series' : 'geography', reason: 'invalid_geography' });
+    }
   }
   if (extra.length > 0) issues.push({ key: 'path', reason: 'invalid_value' });
 
@@ -274,6 +334,115 @@ export function parseHash(hash: string): ParsedUrl {
       else issues.push({ key: 'sr', reason: 'conflict' });
     }
   }
+
+  // Data Catalogue view and 9-facet filters (M5-06, R-EXP-01): valid only inside #/catalogue.
+  const catKeys = ['cv', 'cg', 'cq', 'ct', 'cd', 'ci', 'cgeo', 'cs', 'cc', 'ca', 'cl', 'cr', 'cm'] as const;
+  const hasAnyCat = catKeys.some((k) => get(k) !== undefined);
+  if (hasAnyCat) {
+    if (state.module !== 'catalogue') {
+      for (const k of catKeys) {
+        if (get(k) !== undefined) issues.push({ key: k, reason: 'conflict' });
+      }
+    } else {
+      const cat: CatalogueState = { ...DEFAULT_CATALOGUE_STATE };
+      let anySet = false;
+      const cv = get('cv');
+      if (cv !== undefined) {
+        if (isOneOf(CATALOGUE_TABS, cv)) {
+          cat.tab = cv;
+          if (cv !== DEFAULT_CATALOGUE_STATE.tab) anySet = true;
+        } else bad('cv');
+      }
+      const cg = get('cg');
+      if (cg !== undefined) {
+        if (isOneOf(CATALOGUE_GROUP_BY, cg)) {
+          cat.groupBy = cg;
+          if (cg !== DEFAULT_CATALOGUE_STATE.groupBy) anySet = true;
+        } else bad('cg');
+      }
+      const cq = get('cq');
+      if (cq !== undefined) {
+        const cleaned = cq.trim();
+        // Reject control characters and overly long query strings.
+        if (cleaned.length > 0 && cleaned.length <= MAX_CATALOGUE_QUERY_LENGTH && !hasControlChar(cleaned)) {
+          cat.query = cleaned;
+          anySet = true;
+        } else bad('cq');
+      }
+      const ct = get('ct');
+      if (ct !== undefined) {
+        if (PATTERNS.theme.test(ct)) {
+          cat.theme = ct;
+          anySet = true;
+        } else bad('ct');
+      }
+      const cd = get('cd');
+      if (cd !== undefined) {
+        if (PATTERNS.domain.test(cd)) {
+          cat.domain = cd;
+          anySet = true;
+        } else bad('cd');
+      }
+      const ci = get('ci');
+      if (ci !== undefined) {
+        const cleaned = ci.trim();
+        if (cleaned.length > 0 && cleaned.length <= MAX_CATALOGUE_QUERY_LENGTH && !hasControlChar(cleaned)) {
+          cat.item = cleaned;
+          anySet = true;
+        } else bad('ci');
+      }
+      const cgeo = get('cgeo');
+      if (cgeo !== undefined) {
+        if (PATTERNS.geoFilter.test(cgeo)) {
+          cat.geography = cgeo;
+          anySet = true;
+        } else bad('cgeo');
+      }
+      const cs = get('cs');
+      if (cs !== undefined) {
+        if (PATTERNS.sourceFilter.test(cs)) {
+          cat.source = cs;
+          anySet = true;
+        } else bad('cs');
+      }
+      const cc = get('cc');
+      if (cc !== undefined) {
+        if (isOneOf(CATALOGUE_COVERAGES, cc)) {
+          cat.coverage = cc;
+          anySet = true;
+        } else bad('cc');
+      }
+      const ca = get('ca');
+      if (ca !== undefined) {
+        if (isOneOf(CATALOGUE_AVAILABILITIES, ca)) {
+          cat.availability = ca;
+          anySet = true;
+        } else bad('ca');
+      }
+      const cl = get('cl');
+      if (cl !== undefined) {
+        if (PATTERNS.licence.test(cl)) {
+          cat.licence = cl;
+          anySet = true;
+        } else bad('cl');
+      }
+      const cr = get('cr');
+      if (cr !== undefined) {
+        if (PATTERNS.sourceRelease.test(cr)) {
+          cat.release = cr;
+          anySet = true;
+        } else bad('cr');
+      }
+      const cm = get('cm');
+      if (cm !== undefined) {
+        if (isOneOf(CATALOGUE_METHODOLOGIES, cm)) {
+          cat.methodology = cm;
+          anySet = true;
+        } else bad('cm');
+      }
+      if (anySet) state.catalogue = cat;
+    }
+  }
   return { state, issues };
 }
 
@@ -284,7 +453,12 @@ function safeKey(key: string): string {
 
 /** Canonical hash for a state: fixed key order, defaults omitted, version always present. */
 export function serialiseHash(state: ViewState): string {
-  const path = state.geography ? `#/${state.module}/${state.geography}` : `#/${state.module}`;
+  const path =
+    state.module === 'catalogue' && state.catalogueSeries
+      ? `#/catalogue/${state.catalogueSeries}`
+      : state.geography
+        ? `#/${state.module}/${state.geography}`
+        : `#/${state.module}`;
   const p = new URLSearchParams();
   p.set('v', String(URL_VERSION));
   if (state.release) p.set('r', state.release);
@@ -322,6 +496,22 @@ export function serialiseHash(state: ViewState): string {
     if (state.story === 'trade-exposure' && state.storyReduction !== null) {
       p.set('sr', String(state.storyReduction));
     }
+  }
+  if (state.module === 'catalogue' && state.catalogue) {
+    const c = state.catalogue;
+    if (c.tab !== DEFAULT_CATALOGUE_STATE.tab) p.set('cv', c.tab);
+    if (c.groupBy !== DEFAULT_CATALOGUE_STATE.groupBy) p.set('cg', c.groupBy);
+    if (c.query) p.set('cq', c.query);
+    if (c.theme) p.set('ct', c.theme);
+    if (c.domain) p.set('cd', c.domain);
+    if (c.item) p.set('ci', c.item);
+    if (c.geography) p.set('cgeo', c.geography);
+    if (c.source) p.set('cs', c.source);
+    if (c.coverage) p.set('cc', c.coverage);
+    if (c.availability) p.set('ca', c.availability);
+    if (c.licence) p.set('cl', c.licence);
+    if (c.release) p.set('cr', c.release);
+    if (c.methodology) p.set('cm', c.methodology);
   }
   // Commas and colons are safe in a fragment; keep them readable.
   return `${path}?${p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':')}`;

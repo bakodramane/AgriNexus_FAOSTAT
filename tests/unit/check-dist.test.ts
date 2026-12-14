@@ -32,6 +32,7 @@ function release(
     entry?: boolean;
     series?: Record<string, unknown>[];
     sources?: Record<string, unknown>[];
+    domains?: Record<string, unknown>;
   } = {},
 ) {
   const shard = opts.shard ?? JSON.stringify({ release_id: id, synthetic: opts.synthetic ?? false, rows: [] });
@@ -47,6 +48,11 @@ function release(
     const body = JSON.stringify(opts.sources);
     put(`data/${id}/catalogue/source-releases.json`, body);
     files.push({ path: 'catalogue/source-releases.json', kind: 'catalogue', schema: 'source-release', sha256: sha(body), bytes: Buffer.byteLength(body) });
+  }
+  if (opts.domains) {
+    const body = JSON.stringify(opts.domains);
+    put(`data/${id}/catalogue/domains.json`, body);
+    files.push({ path: 'catalogue/domains.json', kind: 'catalogue', schema: 'domain-inventory', sha256: sha(body), bytes: Buffer.byteLength(body) });
   }
   const licences = [{ licence_id: opts.licence ?? 'L-01', licence: 'CC BY 4.0', permission_status: 'cleared' }];
   // The release entry (contracts 1.9.0): every file but the shards; the manifest lists it.
@@ -414,6 +420,37 @@ describe('check:dist', () => {
     const r = run();
     expect(r.status).toBe(1);
     expect(r.err).toContain('fixture or synthetic path: data/2026-12/shards/chirps.precip/2020-2029.json');
+  });
+
+  it('refuses a domains.json that lists TM bilateral as in_agrinexus while owner action 12 is open, and accepts restricted_or_pending (M5-06)', () => {
+    release('2026-12', {
+      domains: {
+        schema_family_version: '1.16.0',
+        release_id: '2026-12',
+        synthetic: false,
+        domains: [
+          { code: 'QCL', availability: 'in_agrinexus' },
+          { code: 'TM', availability: 'restricted_or_pending' },
+        ],
+      },
+    });
+    expect(run().err).toBe('');
+    expect(run().status).toBe(0);
+
+    release('2026-12', {
+      domains: {
+        schema_family_version: '1.16.0',
+        release_id: '2026-12',
+        synthetic: false,
+        domains: [
+          { code: 'QCL', availability: 'in_agrinexus' },
+          { code: 'TM', availability: 'in_agrinexus' },
+        ],
+      },
+    });
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain('domain TM cannot be listed as in_agrinexus while owner action 12 is open');
   });
 
   it('exits 2 without a build', () => {

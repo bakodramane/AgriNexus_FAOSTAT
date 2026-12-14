@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
-SCHEMA_FAMILY_VERSION = "1.15.0"
+SCHEMA_FAMILY_VERSION = "1.16.0"
 SCHEMA_BASE = "https://bakodramane.github.io/AgriNexus_FAOSTAT/schemas/v1/"
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 
@@ -26,6 +26,7 @@ ENTITY_SCHEMAS = (
     "observation",
     "trade-observation",
     "derived-indicator",
+    "domain-inventory",
     "geometry",
     "release-manifest",
     "shard",
@@ -475,6 +476,8 @@ class ReleaseFile(TypedDict):
         "area-latest",
         "trade-shard",
         "trade-index",
+        "trade-regions",
+        "domain-inventory",
     ]
     sha256: str
     bytes: int
@@ -828,6 +831,80 @@ class TradeRegions(TypedDict):
     excluded: RegionsExcluded
 
 
+DomainAvailability = Literal["in_agrinexus", "at_source_not_integrated", "restricted_or_pending"]
+RoadmapPriority = Literal["integrated", "high", "medium", "low", "deferred"]
+
+
+class DomainCounts(TypedDict):
+    total_live: int
+    in_agrinexus: int
+    at_source_not_integrated: int
+    restricted_or_pending: int
+
+
+class DomainRoadmapReasons(TypedDict):
+    demand: LocalisedText
+    coverage: LocalisedText
+    quality: LocalisedText
+    relevance: LocalisedText
+    licence: LocalisedText
+    size: LocalisedText
+
+
+class DomainRoadmap(TypedDict):
+    priority: RoadmapPriority
+    proposed: Literal[True]
+    reasons: DomainRoadmapReasons
+
+
+class DomainEntry(TypedDict):
+    code: str
+    name: str
+    group: str
+    topic: str
+    fao_date: str
+    official_url: str
+    bulk_url: str
+    file_size: str
+    file_rows: int | None
+    availability: DomainAvailability
+    reason: LocalisedText | None
+    owner_actions: list[int]
+    decisions: list[str]
+    series_count: int
+    themes: list[str]
+    licence_ids: list[str]
+    experimental: bool
+    roadmap: DomainRoadmap
+
+
+class SupplementarySourceNote(TypedDict):
+    source_id: str
+    name: LocalisedText
+    availability: DomainAvailability
+    licence_id: str
+    official_url: str
+    reason: LocalisedText
+    owner_actions: list[int]
+    decisions: list[str]
+
+
+class DomainInventory(TypedDict):
+    """catalogue/domains.json (1.16.0, M5-06): live FAOSTAT domain inventory and proposed roadmap."""
+
+    schema_family_version: str
+    release_id: str
+    synthetic: bool
+    catalogue_date: str
+    catalogue_url: str
+    catalogue_sha256: str
+    roadmap_status: Literal["proposed"]
+    non_faostat_note: LocalisedText
+    counts: DomainCounts
+    domains: list[DomainEntry]
+    supplementary_sources: list[SupplementarySourceNote]
+
+
 RECORD_TYPES: dict[str, type] = {
     "source-release": SourceRelease,
     "geography": Geography,
@@ -836,6 +913,7 @@ RECORD_TYPES: dict[str, type] = {
     "observation": Observation,
     "trade-observation": TradeObservation,
     "derived-indicator": DerivedIndicator,
+    "domain-inventory": DomainInventory,
     "geometry": Geometry,
     "release-manifest": ReleaseManifest,
     "shard": Shard,

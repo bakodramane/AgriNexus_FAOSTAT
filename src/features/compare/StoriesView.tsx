@@ -12,7 +12,11 @@ import {
   buildResourceUseProductionStory,
   buildTradeExposureStory,
   DEFAULT_STORY_REDUCTION_PCT,
+  fixedDimensions,
   type Geography,
+  isFlagFForecast,
+  latestNonForecastObservation,
+  type LocalisedText,
   lowBandwidthOn,
   type Period,
   safeFileName,
@@ -30,7 +34,7 @@ import {
   topTiedPartners,
   type ViewState,
 } from '@/core';
-import { type LatestValue, type LoadedRelease, tradeItems, useLatestValues, useSeries, useTradeRows } from '@/data';
+import { type LatestValue, type LoadedRelease, type SeriesResult, tradeItems, useLatestValues, useSeries, useTradeRows } from '@/data';
 import { compareNames, formatNumber, formatPercent, type Lang, useLang } from '@/i18n';
 import { downloadText, isAreaType, periodText, saveDataRequested } from '@/ui';
 import type { CompareProps } from './CompareModule';
@@ -58,13 +62,35 @@ function loadStateOf(v: LatestValue | undefined): StoryLoadState {
   return 'ready';
 }
 
-function slotFor(release: LoadedRelease, seriesId: string | null, latest: ReadonlyMap<string, LatestValue>): StorySeriesSlot {
+function slotFor(
+  release: LoadedRelease,
+  seriesId: string | null,
+  latest: ReadonlyMap<string, LatestValue>,
+  geoId?: string,
+  nonForecastShard?: SeriesResult,
+): StorySeriesSlot {
   if (!seriesId) return { series: null, loadState: 'ready', observation: null, period: null, source: null };
   const series = release.seriesById.get(seriesId) ?? null;
   if (!series) return { series: null, loadState: 'ready', observation: null, period: null, source: null };
   const lv = latest.get(seriesId);
   const loadState = loadStateOf(lv);
-  const obs = loadState === 'ready' ? (lv?.observation ?? null) : null;
+  let obs = loadState === 'ready' ? (lv?.observation ?? null) : null;
+  // M5-06 Step 0: when the latest-index row is a flag F forecast (e.g. 2030/2050), read the newest
+  // non-F observation from this series' shard instead of hiding the latest historical value.
+  if (obs && isFlagFForecast(obs) && nonForecastShard && geoId) {
+    if (nonForecastShard.status === 'error') {
+      return { series, loadState: 'error', observation: null, period: null, source: null };
+    }
+    if (nonForecastShard.status === 'ready') {
+      const nonF = latestNonForecastObservation(
+        nonForecastShard.observations,
+        geoId,
+        release.periodById,
+        fixedDimensions(series),
+      );
+      if (nonF) obs = nonF;
+    }
+  }
   const period = obs ? (release.periodById.get(obs.period_id) ?? null) : null;
   const source = obs ? (release.sourceById.get(obs.source_release_id) ?? null) : null;
   return { series, loadState, observation: obs, period, source };
@@ -84,6 +110,24 @@ function formatFactValue(fact: StoryFact, lang: Lang, missingText: string): stri
 
 const tr = (t: TFunction, key: string, options?: Record<string, unknown>): string =>
   (t as unknown as (k: string, o?: Record<string, unknown>) => string)(key, options);
+
+function resolveLabelParams(
+  params: Readonly<Record<string, LocalisedText | string | number>> | undefined,
+  lang: Lang,
+): Record<string, string | number> | undefined {
+  if (!params) return undefined;
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(params)) {
+    out[k] = typeof v === 'object' && v !== null ? v[lang] : v;
+  }
+  return out;
+}
+
+function resolveFactLabel(fact: StoryFact, lang: Lang, t: TFunction): string {
+  if (fact.seriesLabel) return fact.seriesLabel[lang];
+  if (fact.labelKey) return tr(t, fact.labelKey, resolveLabelParams(fact.labelParams, lang));
+  return fact.seriesId;
+}
 
 function formatPeriodId(
   periodId: string | undefined,
@@ -141,11 +185,26 @@ function renderStatementText(
   const p1 = formatPeriodId(st.params.periodId, primary?.period, release, lang, t);
   const p2 = formatPeriodId(st.params.secondPeriodId, secondary?.period, release, lang, t);
 
+  const seriesText =
+    st.params.seriesLabel?.[lang] ??
+    (st.params.seriesLabelKey
+      ? tr(t, st.params.seriesLabelKey, { commodity: st.params.commodity?.[lang] ?? '' })
+      : primary
+        ? resolveFactLabel(primary, lang, t)
+        : '');
+  const secondSeriesText =
+    st.params.secondSeriesLabel?.[lang] ??
+    (st.params.secondSeriesLabelKey
+      ? tr(t, st.params.secondSeriesLabelKey, { commodity: st.params.commodity?.[lang] ?? '' })
+      : secondary
+        ? resolveFactLabel(secondary, lang, t)
+        : '');
+
   return tr(t, st.templateKey, {
     area: st.params.area?.[lang] ?? '',
     commodity: st.params.commodity?.[lang] ?? '',
-    series: st.params.seriesLabel?.[lang] ?? primary?.seriesLabel[lang] ?? '',
-    secondSeries: st.params.secondSeriesLabel?.[lang] ?? secondary?.seriesLabel[lang] ?? '',
+    series: seriesText,
+    secondSeries: secondSeriesText,
     partner: st.params.partner?.[lang] ?? '',
     partners: partnersJoined,
     tiedCount: st.params.tiedCount ?? 0,
@@ -316,6 +375,7 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
     const waterStress = firstPresent(release, ['faostat.sdgb.24027-_T.6121']);
     const farmGate = firstPresent(release, ['faostat.gt.6996.723113.source-3050']);
     const agrifood = firstPresent(release, ['faostat.gt.6518.723113.source-3050']);
+    const enteric = firstPresent(release, ['faostat.gt.5058.723113.source-3050']);
     return {
       cerealProd,
       cerealYield,
@@ -334,6 +394,7 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
       waterStress,
       farmGate,
       agrifood,
+      enteric,
     };
   }, [release, activeCommodity]);
 
@@ -346,7 +407,16 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
       return pick([seriesIds.foodCpi, seriesIds.foodInf, seriesIds.dietCost, seriesIds.dietUnaff, seriesIds.foodSupply]);
     }
     if (storyId === 'resource-use-production') {
-      return pick([seriesIds.land, seriesIds.expLc, seriesIds.irrigation, seriesIds.waterStress, seriesIds.cerealYield, seriesIds.farmGate, seriesIds.agrifood]);
+      return pick([
+        seriesIds.land,
+        seriesIds.expLc,
+        seriesIds.irrigation,
+        seriesIds.waterStress,
+        seriesIds.cerealYield,
+        seriesIds.farmGate,
+        seriesIds.agrifood,
+        seriesIds.enteric,
+      ]);
     }
     if (storyId === 'trade-exposure') {
       return pick([seriesIds.tclImportVal, seriesIds.fbsDep]);
@@ -355,6 +425,20 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
   }, [storyId, seriesIds]);
 
   const latest = useLatestValues(latestNeededIds, geography?.geo_id ?? null, lite);
+
+  // M5-06 Step 0: load a GT emissions shard ONLY when its latest-index observation carries flag F
+  // so stories show the newest non-F observation instead of hiding historical values behind a forecast.
+  const needsNonForecastShard = (id: string | null): string | null => {
+    if (storyId !== 'resource-use-production' || !id) return null;
+    const obs = latest.get(id)?.observation;
+    return obs && isFlagFForecast(obs) ? id : null;
+  };
+  const fgShardId = needsNonForecastShard(seriesIds.farmGate);
+  const afShardId = needsNonForecastShard(seriesIds.agrifood);
+  const entShardId = needsNonForecastShard(seriesIds.enteric);
+  const fgShard = useSeries(fgShardId);
+  const afShard = useSeries(afShardId);
+  const entShard = useSeries(entShardId);
 
   // Bilateral trade rows for Presets 1 and 5 (only when the release carries TM shards for the commodity).
   const needsTrade = storyId === 'production-trade-food-security' || storyId === 'trade-exposure';
@@ -374,6 +458,9 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
 
   const loading =
     latestNeededIds.some((id) => latest.get(id)?.status === 'loading') ||
+    (fgShardId !== null && (fgShard.status === 'loading' || fgShard.status === 'idle')) ||
+    (afShardId !== null && (afShard.status === 'loading' || afShard.status === 'idle')) ||
+    (entShardId !== null && (entShard.status === 'loading' || entShard.status === 'idle')) ||
     (needsTrade && bilateralAvailable && tradeYear !== null && tradeResult.status === 'loading') ||
     (storyId === 'climate-production' &&
       ((activeYieldSeries !== null && (yieldFull.status === 'loading' || yieldFull.status === 'idle')) ||
@@ -485,8 +572,11 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
       irrigation: slotFor(release, seriesIds.irrigation, latest),
       waterStress: slotFor(release, seriesIds.waterStress, latest),
       cropYield: slotFor(release, seriesIds.cerealYield, latest),
-      farmGateEmissions: slotFor(release, seriesIds.farmGate, latest),
-      agrifoodEmissions: slotFor(release, seriesIds.agrifood, latest),
+      farmGateEmissions: slotFor(release, seriesIds.farmGate, latest, geography.geo_id, fgShardId ? fgShard : undefined),
+      agrifoodEmissions: slotFor(release, seriesIds.agrifood, latest, geography.geo_id, afShardId ? afShard : undefined),
+      ...(seriesIds.enteric
+        ? { entericEmissions: slotFor(release, seriesIds.enteric, latest, geography.geo_id, entShardId ? entShard : undefined) }
+        : {}),
     });
   }, [
     geography,
@@ -496,6 +586,12 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
     release,
     seriesIds,
     latest,
+    fgShardId,
+    afShardId,
+    entShardId,
+    fgShard,
+    afShard,
+    entShard,
     bilateralAvailable,
     tradeResult,
     activeCommodity,
@@ -516,7 +612,7 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
 
   const downloadCsv = () => {
     if (!story) return;
-    const csv = storyCsv(release.pointer.release_id, story, lang);
+    const csv = storyCsv(release.pointer.release_id, story, lang, (fact) => resolveFactLabel(fact, lang, t));
     const suffix = release.manifest.synthetic ? '_SYNTHETIC' : '';
     const fileName = `${safeFileName(`${release.pointer.release_id}_${story.presetId}_${story.geoId}${suffix}`)}.csv`;
     downloadText(fileName, csv, 'text/csv;charset=utf-8');
@@ -704,7 +800,7 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
                       ].filter(Boolean);
                       return (
                         <span key={f.factId}>
-                          {f.seriesLabel[lang]}: {bits.join(' · ')}
+                          {resolveFactLabel(f, lang, t)}: {bits.join(' · ')}
                         </span>
                       );
                     })}
@@ -745,7 +841,7 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
                   {allFacts.map(({ st, fact }) => (
                     <tr key={`${st.id}:${fact.factId}`} data-fact-id={fact.factId} data-hypothetical={st.hypothetical || fact.hypothetical ? 'true' : 'false'}>
                       <th scope="row">
-                        {fact.seriesLabel[lang]}
+                        {resolveFactLabel(fact, lang, t)}
                         {(st.hypothetical || fact.hypothetical) && (
                           <>
                             {' '}

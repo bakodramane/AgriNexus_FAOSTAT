@@ -140,6 +140,34 @@
         "FileSize": "1KB",
         "FileRows": "2",
         "FileLocation": "https://bulks-faostat.fao.org/production/Environment_LandCover_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "OEA",
+        "DatasetName": "Population and Employment: Employment Indicators: Agriculture (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-06-15T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "0",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Employment_Indicators_Agriculture_E_All_Data_(Normalized).zip"
+      },
+      {
+        "DatasetCode": "PP",
+        "DatasetName": "Prices: Producer Prices (synthetic fixture)",
+        "Topic": "Synthetic",
+        "DatasetDescription": "Synthetic test data, not real statistics.",
+        "Contact": "",
+        "Email": "",
+        "DateUpdate": "2026-08-20T00:00:00",
+        "CompressionFormat": "zip",
+        "FileType": "csv",
+        "FileSize": "1KB",
+        "FileRows": "0",
+        "FileLocation": "https://bulks-faostat.fao.org/production/Prices_E_All_Data_(Normalized).zip"
       }
     ]
   }

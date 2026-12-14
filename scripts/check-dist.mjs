@@ -241,6 +241,17 @@ export function checkDist(dist, allowlist, register) {
         }
       }
     }
+    const domainsDoc = json.get(`${dir}catalogue/domains.json`);
+    if (bilateralTradeHeldLocal && domainsDoc && Array.isArray(domainsDoc.domains)) {
+      for (const dom of domainsDoc.domains) {
+        const code = String(dom?.code ?? '').toUpperCase();
+        if (localOnlyDomains.has(code) && dom?.availability === 'in_agrinexus') {
+          problems.push(
+            `${dir}catalogue/domains.json (${code}): domain ${code} cannot be listed as in_agrinexus while owner action 12 is open`,
+          );
+        }
+      }
+    }
     const listed = new Map((m.files ?? []).map((f) => [f.path, f]));
     for (const rel of files.filter((f) => f.startsWith(dir) && f !== path)) {
       const entry = listed.get(rel.slice(dir.length));

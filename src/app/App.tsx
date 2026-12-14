@@ -10,6 +10,7 @@ import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
 import { useView } from './context';
 import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
+import { UniversalSearch } from './UniversalSearch';
 
 const Agriculture = lazy(() => import('@/features/agriculture'));
 const FoodSecurity = lazy(() => import('@/features/food-security'));
@@ -18,9 +19,10 @@ const Climate = lazy(() => import('@/features/climate'));
 const Compare = lazy(() => import('@/features/compare'));
 const Overview = lazy(() => import('@/features/overview'));
 const Profile = lazy(() => import('@/features/profile'));
+const Catalogue = lazy(() => import('@/features/catalogue'));
 
 /** Modules with a view; the others say they are not built yet. */
-const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'trade', 'climate', 'compare', 'profile']);
+const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'trade', 'climate', 'compare', 'profile', 'catalogue']);
 
 /** Modules that pick indicators by theme; the others keep any indicator (R-UX-03). */
 const INDICATOR_MODULES: Partial<Record<ModuleId, IndicatorModule>> = { agriculture: 'agriculture', 'food-security': 'food_security', trade: 'trade', climate: 'climate' };
@@ -148,6 +150,7 @@ export function App() {
             ))}
           </ul>
         </nav>
+        <UniversalSearch release={release} update={update} />
       </header>
 
       {issues.length > 0 && <IgnoredSettings issues={issues} onDismiss={dismissIssues} />}
@@ -209,6 +212,11 @@ export function App() {
         {view.module === 'profile' && (
           <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
             <Profile view={view} update={update} />
+          </Suspense>
+        )}
+        {view.module === 'catalogue' && (
+          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+            <Catalogue view={view} update={update} />
           </Suspense>
         )}
         {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}

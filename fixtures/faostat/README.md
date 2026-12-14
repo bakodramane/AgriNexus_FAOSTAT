@@ -15,8 +15,9 @@ Layout mirrors the official normalised bulk archives as inspected on 2026-12-10 
   the period averaged. Includes a synthetic alternative-baseline element (`7272`) for fixture-only
   comparability tests (M5-02). Synthetic values.
 - `GT/`: emissions totals with `Source Code` (`3050` FAO TIER 1 and `3051` UNFCCC, so the fixed-dimension
-  filter is tested), farm-gate (`6996`) and agrifood-systems (`6518`) scopes, and a synthetic fixture-only
-  AR6 element (`723114`) for GWP-basis comparability tests (M5-02). Synthetic values.
+  filter is tested), farm-gate (`6996`) and agrifood-systems (`6518`) scopes, a synthetic fixture-only
+  AR6 element (`723114`) for GWP-basis comparability tests (M5-02), and enteric fermentation (`5058`) with a
+  2024 flag E row plus a 2030 flag F forecast row for story non-F fallback tests (M5-06). Synthetic values.
 - `SDGB/`: SDG indicators with water stress (`24027-_T`, including a valid value above 100 % and 10 synthetic
   countries plus World for M5-03 scatter tests) (M5-02, M5-03). Synthetic values.
 - `RL/`: land use with area equipped for irrigation (`6690`, 10 synthetic countries for M5-03 scatter tests,

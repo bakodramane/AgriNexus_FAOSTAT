@@ -1,6 +1,24 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, and D-127; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, and D-128; ADR 0004, ADR 0005, and ADR 0006.
+
+## Data Catalogue and universal search (M5-06)
+
+Measured on 14 December 2026 (M5-06) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) as M4-08 to M5-05, on `2026-12-agri-fs-climate-16` (334 series, 369 geographies, 699 periods, 69 live FAOSTAT domains in `catalogue/domains.json`, 2,823,210 series observations, 1,157,284 local-only bilateral trade observations; 568.68 MiB across 6,281 files; +0.13 MiB over `-15`), opening `/#/catalogue?v=1`. Ten cold and ten warm loads per profile, and sixty universal search typing interactions (`cote d'ivoire`, `ble`, `wheat`, `emissions`, `TM`, `water stress`) per profile. Raw report: [`docs/perf/2026-12-14-m5-06-catalogue.json`](perf/2026-12-14-m5-06-catalogue.json). No budget was changed.
+
+| Budget / measure (Data Catalogue and universal search, 10 runs on `-16`) | Target | Mid-tier (p50 / p95) | Desktop (p50 / p95) | Verdict (mid-tier) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 167.9 KiB | 167.9 KiB | **pass** |
+| Universal search response (60 interactions) | < 300 ms (p95) | 22 ms / **45 ms** | 16 ms / 18 ms | **pass** |
+| Cold ready (Data Catalogue rendered) | — | 3,096 / 3,260 ms | 228 / 264 ms | recorded |
+| Warm ready (Data Catalogue rendered) | — | 767 / 922 ms | 124 / 146 ms | recorded |
+| Cold transferred (shell / lazy code / data / geometry) | — | 167.9 / 8.2 / 156.8 / 0.0 KiB | same | recorded |
+| Warm transferred (shell / lazy code / data / geometry) | — | 0.2 / 0.0 / 0.2 / 0.0 KiB | same | recorded |
+| Cold CPU, all tasks / script (p50) | — | 1,319 / 455 ms | 241 / 88 ms | recorded |
+| JS heap after ready / after search interactions (p50) | — | 7.6 / 13.8 MiB | 7.6 / 13.8 MiB | recorded |
+
+- **Universal search index build time (`buildSearchIndex` on `-16`, 20 runs):** `815` entries (`369` geographies, `334` series, `43` commodities, and `69` live FAOSTAT domains) built strictly from the loaded release catalogues in **p50 2.74 ms, p95 5.91 ms, max 6.02 ms** with zero network requests.
+- **Release build on this laptop:** 6,556 s (1 h 49 min) and 568.68 MiB on disk for `2026-12-agri-fs-climate-16` (6,281 files; 0 errors, 5 expected warnings, 0 reconciliation mismatches across 1,610 source rows, 927,211 derived values, and 703 bilateral trade rows).
 
 ## Story presets (M5-05)
 

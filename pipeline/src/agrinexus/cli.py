@@ -55,6 +55,11 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("source", choices=["faostat", "unicef_jme", "boundaries"])
     fetch.add_argument("--domain", action="append", help="domain code, e.g. QCL (repeatable; faostat only)")
     fetch.add_argument(
+        "--catalogue",
+        action="store_true",
+        help="fetch and cache FAOSTAT's live datasets_E.json domain catalogue (faostat only)",
+    )
+    fetch.add_argument(
         "--input",
         type=Path,
         help="offline mode: directory holding the official files (FAOSTAT ZIPs; JME CSV and structure.json)",
@@ -288,8 +293,34 @@ def _fetch(args: argparse.Namespace) -> int:
         return _fetch_boundaries(data_dir)
     if args.source == "unicef_jme":
         return _fetch_unicef(args, data_dir)
+    if args.catalogue:
+        source = registry.faostat()
+        try:
+            with Http(source.allowed_hosts, min_interval=source.request_interval_seconds) as http:
+                cached = faostat.fetch_and_cache_catalogue(http, source, data_dir)
+        except (faostat.SourceChanged, DownloadError) as exc:
+            print(json.dumps({"source": "faostat", "catalogue": True, "status": "error", "reason": str(exc)}))
+            return EXIT_SOURCE_PROBLEM
+        print(
+            json.dumps(
+                {
+                    "source": "faostat",
+                    "catalogue": True,
+                    "status": "cached",
+                    "catalogue_date": cached.catalogue_date,
+                    "datasets": len(cached.entries),
+                    "sha256": cached.sha256,
+                }
+            )
+        )
+        if not args.domain:
+            return EXIT_OK
     if not args.domain:
-        print(json.dumps({"status": "error", "reason": "--domain is required for faostat"}))
+        print(
+            json.dumps(
+                {"status": "error", "reason": "--domain is required for faostat (or pass --catalogue)"}
+            )
+        )
         return EXIT_SOURCE_PROBLEM
     if args.labels:
         return _fetch_labels(args, data_dir)
@@ -305,7 +336,7 @@ def _fetch(args: argparse.Namespace) -> int:
                 else:
                     if http is None:
                         http = Http(source.allowed_hosts, min_interval=source.request_interval_seconds)
-                        catalogue = faostat.fetch_catalogue(http, source)
+                        catalogue = faostat.fetch_and_cache_catalogue(http, source, data_dir).entries
                     result = faostat.fetch_bulk(source, code, data_dir, http, catalogue=catalogue)
                 print(
                     json.dumps(

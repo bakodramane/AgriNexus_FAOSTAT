@@ -17,6 +17,7 @@ const ENTITIES = {
   Observation: 'observation.schema.json',
   TradeObservation: 'trade-observation.schema.json',
   DerivedIndicator: 'derived-indicator.schema.json',
+  DomainInventory: 'domain-inventory.schema.json',
   Geometry: 'geometry.schema.json',
   ReleaseManifest: 'release-manifest.schema.json',
   ValidationReport: 'release-manifest.schema.json#/$defs/ValidationReport',
