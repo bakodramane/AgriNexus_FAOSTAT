@@ -138,7 +138,7 @@ for (const target of TARGETS) {
       await target.setup(page);
     });
 
-    test(`[IW-01${tag}] one URL reaches all four themes plus Compare, Profile, Catalogue, and Build with one release load`, async ({
+    test(`[IW-01a${tag}] one URL reaches all four themes plus Compare, Profile, Catalogue, and Build with one release load (axe on Overview and all four themes)`, async ({
       page,
     }) => {
       const currentReqs: string[] = [];
@@ -153,30 +153,71 @@ for (const target of TARGETS) {
       await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible({ timeout: 25_000 });
       await expectNoAxeViolations(page);
 
-      const navStops: Array<{ navLabel: string; readyTestId?: string; runAxe?: boolean }> = [
+      const themeStops: Array<{ navLabel: string; readyTestId: string }> = [
         { navLabel: 'Agriculture', readyTestId: 'values-table' },
         { navLabel: 'Food security', readyTestId: 'values-table' },
         { navLabel: 'Trade', readyTestId: 'values-table' },
-        { navLabel: 'Climate & Resources', readyTestId: 'values-table', runAxe: true },
+        { navLabel: 'Climate & Resources', readyTestId: 'values-table' },
+      ];
+      const workspaceStops: Array<{ navLabel: string; readyTestId?: string }> = [
         { navLabel: 'Compare' },
         { navLabel: 'Country profile' },
         { navLabel: 'Data catalogue', readyTestId: 'catalogue-module' },
-        { navLabel: 'Build with FAOSTAT', readyTestId: 'build-module', runAxe: true },
+        { navLabel: 'Build with FAOSTAT', readyTestId: 'build-module' },
       ];
 
       const nav = page.getByRole('navigation', { name: 'Modules' });
-      for (const stop of navStops) {
+      for (const stop of themeStops) {
+        await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
+        await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
+        await expect(page.getByTestId(stop.readyTestId)).toBeVisible({ timeout: 25_000 });
+        await expectNoAxeViolations(page);
+      }
+      // Continue through the remaining four workspaces in the same session to verify single-release load across all 9 modules.
+      for (const stop of workspaceStops) {
         await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
         await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
         if (stop.readyTestId) {
           await expect(page.getByTestId(stop.readyTestId)).toBeVisible({ timeout: 25_000 });
         }
-        if (stop.runAxe) {
-          await expectNoAxeViolations(page);
-        }
       }
 
       // Single-release architecture: current.json and entry.json are each requested exactly once per session.
+      expect(currentReqs).toHaveLength(1);
+      expect(entryReqs).toHaveLength(1);
+    });
+
+    test(`[IW-01b${tag}] Compare, Profile, Catalogue, and Build pass axe from shell navigation with one release load`, async ({
+      page,
+    }) => {
+      const currentReqs: string[] = [];
+      const entryReqs: string[] = [];
+      page.on('request', (req) => {
+        const pathname = new URL(req.url()).pathname;
+        if (/\/data\/current\.json$/.test(pathname)) currentReqs.push(pathname);
+        if (/\/data\/[^/]+\/entry\.json$/.test(pathname)) entryReqs.push(pathname);
+      });
+
+      await page.goto('./#/overview?v=1');
+      await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible({ timeout: 25_000 });
+
+      const workspaceStops: Array<{ navLabel: string; readyTestId?: string }> = [
+        { navLabel: 'Compare' },
+        { navLabel: 'Country profile' },
+        { navLabel: 'Data catalogue', readyTestId: 'catalogue-module' },
+        { navLabel: 'Build with FAOSTAT', readyTestId: 'build-module' },
+      ];
+
+      const nav = page.getByRole('navigation', { name: 'Modules' });
+      for (const stop of workspaceStops) {
+        await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
+        await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
+        if (stop.readyTestId) {
+          await expect(page.getByTestId(stop.readyTestId)).toBeVisible({ timeout: 25_000 });
+        }
+        await expectNoAxeViolations(page);
+      }
+
       expect(currentReqs).toHaveLength(1);
       expect(entryReqs).toHaveLength(1);
     });
