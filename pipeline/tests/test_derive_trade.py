@@ -58,7 +58,7 @@ def test_register_has_four_series_per_item_from_tcl(reg: derive.Register) -> Non
     assert reg.specs[BALANCE_Q].inputs == {"exports": XQ, "imports": MQ}
     assert reg.specs[UV_M].inputs == {"value": MV, "quantity": MQ}
     assert reg.specs[UV_X].inputs == {"value": XV, "quantity": XQ}
-    assert s.label == {"en": "Trade balance (value), wheat", "fr": "Solde commercial (valeur) : blé"}
+    assert s.label == {"en": "Trade balance (value), wheat", "fr": "Solde commercial (valeur)\u202f: blé"}
     assert reg.specs[UV_M].label["en"] == "Unit value of imports, wheat"
     assert not any(f".tcl.{agg}." in sid for sid in reg.specs for agg in ("1882", "1944"))
 

@@ -66,7 +66,7 @@ def test_register_has_two_ratios_for_each_of_ftns_nine_groups(reg: derive.Regist
     assert reg.specs[DEP].inputs == {"production": P, "imports": M, "exports": X}
     assert reg.specs[DEP].label == {
         "en": "Import dependency (food balance), wheat and products",
-        "fr": "Dépendance aux importations (bilan alimentaire) : blé et produits",
+        "fr": "Dépendance aux importations (bilan alimentaire)\u202f: blé et produits",
     }
 
 
