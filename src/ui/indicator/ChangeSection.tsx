@@ -252,6 +252,8 @@ export function ChangeSection(props: ChangeSectionProps) {
               colours={colours}
               scheme={scheme}
               startSimple={lite}
+              projection={view.projection}
+              onProjectionChange={(projection) => update({ projection }, 'replace')}
               {...(props.camera ? { camera: props.camera } : {})}
               selected={view.geography}
               onSelect={(geoId) => update({ geography: geoId })}

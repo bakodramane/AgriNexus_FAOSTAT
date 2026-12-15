@@ -17,6 +17,7 @@ import {
   DEFAULT_CATALOGUE_STATE,
   DEFAULT_VIEW,
   MAP_MODES,
+  MAP_PROJECTIONS,
   MAX_CATALOGUE_QUERY_LENGTH,
   MAX_SERIES_ID_LENGTH,
   type ModuleId,
@@ -46,6 +47,7 @@ export const PARAM_KEYS = [
   'pt',
   'm',
   'mm',
+  'proj',
   's',
   'lite',
   'cam',
@@ -250,6 +252,11 @@ export function parseHash(hash: string): ParsedUrl {
   if (mm !== undefined) {
     if (isOneOf(MAP_MODES, mm)) state.mapMode = mm;
     else bad('mm');
+  }
+  const proj = get('proj');
+  if (proj !== undefined) {
+    if (isOneOf(MAP_PROJECTIONS, proj)) state.projection = proj;
+    else bad('proj');
   }
   const s = get('s');
   if (s !== undefined) {
@@ -476,6 +483,7 @@ export function serialiseHash(state: ViewState): string {
   if (state.partner) p.set('pt', state.partner);
   if (state.measure) p.set('m', state.measure);
   if (state.mapMode !== DEFAULT_VIEW.mapMode) p.set('mm', state.mapMode);
+  if (state.projection !== DEFAULT_VIEW.projection) p.set('proj', state.projection);
   if (state.scale !== null) p.set('s', state.scale);
   if (state.lite !== null) p.set('lite', state.lite ? '1' : '0');
   if (state.camera) p.set('cam', serialiseCamera(state.camera));

@@ -1,7 +1,8 @@
 // Map chooser (R-UX-06): the interactive MapLibre map where WebGL works, the SVG map otherwise. A
 // reader can switch to the simple map at any time (lighter, and the same on every device), and a
 // MapLibre failure falls back to the SVG map with a notice instead of an empty frame.
-import { Component, lazy, type ReactNode, Suspense, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useId, useState } from 'react';
+import { effectiveProjection, type MapProjection } from '@/core';
 import { useLang } from '@/i18n';
 import './geo.css';
 import SvgMap from './SvgMap';
@@ -36,12 +37,22 @@ export interface GeoMapProps extends MapViewProps {
   startSimple?: boolean;
 }
 
-export function GeoMap({ startSimple = false, ...props }: GeoMapProps) {
+export function GeoMap({ startSimple = false, projection, onProjectionChange, ...props }: GeoMapProps) {
   const { t } = useLang();
   const canUseGl = webglAvailable();
   const [choice, setChoice] = useState<MapRenderer>(canUseGl && !startSimple ? 'interactive' : 'simple');
+  const [localProjection, setLocalProjection] = useState<MapProjection>('flat');
   const [failed, setFailed] = useState(false);
+  const flowNoteId = `${useId().replace(/:/g, '')}-globe-flow`;
   const interactive = choice === 'interactive' && canUseGl && !failed;
+  const hasFlows = Boolean(props.flows);
+  const requestedProjection = projection ?? localProjection;
+  const activeProjection = effectiveProjection(requestedProjection, hasFlows);
+  const setProjection = (next: MapProjection) => {
+    if (hasFlows && next === 'globe') return;
+    if (onProjectionChange) onProjectionChange(next);
+    else setLocalProjection(next);
+  };
   const text: MapText = {
     help: t(interactive || props.camera ? 'map.keys.interactive' : 'map.keys.simple'),
     zoomIn: t('map.zoomIn'),
@@ -51,13 +62,44 @@ export function GeoMap({ startSimple = false, ...props }: GeoMapProps) {
   return (
     <div className="geo-frame" data-renderer={interactive ? 'interactive' : 'simple'}>
       {canUseGl && !failed && (
-        <div role="group" aria-label={t('map.rendererLabel')} className="geo-frame__switch">
-          {(['interactive', 'simple'] as const).map((r) => (
-            <button key={r} type="button" aria-pressed={choice === r} onClick={() => setChoice(r)} data-testid={`map-${r}`}>
-              {t(`map.renderer.${r}`)}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="geo-frame__controls">
+            <div role="group" aria-label={t('map.rendererLabel')} className="geo-frame__switch">
+              {(['interactive', 'simple'] as const).map((r) => (
+                <button key={r} type="button" aria-pressed={choice === r} onClick={() => setChoice(r)} data-testid={`map-${r}`}>
+                  {t(`map.renderer.${r}`)}
+                </button>
+              ))}
+            </div>
+            {interactive && (
+              <div role="group" aria-label={t('map.projectionLabel')} className="geo-frame__switch" data-testid="map-projection-switch">
+                <button
+                  type="button"
+                  aria-pressed={activeProjection === 'flat'}
+                  onClick={() => setProjection('flat')}
+                  data-testid="map-proj-flat"
+                >
+                  {t('map.projection.flat')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={activeProjection === 'globe'}
+                  disabled={hasFlows}
+                  aria-describedby={hasFlows ? flowNoteId : undefined}
+                  onClick={() => setProjection('globe')}
+                  data-testid="map-proj-globe"
+                >
+                  {t('map.projection.globe')}
+                </button>
+              </div>
+            )}
+          </div>
+          {interactive && hasFlows && (
+            <p className="geo-frame__note" id={flowNoteId} data-testid="map-globe-flow-note">
+              {t('map.globeFlowDisabled')}
+            </p>
+          )}
+        </>
       )}
       {failed && (
         <p role="status" data-testid="map-fallback">
@@ -67,7 +109,7 @@ export function GeoMap({ startSimple = false, ...props }: GeoMapProps) {
       {interactive ? (
         <Fallback onError={() => setFailed(true)}>
           <Suspense fallback={<SvgMap {...props} text={text} />}>
-            <MapLibreMap {...props} text={text} />
+            <MapLibreMap {...props} projection={activeProjection} text={text} />
           </Suspense>
         </Fallback>
       ) : (

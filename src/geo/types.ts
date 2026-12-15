@@ -1,4 +1,4 @@
-import type { BoundaryCollection, BoundaryFeature, Camera } from '@/core';
+import type { BoundaryCollection, BoundaryFeature, Camera, MapProjection } from '@/core';
 import type { FlowLine, LonLat } from './flows';
 import type { ColourScheme, MapFill } from './palette';
 import type { CameraSync, MapSide } from './sync';
@@ -33,6 +33,10 @@ export interface MapViewProps {
   symbols?: ReadonlyMap<string, number> | null;
   /** Bilateral flow lines of one reporter (M3-07), drawn over the areas; null or absent for none. */
   flows?: FlowOverlay | null;
+  /** Interactive map projection (M5-10, P-SH-07): 'flat' (default) or 'globe'. Ignored by SVG fallback. */
+  projection?: MapProjection;
+  /** Called when the reader switches between flat and globe projection on the interactive map. */
+  onProjectionChange?: (projection: MapProjection) => void;
 }
 
 /** One reporter's flow lines with their label texts, formatted by the caller. */

@@ -116,6 +116,9 @@ export const fr: Messages = {
   map: {
     rendererLabel: 'Type de carte',
     renderer: { interactive: 'Carte interactive', simple: 'Carte simple' },
+    projectionLabel: 'Projection de la carte',
+    projection: { flat: 'Carte plane', globe: 'Globe' },
+    globeFlowDisabled: 'La vue globe est indisponible sur les cartes de flux bilatéraux afin que les arcs et les étiquettes des partenaires restent exacts de part et d’autre de l’antiméridien.',
     fallback: 'La carte interactive n’a pas pu démarrer sur cet appareil ; la carte simple est affichée.',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',

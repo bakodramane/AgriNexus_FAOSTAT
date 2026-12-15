@@ -117,6 +117,9 @@ export const en = {
   map: {
     rendererLabel: 'Map type',
     renderer: { interactive: 'Interactive map', simple: 'Simple map' },
+    projectionLabel: 'Map projection',
+    projection: { flat: 'Flat', globe: 'Globe' },
+    globeFlowDisabled: 'Globe view is unavailable on bilateral trade flow maps so arcs and partner labels stay accurate across the antimeridian.',
     fallback: 'The interactive map could not start on this device, so the simple map is shown.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',

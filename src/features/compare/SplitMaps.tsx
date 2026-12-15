@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { africaIncludes, type AvailablePreset, type BoundaryFeature, buildViewMetadataJson, type Camera, type ExportLegendSwatch, imageFileName, type Observation, type Period, pinnedShareHash, safeFileName, type Series, type SplitMapState, lowBandwidthOn } from '@/core';
+import { africaIncludes, type AvailablePreset, type BoundaryFeature, buildViewMetadataJson, type Camera, type ExportLegendSwatch, imageFileName, type MapProjection, type Observation, type Period, pinnedShareHash, safeFileName, type Series, type SplitMapState, lowBandwidthOn } from '@/core';
 import { type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
 import { CameraSync, classColours, type ColourScheme, divergingColours, GeoMap, Legend, type MapCamera, type MapSide, MAX_CLASSES, PALETTES, useColourScheme } from '@/geo';
 import { compareNames, DEVELOPER_NAME, formatObservationValue, LANGS, useLang } from '@/i18n';
@@ -196,7 +196,9 @@ export function SplitMaps({ release, view, update, split, left, right, groups, p
                 <MapPane side={side} series={series} observations={observations} release={release}
                   geometry={loadedGeometry} period={choice.period} geography={geography} scheme={scheme}
                   onSelect={(id) => setArea(side, id)} camera={sideCamera(side)} lite={lite}
-                  legend={shared ? first ? 'shared' : null : 'independent'} title={title} />
+                  legend={shared ? first ? 'shared' : null : 'independent'}
+                  projection={view.projection} onProjectionChange={(projection) => update({ projection }, 'replace')}
+                  title={title} />
               )}
             </section>
           );
@@ -255,10 +257,12 @@ interface PaneProps {
   camera: MapCamera;
   lite: boolean;
   legend: 'shared' | 'independent' | null;
+  projection: MapProjection;
+  onProjectionChange: (projection: MapProjection) => void;
   title: string;
 }
 
-function MapPane({ side, series, observations, release, geometry, period, geography, scheme, onSelect, camera, lite, legend, title }: PaneProps) {
+function MapPane({ side, series, observations, release, geometry, period, geography, scheme, onSelect, camera, lite, legend, projection, onProjectionChange, title }: PaneProps) {
   const { t, lang } = useLang();
   const shown = useMemo(() => observations.filter((o) => o.period_id === period.period_id), [observations, period]);
   const byGeo = useMemo(() => new Map(shown.map((o) => [o.geo_id, o])), [shown]);
@@ -282,7 +286,8 @@ function MapPane({ side, series, observations, release, geometry, period, geogra
       {geometry && (
         <>
           <GeoMap collection={geometry.collection} colours={colours} fills={fills} scheme={scheme}
-            selected={geography} onSelect={onSelect} describe={describe} label={caption} startSimple={lite} camera={camera} />
+            selected={geography} onSelect={onSelect} describe={describe} label={caption} startSimple={lite} camera={camera}
+            projection={projection} onProjectionChange={onProjectionChange} />
           <ImageExportButtons
             kind="map"
             testIdPrefix={`export-split-${side}`}

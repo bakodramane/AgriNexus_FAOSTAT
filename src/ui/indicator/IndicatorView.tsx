@@ -778,6 +778,8 @@ function MapSection(props: MapSectionProps) {
             label={label}
             symbols={symbols}
             startSimple={lite}
+            projection={view.projection}
+            onProjectionChange={(projection) => update({ projection }, 'replace')}
           />
           <ImageExportButtons
             kind="map"

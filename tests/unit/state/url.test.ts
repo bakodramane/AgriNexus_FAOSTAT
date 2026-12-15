@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_VIEW,
+  effectiveProjection,
   effectiveScale,
   lowBandwidthOn,
   MAX_HASH_LENGTH,
@@ -29,6 +30,7 @@ const full: ViewState = {
   partner: 'm49:384',
   measure: 'import_value',
   mapMode: 'symbols',
+  projection: 'globe',
   scale: 'quantile',
   lite: true,
   camera: { lon: -1.5, lat: 12.25, zoom: 4.5 },
@@ -112,6 +114,27 @@ describe('low-bandwidth mode and the default scale (P-SH-16)', () => {
   });
 });
 
+describe('map projection (P-SH-07)', () => {
+  it('round-trips globe projection in proj, omits flat default, and refuses invalid values', () => {
+    const globeHash = serialiseHash({ ...DEFAULT_VIEW, module: 'agriculture', projection: 'globe' });
+    expect(globeHash).toBe('#/agriculture?v=1&proj=globe');
+    expect(parseHash(globeHash)).toMatchObject({ state: { projection: 'globe' }, issues: [] });
+    expect(serialiseHash({ ...DEFAULT_VIEW, module: 'agriculture', projection: 'flat' })).toBe('#/agriculture?v=1');
+    expect(parseHash('#/agriculture?v=1&proj=flat')).toMatchObject({ state: { projection: 'flat' }, issues: [] });
+    expect(parseHash('#/agriculture?v=1&proj=robinson')).toMatchObject({
+      state: { projection: 'flat' },
+      issues: [{ key: 'proj', reason: 'invalid_value' }],
+    });
+  });
+
+  it('keeps bilateral trade flow maps flat even when globe projection is requested', () => {
+    expect(effectiveProjection('globe', false)).toBe('globe');
+    expect(effectiveProjection('flat', false)).toBe('flat');
+    expect(effectiveProjection('globe', true)).toBe('flat');
+    expect(effectiveProjection('flat', true)).toBe('flat');
+  });
+});
+
 describe('round trips', () => {
   it('a full state survives serialise → parse unchanged, with no issues', () => {
     const { state, issues } = parseHash(serialiseHash(full));
@@ -136,7 +159,7 @@ describe('round trips', () => {
 
   it('keeps keys in a canonical order and identifiers readable', () => {
     expect(serialiseHash(full)).toBe(
-      '#/trade/m49:854?v=1&r=2026.12.0&lang=fr&cmp=m49:854,m49:466,m49:562&p=2023&f=2013&i=faostat.QCL.15.5510&c=0111&pt=m49:384&m=import_value&mm=symbols&s=quantile&lite=1&cam=-1.5,12.25,4.5',
+      '#/trade/m49:854?v=1&r=2026.12.0&lang=fr&cmp=m49:854,m49:466,m49:562&p=2023&f=2013&i=faostat.QCL.15.5510&c=0111&pt=m49:384&m=import_value&mm=symbols&proj=globe&s=quantile&lite=1&cam=-1.5,12.25,4.5',
     );
   });
 
