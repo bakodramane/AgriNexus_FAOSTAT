@@ -1,4 +1,4 @@
-// Content Security Policy (R-SEC-02, T-SEC-01) and no external runtime requests (R-SEC-04, T-SEC-02) on
+// Content Security Policy (R-SEC-02, T-SEC-02) and no external runtime requests (R-SEC-04, T-SEC-03) on
 // the production build, under both base paths, in both stored themes, on desktop and at 360 px. Set
 // AGRINEXUS_E2E_RELEASE to run the same checks against a locally built real release.
 import { createHash } from 'node:crypto';
@@ -149,7 +149,7 @@ test.describe('security of the production build', () => {
 
   for (const base of BASES) {
     test.describe(base.name, () => {
-      test('T-SEC-01: the built page carries the policy, with the hash of its exact inline script bytes', async ({ page }) => {
+      test('T-SEC-02: the built page carries the policy, with the hash of its exact inline script bytes', async ({ page }) => {
         const bytes = readFileSync(join(base.dist, 'index.html'));
         const start = bytes.indexOf('<script>') + '<script>'.length;
         const script = bytes.subarray(start, bytes.indexOf('</script>', start));
@@ -162,7 +162,7 @@ test.describe('security of the production build', () => {
         await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute('content', policy([hash]));
       });
 
-      test('T-SEC-01: a stored dark theme is applied by the inline script before the app loads', async ({ page, context }) => {
+      test('T-SEC-02: a stored dark theme is applied by the inline script before the app loads', async ({ page, context }) => {
         const log = await record(context, page);
         await context.addInitScript(() => localStorage.setItem('agrinexus.theme', 'dark'));
         await page.route('**/assets/index-*.js', (route) => route.abort());
@@ -172,7 +172,7 @@ test.describe('security of the production build', () => {
         expect(log.violations).toEqual([]);
       });
 
-      test('T-SEC-01: the policy is enforced (an injected script, style, and outside fetch are refused)', async ({ page, context }) => {
+      test('T-SEC-02: the policy is enforced (an injected script, style, and outside fetch are refused)', async ({ page, context }) => {
         const log = await record(context, page);
         await visit(page, base, 'overview?v=1', 'headlines');
         const injected = await page.evaluate(async () => {
@@ -190,7 +190,7 @@ test.describe('security of the production build', () => {
         expect(external(log, base.origin)).toEqual([]);
       });
 
-      test('T-SEC-01: an SVG drawn to PNG keeps its inline styles under the policy', async ({ page }) => {
+      test('T-SEC-02: an SVG drawn to PNG keeps its inline styles under the policy', async ({ page }) => {
         await page.goto(`${base.origin}${base.path}`);
         const pixel = await page.evaluate(async () => {
           const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" style="fill:#ff0000"/></svg>';
@@ -206,7 +206,7 @@ test.describe('security of the production build', () => {
         expect(pixel).toEqual([255, 0, 0, 255]);
       });
 
-      test('T-SEC-02: the request log sees requests made inside a worker', async ({ page, context }) => {
+      test('T-SEC-03: the request log sees requests made inside a worker', async ({ page, context }) => {
         const log = await record(context, page);
         await context.route('**/__probe-worker.js', (route) =>
           route.fulfill({ contentType: 'text/javascript', body: "fetch('./__probe-from-worker').finally(() => postMessage('done'))" }),
@@ -223,7 +223,7 @@ test.describe('security of the production build', () => {
 
       for (const theme of ['light', 'dark'] as const) {
         for (const [name, tour] of Object.entries(TOURS)) {
-          test(`T-SEC-01 and T-SEC-02: ${name}, ${theme} theme: no violation and no external request`, async ({ page, context }) => {
+          test(`T-SEC-02 and T-SEC-03: ${name}, ${theme} theme: no violation and no external request`, async ({ page, context }) => {
             const log = await record(context, page);
             await context.addInitScript((value) => localStorage.setItem('agrinexus.theme', value), theme);
             await tour(page, base);

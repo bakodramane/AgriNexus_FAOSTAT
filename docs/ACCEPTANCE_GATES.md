@@ -69,3 +69,20 @@ Each row maps one `BUILD_BRIEF` section 12 "Integrated workflows" or "FAOSTAT sh
 | `P-PR-02` | Profile CSV export and print | `T-PROF-02` (`tests/e2e/profile.spec.ts`, `tests/e2e/real-release.spec.ts`, `tests/unit/core/profile-csv.test.ts`) |
 | `P-CA-01` | Data Catalogue (codes, links, domains, gallery) | `T-CAT-02`, `T-FS-01`, `T-FS-02` (`tests/e2e/catalogue.spec.ts`, `tests/e2e/gallery.spec.ts`, `tests/e2e/faostat-showcase.spec.ts`) |
 | `P-BU-01` | Build with FAOSTAT hub and recipes | `T-BUILD-01`, `T-FS-01`, `T-FS-03` (`tests/e2e/build.spec.ts`, `tests/e2e/faostat-showcase.spec.ts`, `tests/unit/core/build.test.ts`, CI `recipes` job) |
+
+---
+
+## 5. Security and licensing (`BUILD_BRIEF` §12, M6-02)
+
+The licence and attribution review belongs to M6-03 and is not assessed here. Evidence and limits: `docs/SECURITY.md`. `-18` is the M6 candidate, run locally.
+
+| Gate ID | Gate item | Stable test ID | Proving test(s) or command | Release | Status | Notes |
+|---|---|---|---|---|---|---|
+| `G-SEC-01` | Secret and private-data scans | `T-SEC-01` | `scripts/security_scan.py --dist dist` (CI `web` job); `pipeline/tests/test_security_scan.py` | both (`-18` staged) | pass | History holds removed lines with a local path; owner action 17 |
+| `G-SEC-02` | Content Security Policy | `T-SEC-02` | `tests/e2e/security.spec.ts`, `tests/unit/csp.test.ts` | both (`-18`) | pass | A meta policy cannot block framing |
+| `G-SEC-03` | No external runtime requests | `T-SEC-03` | `tests/e2e/security.spec.ts` | both (`-18`) | pass | |
+| `G-SEC-04` | No raw-HTML sink in application code | `T-SEC-04` | `tests/unit/raw-html.test.ts` | n/a | pass | |
+| `G-SEC-05` | Dependency audit | — | `npm audit --audit-level=moderate`, `pip-audit --skip-editable` (CI) | n/a | pass | 15 December 2026 |
+| `G-SEC-06` | Production allowlist; no fixtures or blocked data in `dist/` | — | `npm run check:dist` | `-18` staged | pass | 2,600 files |
+| `G-SEC-07` | Workflow pins, permissions, and fork safety | — | `pipeline/tests/test_workflows.py` | n/a | pass | |
+| `G-SEC-08` | Licence and attribution review | — | M6-03 | — | blocked | Not yet done |

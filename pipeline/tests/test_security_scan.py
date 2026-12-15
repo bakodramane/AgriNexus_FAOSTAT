@@ -1,4 +1,4 @@
-"""Secret and private-data scan (R-SEC-03, R-PACK-02, T-SEC-03; scripts/security_scan.py).
+"""Secret and private-data scan (R-SEC-03, R-PACK-02, T-SEC-01; scripts/security_scan.py).
 
 Every planted value is assembled from parts, so that this file does not trip the scan it tests.
 """
