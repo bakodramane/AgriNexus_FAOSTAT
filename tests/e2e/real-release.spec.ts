@@ -918,9 +918,8 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expectNoAxeViolations(page);
   });
 
-  test('Story presets 1 and 5 on the real release match DuckDB-verified Egypt FAOSTAT source rows (M5-05)', async ({ page }) => {
+  test('Story preset 1 and the preset 5 official total on the real release match DuckDB-verified Egypt FAOSTAT source rows (M5-05)', async ({ page }) => {
     const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as { trade?: unknown[] };
-    test.skip(!manifest.trade?.length, 'the source-row goldens for suppliers and hypothetical exposure require bilateral TM (M5-05)');
     // Egypt (m49:818, FAOSTAT Area Code '59') goldens queried independently from raw FAOSTAT ZIPs via DuckDB:
     //   QCL (Production_Crops_Livestock_E_All_Data_(Normalized).csv):
     //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
@@ -945,9 +944,6 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     //     WHERE "Area Code" = '59' AND "Item Code" = '210041' AND "Element Code" = '6121'
     //     ORDER BY Year DESC LIMIT 1;
     //     -> ('59', 'Egypt', '210041', '6121', '2023-2025', '%', '8.4', 'E')
-    //   TM (FTN audit §12 spot-check & local TM archive):
-    //     Egypt (59) <- Russian Federation (185) item 15 element 5622 year 2024 = 3,057,344 (1000 USD, flag A).
-    //     Static 25% hypothetical exposure: 3,057,344 * 0.25 = 764,336 (1000 USD); 100 * 764,336 / 4,442,761 = 17.2%.
 
     // Preset 1: Production, trade, and food security for Egypt, wheat (c=15).
     await page.goto('./#/compare/m49:818?v=1&c=15&story=production-trade-food-security');
@@ -956,16 +952,38 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page.getByTestId('story-statement-cereal-yield')).toContainText('7,360');
     await expect(page.getByTestId('story-statement-cereal-yield')).toContainText('2024');
     await expect(page.getByTestId('story-statement-import-dependency')).toContainText('63.6%');
-    await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('Russian Federation');
-    await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('3,057,344');
+    if (!manifest.trade?.length) {
+      await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('owner action 12');
+    }
     await expect(page.getByTestId('story-statement-pou')).toContainText('8.4%');
     await expect(page.getByTestId('story-statement-pou')).toContainText('2023–2025');
+    await expectNoAxeViolations(page);
+
+    // Preset 5: the official TCL import total does not depend on the bilateral matrix.
+    await page.getByTestId('story-tab-trade-exposure').click();
+    await expect(root).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('story-statement-reported-total')).toContainText('4,442,761');
+    await expectNoAxeViolations(page);
+  });
+
+  test('Story presets 1 and 5 supplier and exposure goldens match the Egypt TM source rows (M5-05)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as { trade?: unknown[] };
+    test.skip(!manifest.trade?.length, 'the source-row goldens for suppliers and hypothetical exposure require bilateral TM (M5-05)');
+    //   TM (FTN audit §12 spot-check & local TM archive):
+    //     Egypt (59) <- Russian Federation (185) item 15 element 5622 year 2024 = 3,057,344 (1000 USD, flag A).
+    //     Static 25% hypothetical exposure: 3,057,344 * 0.25 = 764,336 (1000 USD); 100 * 764,336 / 4,442,761 = 17.2%.
+
+    // Preset 1: the main supplier of Egypt's wheat.
+    await page.goto('./#/compare/m49:818?v=1&c=15&story=production-trade-food-security');
+    const root = page.getByTestId('compare-stories');
+    await expect(root).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('Russian Federation');
+    await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('3,057,344');
     await expectNoAxeViolations(page);
 
     // Preset 5: Trade exposure for Egypt, wheat (c=15), default 25% static hypothetical reduction.
     await page.getByTestId('story-tab-trade-exposure').click();
     await expect(root).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
-    await expect(page.getByTestId('story-statement-reported-total')).toContainText('4,442,761');
     const expCard = page.getByTestId('story-statement-hypothetical-exposure');
     await expect(expCard).toHaveAttribute('data-hypothetical', 'true');
     await expect(expCard.getByTestId('story-hypothetical-badge')).toHaveText('Hypothetical');
