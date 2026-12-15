@@ -433,7 +433,7 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
       {catState.tab === 'series' && (
         <>
           <div className="catalogue__group-switch" role="group" aria-label={t('catalogue.groupByLabel')}>
-            <span>{t('catalogue.groupByLabel')}:</span>
+            <span>{t('catalogue.groupByLabel')}</span>
             {(['domain', 'theme'] as CatalogueGroupBy[]).map((mode) => (
               <button
                 key={mode}

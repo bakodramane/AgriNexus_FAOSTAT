@@ -12,37 +12,42 @@ export interface VerifiedExternalLink {
 }
 
 /**
- * Every external URL linked from the Build with FAOSTAT hub. Verified live on 2026-12-14 against
+ * Every external URL linked from the Build with FAOSTAT hub. Verified live on 2026-12-15 against
  * allowed FAO hosts only; no API endpoints are described or invented.
  */
 export const BUILD_EXTERNAL_LINKS: Record<
-  'faostatPortalEn' | 'faostatPortalFr' | 'faostatApiAnnouncement' | 'faoTerms' | 'bulkCatalogueJson',
+  'faostatPortalEn' | 'faostatPortalFr' | 'faostatApiAnnouncement' | 'faostatDeveloperSignIn' | 'faoTerms' | 'bulkCatalogueJson',
   VerifiedExternalLink
 > = {
   faostatPortalEn: {
     id: 'faostat-portal-en',
     url: 'https://www.fao.org/faostat/en/',
-    checkedDate: '2026-12-14',
+    checkedDate: '2026-12-15',
   },
   faostatPortalFr: {
     id: 'faostat-portal-fr',
     url: 'https://www.fao.org/faostat/fr/',
-    checkedDate: '2026-12-14',
+    checkedDate: '2026-12-15',
   },
   faostatApiAnnouncement: {
     id: 'faostat-api-announcement',
     url: 'https://www.fao.org/statistics/highlights-archive/highlights-detail/faostat-launches-a-new-api-developer-portal-to-make-data-access-easier/en',
-    checkedDate: '2026-12-14',
+    checkedDate: '2026-12-15',
+  },
+  faostatDeveloperSignIn: {
+    id: 'faostat-developer-sign-in',
+    url: 'https://www.fao.org/faostat/en/#developer-portal/sign-in',
+    checkedDate: '2026-12-15',
   },
   faoTerms: {
     id: 'fao-terms',
     url: 'https://www.fao.org/contact-us/terms/db-terms-of-use/',
-    checkedDate: '2026-12-14',
+    checkedDate: '2026-12-15',
   },
   bulkCatalogueJson: {
     id: 'bulk-catalogue-json',
     url: 'https://bulks-faostat.fao.org/production/datasets_E.json',
-    checkedDate: '2026-12-14',
+    checkedDate: '2026-12-15',
   },
 };
 

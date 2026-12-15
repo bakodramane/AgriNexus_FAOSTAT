@@ -215,6 +215,13 @@ export function BuildModule({ view, update }: BuildModuleProps) {
           >
             {t('build.api.docLink')}
           </a>
+          <a
+            href={BUILD_EXTERNAL_LINKS.faostatDeveloperSignIn.url}
+            rel="noopener noreferrer"
+            data-testid="build-api-signin-link"
+          >
+            {t('build.api.signInLink')}
+          </a>
           <a href={portalUrl} rel="noopener noreferrer">
             {t('build.brand.portalLink')}
           </a>

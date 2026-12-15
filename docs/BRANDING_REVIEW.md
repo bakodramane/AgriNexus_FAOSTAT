@@ -1,0 +1,103 @@
+# Branding, naming, and non-endorsement review (`R-BRAND-01` to `R-BRAND-07`)
+
+Reviewed on 15 December 2026 during M5-11 (`tests/e2e/faostat-showcase.spec.ts` `[FS-05]`, `tests/unit/core/build.test.ts`, and static codebase audit).
+
+## 1. Summary verdict
+
+| Requirement | Rule | Status | Notes |
+|---|---|---|---|
+| `R-BRAND-01` | Independent product identity; descriptive reference to FAOSTAT only | **Pass (owner action 13 open)** | Primary product name is **AgriNexus**; `"FAOSTAT"` is used descriptively in the subtitle, navigation label (`Build with FAOSTAT`), recipe titles, source labels, and citations. Owner action 13 remains open for final confirmation before public release (D-12, D-130). |
+| `R-BRAND-02` | Bilingual non-endorsement disclaimer visible on every page and in exports | **Pass** | Both English (`disclaimer-en`) and French (`disclaimer-fr`) disclaimers render in the persistent `<footer>` across all nine modules in both languages (verified by `[FS-05]` on fixtures and `-16`), inside `BuildModule`, and in exported metadata JSON and SVG/PNG captions. |
+| `R-BRAND-03` | No FAO or UN logos, emblems, flags, or imitating visual identity | **Pass** | Zero FAO, UN, or third-party logo/image assets exist anywhere in `public/` or `src/`. Palette tokens (`#fbfbf8` / `#0b5a7a` light; `#141816` / `#8fd0ea` dark) are distinct from FAO/UN cyan-blue (`#009edb` / `#0071b9`). |
+| `R-BRAND-04` | Official FAOSTAT portal links kept clear and separate | **Pass** | Persistent footer-adjacent official link (`https://www.fao.org/faostat/en/` and `/fr/`), Catalogue per-domain official links, and Build hub official links all point exclusively to `www.fao.org` and `bulks-faostat.fao.org` (verified HTTP 200 on `2026-12-15`, tested offline by `[FS-01]`). |
+| `R-BRAND-05` | No third-party trademarks misrepresented as official endorsement | **Pass** | Supplementary publishers (UNICEF, WHO, World Bank, Natural Earth, UNSD, Eurostat) are named strictly as data sources or licence caveats. |
+| `R-BRAND-06` | Clear provenance labels separating FAOSTAT, supplementary, and derived figures | **Pass** | Verified by `[FS-04]` across Agriculture, Food Security, Trade, Compare Stories (`story.*` derived figures with formula and `Hypothetical` badge), Catalogue, Example Gallery, and Reproduce panels. |
+| `R-BRAND-07` | Zero claims of institutional adoption, endorsement, or official partnership | **Pass** | Verified across `index.html`, `src/i18n/messages/{en,fr}.ts`, `src/`, and `recipes/`. No text claims adoption by FAO, the UN, governments, or national statistical offices; `BuildModule` explicitly states `"no endorsement or institutional adoption is implied"`. |
+
+---
+
+## 2. Inventory of every `"FAOSTAT"` occurrence in UI, titles, and recipes
+
+### 2.1 Document title and HTML metadata (`index.html`)
+
+- `<title>`: `AgriNexus — Exploring the Power of FAOSTAT Data`
+- `<meta name="description">`: `An independent open-source analytical atlas showcasing the potential of FAOSTAT data through interactive maps, integrated statistics and reproducible analytical tools.`
+
+### 2.2 Persistent shell and module titles (`src/app/App.tsx`, `src/i18n/messages/{en,fr}.ts`)
+
+- **App subtitle (`app.subtitle`):** `Exploring the Power of FAOSTAT Data` / `Explorer le potentiel des données FAOSTAT`
+- **Official portal sentence (`shell.officialPrefix`, `shell.officialLinkLabel`, `shell.officialSuffix`):** `For official statistics, visit FAOSTAT.` / `Pour les statistiques officielles, consulter FAOSTAT.` linking to `https://www.fao.org/faostat/en/` or `https://www.fao.org/faostat/fr/`.
+- **Navigation and page heading (`modules.build`):** `Build with FAOSTAT` / `Construire avec FAOSTAT` *(subject to owner action 13)*.
+
+### 2.3 Data, provenance, and module UI copy (`src/i18n/messages/{en,fr}.ts`)
+
+- **Release sources (`data.sources.faostat`):** `FAOSTAT {{domain}}`
+- **Provenance labels (`indicator.provenance.*`, `stories.badges.provenance.faostat`, `catalogue.sourceOptions.faostat`):**
+  - `Published by FAO in FAOSTAT.` / `Publié par la FAO dans FAOSTAT.`
+  - `From a supplementary source, not FAOSTAT.` / `Provenant d’une source complémentaire, hors FAOSTAT.`
+  - `Derived by AgriNexus from FAOSTAT values; not a published FAOSTAT statistic. Method: {{method}}.` / `Dérivé par AgriNexus à partir de valeurs FAOSTAT ; ce n’est pas une statistique FAOSTAT publiée. Méthode : {{method}}.`
+- **Module introductions and methodological notes:**
+  - `agriculture.intro`, `foodSecurity.intro`, `trade.intro`, `trade.coverage.intro`, `trade.regions.note`, `trade.foodBalance.{group,noGroup,notFs}`, `thread.same`, `indicator.methods.per_capita`, `climate.{aquastat,irrigationSource,waterStress}`, `profile.trade.{intro,suppliers.note}`, `stories.notes.fbsVsFsDependency`.
+- **Data Catalogue and Universal Search (`search.kinds.domain`, `catalogue.*`):**
+  - Domain filter/tab headings (`FAOSTAT domain`, `FAOSTAT domains & roadmap ({{count}})`), exact live-domain counts (`catalogue.coverageBanner`), explicit non-completeness statement (`AgriNexus never implies complete FAOSTAT coverage. Domains outside this release stay linked to FAO’s official portal.`), `Official FAOSTAT page` links, `Supplementary non-FAOSTAT sources`, glossary heading (`FAOSTAT observation flags`), and cross-link (`Reproduce with FAOSTAT recipes`).
+- **Example Gallery (`gallery.*`):**
+  - Descriptive references to FAOSTAT QCL, FS, CAHD, TCL, TM, FBS, RL, SDGB, ET, and GT input series in step descriptions and formula notes.
+- **Build with FAOSTAT hub (`build.*`):**
+  - Descriptive banner note (`build.brand.descriptiveNote`), portal link (`Official FAOSTAT portal (fao.org)`), bulk-download section (`Verified FAOSTAT bulk-download workflow`), API section (`Official FAOSTAT API documentation`, announcement and sign-in links noting account sign-in is required), recipe titles (`Python: FAOSTAT bulk download and harmonisation check`, `R: FAOSTAT bulk download and summary check`), and capacity-development comparison (`International estimates (FAOSTAT)` vs national statistics, `National vs FAOSTAT reconciliation log header (CSV)`).
+- **Exports and Reproduce panel (`exportImage.caption.*`, `reproduce.*`):**
+  - Derived caption note (`Derived by AgriNexus ({{method}}); not a published FAOSTAT figure.`), synthetic fixture warning (`Synthetic test fixture data — not real FAOSTAT statistics.`), TM third-party caveat (`Detailed trade matrix (FAOSTAT TM, L-02): FAO notes that data obtained from UNSD (UN Comtrade) and Eurostat may carry third-party redistribution terms.`), bilateral-absent notice (`reproduce.bilateralAbsent`), and Build hub cross-link (`Open Build with FAOSTAT recipes`).
+
+### 2.4 Standalone recipes (`recipes/`)
+
+- **Python (`recipes/python/`):**
+  - `README.md`: `# Python recipe: FAOSTAT bulk download and harmonisation check`
+  - `README.fr.md`: `# Recette Python : téléchargement en masse FAOSTAT et contrôle d’harmonisation`
+  - `faostat_bulk_check.py`: docstrings and CLI help text referencing `bulks-faostat.fao.org` and FAOSTAT flags; synthetic expected output (`expected/qcl-fixture-summary.json`) explicitly labelled `"synthetic": true` and `"Synthetic fixture output - not real FAOSTAT statistics."`.
+- **R (`recipes/r/`):**
+  - `README.md`: `# R recipe: FAOSTAT bulk download and summary check`
+  - `README.fr.md`: `# Recette R : téléchargement en masse FAOSTAT et contrôle de synthèse`
+  - `faostat_summary.R`: comments referencing `bulks-faostat.fao.org` and FAOSTAT flags; synthetic expected output (`expected/qcl-fixture-summary.json`) explicitly labelled `"synthetic": true` and `"Synthetic fixture output - not real FAOSTAT statistics."`.
+- **TypeScript (`recipes/typescript/`):**
+  - `README.md` / `README.fr.md` / `read_release_shard.ts`: references default fixture series `faostat.fs.210041.6121` and labels synthetic output `"Synthetic fixture output - not real FAOSTAT statistics."`.
+
+---
+
+## 3. Non-endorsement wording (EN and FR)
+
+Rendered in the persistent shell `<footer>` on every module regardless of interface language (`src/app/App.tsx`, `data-testid="disclaimer-en"` and `data-testid="disclaimer-fr"`), with `{{developer}}` populated from `DEVELOPER_NAME` (D-11):
+
+- **English (`disclaimer.text`):**
+  > AgriNexus is an independent open-source project by `{{developer}}`. It is not an official product of the Food and Agriculture Organization of the United Nations (FAO) or the United Nations, and is not endorsed by them.
+- **French (`disclaimer.text`):**
+  > AgriNexus est un projet indépendant et open source de `{{developer}}`. Ce n’est pas un produit officiel de l’Organisation des Nations Unies pour l’alimentation et l’agriculture (FAO) ni des Nations Unies, et il n’est pas approuvé par elles.
+
+Additional explicit non-adoption wording on the `"Build with FAOSTAT"` hub (`build.brand.disclaimer`, `data-testid="build-brand-banner"`):
+
+- **English:**
+  > AgriNexus is an independent open-source project by `{{developer}}`. It is not an official product of FAO or the United Nations, and no endorsement or institutional adoption is implied.
+- **French:**
+  > AgriNexus est un projet open source indépendant réalisé par `{{developer}}`. Ce n’est pas un produit officiel de la FAO ni des Nations Unies, et aucune approbation ou adoption institutionnelle n’est sous-entendue.
+
+---
+
+## 4. Visual identity, logos, and colour check (`R-BRAND-03`)
+
+- **Logos and emblems:** Zero `.svg`, `.png`, `.jpg`, `.webp`, or `.ico` logo assets exist in `public/` or `src/`. No FAO emblem, UN emblem, or agency mark is embedded, linked, or mimicked.
+- **Colour palette (`src/app/app.css`):**
+  - Light theme: warm off-white page (`#fbfbf8`), crisp white cards (`#ffffff`), dark charcoal-green text (`#1b1f1d`), muted slate-green (`#4a524d`), deep slate-teal link/accent (`#0b5a7a`).
+  - Dark theme: deep charcoal-green page (`#141816`), dark card surface (`#1b211e`), off-white text (`#ecefea`), light muted slate (`#b8c0ba`), pale sky link/accent (`#8fd0ea`).
+  - Distinct from FAO/UN institutional cyan-blue branding (`#009edb` / `#0071b9`).
+
+---
+
+## 5. No adoption or official-partnership claims (`R-BRAND-07`)
+
+- Audited `index.html`, `src/i18n/messages/{en,fr}.ts`, `src/features/build/BuildModule.tsx`, and `recipes/**/*.md`.
+- Zero statements claim FAO, UN, government, or NSO adoption, endorsement, certification, or official partnership.
+- The capacity-development section (`build.capacity.*`) describes only how external teams *can adapt* the open-source static workflow alongside their own national statistics and explicitly distinguishes international estimates from national figures.
+
+---
+
+## 6. Open owner checkpoint
+
+- **Owner action 13 (open — non-blocking until M6 public release):** final owner confirmation that the descriptive use of `"FAOSTAT"` in the `"Build with FAOSTAT"` hub heading, shell navigation label, and recipe titles (paired with the non-endorsement banners above) is acceptable, or specification of an alternative title before public deployment (`docs/PROJECT_STATUS.md`, `D-12`, `D-130`).

@@ -63,6 +63,15 @@ Checked on `fixture-0001` and local real release `2026-12-agri-fs-climate-16` in
 - **Globe toggle (`P-SH-07`):** keyboard-operable `Flat` / `Globe` group on interactive maps, zero animated transition under `prefers-reduced-motion: reduce`, legend and boundary disclaimer unchanged, and disabled with an explanatory `aria-describedby` note on Trade bilateral flow maps.
 - **Not done here:** no live screen-reader test (NVDA, JAWS, VoiceOver, or TalkBack), no physical mobile device test at 200 % text size, and no usability session with disabled readers; these remain tracked under "Open items" below.
 
+## M5-11 update: Integrated-workflow keyboard path, French-interface audit, and acceptance-gate axe pass (15 December 2026)
+
+Checked on `fixture-0001` and local real release `2026-12-agri-fs-climate-16` in Playwright Chromium across both `desktop` (1280 × 720) and `mobile-360` (360 × 800) projects (`tests/e2e/integrated-workflows.spec.ts`, `tests/e2e/faostat-showcase.spec.ts`, `docs/ACCEPTANCE_GATES.md`).
+
+- **Keyboard-only cross-module workflow (`[IW-03]` / `[IW-03-REAL]`, WCAG 2.1.1 / 2.4.7):** traversed the Food Security → Trade → Production workflow for one country (`Burkina Faso` on fixtures, `Egypt` on `-16`) without pointer clicks, confirming focus lands visibly on the shell `Modules` navigation links and on the Trade commodity-thread button (`Production of Wheat`), activating each with `Enter` while preserving country, cereal (`15`), and release pin `r` with zero axe violations.
+- **French-interface pass across every module (`[FS-06]`, WCAG 3.1.1 / `R-UX-07` / `P-SH-10`):** visited all nine modules (`overview`, `agriculture`, `food-security`, `trade`, `climate`, `compare`, `profile`, `catalogue`, `build`) plus `#/catalogue/examples` in French at both desktop and 360 px viewports with zero axe violations and zero untranslated English UI strings. Caught and fixed a hardcoded JSX colon in `CatalogueModule.tsx` (`groupByLabel`) and standardised all 1,253 keys in `src/i18n/messages/fr.ts` to use narrow no-break space (`\u202f`) before `: ; ? !` and inside `« »`.
+- **Automated axe coverage across acceptance gates:** zero WCAG 2.2 AA violations across all pages reached by `integrated-workflows.spec.ts` (`[IW-01]` to `[IW-05]`) and `faostat-showcase.spec.ts` (`[FS-01]`, `[FS-02]`, `[FS-02-NO-TM]`, `[FS-04]`, `[FS-06]`) on fixtures and `-16`.
+- **Not done here:** no live screen-reader pass (NVDA, JAWS, VoiceOver, or TalkBack), no physical mobile-device pass at 200 % text size, and no usability session with disabled readers; these remain tracked under "Open items" below.
+
 ## Open items
 
 - A screen-reader pass (NVDA with Firefox, and VoiceOver on iOS) over the map, the slider, the comparison chart, and the profile. This is owner-assisted or for a later session with those tools. Target: before the M6 release candidate, and earlier if a reader reports a problem.

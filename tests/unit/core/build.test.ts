@@ -25,6 +25,7 @@ describe('Build with FAOSTAT pure metadata (M5-08)', () => {
   });
 
   it('keeps every external hub link on an allowed, verified FAO host with a checked date and no invented API endpoints', () => {
+    expect(BUILD_EXTERNAL_LINKS.faostatDeveloperSignIn.url).toBe('https://www.fao.org/faostat/en/#developer-portal/sign-in');
     for (const [key, link] of Object.entries(BUILD_EXTERNAL_LINKS)) {
       expect(isAllowedBuildUrl(link.url), `${key} must be an allowed HTTPS FAO URL`).toBe(true);
       expect(link.checkedDate, `${key} must record ISO checkedDate`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
