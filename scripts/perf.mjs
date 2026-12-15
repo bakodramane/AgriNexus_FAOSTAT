@@ -184,13 +184,38 @@ const STORY_READY = `(() => {
   return performance.now();
 })()`;
 
-/** Resolves with performance.now() once the Data Catalogue and universal search index are ready. */
+/** Resolves with performance.now() once the Data Catalogue (series or domains tab) and universal search index are ready. */
 const CATALOGUE_READY = `(() => {
   const root = document.querySelector('[data-testid="catalogue-module"]');
   const search = document.querySelector('[data-testid="universal-search-input"]');
   const items = document.querySelectorAll('[data-testid="catalogue-series-groups"] li, [data-testid="catalogue-domain-list"] li');
   if (!root || !search || search.hasAttribute('disabled') || items.length === 0) return false;
   return performance.now();
+})()`;
+
+/** Resolves with performance.now() once the Data Catalogue Domains tab and universal search index are ready. */
+const CATALOGUE_DOMAINS_READY = `(() => {
+  const root = document.querySelector('[data-testid="catalogue-module"]');
+  const search = document.querySelector('[data-testid="universal-search-input"]');
+  const domains = document.querySelectorAll('[data-testid="catalogue-domain-list"] > li, [data-testid^="catalogue-domain-"]');
+  if (!root || !search || search.hasAttribute('disabled') || domains.length === 0) return false;
+  return performance.now();
+})()`;
+
+/** Resolves with performance.now() once the Example Gallery has loaded live figures for all six examples. */
+const GALLERY_READY = `(() => {
+  const root = document.querySelector('[data-testid="gallery-module"][aria-busy="false"]');
+  if (!root) return false;
+  const cards = root.querySelectorAll('[data-testid^="gallery-example-"]');
+  return cards.length === 6 ? performance.now() : false;
+})()`;
+
+/** Resolves with performance.now() once the Build with FAOSTAT hub and all three recipe cards are rendered. */
+const BUILD_READY = `(() => {
+  const root = document.querySelector('[data-testid="build-module"]');
+  if (!root) return false;
+  const cards = root.querySelectorAll('[data-testid^="build-recipe-"]');
+  return cards.length >= 3 ? performance.now() : false;
 })()`;
 
 async function throttle(cdp, profile) {
@@ -346,9 +371,124 @@ async function scatterFilterResponses(page) {
     return out;
   });
   if (found === null) throw new Error('perf: the scatter period selector was not found.');
-  if (found === 'one-period') throw new Error(`perf: the scatter pair on ${ROUTE} has one matched period; pick a pair with two or more.`);
+  if (found === 'one-period') return [];
   if (found === 'no-response') throw new Error('perf: the scatter plot did not update within 10 s of changing the period.');
   return found;
+}
+
+async function storyInteractionResponses(page) {
+  return page.evaluate(async () => {
+    const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const redSel = document.querySelector('[data-testid="story-reduction"]');
+    const out = [];
+    if (redSel) {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+      for (const val of ['50', '10', '100', '25']) {
+        const before = document.querySelector('[data-testid="story-statement-hypothetical-exposure"]')?.textContent ?? '';
+        const start = performance.now();
+        setValue.call(redSel, val);
+        redSel.dispatchEvent(new Event('change', { bubbles: true }));
+        for (;;) {
+          const after = document.querySelector('[data-testid="story-statement-hypothetical-exposure"]')?.textContent ?? '';
+          if (after && after !== before) break;
+          if (performance.now() - start > 10_000) break;
+          await frame();
+        }
+        await frame();
+        out.push(Math.round(performance.now() - start));
+      }
+    }
+    return out;
+  });
+}
+
+async function buildInteractionResponses(page) {
+  const filter = await page.evaluate(async () => {
+    const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const ids = ['recipe-python-ci', 'recipe-r-ci', 'recipe-typescript-ci', 'template-series-register', 'template-reconciliation-log', 'recipe-python-manual'];
+    const out = [];
+    for (const id of ids) {
+      const btn = document.querySelector(`[data-testid="build-copy-${id}"]`);
+      if (!btn) return null;
+      const start = performance.now();
+      btn.click();
+      for (;;) {
+        if (btn.textContent?.trim() === 'Copied') break;
+        if (performance.now() - start > 10_000) return 'no-response';
+        await frame();
+      }
+      await frame();
+      out.push(Math.round(performance.now() - start));
+    }
+    return out;
+  });
+  if (filter === null) throw new Error('perf: build copy buttons not found.');
+  if (filter === 'no-response') throw new Error('perf: build copy button did not update within 10 s.');
+  return filter;
+}
+
+async function galleryInteractionResponses(page) {
+  const filter = await page.evaluate(async () => {
+    const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const steps = [
+      { id: 'gallery-filter-thematic', expectCount: 4 },
+      { id: 'gallery-filter-cross-theme', expectCount: 2 },
+      { id: 'gallery-filter-all', expectCount: 6 },
+      { id: 'gallery-filter-thematic', expectCount: 4 },
+      { id: 'gallery-filter-cross-theme', expectCount: 2 },
+      { id: 'gallery-filter-all', expectCount: 6 },
+    ];
+    const out = [];
+    for (const s of steps) {
+      const btn = document.querySelector(`[data-testid="${s.id}"]`);
+      if (!btn) return null;
+      const start = performance.now();
+      btn.click();
+      for (;;) {
+        const cards = document.querySelectorAll('[data-testid^="gallery-example-"]');
+        if (cards.length === s.expectCount) break;
+        if (performance.now() - start > 10_000) return 'no-response';
+        await frame();
+      }
+      await frame();
+      out.push(Math.round(performance.now() - start));
+    }
+    return out;
+  });
+  if (filter === null) throw new Error('perf: gallery filter buttons not found.');
+  if (filter === 'no-response') throw new Error('perf: gallery filter did not update within 10 s.');
+  return filter;
+}
+
+async function catalogueSearchResponses(page) {
+  const filter = await page.evaluate(async () => {
+    const input = document.querySelector('[data-testid="universal-search-input"]');
+    if (!input || !(input instanceof HTMLInputElement)) return null;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const queries = ["cote d'ivoire", 'ble', 'wheat', 'tm', '854', 'maize'];
+    const out = [];
+    input.focus();
+    for (const q of queries) {
+      const before = document.querySelector('[data-testid="universal-search-results"]')?.textContent ?? '';
+      const start = performance.now();
+      setValue.call(input, q);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      for (;;) {
+        const list = document.querySelector('[data-testid="universal-search-results"]');
+        const text = list?.textContent ?? '';
+        if (list && text && text !== before) break;
+        if (performance.now() - start > 10_000) return 'no-response';
+        await frame();
+      }
+      await frame();
+      out.push(Math.round(performance.now() - start));
+    }
+    return out;
+  });
+  if (filter === null) throw new Error('perf: universal search input not found on catalogue route.');
+  if (filter === 'no-response') throw new Error('perf: universal search did not update within 10 s.');
+  return filter;
 }
 
 async function profileRun(name, profile, index) {
@@ -405,6 +545,7 @@ async function profileRun(name, profile, index) {
     const warmAt = await (await page.waitForFunction(SCATTER_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
     const warmBytes = bytesByClass(coldRequests, shellAssets);
     const filter = await scatterFilterResponses(page);
+    if (filter.length === 0) throw new Error(`perf: the scatter pair on ${ROUTE} has one matched period; pick a pair with two or more.`);
     const warmMetrics = await metrics(cdp);
     await context.close();
     if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
@@ -436,29 +577,7 @@ async function profileRun(name, profile, index) {
     const warmAt = await (await page.waitForFunction(STORY_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
     const warmBytes = bytesByClass(coldRequests, shellAssets);
     // Measure cached filter response on story reduction selector (Preset 5) or preset tabs (cached index/latest).
-    const filter = await page.evaluate(async () => {
-      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
-      const redSel = document.querySelector('[data-testid="story-reduction"]');
-      const out = [];
-      if (redSel) {
-        const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
-        for (const val of ['50', '10', '100', '25']) {
-          const before = document.querySelector('[data-testid="story-statement-hypothetical-exposure"]')?.textContent ?? '';
-          const start = performance.now();
-          setValue.call(redSel, val);
-          redSel.dispatchEvent(new Event('change', { bubbles: true }));
-          for (;;) {
-            const after = document.querySelector('[data-testid="story-statement-hypothetical-exposure"]')?.textContent ?? '';
-            if (after && after !== before) break;
-            if (performance.now() - start > 10_000) break;
-            await frame();
-          }
-          await frame();
-          out.push(Math.round(performance.now() - start));
-        }
-      }
-      return out;
-    });
+    const filter = await storyInteractionResponses(page);
     const warmMetrics = await metrics(cdp);
     await context.close();
     if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
@@ -480,12 +599,6 @@ async function profileRun(name, profile, index) {
     };
   }
   if (IS_BUILD_ROUTE) {
-    const BUILD_READY = `(() => {
-      const root = document.querySelector('[data-testid="build-module"]');
-      if (!root) return false;
-      const cards = root.querySelectorAll('[data-testid^="build-recipe-"]');
-      return cards.length >= 3 ? performance.now() : false;
-    })()`;
     const coldAt = await (await page.waitForFunction(BUILD_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
     const coldMetrics = await metrics(cdp);
     const coldBytes = bytesByClass(coldRequests, shellAssets);
@@ -496,27 +609,7 @@ async function profileRun(name, profile, index) {
     const warmAt = await (await page.waitForFunction(BUILD_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
     const warmBytes = bytesByClass(coldRequests, shellAssets);
 
-    const filter = await page.evaluate(async () => {
-      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
-      const ids = ['recipe-python-ci', 'recipe-r-ci', 'recipe-typescript-ci', 'template-series-register', 'template-reconciliation-log', 'recipe-python-manual'];
-      const out = [];
-      for (const id of ids) {
-        const btn = document.querySelector(`[data-testid="build-copy-${id}"]`);
-        if (!btn) return null;
-        const start = performance.now();
-        btn.click();
-        for (;;) {
-          if (btn.textContent?.trim() === 'Copied') break;
-          if (performance.now() - start > 10_000) return 'no-response';
-          await frame();
-        }
-        await frame();
-        out.push(Math.round(performance.now() - start));
-      }
-      return out;
-    });
-    if (filter === null) throw new Error('perf: build copy buttons not found.');
-    if (filter === 'no-response') throw new Error('perf: build copy button did not update within 10 s.');
+    const filter = await buildInteractionResponses(page);
     const warmMetrics = await metrics(cdp);
     await context.close();
     if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
@@ -537,12 +630,6 @@ async function profileRun(name, profile, index) {
     };
   }
   if (IS_GALLERY_ROUTE) {
-    const GALLERY_READY = `(() => {
-      const root = document.querySelector('[data-testid="gallery-module"][aria-busy="false"]');
-      if (!root) return false;
-      const cards = root.querySelectorAll('[data-testid^="gallery-example-"]');
-      return cards.length === 6 ? performance.now() : false;
-    })()`;
     const coldAt = await (await page.waitForFunction(GALLERY_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
     const coldMetrics = await metrics(cdp);
     const coldBytes = bytesByClass(coldRequests, shellAssets);
@@ -553,35 +640,7 @@ async function profileRun(name, profile, index) {
     const warmAt = await (await page.waitForFunction(GALLERY_READY, null, { polling: 'raf', timeout: 120_000 })).jsonValue();
     const warmBytes = bytesByClass(coldRequests, shellAssets);
 
-    const filter = await page.evaluate(async () => {
-      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
-      const steps = [
-        { id: 'gallery-filter-thematic', expectCount: 4 },
-        { id: 'gallery-filter-cross-theme', expectCount: 2 },
-        { id: 'gallery-filter-all', expectCount: 6 },
-        { id: 'gallery-filter-thematic', expectCount: 4 },
-        { id: 'gallery-filter-cross-theme', expectCount: 2 },
-        { id: 'gallery-filter-all', expectCount: 6 },
-      ];
-      const out = [];
-      for (const s of steps) {
-        const btn = document.querySelector(`[data-testid="${s.id}"]`);
-        if (!btn) return null;
-        const start = performance.now();
-        btn.click();
-        for (;;) {
-          const cards = document.querySelectorAll('[data-testid^="gallery-example-"]');
-          if (cards.length === s.expectCount) break;
-          if (performance.now() - start > 10_000) return 'no-response';
-          await frame();
-        }
-        await frame();
-        out.push(Math.round(performance.now() - start));
-      }
-      return out;
-    });
-    if (filter === null) throw new Error('perf: gallery filter buttons not found.');
-    if (filter === 'no-response') throw new Error('perf: gallery filter did not update within 10 s.');
+    const filter = await galleryInteractionResponses(page);
     const warmMetrics = await metrics(cdp);
     await context.close();
     if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
@@ -617,33 +676,7 @@ async function profileRun(name, profile, index) {
     const warmBytes = bytesByClass(coldRequests, shellAssets);
 
     // Measure universal search combobox response across 6 accent/code/text queries (< 300 ms p95 budget).
-    const filter = await page.evaluate(async () => {
-      const input = document.querySelector('[data-testid="universal-search-input"]');
-      if (!input || !(input instanceof HTMLInputElement)) return null;
-      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-      const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
-      const queries = ["cote d'ivoire", 'ble', 'wheat', 'tm', '854', 'maize'];
-      const out = [];
-      input.focus();
-      for (const q of queries) {
-        const before = document.querySelector('[data-testid="universal-search-results"]')?.textContent ?? '';
-        const start = performance.now();
-        setValue.call(input, q);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        for (;;) {
-          const list = document.querySelector('[data-testid="universal-search-results"]');
-          const text = list?.textContent ?? '';
-          if (list && text && text !== before) break;
-          if (performance.now() - start > 10_000) return 'no-response';
-          await frame();
-        }
-        await frame();
-        out.push(Math.round(performance.now() - start));
-      }
-      return out;
-    });
-    if (filter === null) throw new Error('perf: universal search input not found on catalogue route.');
-    if (filter === 'no-response') throw new Error('perf: universal search did not update within 10 s.');
+    const filter = await catalogueSearchResponses(page);
     const warmMetrics = await metrics(cdp);
     await context.close();
     if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
@@ -822,8 +855,44 @@ const PAGES = [
     ? [{ key: 'climate-emissions', route: '/#/climate?v=1&i=faostat.gt.6518.723113.source-3050', ready: null }]
     : []),
   ...(hasScatterPair
-    ? [{ key: 'compare-scatter', route: '/#/compare?v=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110', readyFn: SCATTER_READY }]
+    ? [
+        {
+          key: 'compare-scatter',
+          route: '/#/compare?v=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110',
+          readyFn: SCATTER_READY,
+          interaction: scatterFilterResponses,
+        },
+      ]
     : []),
+  // M5-12: Story presets, Data Catalogue (domains tab + universal search), Example Gallery, and Build hub.
+  ...(tradeGeo || profileGeo
+    ? [
+        {
+          key: 'compare-stories',
+          route: `/#/compare/${tradeGeo ?? profileGeo}?v=1&c=15&story=trade-exposure`,
+          readyFn: STORY_READY,
+          interaction: storyInteractionResponses,
+        },
+      ]
+    : []),
+  {
+    key: 'catalogue',
+    route: '/#/catalogue?v=1&cv=domains',
+    readyFn: CATALOGUE_DOMAINS_READY,
+    interaction: catalogueSearchResponses,
+  },
+  {
+    key: 'gallery',
+    route: '/#/catalogue/examples?v=1',
+    readyFn: GALLERY_READY,
+    interaction: galleryInteractionResponses,
+  },
+  {
+    key: 'build',
+    route: '/#/build?v=1',
+    readyFn: BUILD_READY,
+    interaction: buildInteractionResponses,
+  },
   // M3-07: the Trade page of a reporter, ready when the interactive flow map has drawn its lines.
   ...(tradeGeo
     ? [
@@ -1009,18 +1078,25 @@ async function pageRun(profile, page) {
   const cdp = await context.newCDPSession(tab);
   await throttle(cdp, profile);
   const requests = recordRequests(cdp);
+  const waitReady = async () =>
+    page.readyFn
+      ? await (await tab.waitForFunction(page.readyFn, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
+      : page.ready
+        ? await (await tab.waitForFunction(`document.querySelector('${page.ready}') ? performance.now() : false`, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
+        : (await waitUsable(tab)).at;
   await tab.goto(`${origin}${page.route}`);
-  const at = page.readyFn
-    ? await (await tab.waitForFunction(page.readyFn, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
-    : page.ready
-      ? await (await tab.waitForFunction(`document.querySelector('${page.ready}') ? performance.now() : false`, null, { polling: 'raf', timeout: 120_000 })).jsonValue()
-      : (await waitUsable(tab)).at;
+  const coldAt = await waitReady();
   const bytes = bytesByClass(requests, shellAssets);
   const requestCount = requests.length;
   const shardRequests = requests.filter((r) => /\/data\/[^/]+\/shards\//.test(r.path)).length;
   const gtShardRequests = requests.filter((r) => /\/data\/[^/]+\/shards\/faostat\.gt\./.test(r.path)).length;
+
+  requests.length = 0;
+  await tab.reload();
+  const warmAt = await waitReady();
+  const interactionMs = page.interaction ? await page.interaction(tab) : [];
   await context.close();
-  return { ms: Math.round(at), bytes, requestCount, shardRequests, gtShardRequests };
+  return { ms: Math.round(coldAt), warmMs: Math.round(warmAt), interactionMs, bytes, requestCount, shardRequests, gtShardRequests };
 }
 
 function summarise(raw) {
@@ -1063,6 +1139,10 @@ try {
         pages[page.key] = {
           route: page.route,
           coldMs: summarise(list.map((r) => r.ms)),
+          warmMs: summarise(list.map((r) => r.warmMs)),
+          ...(list.some((r) => r.interactionMs.length > 0)
+            ? { interactionMs: summarise(list.flatMap((r) => r.interactionMs)) }
+            : {}),
           coldBytes: list[0].bytes,
           requestCount: list[0].requestCount,
           shardRequests: list[0].shardRequests,
@@ -1128,7 +1208,8 @@ for (const [name, r] of Object.entries(results)) {
   }
   console.log(`  JS heap after usable map p50 ${kib(r.heapAfterUsableBytes.p50)}, after filter changes p50 ${kib(r.heapAfterFiltersBytes.p50)}`);
   for (const [key, p] of Object.entries(r.pages)) {
-    console.log(`  ${key} (${p.route}): cold p50 ${p.coldMs.p50} ms, p95 ${p.coldMs.p95} ms; data ${kib(p.coldBytes.data)}, geometry ${kib(p.coldBytes.geometry)}, lazy code ${kib(p.coldBytes.code)}`);
+    const inter = p.interactionMs ? `; filter/interaction p50 ${p.interactionMs.p50} ms, p95 ${p.interactionMs.p95} ms` : '';
+    console.log(`  ${key} (${p.route}): cold p50 ${p.coldMs.p50} ms, p95 ${p.coldMs.p95} ms; warm p95 ${p.warmMs?.p95 ?? 'n/a'} ms${inter}; data ${kib(p.coldBytes.data)}, geometry ${kib(p.coldBytes.geometry)}, lazy code ${kib(p.coldBytes.code)}`);
   }
   if (r.tradeStress) {
     const s = r.tradeStress;
