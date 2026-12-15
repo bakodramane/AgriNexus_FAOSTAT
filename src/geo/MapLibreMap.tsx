@@ -231,7 +231,7 @@ export default function MapLibreMap(props: RendererProps) {
       renderWorldCopies: false,
       dragRotate: false,
       pitchWithRotate: false,
-      locale: { 'NavigationControl.ZoomIn': zoomIn, 'NavigationControl.ZoomOut': zoomOut },
+      locale: { 'NavigationControl.ZoomIn': latest.current.text.zoomIn, 'NavigationControl.ZoomOut': latest.current.text.zoomOut },
       fadeDuration: reduceMotion ? 0 : 300,
     });
     mapRef.current = map;
@@ -387,7 +387,22 @@ export default function MapLibreMap(props: RendererProps) {
       mapRef.current = null;
       map.remove();
     };
-  }, [collection, epoch, zoomIn, zoomOut, helpId]);
+  }, [collection, epoch, helpId]);
+
+  useEffect(() => {
+    const el = container.current;
+    if (!ready || !el) return;
+    const zin = el.querySelector<HTMLButtonElement>('.maplibregl-ctrl-zoom-in');
+    const zout = el.querySelector<HTMLButtonElement>('.maplibregl-ctrl-zoom-out');
+    if (zin) {
+      zin.setAttribute('aria-label', zoomIn);
+      zin.title = zoomIn;
+    }
+    if (zout) {
+      zout.setAttribute('aria-label', zoomOut);
+      zout.title = zoomOut;
+    }
+  }, [ready, zoomIn, zoomOut]);
 
   const { fills, colours, scheme, selected, label } = props;
   const activeProjection = effectiveProjection(props.projection ?? 'flat', Boolean(props.flows));

@@ -1081,4 +1081,62 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('playback advances through at least three real periods, and dark, forced-colours, and globe checks pass on a real map (M5-10)', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    // Real Agriculture cereal production starting at 2021: play through 2021 -> 2022 -> 2023 -> 2024.
+    await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none', reducedMotion: 'no-preference' });
+    await page.goto('./#/agriculture?v=1&i=faostat.qcl.1717.5510&p=2021');
+    await expect(page.getByTestId('period-value')).toHaveText('2021', { timeout: 30_000 });
+    const playBtn = page.getByTestId('period-play');
+    await expect(playBtn).toBeEnabled({ timeout: 30_000 });
+
+    const seen = new Set<string>(['2021']);
+    await playBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(playBtn).toHaveAttribute('aria-pressed', 'true');
+
+    await expect
+      .poll(
+        async () => {
+          const cur = (await page.getByTestId('period-value').textContent())?.trim();
+          if (cur) seen.add(cur);
+          return seen.size;
+        },
+        { timeout: 15_000, intervals: [200] },
+      )
+      .toBeGreaterThanOrEqual(4);
+
+    // Pause playback cleanly and confirm the table matches the displayed period.
+    if ((await playBtn.getAttribute('aria-pressed')) === 'true') {
+      await page.keyboard.press('Space');
+    }
+    await expect(playBtn).toHaveAttribute('aria-pressed', 'false');
+    const finalPeriod = ((await page.getByTestId('period-value').textContent()) ?? '').trim();
+    await expect(page.getByTestId('values-table').locator('caption')).toContainText(finalPeriod);
+
+    // Dark mode check on the real Agriculture map view.
+    await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'none' });
+    await page.getByTestId('theme-dark').click();
+    await expect(page.getByTestId('theme-dark')).toHaveAttribute('aria-pressed', 'true');
+    await expectNoAxeViolations(page);
+
+    // Forced-colours (Windows High Contrast) check on the real Agriculture map view.
+    await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
+    await expect(page.getByTestId('map-legend')).toBeVisible();
+    expect(await page.getByTestId('map-legend').locator('pattern').count()).toBeGreaterThanOrEqual(1);
+    await expectNoAxeViolations(page);
+
+    // Globe toggle on the real Agriculture interactive map.
+    await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none' });
+    await page.getByTestId('theme-system').click();
+    await expect(page.getByTestId('gl-map')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+    await page.getByTestId('map-proj-globe').click();
+    await expect(page.getByTestId('gl-map')).toHaveAttribute('data-projection', 'globe');
+    await expectNoAxeViolations(page);
+
+    expect(errors).toEqual([]);
+  });
 });
