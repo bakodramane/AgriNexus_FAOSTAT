@@ -6,7 +6,7 @@ Evidence key: **verified** = seen in code, data, or a command run during this au
 
 | Field | Value |
 |---|---|
-| Repository | `bakodramane/AgriClimate-Explorer`, local clone `/home/user/bakodramane/agriclimate-explorer` |
+| Repository | `bakodramane/AgriClimate-Explorer` |
 | Pinned SHA | `91c798385a7ac1ad943e9e23da0d4f5b237becd8` (branch `main`, merge of PR #3, committed 2026-12-08) — **verified** (`git rev-parse HEAD`) |
 | Audit date | 10 December 2026 |
 | Toolchain used | Node 22.23.5, npm 10.9.9, Python 3.13.18, uv 0.11.32, Chromium 1243 (preinstalled, `/opt/pw-browsers`) — **verified** |

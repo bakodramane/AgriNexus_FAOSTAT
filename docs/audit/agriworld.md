@@ -6,7 +6,7 @@ Legend: **verified** = seen in code or config, or run in this audit; **assumed**
 
 | Field | Value |
 |---|---|
-| Repository | `bakodramane/AgriWorld`, local clone `/home/user/bakodramane/agriworld` (**verified**) |
+| Repository | `bakodramane/AgriWorld` (**verified**) |
 | Pinned SHA | `ee36c4af0673bcd0ce6c13b675715d525d95a63a`, branch `main`, commit dated 2026-12-08 ("Merge pull request #3 … docs/public-portfolio-20261208") (**verified**) |
 | Audit date | 10 December 2026; read-only; no tracked files changed (`git status` clean apart from ignored `node_modules/`, `__pycache__/`) (**verified**) |
 | `package.json` engines | `"node": ">=20"`; `.npmrc` sets `legacy-peer-deps=true`, `save-exact=true` (**verified**) |

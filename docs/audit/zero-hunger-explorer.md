@@ -6,7 +6,7 @@ Every claim is marked **verified** (seen in code or files, or run here) or **ass
 
 | Item | Value |
 |---|---|
-| Repository | `bakodramane/Zero-Hunger-Explorer`, local clone `/home/user/bakodramane/zero-hunger-explorer` |
+| Repository | `bakodramane/Zero-Hunger-Explorer` |
 | Pinned SHA | `57f67c3b54a01198259695c4560677cb66f88865` (`main`, merge of PR #7, committed 8 December 2026) **verified** |
 | Audit date | 10 December 2026; working tree left clean (`git status` empty after all runs) **verified** |
 | Code licence | Apache-2.0 (`LICENSE`, `package.json`) **verified** |

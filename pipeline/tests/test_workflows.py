@@ -106,6 +106,7 @@ REQUIRED = [
     "npm run build",
     "npm run size",
     "npm run check:dist",
+    "python3 scripts/security_scan.py --dist dist",
     "npm run e2e",
     "uv sync --locked --project pipeline",
     "uv run --project pipeline ruff check pipeline",
@@ -144,6 +145,12 @@ def test_claude_md_lists_the_checks_ci_runs():
     assert "ruff check recipes/python" in commands
     assert ".github/workflows/ci.yml" in commands
     assert "agrinexus series" in commands
+    assert "scripts/security_scan.py --dist dist" in commands
+
+
+def test_the_scan_runs_after_the_build_it_scans():
+    lines = run_lines(load(CI))
+    assert lines.index("python3 scripts/security_scan.py --dist dist") > lines.index("npm run build")
 
 
 def test_e2e_job_uses_playwrights_own_chromium():
