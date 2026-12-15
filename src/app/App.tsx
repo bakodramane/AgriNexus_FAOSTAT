@@ -4,7 +4,7 @@
 // are loaded lazily and receive the view state and its updater as props (decision D-18).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { lowBandwidthOn, type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, THEME_PREFERENCES, type UrlIssue, validateAgainstCatalogue } from '@/core';
-import { setThemePreference, useThemePreference } from '@/geo';
+import { setThemePreference, useThemePreference } from '@/geo/scheme';
 import { saveDataRequested } from '@/ui/bandwidth';
 import { ShareButton } from '@/ui/ShareButton';
 import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
