@@ -1431,8 +1431,9 @@ export const en = {
       heading: 'Official FAOSTAT API documentation',
       intro: 'FAO provides an official API developer portal documented on fao.org. AgriNexus recipes do not call the API and do not document or invent API endpoints.',
       loginNotice: 'The FAOSTAT API developer portal requires an account and sign-in. Credentials-free workflows should use the official bulk downloads above.',
-      verifiedOn: 'Official fao.org documentation link verified on {{date}}.',
+      verifiedOn: 'Official fao.org documentation links verified on {{date}}.',
       docLink: 'FAOSTAT API developer portal announcement (www.fao.org)',
+      signInLink: 'FAOSTAT API developer portal sign-in (www.fao.org)',
     },
     recipes: {
       heading: 'Minimal, version-pinned recipes (Python, R, and TypeScript)',
