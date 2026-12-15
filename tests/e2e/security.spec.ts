@@ -6,7 +6,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
 import { inlineScripts, policy, scriptHash } from '../../scripts/vite/csp';
-import { expect, REAL_RELEASE_DIR, serveRealRelease, test } from './data';
+import { expect, getRealReleaseId, REAL_RELEASE_DIR, serveRealRelease, test } from './data';
 import { PAGES, ROOT } from './servers';
 
 const BASES = [ROOT, PAGES].map((s) => ({ ...s, origin: `http://localhost:${s.port}` }));
@@ -45,7 +45,9 @@ async function expectClean(page: Page, log: Log, base: Base) {
   expect(log.violations, 'Content Security Policy violations').toEqual([]);
   expect(external(log, base.origin), 'requests to another origin').toEqual([]);
   expect(log.errors, 'page errors').toEqual([]);
-  expect(log.requests.some((u) => u.startsWith(`${base.origin}${base.path}data/`))).toBe(true);
+  // The release asked for is the one the page loaded.
+  const release = REAL_RELEASE_DIR ? getRealReleaseId() : 'fixture-0001';
+  expect(log.requests.some((u) => u.startsWith(`${base.origin}${base.path}data/${release}/`))).toBe(true);
 }
 
 async function visit(page: Page, base: Base, hash: string, ready: string) {
