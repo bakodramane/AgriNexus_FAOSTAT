@@ -198,3 +198,48 @@ Every AgriClimate Explorer (ACE) parity row (`P-CL-01` to `P-CL-10`, plus `P-SH-
 | P-PR-01 | P0 | agriculture, food security, trade, and climate done (M2-11, M3-10, M4-07) | Country profile now covers all four analytical modules; profile CSV export and print brief (`P-PR-02`, `P-SH-14`) arrive in M5 | M5 (full) |
 | P-CA-01 | P0 | planned | No dedicated Data Catalogue / almanac page; source editions, licences, baselines, scopes, and definitions are shown per indicator and in the release panel | M5 |
 | P-BU-01 | P0 | planned | No Build with FAOSTAT bulk-download and pipeline recipes page in the app | M5 |
+
+## M5 exit review (M5-12)
+
+Every parity row targeted at M5 (plus all 85 rows across the matrix) has been audited at M5 exit against `fixture-0001`, local integrated release `2026-12-agri-fs-climate-16`, `docs/ACCEPTANCE_GATES.md`, and `docs/PERFORMANCE.md` (`docs/perf/2026-12-15-m5-12-*.json`). Zero rows changed status without recorded test or benchmark evidence.
+
+### Row counts by status (before M5 vs after M5)
+
+| Status | Before M5 (M4-08 exit, `bf3f9e2`) | After M5 (M5-12 exit) | Delta |
+|---|---|---|---|
+| **Done** | 53 | **69** | +16 (`13` from `planned`, `3` from `in progress`; plus `P-SH-08` playback and `P-SH-12` Compare/Profile metadata JSON completed on previously partial-done rows) |
+| **In progress** (partial / blocked on open owner action or verified source) | 6 | **3** | −3 (`P-SH-10`, `P-SH-11`, and `P-PR-01` closed; `P-AG-06`, `P-CL-02`, and `P-CL-04` remain) |
+| **Planned** (scheduled for M6 or deferred to M7) | 24 | **11** | −13 (`3` M6 pipeline/security rows + `8` M7 rows, including `P-FS-11` deferred from M5 under D-122) |
+| **Excluded** (with recorded reason) | 2 | **2** | 0 (`P-AG-11`, `P-TR-16`) |
+| **Total** | **85** | **85** | **0** |
+
+### Every row targeted at M5
+
+| ID | Priority | Status at M5 exit | Evidence (test IDs in `docs/ACCEPTANCE_GATES.md` / perf report) | Deferral impact and target (when not done) |
+|---|---|---|---|---|
+| `P-SH-07` | P1 | **done** (`M5-10`) | `T-GEO-05` (`tests/e2e/theme-playback-globe.spec.ts`, `tests/e2e/real-release.spec.ts`, `tests/unit/geo/projection.test.ts`; D-132) | — |
+| `P-SH-08` | P0 slider, P1 playback | **done** (`M2-07` slider, `M5-10` playback) | `T-UI-01` (`tests/e2e/theme-playback-globe.spec.ts`, `tests/e2e/real-release.spec.ts`, `tests/unit/core/playback.test.ts`; `docs/perf/2026-12-15-m5-12-mid-tier.json` cached step p95 132 ms; D-132) | — |
+| `P-SH-09` | P0 | **done** (`M5-06`) | `T-UI-02` (`tests/e2e/catalogue.spec.ts`, `tests/unit/core/catalogue.test.ts`; `docs/perf/2026-12-15-m5-12-mid-tier.json` search p95 42 ms; D-128) | — |
+| `P-SH-10` | P0 | **done** (`M5-11`) | `T-I18N-01`, `T-I18N-02`, `T-FS-06` (`tests/unit/i18n/{messages,format}.test.ts`, `tests/e2e/faostat-showcase.spec.ts` `[FS-06]` desktop and 360 px) | — |
+| `P-SH-11` | P0 | **done** (`M5-09`, `M5-11`) | `T-URL-01`, `T-IW-05` (`tests/e2e/share-reproduce-export.spec.ts`, `tests/e2e/integrated-workflows.spec.ts`, `tests/e2e/release.spec.ts`; D-131) | — |
+| `P-SH-12` | P0 | **done** (`M1`–`M5-09`, `M5-11`) | `T-EXP-01`, `T-IW-06` (`tests/e2e/share-reproduce-export.spec.ts`, `tests/e2e/integrated-workflows.spec.ts`, `tests/unit/core/csv.test.ts`; D-131) | — |
+| `P-SH-13` | P1 | **done** (`M5-09`, `M5-11`) | `T-EXP-02`, `T-IW-06` (`tests/e2e/share-reproduce-export.spec.ts`, `tests/e2e/integrated-workflows.spec.ts`, `tests/unit/core/reproduce-export.test.ts`; D-131) | — |
+| `P-SH-14` | P1 | **done** (`M5-04`) | `T-PROF-04` (`tests/e2e/profile.spec.ts`, `tests/e2e/real-release.spec.ts`; D-126) | — |
+| `P-SH-15` | P0 | **done** (`M5-10`) | `T-A11Y-02` (`tests/e2e/theme-playback-globe.spec.ts`, `tests/e2e/real-release.spec.ts`, `tests/unit/core/theme.test.ts`, `docs/ACCESSIBILITY_REVIEW.md`; D-132) | — |
+| `P-SH-19` | P0 | **done** (`M5-06`) | `T-CAT-01` (`tests/e2e/catalogue.spec.ts`; D-128) | — |
+| `P-AG-09` | P1 | **done** (`M5-05`) | `T-STORY-02`, `T-FS-04` (`tests/e2e/stories.spec.ts`, `tests/e2e/faostat-showcase.spec.ts`, `tests/unit/core/stories.test.ts`; D-127) | — |
+| `P-AG-10` | P1 | **done** (`M5-05`, `M5-07`) | `T-STORY-01`, `T-FS-02`, `T-FS-04` (`tests/e2e/stories.spec.ts`, `tests/e2e/gallery.spec.ts`, `tests/e2e/faostat-showcase.spec.ts`; `docs/perf/2026-12-15-m5-12-mid-tier.json` story p95 47 ms, gallery p95 51 ms; D-127, D-129) | — |
+| `P-TR-12` | P1 | **done** (`M5-05`) | `T-TR-11`, `T-FS-04` (`tests/e2e/stories.spec.ts`, `tests/e2e/faostat-showcase.spec.ts`, `tests/e2e/real-release.spec.ts`; D-127) | Bilateral exposure degrades cleanly to TCL + FBS with explicit notice when TM shards are omitted under owner action 12 (D-123) |
+| `P-CL-06` | P0 | **done** (`M5-03`) | `T-CMP-02`, `T-IW-04` (`tests/e2e/compare.spec.ts`, `tests/e2e/integrated-workflows.spec.ts`, `tests/e2e/real-release.spec.ts`; `docs/perf/2026-12-15-m5-12-mid-tier.json` filter p95 194 ms; D-125) | — |
+| `P-PR-01` | P0 | **done** (`M5-04`) | `T-PROF-01`, `T-IW-02` (`tests/e2e/profile.spec.ts`, `tests/e2e/integrated-workflows.spec.ts`, `tests/e2e/real-release.spec.ts`; `docs/perf/2026-12-15-m5-12-mid-tier.json` 0 shard requests; D-124, D-126) | — |
+| `P-PR-02` | P0 | **done** (`M5-04`) | `T-PROF-02` (`tests/e2e/profile.spec.ts`, `tests/e2e/real-release.spec.ts`, `tests/unit/core/profile-csv.test.ts`; D-126) | — |
+| `P-CA-01` | P0 | **done** (`M5-06`, `M5-07`) | `T-CAT-02`, `T-FS-01`, `T-FS-02` (`tests/e2e/catalogue.spec.ts`, `tests/e2e/gallery.spec.ts`, `tests/e2e/faostat-showcase.spec.ts`; D-128, D-129) | — |
+| `P-BU-01` | P0 | **done** (`M5-08`, `M5-11`) | `T-BUILD-01`, `T-FS-01`, `T-FS-03` (`tests/e2e/build.spec.ts`, `tests/e2e/faostat-showcase.spec.ts`, `tests/unit/core/build.test.ts`, CI `recipes` job; D-130) | Descriptive `"FAOSTAT"` naming awaits owner action 13 confirmation before M6 public release (`docs/BRANDING_REVIEW.md`) |
+| `P-FS-11` | P1 | **planned (deferred)** | Deferred from M5 to M7 under D-122 | **User impact:** readers inspect published CoAHD diet-cost, food-group, unaffordability, food CPI series, and Story preset 3, without custom hypothetical income or food-budget share inputs. **Target:** M7 (labelled hypothetical with disclaimer when ported) |
+
+### Remaining non-done rows outside M5 (carried cleanly into M6 and M7)
+
+- **Blocked / partial (3 rows):** `P-AG-06` (OEA employment share held pending owner action 8 verification of ILOSTAT projection start year), `P-CL-02` (GT 2030/2050 flag F forecast rows excluded pending owner action 4 confirmation of D-111), and `P-CL-04` (equipped irrigation area and share done; area actually irrigated awaits a verified source series).
+- **Scheduled for M6 (3 rows):** `P-PL-06` (release diff and change log), `P-PL-07` (source approval lock), and `P-PL-08` (automated secret-scanning script).
+- **Deferred to M7 (8 rows):** `P-FS-11` (Scenario Lab, D-122), `P-FS-13` (national observatory toolkit), `P-TR-13` (year animation and bar race), `P-TR-14` (video export), `P-TR-17` (national CSV trade adapter), `P-CL-08` (CHIRPS precipitation/SPI, quarantined by `check:dist`), `P-CL-09` (crop-season rainfall, quarantined by `check:dist`), and `P-BU-02` (national data adapters with disclosure control).
+- **Excluded (2 rows):** `P-AG-11` (decorative hex texture) and `P-TR-16` (Streamlit dashboard).
