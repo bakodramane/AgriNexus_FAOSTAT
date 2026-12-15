@@ -38,19 +38,19 @@ async function expectVisibleFocus(page: Page, testId: string) {
 }
 
 test.describe('M5-10: Theme switch, dark mode, and forced colours (P-SH-15, R-UX-06)', () => {
-  test('light, dark, and forced colours are axe-clean with visible focus and readable legends across Overview, Agriculture, Trade, and Profile', async ({ page }) => {
-    const routes = [
-      { name: 'Overview', url: './#/overview?v=1', ready: 'headlines', hasLegend: false },
-      { name: 'Agriculture', url: './#/agriculture?v=1&i=faostat.qcl.56.5510', ready: 'map-legend', hasLegend: true },
-      { name: 'Trade', url: './#/trade/m49:854?v=1&i=faostat.tcl.15.5610', ready: 'map-legend', hasLegend: true },
-      { name: 'Profile', url: './#/profile/m49:854?v=1', ready: 'profile-heading', hasLegend: false },
-    ] as const;
+  const routes = [
+    { name: 'Overview', url: './#/overview?v=1', ready: 'headlines', hasLegend: false },
+    { name: 'Agriculture', url: './#/agriculture?v=1&i=faostat.qcl.56.5510', ready: 'map-legend', hasLegend: true },
+    { name: 'Trade', url: './#/trade/m49:854?v=1&i=faostat.tcl.15.5610', ready: 'map-legend', hasLegend: true },
+    { name: 'Profile', url: './#/profile/m49:854?v=1', ready: 'profile-heading', hasLegend: false },
+  ] as const;
 
-    for (const mode of [
-      { label: 'light', media: { colorScheme: 'light' as const, forcedColors: 'none' as const } },
-      { label: 'dark', media: { colorScheme: 'dark' as const, forcedColors: 'none' as const } },
-      { label: 'forced-colors', media: { colorScheme: 'dark' as const, forcedColors: 'active' as const } },
-    ]) {
+  for (const mode of [
+    { label: 'light', media: { colorScheme: 'light' as const, forcedColors: 'none' as const } },
+    { label: 'dark', media: { colorScheme: 'dark' as const, forcedColors: 'none' as const } },
+    { label: 'forced-colors', media: { colorScheme: 'dark' as const, forcedColors: 'active' as const } },
+  ]) {
+    test(`${mode.label} mode is axe-clean with visible focus and readable legends across Overview, Agriculture, Trade, and Profile`, async ({ page }) => {
       await page.emulateMedia(mode.media);
       for (const route of routes) {
         await page.goto(route.url);
@@ -70,8 +70,8 @@ test.describe('M5-10: Theme switch, dark mode, and forced colours (P-SH-15, R-UX
           }
         }
       }
-    }
-  });
+    });
+  }
 
   test('theme switch persists across reload in EN and FR, stays out of share URLs, and keeps map exports on the light theme', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
