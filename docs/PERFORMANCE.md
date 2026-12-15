@@ -2,6 +2,32 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, D-130, D-131, and D-132; ADR 0004, ADR 0005, and ADR 0006.
 
+## M6-01 publishable candidate size
+
+Measured on 15 December 2026 for `2026-12-agri-fs-climate-18`, with bilateral TM omitted under D-123. File counts and disk bytes include every regular file in each directory; MB means 1,000,000 bytes. Compressed transfer is the sum of each staged file gzipped separately at level 9, with each file counted once. No ten-run performance pass was done here (M6-05).
+
+| Output | Files | MB on disk | Gzip transfer MB |
+|---|---:|---:|---:|
+| `-18` release directory | 2,539 | 469.71 | 37.02 |
+| Staged `dist/` (app, `current.json`, and `-18` release) | 2,600 | 481.56 | 39.98 |
+
+The staged site (481.56 MB, 459.25 MiB) is within the project's < 750 MB deployed-size budget, with 268.44 MB to spare, and within the [GitHub Pages 1 GB published-site limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). The staged total includes 25 source maps (8.68 MB). The compressed figure is the whole site, not what a visitor downloads: the app loads only the files a view needs. The size figures describe a local candidate, not an approved or deployed release. For comparison, the `-17` manifest (with TM) lists 6,280 files and 594.30 MB, against 2,538 files and 468.54 MB for `-18`.
+
+Largest ten files in the staged site:
+
+| Relative file | MB on disk |
+|---|---:|
+| `data/2026-12-agri-fs-climate-18/shards/faostat.cp.23013.6125/2010-2019.json` | 4.63 |
+| `data/2026-12-agri-fs-climate-18/shards/faostat.cp.23013.6125/2000-2009.json` | 4.58 |
+| `data/2026-12-agri-fs-climate-18/shards/faostat.cp.23014.6121/2010-2019.json` | 3.94 |
+| `data/2026-12-agri-fs-climate-18/shards/faostat.cp.23014.6121/2000-2009.json` | 3.52 |
+| `data/2026-12-agri-fs-climate-18/shards/faostat.cp.23013.6125/2020-2029.json` | 3.00 |
+| `assets/TrendChartView-Dp0NqGkV.js.map` | 2.96 |
+| `data/2026-12-agri-fs-climate-18/shards/faostat.cp.23014.6121/2020-2029.json` | 2.54 |
+| `assets/MapLibreMap-CoJ09-Q0.js.map` | 2.34 |
+| `assets/index-CoRxYz5O.js.map` | 1.89 |
+| `data/2026-12-agri-fs-climate-18/manifest.json` | 1.16 |
+
 ## M5 exit: full M5 page suite and cold-path deferral (M5-12)
 
 Measured on 15 December 2026 (M5-12) on the M5 integrated real release `2026-12-agri-fs-climate-17` (334 series, 369 geographies, 699 periods, 69 live FAOSTAT domains in `catalogue/domains.json`, 2,823,210 series observations, 1,157,284 local-only bilateral trade observations; 566.77 MiB across 6,280 files in `manifest.json`; rebuilt from `-16` to pick up the corrected JME URL in `config/catalogue.yaml` with identical per-series row counts). Host: Windows 11 laptop, Intel Core Ultra 5 125U (14 logical processors), 31 GiB reported RAM (`os.totalmem()`), Playwright bundled Chromium `159.0.8154.6` (`chromium_headless_shell`, `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`). Profiles: `mid-tier` (4× CPU slowdown, slow 4G 1.6 Mbps down / 750 kbps up, 150 ms RTT, 360 × 800 viewport) and `desktop` (unthrottled, 1280 × 800 viewport); ten cold and ten warm runs per profile across Agriculture plus all 17 secondary pages (`overview`, `profile`, `profile-lite`, `lite`, `climate-temperature`, `compare-split-maps`, `compare-split-maps-interactive`, `compare-split-maps-lite`, `climate-emissions`, `compare-scatter`, `compare-stories`, `catalogue`, `gallery`, `build`, `trade-flows`, `trade-dense`, and `trade-world`), plus 60 cached period switches per map renderer, 60 cached playback steps, cached interactions on all five M5 pages, and the Belgium dense-flow trade stress pass. A 1-run pass on `fixture-0001` (`--route '/#/agriculture?v=1&i=faostat.qcl.56.5510'`) also verified every page key resolves cleanly.

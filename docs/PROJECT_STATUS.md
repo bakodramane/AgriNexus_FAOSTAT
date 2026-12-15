@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 15 December 2026, M6 planning session. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 15 December 2026, M6-01 release candidate. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M6 — Release candidate (planned).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`: eleven one-PR tasks beginning with M6-01, a publishable candidate that excludes bilateral TM, regional shares, partner CSVs, and held OEA. M5's local `2026-12-agri-fs-climate-17` remains the release of record for M5 and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 14 are unchanged; actions 15 and 16 below track the new manual and Pages setup handoffs.
+**M6 — Release candidate (M6-01 done; M6-02 next).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 16 remain open.
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,45 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M6-01 Publishable release candidate (done, local candidate)
+
+Requirements `R-REL-01`, `R-REL-05`, `R-DATA-04`, `R-HOST`, `R-GATE`, D-123, D-133, and owner actions 8 and 12. `2026-12-agri-fs-climate-18` is the M6 candidate: local, and **not yet approved for publication**. Its config differs from `-17` only in its comment, release id, bilingual title, and omission of `trade: {matrix: TM}`. No derived series was dropped: all 111 in the method register use only CP, FBS, OA, QCL, or TCL inputs.
+
+- **Build:** about 1 h 20 min on the Windows laptop (from `build.built_at` to the manifest write). QA: 0 errors and 1,628 warnings, the same as `-17` (`yield_identity` 1,426, `label_from_data_file` 119, `area_label_differs` 37, `historical_area_after_last_year` 28, `yield_outlier` 18). Source reconciliation: 0 mismatches on 1,610 sampled rows of 1,895,999. Derived check: 927,211 observations in 111 series, 0 mismatches. Bilateral trade reconciliation is not applicable, and is not recorded as a pass.
+- **What the app does without TM:** national TCL totals, balances, food-balance panels, profile cards, and Compare stories work; partner views show explicit owner action 12 notices in English and French. The first `-18` browser run showed that `manifest.trade` also carried the crop thread (production and trade links) and the reason butter has no food-balance group, neither of which needs TM. The app now applies the same reviewed `config/trade.yaml` entries itself when a release has no `trade[]` (D-133), and the two aggregate items keep the no-partner-data message.
+- **Tests:** the M5-05 story test is split, so the preset 1 goldens and the preset 5 official total run on `-18`; only the supplier and exposure goldens need TM. The M3-10 profile, M3-10 crop thread, and M3-11 World-level tests likewise keep their non-TM goldens. No golden value or timeout changed.
+
+| Measure | M5 `-17` | M6 `-18` |
+|---|---:|---:|
+| Series | 334 | 334 |
+| Series shards | 1,846 | 1,846 |
+| Series observations | 2,823,210 | 2,823,210 |
+| Bilateral trade rows | 1,157,284 | none |
+| Files listed in the manifest | 6,280 | 2,538 |
+
+Every series has the same row count as `-17`, and every series shard is identical once the release id is normalised. The other differences come from omitting TM: 3,720 bilateral shards and 22 trade indexes (including regional sums), the TM source release, L-02, the manifest `trade` block, trade coverage, and trade reconciliation.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run schemas:check` | Passed |
+| `npm test` | 774 passed, 1 skipped |
+| `npm run recipes:test` | Python and TypeScript passed; R skipped locally because `Rscript` is absent (required by the CI recipes job) |
+| `uv run --project pipeline pytest pipeline/tests` | 700 passed, 13 skipped (Windows symlink privilege, and 12 real-data goldens whose paths were unset) |
+| The climate and JME goldens, with `AGRINEXUS_DATA_DIR` and `AGRINEXUS_CLIMATE_RELEASE` set to `-18` | 12 passed |
+| `uv run --project pipeline ruff check pipeline` and `ruff format --check pipeline` | Passed |
+| `npm run build`, `npm run size`, `npm run check:dist` without release data | Passed; 173.3 KiB gzip initial shell, 60 files on the allowlist |
+| `npm run check:dist` on built `dist/` with `-18` copied into `dist/data/` | Passed; 2,600 files, with no change to the gate or the allowlist |
+| Full fixture Playwright and axe (`npm run e2e -- --workers=2`) | 206 passed, 86 real-release cases skipped, 0 failed; desktop and 360 px |
+| Real-release Playwright and axe on `-18` (`real-release`, `integrated-workflows`, `faostat-showcase` with `--workers=3`) | 126 passed, 8 skipped, 0 failed; desktop and 360 px |
+| `npm audit --audit-level=moderate` | Passed; 0 vulnerabilities |
+| CI (`web`, `pipeline`, `e2e`, and `recipes`) | Run on PR 63; see its checks |
+
+The 8 skips are four tests at both widths, each because the manifest has no bilateral trade: the M3-07 flow map and partner table; the M3-08 coverage, concentration, mirror, regional, and partner CSV cases; the M3-11 dense-flow stress test; and the M5-05 supplier and exposure goldens.
+
+The staged site is 481.56 MB, within the < 750 MB project budget and the GitHub Pages 1 GB limit; details are in `docs/PERFORMANCE.md` (M6-01).
+
+**Not run here:** the M6-05 ten-run performance pass, the M6-04 manual accessibility pass, and deployment. The R recipe was skipped locally; the CI recipes job covers it.
 
 ## M5-12 Budgets, parity exit review, and M5 exit (done)
 
@@ -1935,7 +1974,7 @@ FAO Database Terms of Use were read in this session: FAOSTAT is CC BY 4.0 with a
 
 ## Blocked
 
-Nothing blocks M6-01 planning. Owner actions 1, 4, 6, and 8 to 16 remain open before M6 release candidate sign-off and public deployment (especially action 12 gating bilateral TM trade in public releases under D-123, action 13 gating descriptive `"FAOSTAT"` naming in `"Build with FAOSTAT"`, and action 11 on GPU measurement review).
+Nothing blocks M6-02. Owner actions 1, 4, 6, and 8 to 16 remain open before M6 release candidate sign-off and public deployment (especially action 12 gating bilateral TM trade in public releases under D-123, action 13 gating descriptive `"FAOSTAT"` naming in `"Build with FAOSTAT"`, and action 11 on GPU measurement review).
 
 ## Owner actions (open)
 
@@ -1959,6 +1998,6 @@ Nothing blocks M6-01 planning. Owner actions 1, 4, 6, and 8 to 16 remain open be
 
 ## Next
 
-**M6-01 — Publishable release candidate.** Add a new config without TM bilateral flows, regional shares, partner CSVs, or held OEA; build once outside Git, confirm `check:dist` with no exceptions, and test the visible bilateral-absent states. Follow the M6 task table in `docs/IMPLEMENTATION_PLAN.md`; no M6 implementation has begun in this planning PR.
+**M6-02 — Security controls.** A meta Content Security Policy with the theme script hashed or moved (D-132), a secret and private-data scan, a browser test showing no external requests, and workflow tests, as set out in `docs/IMPLEMENTATION_PLAN.md`.
 
 Owner actions 1, 4, 6, and 8 to 16 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.
