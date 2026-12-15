@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import contentSecurityPolicy from './scripts/vite/csp.ts';
 import { devData } from './scripts/vite/dev-data.ts';
 
 // Base path: "/" locally, "/AgriNexus_FAOSTAT/" for GitHub Pages (ADR 0003, R-ARCH-04).
@@ -9,7 +10,7 @@ const base = process.env.AGRINEXUS_BASE ?? '/';
 export default defineConfig({
   base,
   // devData applies to `vite` (dev server) only; builds never include release data (R-REL-05).
-  plugins: [react(), devData('releases', base)],
+  plugins: [react(), contentSecurityPolicy(), devData('releases', base)],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
