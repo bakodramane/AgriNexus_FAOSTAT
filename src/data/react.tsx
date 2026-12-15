@@ -30,6 +30,19 @@ export function useReleaseState(): ReleaseState {
   return useSyncExternalStore(client.subscribe, client.getState, client.getState);
 }
 
+/** Lazily loads `catalogue/domains.json` and `catalogue/derived-indicators.json` on demand (R-PERF). */
+export function useCatalogueExtras(): boolean {
+  const client = useDataClient();
+  const { release } = useReleaseState();
+  const ready = release?.catalogueExtrasLoaded ?? false;
+  useEffect(() => {
+    if (release && !release.catalogueExtrasLoaded) {
+      void client.ensureCatalogueExtras();
+    }
+  }, [client, release]);
+  return ready;
+}
+
 export type SeriesResult =
   | { status: 'idle'; observations: null; error: null }
   | { status: 'loading'; observations: null; error: null }

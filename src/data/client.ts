@@ -5,7 +5,7 @@ import { loadChecks, type ReleaseChecks } from './checks';
 import type { Observation, TradeIndex, TradeObservation, TradeRegions } from '@/core';
 import { type LoadedGeometry, loadGeometry } from './geometry';
 import { type AreaFile, hasLatestIndex, loadAreaLatest, loadLatestIndex } from './indexes';
-import { type LoadedRelease, loadRelease } from './release';
+import { loadCatalogueExtras, type LoadedRelease, loadRelease } from './release';
 import { DEFAULT_LIMITS, type ShardCacheLimits, ShardCache, shardsFor } from './shards';
 import { loadTradeIndex, loadTradeRegions, loadTradeShard, reporterFiles, type TradeFile } from './trade';
 import { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
@@ -41,6 +41,7 @@ export class DataClient {
   private geometryFor: { key: string; promise: Promise<LoadedGeometry | null> } | null = null;
   private checksFor: { key: string; promise: Promise<ReleaseChecks> } | null = null;
   private latestIndexFor: { key: string; promise: Promise<ReadonlyMap<string, AreaFile>> } | null = null;
+  private catalogueExtrasFor: { key: string; promise: Promise<void> } | null = null;
   /** Per-area latest values of the current release, most recent last; bounded (they are small). */
   private areaLatest = new Map<string, Promise<ReadonlyMap<string, Observation>>>();
   private static readonly MAX_AREAS = 24;
@@ -91,6 +92,7 @@ export class DataClient {
       if (seq !== this.loadSeq) return this.state; // a newer load superseded this one
       if (!previous || previous.pointer.manifest_sha256 !== release.pointer.manifest_sha256) {
         this.cache = new ShardCache(release, this.fetcher, this.limits);
+        this.catalogueExtrasFor = null;
         this.areaLatest = new Map();
         this.tradeIndexes = new Map();
         this.tradeShards = new Map();
@@ -103,6 +105,39 @@ export class DataClient {
       this.set(previous ? { status: 'stale', release: previous, error: code } : { status: 'error', release: null, error: code });
     }
     return this.state;
+  }
+
+  /**
+   * Lazily fetch and verify optional catalogue extras (`domains.json`, `derived-indicators.json`)
+   * once per loaded release, enriching the published `LoadedRelease` in place for subscribers.
+   */
+  ensureCatalogueExtras(): Promise<void> {
+    const { release } = this.state;
+    if (!release || release.catalogueExtrasLoaded) return Promise.resolve();
+    const key = release.pointer.manifest_sha256;
+    if (this.catalogueExtrasFor?.key === key) return this.catalogueExtrasFor.promise;
+    const promise = loadCatalogueExtras(release, this.fetcher)
+      .then(({ domains, derivedIndicators }) => {
+        const current = this.state.release;
+        if (!current || current.pointer.manifest_sha256 !== key) return;
+        const enriched: LoadedRelease = {
+          ...current,
+          domains,
+          derivedIndicators,
+          derivedBySeriesId: new Map(derivedIndicators.map((d) => [d.output_series_id, d])),
+          catalogueExtrasLoaded: true,
+        };
+        if (this.state.status === 'ready') {
+          this.set({ status: 'ready', release: enriched, error: null });
+        } else if (this.state.status === 'stale') {
+          this.set({ status: 'stale', release: enriched, error: this.state.error });
+        }
+      })
+      .catch(() => {
+        if (this.catalogueExtrasFor?.key === key) this.catalogueExtrasFor = null;
+      });
+    this.catalogueExtrasFor = { key, promise };
+    return promise;
   }
 
   /**

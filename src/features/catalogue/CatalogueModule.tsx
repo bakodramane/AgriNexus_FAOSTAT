@@ -24,7 +24,7 @@ import {
   serialiseHash,
   type ViewState,
 } from '@/core';
-import { useReleaseState } from '@/data';
+import { useCatalogueExtras, useReleaseState } from '@/data';
 import { formatNumber, useLang } from '@/i18n';
 import { GlossarySection } from './GlossarySection';
 import { SeriesDetail } from './SeriesDetail';
@@ -73,6 +73,7 @@ function provenanceBadge(series: Series, t: TFunction): string {
 export function CatalogueModule({ view, update }: CatalogueModuleProps) {
   const { t, lang } = useLang();
   const { release } = useReleaseState();
+  const extrasReady = useCatalogueExtras();
 
   const catState: CatalogueState = view.catalogue ?? DEFAULT_CATALOGUE_STATE;
 
@@ -143,7 +144,7 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
   );
   const domainCounts = useMemo(() => (release ? domainSummaryCounts(release.domains) : null), [release]);
 
-  if (!release || !ctx) {
+  if (!release || !ctx || !extrasReady) {
     return <p role="status">{t('data.loading')}</p>;
   }
 

@@ -10,7 +10,7 @@ import {
   type SearchEntry,
   type ViewState,
 } from '@/core';
-import { type LoadedRelease, tradeItems } from '@/data';
+import { type LoadedRelease, tradeItems, useDataClient } from '@/data';
 import { useLang } from '@/i18n';
 
 interface UniversalSearchProps {
@@ -20,22 +20,32 @@ interface UniversalSearchProps {
 
 export function UniversalSearch({ release, update }: UniversalSearchProps) {
   const { t, lang } = useLang();
+  const client = useDataClient();
   const inputId = useId();
   const listboxId = useId();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const [engaged, setEngaged] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const engage = () => {
+    if (!engaged) setEngaged(true);
+    if (release && !release.catalogueExtrasLoaded) {
+      void client.ensureCatalogueExtras();
+    }
+  };
+
+  // Defer building the 800+ entry search index until first focus/input so cold map loads pay zero search CPU (R-PERF).
   const index = useMemo(() => {
-    if (!release) return null;
+    if (!engaged || !release) return null;
     return buildSearchIndex({
       geographies: release.geographies,
       series: release.series,
       domains: release.domains,
       tradeItemCodes: new Set(tradeItems(release).keys()),
     });
-  }, [release]);
+  }, [engaged, release]);
 
   const results = useMemo(() => {
     if (!index || !query.trim()) return [];
@@ -172,13 +182,15 @@ export function UniversalSearch({ release, update }: UniversalSearchProps) {
           aria-controls={listboxId}
           aria-activedescendant={activeOptionId}
           placeholder={t('search.placeholder')}
-          disabled={!index}
+          disabled={!release}
           value={query}
           data-testid="universal-search-input"
           onFocus={() => {
+            engage();
             if (hasQuery) setOpen(true);
           }}
           onChange={(e) => {
+            engage();
             setQuery(e.target.value);
             setOpen(true);
             setActiveIndex(-1);

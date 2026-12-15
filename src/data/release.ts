@@ -36,10 +36,12 @@ export interface LoadedRelease {
   geographies: Geography[];
   periods: Period[];
   sources: SourceRelease[];
-  /** Live FAOSTAT domain inventory (contracts 1.16.0); null on older releases. */
+  /** Live FAOSTAT domain inventory (contracts 1.16.0); null on older releases or before lazy catalogue load. */
   domains: DomainInventory | null;
-  /** Derived indicator method records (contracts 1.6.0); empty when absent. */
+  /** Derived indicator method records (contracts 1.6.0); empty when absent or before lazy catalogue load. */
   derivedIndicators: DerivedIndicator[];
+  /** True once optional catalogue extras (domains.json, derived-indicators.json) have been loaded or are absent. */
+  catalogueExtrasLoaded: boolean;
   seriesById: ReadonlyMap<string, Series>;
   geoById: ReadonlyMap<string, Geography>;
   periodById: ReadonlyMap<string, Period>;
@@ -89,18 +91,15 @@ export async function loadRelease(base: string, fetcher: Fetcher, signal?: Abort
 
   const get = async (path: string) =>
     (await fetchJson(fetcher, joinPath(root, path), expectedFor(fileByPath, path), signal)).json;
-  const [series, geographies, periods, sources, domains, derivedIndicators] = await Promise.all([
+  // Defer optional catalogue extras (domains.json ~16 KiB gzip, derived-indicators.json ~7 KiB gzip)
+  // off the critical cold-map path (M5-12, R-PERF); loaded on demand by Catalogue and Universal Search.
+  const [series, geographies, periods, sources] = await Promise.all([
     get(CATALOGUE_FILES.series).then(checkSeries),
     get(CATALOGUE_FILES.geographies).then(checkGeographies),
     get(CATALOGUE_FILES.periods).then(checkPeriods),
     get(CATALOGUE_FILES.sources).then(checkSources),
-    fileByPath.has(CATALOGUE_FILES.domains)
-      ? get(CATALOGUE_FILES.domains).then((v) => checkDomainInventory(v, pointer))
-      : Promise.resolve(null),
-    fileByPath.has(CATALOGUE_FILES.derived)
-      ? get(CATALOGUE_FILES.derived).then(checkDerivedIndicators)
-      : Promise.resolve<DerivedIndicator[]>([]),
   ]);
+  const hasExtras = fileByPath.has(CATALOGUE_FILES.domains) || fileByPath.has(CATALOGUE_FILES.derived);
   for (const s of sources) {
     if (s.release_id !== pointer.release_id) {
       throw new DataError('mixed_release', `source ${s.source_release_id} belongs to ${s.release_id}`);
@@ -115,16 +114,39 @@ export async function loadRelease(base: string, fetcher: Fetcher, signal?: Abort
     geographies,
     periods,
     sources,
-    domains,
-    derivedIndicators,
+    domains: null,
+    derivedIndicators: [],
+    catalogueExtrasLoaded: !hasExtras,
     seriesById: new Map(series.map((s) => [s.series_id, s])),
     geoById: new Map(geographies.map((g) => [g.geo_id, g])),
     periodById: new Map(periods.map((p) => [p.period_id, p])),
     sourceById: new Map(sources.map((s) => [s.source_release_id, s])),
-    derivedBySeriesId: new Map(derivedIndicators.map((d) => [d.output_series_id, d])),
+    derivedBySeriesId: new Map(),
     coverageBySeriesId: new Map(manifest.coverage.map((c) => [c.series_id, c])),
     fileByPath,
   };
+}
+
+/**
+ * Load optional catalogue extras (`catalogue/domains.json` and `catalogue/derived-indicators.json`)
+ * on demand, verified against the already-loaded release manifest hashes (R-REL-01, R-PERF).
+ */
+export async function loadCatalogueExtras(
+  release: LoadedRelease,
+  fetcher: Fetcher,
+  signal?: AbortSignal,
+): Promise<{ domains: DomainInventory | null; derivedIndicators: DerivedIndicator[] }> {
+  const get = async (path: string) =>
+    (await fetchJson(fetcher, joinPath(release.root, path), expectedFor(release.fileByPath, path), signal)).json;
+  const [domains, derivedIndicators] = await Promise.all([
+    release.fileByPath.has(CATALOGUE_FILES.domains)
+      ? get(CATALOGUE_FILES.domains).then((v) => checkDomainInventory(v, release.pointer))
+      : Promise.resolve(null),
+    release.fileByPath.has(CATALOGUE_FILES.derived)
+      ? get(CATALOGUE_FILES.derived).then(checkDerivedIndicators)
+      : Promise.resolve<DerivedIndicator[]>([]),
+  ]);
+  return { domains, derivedIndicators };
 }
 
 /** Per-source as-of dates for display (R-REL-03): edition and retrieval date of each source. */
