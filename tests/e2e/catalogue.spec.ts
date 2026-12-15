@@ -1,7 +1,7 @@
 // Data Catalogue and Universal Search e2e tests (M5-06; R-FAO-01, R-FAO-05, R-EXP-01, R-UX-01,
 // P-CA-01, P-SH-09, P-SH-19). Runs on desktop and 360 px in EN and FR with axe-core checks.
 import { expectNoAxeViolations } from './axe';
-import { expect, test } from './data';
+import { expect, serveRelease, test } from './data';
 
 test('Data Catalogue filters, URL round-trip, series entry, all three domain states, glossary, and FR (M5-06)', async ({ page }) => {
   await page.goto('./#/catalogue?v=1');
@@ -116,4 +116,55 @@ test('Universal search works by keyboard only, accent-insensitively in EN and FR
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/(agriculture|catalogue)/);
+});
+
+test('Tampered catalogue/domains.json shows visible alert with retry, keeps maps and search working, and passes axe (R-REL-01, M5-12)', async ({ page }) => {
+  let tamper = true;
+  await serveRelease(page, (path, body) =>
+    tamper && path.endsWith('catalogue/domains.json') ? Buffer.concat([body, Buffer.from(' ')]) : body,
+  );
+
+  // 1. Catalogue shows role="alert" verification error with Retry button, and passes axe.
+  await page.goto('./#/catalogue?v=1');
+  const alert = page.getByTestId('catalogue-extras-error');
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveAttribute('role', 'alert');
+  await expect(alert).toContainText('checksum');
+  await expect(page.getByTestId('catalogue-extras-retry')).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  // 2. Example gallery and series detail also show the alert instead of staying on "Loading…".
+  await page.goto('./#/catalogue?v=1&cv=examples');
+  await expect(alert).toBeVisible();
+  await page.goto('./#/catalogue/faostat.qcl.56.5510?v=1');
+  await expect(alert).toBeVisible();
+
+  // 3. Universal Search still searches geographies/series and warns that domain results are unavailable.
+  const searchInput = page.getByTestId('universal-search-input');
+  await searchInput.focus();
+  await searchInput.fill("cote d'ivoire");
+  await expect(page.getByTestId('universal-search-results')).toContainText("Côte d'Ivoire");
+  const searchNote = page.getByTestId('universal-search-domains-error');
+  await expect(searchNote).toBeVisible();
+  await expect(searchNote).toHaveAttribute('role', 'alert');
+  await expect(searchNote).toContainText('domain results');
+
+  // 4. Map pages still work cleanly when catalogue extras fail.
+  await page.goto('./#/agriculture?v=1');
+  await expect(page.getByTestId('map-legend')).toBeVisible();
+  await expect(page.getByTestId('boundary-disclaimer')).toBeVisible();
+  await expect(page.getByTestId('catalogue-extras-error')).toHaveCount(0);
+
+  // 5. French Catalogue alert renders in French and passes axe.
+  await page.goto('./#/catalogue?v=1&lang=fr');
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('empreinte');
+  await expect(page.getByTestId('catalogue-extras-retry')).toHaveText('Réessayer');
+  await expectNoAxeViolations(page);
+
+  // 6. Once domains.json is valid again, clicking Retry recovers cleanly.
+  tamper = false;
+  await page.getByTestId('catalogue-extras-retry').click();
+  await expect(page.getByTestId('catalogue-domain-counts')).toBeVisible();
+  await expect(alert).toHaveCount(0);
 });

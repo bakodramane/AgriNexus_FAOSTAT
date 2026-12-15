@@ -260,6 +260,12 @@ a:focus-visible {
   margin-left: auto;
 }
 
+.shell__search-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--fg);
+}
+
 .shell__brand {
   margin: 0;
   font-size: 1.5rem;

@@ -5,7 +5,7 @@ import { loadChecks, type ReleaseChecks } from './checks';
 import type { Observation, TradeIndex, TradeObservation, TradeRegions } from '@/core';
 import { type LoadedGeometry, loadGeometry } from './geometry';
 import { type AreaFile, hasLatestIndex, loadAreaLatest, loadLatestIndex } from './indexes';
-import { type LoadedRelease, loadRelease } from './release';
+import { loadCatalogueExtras, type LoadedRelease, loadRelease } from './release';
 import { DEFAULT_LIMITS, type ShardCacheLimits, ShardCache, shardsFor } from './shards';
 import { loadTradeIndex, loadTradeRegions, loadTradeShard, reporterFiles, type TradeFile } from './trade';
 import { DataError, type DataErrorCode, defaultFetcher, type Fetcher, isAbort } from './verified';
@@ -16,6 +16,12 @@ export type ReleaseState =
   /** The reload failed: the previous release stays in use and the error is reported. */
   | { status: 'stale'; release: LoadedRelease; error: DataErrorCode }
   | { status: 'error'; release: null; error: DataErrorCode };
+
+export type CatalogueExtrasState =
+  | { status: 'idle'; error: null }
+  | { status: 'loading'; error: null }
+  | { status: 'ready'; error: null }
+  | { status: 'failed'; error: DataErrorCode };
 
 export interface DataClientOptions {
   fetcher?: Fetcher;
@@ -33,6 +39,7 @@ export interface TradeRowsResult {
 
 export class DataClient {
   private state: ReleaseState = { status: 'loading', release: null, error: null };
+  private catalogueExtrasState: CatalogueExtrasState = { status: 'idle', error: null };
   private cache: ShardCache | null = null;
   private readonly listeners = new Set<() => void>();
   private readonly fetcher: Fetcher;
@@ -41,6 +48,7 @@ export class DataClient {
   private geometryFor: { key: string; promise: Promise<LoadedGeometry | null> } | null = null;
   private checksFor: { key: string; promise: Promise<ReleaseChecks> } | null = null;
   private latestIndexFor: { key: string; promise: Promise<ReadonlyMap<string, AreaFile>> } | null = null;
+  private catalogueExtrasFor: { key: string; promise: Promise<CatalogueExtrasState> } | null = null;
   /** Per-area latest values of the current release, most recent last; bounded (they are small). */
   private areaLatest = new Map<string, Promise<ReadonlyMap<string, Observation>>>();
   private static readonly MAX_AREAS = 24;
@@ -60,14 +68,26 @@ export class DataClient {
 
   getState = (): ReleaseState => this.state;
 
+  getCatalogueExtrasState = (): CatalogueExtrasState => this.catalogueExtrasState;
+
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
 
+  private notify(): void {
+    for (const l of this.listeners) l();
+  }
+
   private set(next: ReleaseState): void {
     this.state = next;
-    for (const l of this.listeners) l();
+    this.notify();
+  }
+
+  private setCatalogueExtras(next: CatalogueExtrasState): void {
+    if (this.catalogueExtrasState.status === next.status && this.catalogueExtrasState.error === next.error) return;
+    this.catalogueExtrasState = next;
+    this.notify();
   }
 
   private started: Promise<ReleaseState> | null = null;
@@ -91,6 +111,10 @@ export class DataClient {
       if (seq !== this.loadSeq) return this.state; // a newer load superseded this one
       if (!previous || previous.pointer.manifest_sha256 !== release.pointer.manifest_sha256) {
         this.cache = new ShardCache(release, this.fetcher, this.limits);
+        this.catalogueExtrasFor = null;
+        this.catalogueExtrasState = release.catalogueExtrasLoaded
+          ? { status: 'ready', error: null }
+          : { status: 'idle', error: null };
         this.areaLatest = new Map();
         this.tradeIndexes = new Map();
         this.tradeShards = new Map();
@@ -103,6 +127,57 @@ export class DataClient {
       this.set(previous ? { status: 'stale', release: previous, error: code } : { status: 'error', release: null, error: code });
     }
     return this.state;
+  }
+
+  /**
+   * Lazily fetch and verify optional catalogue extras (`domains.json`, `derived-indicators.json`)
+   * once per loaded release, enriching the published `LoadedRelease` in place for subscribers.
+   * Failures are recorded in `catalogueExtrasState` with their `DataErrorCode` (R-REL-01) and are
+   * not cached, so a later retry calls `loadCatalogueExtras` again.
+   */
+  ensureCatalogueExtras(): Promise<CatalogueExtrasState> {
+    const { release } = this.state;
+    if (!release) return Promise.resolve(this.catalogueExtrasState);
+    if (release.catalogueExtrasLoaded) {
+      this.setCatalogueExtras({ status: 'ready', error: null });
+      return Promise.resolve(this.catalogueExtrasState);
+    }
+    const key = release.pointer.manifest_sha256;
+    if (this.catalogueExtrasFor?.key === key) return this.catalogueExtrasFor.promise;
+    const cache: RequestCache = this.catalogueExtrasState.status === 'failed' ? 'reload' : 'default';
+    this.setCatalogueExtras({ status: 'loading', error: null });
+    const promise = loadCatalogueExtras(release, this.fetcher, undefined, cache)
+      .then(({ domains, derivedIndicators }) => {
+        const current = this.state.release;
+        if (!current || current.pointer.manifest_sha256 !== key) return this.catalogueExtrasState;
+        const enriched: LoadedRelease = {
+          ...current,
+          domains,
+          derivedIndicators,
+          derivedBySeriesId: new Map(derivedIndicators.map((d) => [d.output_series_id, d])),
+          catalogueExtrasLoaded: true,
+        };
+        this.catalogueExtrasState = { status: 'ready', error: null };
+        if (this.state.status === 'ready') {
+          this.set({ status: 'ready', release: enriched, error: null });
+        } else if (this.state.status === 'stale') {
+          this.set({ status: 'stale', release: enriched, error: this.state.error });
+        } else {
+          this.notify();
+        }
+        return this.catalogueExtrasState;
+      })
+      .catch((err: unknown) => {
+        if (this.catalogueExtrasFor?.key === key) this.catalogueExtrasFor = null;
+        if (isAbort(err) || this.state.release?.pointer.manifest_sha256 !== key) {
+          return this.catalogueExtrasState;
+        }
+        const code: DataErrorCode = err instanceof DataError ? err.code : 'invalid';
+        this.setCatalogueExtras({ status: 'failed', error: code });
+        return this.catalogueExtrasState;
+      });
+    this.catalogueExtrasFor = { key, promise };
+    return promise;
   }
 
   /**

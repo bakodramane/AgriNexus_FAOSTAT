@@ -3,7 +3,7 @@
 // tied to the release they came from, so a reload never shows a mix of two releases (R-REL-03).
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { fixedDimensions, latestObservation, type Observation, type TradeRegions } from '@/core';
-import type { DataClient, ReleaseState, TradeRowsResult } from './client';
+import type { CatalogueExtrasState, DataClient, ReleaseState, TradeRowsResult } from './client';
 import type { ReleaseChecks } from './checks';
 import type { LoadedGeometry } from './geometry';
 import { hasFixedDimensionLatestIndex, hasLatestIndex } from './indexes';
@@ -28,6 +28,27 @@ export function useDataClient(): DataClient {
 export function useReleaseState(): ReleaseState {
   const client = useDataClient();
   return useSyncExternalStore(client.subscribe, client.getState, client.getState);
+}
+
+/**
+ * Subscribes to the deferred catalogue extras (`catalogue/domains.json`, `catalogue/derived-indicators.json`)
+ * load state (`idle` | `loading` | `ready` | `failed`). When `load` is true (default), triggers
+ * `ensureCatalogueExtras()` while the state is `idle` (never auto-retrying on failure; callers retry explicitly).
+ */
+export function useCatalogueExtras(load = true): CatalogueExtrasState {
+  const client = useDataClient();
+  const { release } = useReleaseState();
+  const extras = useSyncExternalStore(
+    client.subscribe,
+    client.getCatalogueExtrasState,
+    client.getCatalogueExtrasState,
+  );
+  useEffect(() => {
+    if (load && release && !release.catalogueExtrasLoaded && extras.status === 'idle') {
+      void client.ensureCatalogueExtras();
+    }
+  }, [client, load, release, extras.status]);
+  return extras;
 }
 
 export type SeriesResult =

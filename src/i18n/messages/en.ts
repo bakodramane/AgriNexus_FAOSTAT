@@ -39,6 +39,7 @@ export const en = {
   },
   data: {
     loading: 'Loading the data release…',
+    retry: 'Retry',
     none: 'No data release is available yet, so no data is shown.',
     staleRelease: 'A newer data release could not be loaded. Still showing release {{id}}.',
     errors: {
@@ -1010,6 +1011,7 @@ export const en = {
     noResults: 'No matching country, indicator, commodity, or domain in this release.',
     resultsAnnouncement: '{{count}} results available. Use up and down arrows to move, Enter to open, Escape to close.',
     activeAnnouncement: '{{label}} ({{kind}}, {{code}})',
+    domainsUnavailable: 'FAOSTAT domain results could not be verified and are unavailable. Country, indicator, and commodity search still works.',
     kinds: {
       area: 'Area',
       commodity: 'Commodity',

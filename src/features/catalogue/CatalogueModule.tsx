@@ -24,7 +24,7 @@ import {
   serialiseHash,
   type ViewState,
 } from '@/core';
-import { useReleaseState } from '@/data';
+import { useCatalogueExtras, useDataClient, useReleaseState } from '@/data';
 import { formatNumber, useLang } from '@/i18n';
 import { GlossarySection } from './GlossarySection';
 import { SeriesDetail } from './SeriesDetail';
@@ -72,7 +72,9 @@ function provenanceBadge(series: Series, t: TFunction): string {
 
 export function CatalogueModule({ view, update }: CatalogueModuleProps) {
   const { t, lang } = useLang();
+  const client = useDataClient();
   const { release } = useReleaseState();
+  const extras = useCatalogueExtras();
 
   const catState: CatalogueState = view.catalogue ?? DEFAULT_CATALOGUE_STATE;
 
@@ -144,6 +146,28 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
   const domainCounts = useMemo(() => (release ? domainSummaryCounts(release.domains) : null), [release]);
 
   if (!release || !ctx) {
+    return <p role="status">{t('data.loading')}</p>;
+  }
+
+  if (extras.status === 'failed') {
+    return (
+      <section className="catalogue" data-testid="catalogue-module">
+        <div className="catalogue__error" role="alert" data-testid="catalogue-extras-error">
+          <p>{t(`data.errors.${extras.error}`)}</p>
+          <button
+            type="button"
+            className="catalogue__btn"
+            data-testid="catalogue-extras-retry"
+            onClick={() => void client.ensureCatalogueExtras()}
+          >
+            {t('data.retry')}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (extras.status !== 'ready') {
     return <p role="status">{t('data.loading')}</p>;
   }
 

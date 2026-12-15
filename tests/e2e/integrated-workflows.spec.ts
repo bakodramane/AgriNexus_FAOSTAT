@@ -24,6 +24,49 @@ function parsePngDimensions(buf: Buffer): { width: number; height: number } {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
+/** Minimal RFC 4180 CSV parser (strips UTF-8 BOM, handles quoted fields with commas/quotes). */
+function parseCsvRows(csv: string): { headers: string[]; rows: string[][] } {
+  const text = csv.replace(/^\uFEFF/, '');
+  const records: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[i + 1] === '\n') i += 1;
+      row.push(cell);
+      if (row.some((c) => c !== '')) records.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell !== '' || row.length > 0) {
+    row.push(cell);
+    if (row.some((c) => c !== '')) records.push(row);
+  }
+  const [headers = [], ...rows] = records;
+  return { headers, rows };
+}
+
 async function captureShareUrl(page: Page, expectedRelease: string): Promise<string> {
   await page.getByTestId('share-link').click();
   const fallback = page.getByTestId('share-link-input');
@@ -95,7 +138,7 @@ for (const target of TARGETS) {
       await target.setup(page);
     });
 
-    test(`[IW-01${tag}] one URL reaches all four themes plus Compare, Profile, Catalogue, and Build with one release load`, async ({
+    test(`[IW-01a${tag}] one URL reaches all four themes plus Compare, Profile, Catalogue, and Build with one release load (axe on Overview and all four themes)`, async ({
       page,
     }) => {
       const currentReqs: string[] = [];
@@ -110,30 +153,71 @@ for (const target of TARGETS) {
       await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible({ timeout: 25_000 });
       await expectNoAxeViolations(page);
 
-      const navStops: Array<{ navLabel: string; readyTestId?: string; runAxe?: boolean }> = [
+      const themeStops: Array<{ navLabel: string; readyTestId: string }> = [
         { navLabel: 'Agriculture', readyTestId: 'values-table' },
         { navLabel: 'Food security', readyTestId: 'values-table' },
         { navLabel: 'Trade', readyTestId: 'values-table' },
-        { navLabel: 'Climate & Resources', readyTestId: 'values-table', runAxe: true },
+        { navLabel: 'Climate & Resources', readyTestId: 'values-table' },
+      ];
+      const workspaceStops: Array<{ navLabel: string; readyTestId?: string }> = [
         { navLabel: 'Compare' },
         { navLabel: 'Country profile' },
         { navLabel: 'Data catalogue', readyTestId: 'catalogue-module' },
-        { navLabel: 'Build with FAOSTAT', readyTestId: 'build-module', runAxe: true },
+        { navLabel: 'Build with FAOSTAT', readyTestId: 'build-module' },
       ];
 
       const nav = page.getByRole('navigation', { name: 'Modules' });
-      for (const stop of navStops) {
+      for (const stop of themeStops) {
+        await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
+        await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
+        await expect(page.getByTestId(stop.readyTestId)).toBeVisible({ timeout: 25_000 });
+        await expectNoAxeViolations(page);
+      }
+      // Continue through the remaining four workspaces in the same session to verify single-release load across all 9 modules.
+      for (const stop of workspaceStops) {
         await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
         await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
         if (stop.readyTestId) {
           await expect(page.getByTestId(stop.readyTestId)).toBeVisible({ timeout: 25_000 });
         }
-        if (stop.runAxe) {
-          await expectNoAxeViolations(page);
-        }
       }
 
       // Single-release architecture: current.json and entry.json are each requested exactly once per session.
+      expect(currentReqs).toHaveLength(1);
+      expect(entryReqs).toHaveLength(1);
+    });
+
+    test(`[IW-01b${tag}] Compare, Profile, Catalogue, and Build pass axe from shell navigation with one release load`, async ({
+      page,
+    }) => {
+      const currentReqs: string[] = [];
+      const entryReqs: string[] = [];
+      page.on('request', (req) => {
+        const pathname = new URL(req.url()).pathname;
+        if (/\/data\/current\.json$/.test(pathname)) currentReqs.push(pathname);
+        if (/\/data\/[^/]+\/entry\.json$/.test(pathname)) entryReqs.push(pathname);
+      });
+
+      await page.goto('./#/overview?v=1');
+      await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible({ timeout: 25_000 });
+
+      const workspaceStops: Array<{ navLabel: string; readyTestId?: string }> = [
+        { navLabel: 'Compare' },
+        { navLabel: 'Country profile' },
+        { navLabel: 'Data catalogue', readyTestId: 'catalogue-module' },
+        { navLabel: 'Build with FAOSTAT', readyTestId: 'build-module' },
+      ];
+
+      const nav = page.getByRole('navigation', { name: 'Modules' });
+      for (const stop of workspaceStops) {
+        await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
+        await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
+        if (stop.readyTestId) {
+          await expect(page.getByTestId(stop.readyTestId)).toBeVisible({ timeout: 25_000 });
+        }
+        await expectNoAxeViolations(page);
+      }
+
       expect(currentReqs).toHaveLength(1);
       expect(entryReqs).toHaveLength(1);
     });
@@ -328,35 +412,39 @@ for (const target of TARGETS) {
         name: string;
         hash: string;
         seriesId: string;
-        expectedPeriodPattern: RegExp;
+        periodIdFromDisplayed: (displayed: string) => string;
         expectedSeriesPattern: RegExp;
       }> = [
         {
           name: 'Agriculture',
           hash: `./#/agriculture/${target.countryGeo}?v=1&i=faostat.qcl.56.5510&p=2024`,
           seriesId: 'faostat.qcl.56.5510',
-          expectedPeriodPattern: /2024/,
+          periodIdFromDisplayed: (displayed) => displayed.trim(),
           expectedSeriesPattern: /Maize production/i,
         },
         {
           name: 'Food security',
           hash: `./#/food-security/${target.countryGeo}?v=1&i=faostat.fs.210041.6121`,
           seriesId: 'faostat.fs.210041.6121',
-          expectedPeriodPattern: /\d{4}–\d{4}/,
+          periodIdFromDisplayed: (displayed) => displayed.trim().replace('–', '-'),
           expectedSeriesPattern: /Prevalence of undernourishment/i,
         },
         {
           name: 'Trade',
           hash: `./#/trade/${target.countryGeo}?v=1&i=faostat.tcl.15.5610&p=2024`,
           seriesId: 'faostat.tcl.15.5610',
-          expectedPeriodPattern: /2024/,
+          periodIdFromDisplayed: (displayed) => displayed.trim(),
           expectedSeriesPattern: /wheat/i,
         },
         {
           name: 'Climate',
           hash: `./#/climate/${target.countryGeo}?v=1&i=faostat.et.7020.7271`,
           seriesId: 'faostat.et.7020.7271',
-          expectedPeriodPattern: /\d{4}/,
+          periodIdFromDisplayed: (displayed) => {
+            const match = displayed.match(/(\d{4})/);
+            if (!match) throw new Error(`Expected 4-digit year in Climate displayed period "${displayed}"`);
+            return `met-${match[1]}`;
+          },
           expectedSeriesPattern: /Temperature change/i,
         },
       ];
@@ -366,8 +454,14 @@ for (const target of TARGETS) {
         await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 25_000 });
         await expect(page.getByTestId('values-table')).toContainText(target.countryName, { timeout: 25_000 });
 
+        const displayedPeriod = ((await page.getByTestId('period-value').textContent()) ?? '').trim();
+        expect(displayedPeriod, `${view.name} displayed period must be non-empty`).not.toBe('');
+        const expectedPeriodId = view.periodIdFromDisplayed(displayedPeriod);
+
         const headingText = (await page.locator('#main h2').first().textContent()) ?? '';
-        expect(headingText, `${view.name} heading should name period`).toMatch(view.expectedPeriodPattern);
+        expect(headingText, `${view.name} heading should name displayed period "${displayedPeriod}"`).toContain(
+          displayedPeriod,
+        );
 
         // Open Reproduce panel to download period CSV + metadata JSON.
         await page.getByTestId('reproduce-toggle').click();
@@ -376,10 +470,35 @@ for (const target of TARGETS) {
           page.getByTestId('reproduce-dl-period-csv').click(),
         ]);
         const csvText = (await readDownloadBuffer(csvDl)).toString('utf8');
-        expect(csvText).toContain('series_id,series_label,provenance_class,domain,item_code,item_label,element_code');
-        expect(csvText).toContain('source_release_id,transformation_id,source_row_ref,source_note');
-        expect(csvText).toContain(view.seriesId);
-        expect(csvText).toContain(target.countryGeo);
+        const { headers, rows } = parseCsvRows(csvText);
+        expect(rows.length, `${view.name} CSV must contain exported rows`).toBeGreaterThan(0);
+
+        const col = (name: string) => {
+          const idx = headers.indexOf(name);
+          expect(idx, `${view.name} CSV must include column ${name}`).toBeGreaterThanOrEqual(0);
+          return idx;
+        };
+        const seriesCol = col('series_id');
+        const geoCol = col('geo_id');
+        const periodCol = col('period_id');
+        const provenanceCol = col('provenance_class');
+        const sourceReleaseCol = col('source_release_id');
+        col('transformation_id');
+        col('source_row_ref');
+        col('source_note');
+
+        // Every exported row matches the displayed series and exact displayed period, with provenance populated.
+        for (const r of rows) {
+          expect(r[seriesCol], `${view.name} CSV row series_id`).toBe(view.seriesId);
+          expect(r[periodCol], `${view.name} CSV row period_id`).toBe(expectedPeriodId);
+          expect(r[provenanceCol], `${view.name} CSV row provenance_class`).not.toBe('');
+          expect(r[sourceReleaseCol], `${view.name} CSV row source_release_id`).not.toBe('');
+        }
+        // The selected area on screen is present in the exported geo_id column.
+        expect(
+          rows.some((r) => r[geoCol] === target.countryGeo),
+          `${view.name} CSV geo_id column must contain ${target.countryGeo}`,
+        ).toBe(true);
 
         const [metaDl] = await Promise.all([
           page.waitForEvent('download'),
@@ -395,7 +514,7 @@ for (const target of TARGETS) {
           : meta.series.series_id === view.seriesId;
         expect(seriesMatch, `${view.name} metadata JSON must name ${view.seriesId}`).toBe(true);
 
-        // Download captioned SVG & PNG and verify caption matches series, period, and release.
+        // Download captioned SVG & PNG and verify SVG caption matches exact series, displayed period, and release.
         const [svgDl] = await Promise.all([
           page.waitForEvent('download'),
           page.getByTestId('export-map-svg').click(),
@@ -404,8 +523,9 @@ for (const target of TARGETS) {
         expect(svgText).toContain('data-export-section="caption"');
         expect(svgText).toContain(target.releaseId);
         expect(svgText).toMatch(view.expectedSeriesPattern);
-        expect(svgText).toMatch(view.expectedPeriodPattern);
+        expect(svgText).toContain(displayedPeriod);
 
+        // PNG rasterises the same composeCaptionedSvg document; ImageExportButtons exposes no separate PNG caption DOM hook.
         const [pngDl] = await Promise.all([
           page.waitForEvent('download'),
           page.getByTestId('export-map-png').click(),

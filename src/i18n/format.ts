@@ -130,7 +130,14 @@ export function formatDate(iso: string | null | undefined, lang: Lang): string {
   if (!iso) return NO_VALUE;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(LOCALE_TAGS[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
+  const formatted = new Intl.DateTimeFormat(LOCALE_TAGS[lang], {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(d);
+  // French typography writes the first day of the month with the ordinal "1er" (R-UX-07).
+  return lang === 'fr' && d.getUTCDate() === 1 ? formatted.replace(/^1\b/, '1er') : formatted;
 }
 
 const collators = new Map<Lang, (a: string, b: string) => number>();

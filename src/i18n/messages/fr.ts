@@ -39,6 +39,7 @@ export const fr: Messages = {
   },
   data: {
     loading: 'Chargement de la publication de données…',
+    retry: 'Réessayer',
     none: 'Aucune publication de données n’est encore disponible\u202f; aucune donnée n’est affichée.',
     staleRelease: 'Une publication de données plus récente n’a pas pu être chargée. La publication {{id}} reste affichée.',
     errors: {
@@ -1010,6 +1011,7 @@ export const fr: Messages = {
     noResults: 'Aucun pays, indicateur, produit ou domaine correspondant dans cette édition.',
     resultsAnnouncement: '{{count}} résultats disponibles. Utilisez les flèches haut et bas pour naviguer, Entrée pour ouvrir, Échap pour fermer.',
     activeAnnouncement: '{{label}} ({{kind}}, {{code}})',
+    domainsUnavailable: 'Les résultats des domaines FAOSTAT n’ont pas pu être vérifiés et sont indisponibles. La recherche de pays, d’indicateurs et de produits reste disponible.',
     kinds: {
       area: 'Zone',
       commodity: 'Produit',

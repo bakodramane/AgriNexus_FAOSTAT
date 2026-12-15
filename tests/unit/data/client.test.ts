@@ -586,3 +586,62 @@ describe('series indexes and latest values (contracts 1.9.0, ADR 0006)', () => {
     expect(await codeOf(injected.client.latest('m49:854'))).toBe('invalid');
   });
 });
+
+describe('deferred catalogue extras (R-REL-01, R-PERF)', () => {
+  const DOMAINS = '/data/fixture-0001/catalogue/domains.json';
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  it('records integrity failure on a tampered domains.json, recovers on retry, and clears on a new release load', async () => {
+    const validFiles = await buildFakeRelease({ domains: true });
+    const validDomains = validFiles.get(DOMAINS) as Uint8Array;
+    const tampered = new Map(validFiles);
+    tampered.set(DOMAINS, enc.encode(dec.decode(validDomains).replace('Crops and livestock products', 'Tampered')));
+
+    const server = fakeServer(tampered);
+    const client = new DataClient(BASE, { fetcher: server.fetcher });
+    const statuses: string[] = [];
+    client.subscribe(() => statuses.push(client.getCatalogueExtrasState().status));
+
+    const loaded = await client.load();
+    expect(loaded.status).toBe('ready');
+    expect(loaded.release?.catalogueExtrasLoaded).toBe(false);
+    expect(client.getCatalogueExtrasState()).toEqual({ status: 'idle', error: null });
+    // Cold release load does not request catalogue/domains.json.
+    expect(server.requests).not.toContain(DOMAINS);
+
+    // 1. Hash mismatch puts extras into failed state with integrity code; release stays usable.
+    const failed = await client.ensureCatalogueExtras();
+    expect(failed).toEqual({ status: 'failed', error: 'integrity' });
+    expect(client.getCatalogueExtrasState()).toEqual({ status: 'failed', error: 'integrity' });
+    expect(client.getState().status).toBe('ready');
+    expect(client.getState().release?.catalogueExtrasLoaded).toBe(false);
+    expect(statuses).toContain('loading');
+    expect(statuses).toContain('failed');
+
+    // 2. Restoring the valid file and retrying succeeds and enriches the release.
+    server.files.set(DOMAINS, validDomains);
+    const recovered = await client.ensureCatalogueExtras();
+    expect(recovered).toEqual({ status: 'ready', error: null });
+    expect(client.getCatalogueExtrasState()).toEqual({ status: 'ready', error: null });
+    expect(client.getState().release?.catalogueExtrasLoaded).toBe(true);
+    expect(client.getState().release?.domains?.domains.map((d) => d.code)).toEqual(['QCL']);
+
+    // 3. Loading a new release with extras clears the old state back to idle.
+    const nextWithExtras = await buildFakeRelease({ releaseId: 'fixture-0002', domains: true });
+    for (const [k, v] of nextWithExtras) server.files.set(k, v);
+    await client.load();
+    expect(client.getState().release?.pointer.release_id).toBe('fixture-0002');
+    expect(client.getCatalogueExtrasState()).toEqual({ status: 'idle', error: null });
+
+    // 4. Failing on release 2 then loading release 3 (without extras) clears the failed state to ready.
+    const domains2 = '/data/fixture-0002/catalogue/domains.json';
+    server.files.delete(domains2);
+    expect(await client.ensureCatalogueExtras()).toEqual({ status: 'failed', error: 'http' });
+    const nextWithoutExtras = await buildFakeRelease({ releaseId: 'fixture-0003', domains: false });
+    for (const [k, v] of nextWithoutExtras) server.files.set(k, v);
+    await client.load();
+    expect(client.getState().release?.pointer.release_id).toBe('fixture-0003');
+    expect(client.getCatalogueExtrasState()).toEqual({ status: 'ready', error: null });
+  });
+});

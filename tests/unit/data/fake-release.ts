@@ -124,6 +124,8 @@ export interface FakeOptions {
   boundary?: (collection: { features: Record<string, unknown>[] }) => void;
   /** Publish validation.json with this body (listed and hashed like any file). */
   validation?: unknown;
+  /** Publish a minimal catalogue/domains.json (contracts 1.16.0, deferred catalogue extras). */
+  domains?: boolean;
   /** The series' fixed-scale classes, as the release builder writes them (contracts 1.8.0). */
   fixedClasses?: Record<string, unknown>;
   /**
@@ -192,6 +194,48 @@ export async function buildFakeRelease(opts: FakeOptions = {}): Promise<Map<stri
   }
   const extra = (opts.extraSources ?? []).map((x) => ({ ...fixture('source-release--faostat-bulk'), release_id: id, ...x }));
   await add('catalogue/source-releases.json', 'catalogue', 'source-release', [source, ...extra]);
+  if (opts.domains) {
+    await add('catalogue/domains.json', 'catalogue', 'domain-inventory', {
+      schema_family_version: opts.familyVersion ?? SCHEMA_FAMILY_VERSION,
+      release_id: id,
+      synthetic,
+      catalogue_date: '2026-12-10',
+      catalogue_url: 'https://bulks-faostat.fao.org/production/datasets_E.json',
+      non_faostat_note: { en: 'Outside FAOSTAT.', fr: 'Hors FAOSTAT.' },
+      counts: { total_live_domains: 1, in_agrinexus: 1, at_source_not_integrated: 0, restricted_or_pending: 0 },
+      domains: [
+        {
+          code: 'QCL',
+          name: 'Crops and livestock products',
+          group: 'Production',
+          fao_date: '2025-12-31',
+          file_size: '10 MB',
+          file_rows: 100,
+          availability: 'in_agrinexus',
+          series_count: 1,
+          experimental: false,
+          licence_ids: ['L-14'],
+          owner_actions: [],
+          decisions: [],
+          official_url: 'https://www.fao.org/faostat/en/#data/QCL',
+          bulk_url: 'https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip',
+          reason: null,
+          roadmap: {
+            priority: 'integrated',
+            reasons: {
+              demand: { en: 'Core.', fr: 'Cœur.' },
+              coverage: { en: 'Global.', fr: 'Mondial.' },
+              quality: { en: 'Official.', fr: 'Officiel.' },
+              relevance: { en: 'High.', fr: 'Élevée.' },
+              licence: { en: 'Cleared.', fr: 'Validée.' },
+              size: { en: 'Fits.', fr: 'Adaptée.' },
+            },
+          },
+        },
+      ],
+      supplementary_sources: [],
+    });
+  }
 
   const shardRows = opts.shards ?? {
     '2010': [row('m49:854', '2019', '900', 900, 'observed')],

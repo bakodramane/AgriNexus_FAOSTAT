@@ -2,6 +2,56 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, D-130, D-131, and D-132; ADR 0004, ADR 0005, and ADR 0006.
 
+## M5 exit: full M5 page suite and cold-path deferral (M5-12)
+
+Measured on 15 December 2026 (M5-12) on the M5 integrated real release `2026-12-agri-fs-climate-17` (334 series, 369 geographies, 699 periods, 69 live FAOSTAT domains in `catalogue/domains.json`, 2,823,210 series observations, 1,157,284 local-only bilateral trade observations; 566.77 MiB across 6,280 files in `manifest.json`; rebuilt from `-16` to pick up the corrected JME URL in `config/catalogue.yaml` with identical per-series row counts). Host: Windows 11 laptop, Intel Core Ultra 5 125U (14 logical processors), 31 GiB reported RAM (`os.totalmem()`), Playwright bundled Chromium `159.0.8154.6` (`chromium_headless_shell`, `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`). Profiles: `mid-tier` (4× CPU slowdown, slow 4G 1.6 Mbps down / 750 kbps up, 150 ms RTT, 360 × 800 viewport) and `desktop` (unthrottled, 1280 × 800 viewport); ten cold and ten warm runs per profile across Agriculture plus all 17 secondary pages (`overview`, `profile`, `profile-lite`, `lite`, `climate-temperature`, `compare-split-maps`, `compare-split-maps-interactive`, `compare-split-maps-lite`, `climate-emissions`, `compare-scatter`, `compare-stories`, `catalogue`, `gallery`, `build`, `trade-flows`, `trade-dense`, and `trade-world`), plus 60 cached period switches per map renderer, 60 cached playback steps, cached interactions on all five M5 pages, and the Belgium dense-flow trade stress pass. A 1-run pass on `fixture-0001` (`--route '/#/agriculture?v=1&i=faostat.qcl.56.5510'`) also verified every page key resolves cleanly.
+
+Raw reports:
+
+- **M5 figures of record (`2026-12-agri-fs-climate-17`, after cold-path deferral and `R-REL-01` catalogue error-handling fix):** [`docs/perf/2026-12-15-m5-12-mid-tier-17.json`](perf/2026-12-15-m5-12-mid-tier-17.json) (mid-tier, 10 runs; **all four budgets pass**) and [`docs/perf/2026-12-15-m5-12-desktop-17.json`](perf/2026-12-15-m5-12-desktop-17.json) (desktop, 10 runs).
+- **Historical `-16` before and after runs (kept for traceability):**
+  - Before cold-path fix (`2026-12-agri-fs-climate-16`, eager `domains.json` / `derived-indicators.json`, synchronous `UniversalSearch` indexing, eager `ReproducePanelBody` / `examples.ts`): [`docs/perf/2026-12-15-m5-12-mid-tier-before.json`](perf/2026-12-15-m5-12-mid-tier-before.json) (mid-tier, 10 runs; cold usable map p95 **5,134 ms — fail by 134 ms**) and [`docs/perf/2026-12-15-m5-12-desktop-before.json`](perf/2026-12-15-m5-12-desktop-before.json) (desktop, 10 runs).
+  - After cold-path fix (`2026-12-agri-fs-climate-16`): [`docs/perf/2026-12-15-m5-12-mid-tier.json`](perf/2026-12-15-m5-12-mid-tier.json) (mid-tier, 10 runs; cold usable map p95 **4,514 ms — pass**) and [`docs/perf/2026-12-15-m5-12-desktop.json`](perf/2026-12-15-m5-12-desktop.json) (desktop, 10 runs).
+
+- **What was fixed during M5-12:** the initial ten-run mid-tier measurement on `-16` missed the 5,000 ms cold usable-map budget by 134 ms (p50 4,423 ms, p95 5,134 ms, max 5,134 ms; first-map data + geometry 520.8 KiB) because `loadRelease()` fetched, SHA-256-hashed, parsed, and validated `catalogue/domains.json` (`16.4 KiB` gzip) and `catalogue/derived-indicators.json` (`6.6 KiB` gzip) eagerly on every cold route, `UniversalSearch` built its 815-entry search index synchronously during initial shell mount, and `ReproducePanel` pulled `examples.ts` (`4.6 KiB` gzip) onto the cold map path even when closed. Moving `domains.json` and `derived-indicators.json` to on-demand `DataClient.ensureCatalogueExtras()` (triggered by `CatalogueModule` and on first `UniversalSearch` focus/input, with explicit `failed` state, `role="alert"` verification errors, and Retry), deferring `buildSearchIndex()` until first focus/input, and splitting `ReproducePanelBody` into a `React.lazy` chunk (`2.04 kB` gzip) cut cold map data transfer by **23.0 KiB gzip** (`520.8 → 497.8 KiB`, back to M4-08's `497.7 KiB`), reduced mid-tier cold usable-map latency on `-17` to **p50 4,211 ms / p95 4,284 ms** (−850 ms p95 vs before; 716 ms below budget), and passed all four BUILD_BRIEF 9.1 budgets with zero budget changes and no new ADR required.
+- **Owner action 11 (ADR 0005 — GPU measurement review):** stays open for the owner to review; all M5-12 measurements ran on Playwright bundled Chromium (`SwiftShader` software WebGL) as in M4-08 to M5-10, without re-opening or closing action 11.
+
+### Budgets (mid-tier, 10 runs: `-16` before fix vs `-17` figures of record)
+
+| Budget (`BUILD_BRIEF` 9.1) | Limit | Before fix (`-16`, mid-tier, 10 runs) | After fix (`-17`, mid-tier, 10 runs) | Verdict (`-17`) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed (`perf.mjs` / `npm run size`) | ≤ 500 KiB | 173.1 KiB (`172.1 KiB`) | **173.9 KiB** (`172.8 KiB`) | **pass** |
+| First map: data + geometry, compressed | ≤ 3,072 KiB (3 MiB) | 520.8 KiB (344.5 + 176.3) | **497.8 KiB** (321.5 + 176.3) | **pass** |
+| Time to usable map, cold p95 | ≤ 5,000 ms | 5,134 ms (p50 4,423 ms; **fail**) | **4,284 ms** (p50 4,211 ms, min 4,108, max 4,284) | **pass** |
+| Filter response on cached slices, p95 (slower of the two maps) | < 300 ms | 198 ms interactive / 142 ms simple | **135 ms** interactive (p50 106 ms) / **129 ms** simple (p50 99 ms) | **pass** |
+| Playback step response, cached (60 steps, map + table) | < 300 ms | 166 ms (p50 103 ms) | **149 ms** (p50 101 ms) | **pass** |
+| Deployed artefact (`dist/` + release, local `-17` incl. TM) | < 750 MB | 11.28 MiB `dist/` + 566.77 MiB `-16` (578.05 MiB / 606.13 MB) | 11.29 MiB `dist/` + 566.77 MiB `-17` (578.06 MiB / 606.14 MB; public build omits TM shards under D-123) | **pass** |
+
+### All pages measured at M5 exit (`2026-12-agri-fs-climate-17`, 10 runs per profile)
+
+| Page / route | Mid-tier cold p50 / p95 | Mid-tier warm p95 | Desktop cold p50 / p95 | Desktop warm p95 | Filter / interaction p95 (mid / desk) | Data | Geometry | Lazy code | Budget verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| Agriculture map (`/#/agriculture?v=1`) | 4,211 / **4,284 ms** | 1,061 ms | 306 / 385 ms | 203 ms | **135 ms** int., **129 ms** simple, **149 ms** step / 35, 28, 38 ms | 321.5 KiB | 176.3 KiB | 339.5 KiB | **pass** (all 4) |
+| Overview (`/#/overview?v=1`) | 3,498 / 3,645 ms | 916 ms | 480 / 503 ms | 381 ms | — | 156.8 KiB | 0.0 KiB | 38.2 KiB | recorded |
+| Country profile (`/#/profile/m49:854?v=1`) | 3,362 / 3,488 ms | 732 ms | 212 / 225 ms | 104 ms | — | 157.1 KiB | 0.0 KiB | 54.0 KiB | recorded |
+| Country profile, lite (`…&lite=1`) | 3,362 / 3,496 ms | 758 ms | 249 / 257 ms | 131 ms | — | 157.1 KiB | 0.0 KiB | 54.0 KiB | recorded |
+| Agriculture map, lite (`/#/agriculture?v=1&lite=1`) | 4,197 / 4,469 ms | 993 ms | 317 / 352 ms | 209 ms | — | 154.3 KiB | 176.3 KiB | 37.8 KiB | recorded (≤ 5 s) |
+| Climate temperature (`/#/climate?v=1&i=faostat.et.7020.7271`) | 4,301 / 4,441 ms | 2,111 ms | 314 / 383 ms | 223 ms | — | 155.4 KiB | 176.3 KiB | 49.8 KiB (mid) / 341.3 KiB (desk) | recorded (≤ 5 s) |
+| Climate emissions (`/#/climate?v=1&i=faostat.gt.6518.723113.source-3050`) | 4,311 / 4,406 ms | 1,034 ms | 323 / 388 ms | 232 ms | — | 159.0 KiB | 176.3 KiB | 39.7 KiB (mid) / 341.3 KiB (desk) | recorded (≤ 5 s) |
+| Compare split maps, usable (`…&i=faostat.et.7020.7271&i2=…`) | 5,675 / 5,894 ms | 1,658 ms | 457 / 526 ms | 323 ms | — | 351.5 KiB | 176.3 KiB | 81.5 KiB | recorded |
+| Compare split maps, both WebGL canvases | 7,559 / 7,801 ms | 2,584 ms | 948 / 1,062 ms | 862 ms | — | 351.5 KiB | 176.3 KiB | 373.0 KiB | recorded |
+| Compare split maps, lite (`…&lite=1`) | 5,619 / 5,723 ms | 1,453 ms | 437 / 454 ms | 293 ms | — | 351.5 KiB | 176.3 KiB | 71.4 KiB | recorded |
+| Compare scatter (`…&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110`) | 5,546 / 5,782 ms | 1,393 ms | 609 / 663 ms | 203 ms | **196 ms** (p50 91 ms) / 29 ms (p50 21 ms) | 353.8 KiB | 0.0 KiB | 241.4 KiB | **pass** (< 300 ms filter) |
+| Compare stories (`/#/compare/m49:818?v=1&c=15&story=trade-exposure`) | 3,861 / 3,910 ms | 613 ms | 217 / 224 ms | 114 ms | **27 ms** (p50 19 ms) / 17 ms (p50 16 ms) | 178.1 KiB | 0.0 KiB | 71.4 KiB | **pass** (< 300 ms filter) |
+| Data Catalogue, domains tab (`/#/catalogue?v=1&cv=domains`) | 3,029 / 3,198 ms | 639 ms | 191 / 200 ms | 123 ms | **38 ms** search (p50 18 ms) / 17 ms (p50 15 ms) | 156.9 KiB | 0.0 KiB | 13.7 KiB | **pass** (< 300 ms filter) |
+| Example Gallery (`/#/catalogue/examples?v=1`) | 4,016 / 4,162 ms | 1,059 ms | 525 / 564 ms | 428 ms | **53 ms** (p50 34 ms) / 34 ms (p50 33 ms) | 231.9 KiB | 0.0 KiB | 24.6 KiB | **pass** (< 300 ms filter) |
+| Build with FAOSTAT (`/#/build?v=1`) | 1,726 / 1,811 ms | 681 ms | 141 / 145 ms | 113 ms | **36 ms** copy (p50 33 ms) / 35 ms (p50 33 ms) | 0.5 KiB (mid) / 133.8 KiB (desk) | 0.0 KiB | 4.6 KiB | **pass** (< 300 ms filter) |
+| Trade flows, Egypt wheat (`/#/trade/m49:818?v=1&i=faostat.tcl.15.5610`) | 9,504 / 10,201 ms | 6,237 ms | 1,642 / 2,005 ms | 2,045 ms | — | 358.2 KiB | 176.3 KiB | 516.1 KiB | recorded |
+| Trade dense, Belgium coffee (`/#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024`) | 9,342 / 9,620 ms | 6,110 ms | 1,645 / 1,890 ms | 2,118 ms | top-N **41 ms**, show-all 98 ms, rapid **233 ms** (p50 150 ms) / 32, 32, 66 ms | 331.9 KiB | 176.3 KiB | 516.1 KiB | recorded (0 page errors; GC heap 20.4 MiB) |
+| Trade World-level (`/#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622`) | 4,286 / 4,605 ms | 1,916 ms | 323 / 356 ms | 202 ms | — | 158.8 KiB (mid) / 183.0 KiB (desk) | 176.3 KiB | 58.1 KiB | recorded (≤ 5 s) |
+
+- **Notes on Compare scatter and Trade dense stress:** Compare scatter cached period-filter response improved from M5-03's 296 ms p95 to **p50 91 ms / p95 196 ms** on mid-tier (desktop p50 21 ms / p95 29 ms), over 100 ms below the 300 ms budget. In the Belgium dense-flow stress pass (108 partners, 1,864 rows), rapid year and measure switches finished at **p50 150 ms / p95 233 ms** on mid-tier (desktop p50 37 ms / p95 66 ms), with post-GC heap returning to 20.4 MiB (desktop 22.9 MiB) and zero page errors.
+
 ## Theme switch, high contrast, period playback, and globe toggle (M5-10)
 
 Measured on 15 December 2026 (M5-10) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) on `2026-12-agri-fs-climate-16`, opening `/#/agriculture?v=1` before (at `origin/main` `53663f3`) and after M5-10 (`--profile mid-tier --runs 10`), including 60 cached period-slider switches per map renderer and 60 cached playback-step button clicks (`period-prev` / `period-next` verifying both map heading and table caption update). Raw after report: [`docs/perf/2026-12-15-m5-10-map.json`](perf/2026-12-15-m5-10-map.json). `PlaybackEngine` loads lazily on first Play click (`2.27 kB` raw / `0.91 kB` gzip JS; zero bytes transferred on cold map loads), and `src/geo/projection.ts` lives inside the already-lazy `MapLibreMap` chunk (`300.92 kB` gzip, +0.15 kB gzip). No budget was changed.
