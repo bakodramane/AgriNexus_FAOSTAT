@@ -1,5 +1,5 @@
-// Messages de l’interface en français. Typographie : espace fine insécable (U+202F) avant
-// « : ; ! ? » et à l’intérieur des guillemets « … », apostrophe typographique (’).
+// Messages de l’interface en français. Typographie : espace fine insécable (U+202F) avant
+// « : ; ! ? » et à l’intérieur des guillemets « … », apostrophe typographique (’).
 import type { Messages } from './en';
 
 export const fr: Messages = {
