@@ -4,7 +4,7 @@
 // flags, the trend of a selected area with its bounds band, and exports. The view state comes from the
 // shell as props (D-18): the series id and period travel in the URL; the theme follows the series.
 // Moved here from the agriculture module so that feature modules share it without importing each other.
-import { type ChangeEvent, type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, lazy, type ReactNode, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
 import {
   type BoundaryFeature,
   effectiveScale,
@@ -13,14 +13,16 @@ import {
   hasNumber,
   imageFileName,
   lowBandwidthOn,
+  nativePeriodIds,
   type Observation,
   type Period,
+  type PlaybackPauseReason,
   type Scale,
   type Series,
   type ViewState,
 } from '@/core';
 import { earlierShards, type EarlierShards, type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
-import { classColours, divergingColours, GeoMap, Legend, type LegendClass, MAX_CLASSES, MAX_SYMBOL_RADIUS, PALETTES, useColourScheme } from '@/geo';
+import { classColours, divergingColours, GeoMap, Legend, type LegendClass, MAX_CLASSES, MAX_SYMBOL_RADIUS, PALETTES, useColourScheme, useReducedMotion } from '@/geo';
 import {
   compareNames,
   DEVELOPER_NAME,
@@ -72,6 +74,8 @@ import {
 } from './model';
 
 type T = ReturnType<typeof useLang>['t'];
+
+const PlaybackEngine = lazy(() => import('./PlaybackEngine'));
 
 export interface IndicatorViewProps {
   module: IndicatorModule;
@@ -188,7 +192,11 @@ interface SeriesViewProps {
 function SeriesView({ release, series, picker, view, update, growth, bilateralAbsent, seriesDetails, periodActions }: SeriesViewProps) {
   const { t, lang, fixedT } = useLang();
   const scheme = useColourScheme();
+  const reducedMotion = useReducedMotion();
   const geometryResult = useGeometry();
+  const periodBarRef = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
   // The fixed scale takes its classes from every period. When the release carries them (M3-01, ADR
   // 0005), the map needs only the shown period, like the quantile scale: the newest shard comes first,
   // and the older decades only once the boundaries are in (R-PERF, time to a usable map). Without them,
@@ -220,6 +228,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
     () => (observations ? periodsWithValues(observations, release.geoById, release.periodById) : []),
     [observations, release],
   );
+  const periodIds = useMemo(() => nativePeriodIds(periods), [periods]);
   // Until every shard is in, the latest period is known only once the newest shard has values, and a
   // period asked for in the link may still be on its way: wait rather than report it unavailable.
   const waiting = !complete && (needsAll || periods.length === 0 || (view.period !== null && !periods.some((p) => p.period_id === view.period)));
@@ -251,8 +260,63 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
     [observations],
   );
   const startChange = () => {
+    setPlaying(false);
     if (index > 0) update({ changeFrom: (periods[Math.max(0, index - 10)] as Period).period_id });
     else update({ changeFrom: (periods[0] as Period).period_id, period: null });
+  };
+
+  const announceStep = useCallback(
+    (p: Period) => {
+      setAnnouncement(t('indicator.playback.stepAnnounce', { period: p.label[lang], kind: periodKind(p, t) }));
+    },
+    [lang, t],
+  );
+
+  const stepToIndex = (targetIdx: number) => {
+    const target = periods[targetIdx];
+    if (!target) return;
+    setPlaying(false);
+    update({ period: target.period_id }, 'replace');
+    announceStep(target);
+  };
+
+  const onPlaybackStep = useCallback(
+    (nextPeriodId: string) => {
+      update({ period: nextPeriodId }, 'replace');
+      const nextPeriod = release.periodById.get(nextPeriodId);
+      if (nextPeriod) announceStep(nextPeriod);
+    },
+    [update, release, announceStep],
+  );
+
+  const onPlaybackStopped = useCallback(
+    (reason: PlaybackPauseReason) => {
+      setPlaying(false);
+      if (!period) return;
+      if (reason === 'end') {
+        setAnnouncement(t('indicator.playback.ended', { period: period.label[lang] }));
+      } else if (reason !== 'user') {
+        setAnnouncement(t('indicator.playback.paused', { period: period.label[lang] }));
+      }
+    },
+    [period, lang, t],
+  );
+
+  const interactiveUpdate = useCallback<IndicatorViewProps['update']>(
+    (patch, mode) => {
+      setPlaying(false);
+      update(patch, mode);
+    },
+    [update],
+  );
+
+  const togglePlayback = () => {
+    if (playing) {
+      setPlaying(false);
+      if (period) setAnnouncement(t('indicator.playback.paused', { period: period.label[lang] }));
+    } else if (!reducedMotion && periods.length >= 2 && period) {
+      setPlaying(true);
+    }
   };
 
   return (
@@ -263,7 +327,17 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
           <fieldset className="indicator__scale" data-testid="show-control">
             <legend>{t('indicator.showLabel')}</legend>
             <label>
-              <input type="radio" name="show" value="values" checked={!changeOn} onChange={() => update({ changeFrom: null })} /> {t('indicator.show.values')}
+              <input
+                type="radio"
+                name="show"
+                value="values"
+                checked={!changeOn}
+                onChange={() => {
+                  setPlaying(false);
+                  update({ changeFrom: null });
+                }}
+              />{' '}
+              {t('indicator.show.values')}
             </label>
             <label>
               <input type="radio" name="show" value="change" checked={changeOn} onChange={startChange} /> {t('indicator.show.change')}
@@ -273,7 +347,14 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
         {changeOn && earlier.length > 0 && (
           <label>
             {t('indicator.changeFromLabel')}{' '}
-            <select value={changeValid ? (fromPeriod as Period).period_id : ''} onChange={(e) => update({ changeFrom: e.target.value }, 'replace')} data-testid="change-from">
+            <select
+              value={changeValid ? (fromPeriod as Period).period_id : ''}
+              onChange={(e) => {
+                setPlaying(false);
+                update({ changeFrom: e.target.value }, 'replace');
+              }}
+              data-testid="change-from"
+            >
               {!changeValid && <option value="" disabled />}
               {earlier.map((p) => (
                 <option key={p.period_id} value={p.period_id}>
@@ -288,7 +369,16 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
             <legend>{t('indicator.scaleLabel')}</legend>
             {(['fixed', 'quantile'] as const).map((s) => (
               <label key={s}>
-                <input type="radio" name="scale" value={s} checked={scale === s} onChange={() => update({ scale: s }, 'replace')} />{' '}
+                <input
+                  type="radio"
+                  name="scale"
+                  value={s}
+                  checked={scale === s}
+                  onChange={() => {
+                    setPlaying(false);
+                    update({ scale: s }, 'replace');
+                  }}
+                />{' '}
                 {t(`indicator.scale.${s}`)}
               </label>
             ))}
@@ -299,7 +389,17 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
             <legend>{t('indicator.mapModeLabel')}</legend>
             {(['choropleth', 'symbols'] as const).map((m) => (
               <label key={m}>
-                <input type="radio" name="map-mode" value={m} checked={view.mapMode === m} onChange={() => update({ mapMode: m }, 'replace')} /> {t(`indicator.mapMode.${m}`)}
+                <input
+                  type="radio"
+                  name="map-mode"
+                  value={m}
+                  checked={view.mapMode === m}
+                  onChange={() => {
+                    setPlaying(false);
+                    update({ mapMode: m }, 'replace');
+                  }}
+                />{' '}
+                {t(`indicator.mapMode.${m}`)}
               </label>
             ))}
           </fieldset>
@@ -321,8 +421,38 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
       {latestPerArea ? (
         complete && <p data-testid="latest-per-area">{t('indicator.latestPerArea')}</p>
       ) : (
-        <div className="indicator__period" data-testid="period-control">
+        <div className="indicator__period" data-testid="period-control" ref={periodBarRef}>
           <label htmlFor="indicator-period">{t('indicator.periodLabel')}</label>
+          <div className="indicator__playback" role="group" aria-label={t('indicator.playback.controlsLabel')}>
+            <button
+              type="button"
+              data-testid="period-prev"
+              disabled={index <= 0 || !period}
+              onClick={() => stepToIndex(index - 1)}
+            >
+              {t('indicator.playback.prev')}
+            </button>
+            {!reducedMotion && (
+              <button
+                type="button"
+                data-testid="period-play"
+                aria-pressed={playing}
+                aria-describedby={held && olderShards ? 'playback-held-note' : undefined}
+                disabled={periods.length < 2 || !period}
+                onClick={togglePlayback}
+              >
+                {playing ? t('indicator.playback.pause') : t('indicator.playback.play')}
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="period-next"
+              disabled={index < 0 || index >= periods.length - 1 || !period}
+              onClick={() => stepToIndex(index + 1)}
+            >
+              {t('indicator.playback.next')}
+            </button>
+          </div>
           <input
             id="indicator-period"
             type="range"
@@ -334,6 +464,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
             aria-valuetext={periodLabel}
             data-testid="period-slider"
             onChange={(e) => {
+              setPlaying(false);
               const p = periods[Number(e.target.value)];
               if (p) update({ period: p.period_id }, 'replace');
             }}
@@ -341,13 +472,50 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
           <output htmlFor="indicator-period" data-testid="period-value">
             {periodLabel}
           </output>
-          <button type="button" data-testid="period-latest" disabled={view.period === null || !period} onClick={() => update({ period: null })}>
+          <button
+            type="button"
+            data-testid="period-latest"
+            disabled={view.period === null || !period}
+            onClick={() => {
+              setPlaying(false);
+              update({ period: null });
+            }}
+          >
             {t('indicator.latestButton')}
           </button>
           {period && (
             <p className="indicator__period-kind" data-testid="period-kind">
               {t('indicator.periodKindLabel', { kind: periodKind(period, t) })}
             </p>
+          )}
+          {reducedMotion && periods.length >= 2 && (
+            <p className="indicator__note indicator__period-kind" data-testid="playback-reduced-motion">
+              {t('indicator.playback.reducedMotion')}
+            </p>
+          )}
+          {held && olderShards && (
+            <p className="indicator__note indicator__period-kind" id="playback-held-note" data-testid="playback-held-notice">
+              {meteorological
+                ? t('indicator.playback.heldNoticePeriods')
+                : t('indicator.playback.heldNotice', { from: olderShards.from.slice(0, 4), to: olderShards.to.slice(0, 4) })}
+            </p>
+          )}
+          <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-testid="period-announcement">
+            {announcement}
+          </span>
+          {playing && !reducedMotion && (
+            <Suspense fallback={null}>
+              <PlaybackEngine
+                periodIds={periodIds}
+                activePeriodId={period?.period_id ?? null}
+                dataReady={!waiting && observations !== null && period !== null}
+                reducedMotion={reducedMotion}
+                hasHeldEarlier={held}
+                containerRef={periodBarRef}
+                onStepPeriod={onPlaybackStep}
+                onStopped={onPlaybackStopped}
+              />
+            </Suspense>
           )}
         </div>
       )}
@@ -410,7 +578,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
               complete={complete}
               lite={lite}
               view={view}
-              update={update}
+              update={interactiveUpdate}
             />
           )}
           {view.geography && release.geoById.has(view.geography) && (
@@ -422,7 +590,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
               held={held && olderShards ? { earlier: olderShards, onLoad: loadEarlier } : null}
               geography={release.geoById.get(view.geography) as Geography}
               scheme={scheme}
-              onClear={() => update({ geography: null })}
+              onClear={() => interactiveUpdate({ geography: null })}
               growth={growth}
             />
           )}
@@ -437,7 +605,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
                   : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodTitle })
               }
               unit={unit}
-              onSelect={(geoId) => update({ geography: geoId })}
+              onSelect={(geoId) => interactiveUpdate({ geography: geoId })}
             />
           )}
           <section aria-labelledby="ind-downloads" className="indicator__downloads">

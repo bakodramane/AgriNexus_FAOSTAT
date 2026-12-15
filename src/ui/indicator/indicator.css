@@ -123,9 +123,26 @@
   padding: 0.25rem 0.75rem;
   color: var(--fg);
   background: transparent;
-  border: 1px solid var(--muted);
+  border: 1px solid var(--border-strong, var(--muted));
   border-radius: 0.25rem;
   cursor: pointer;
+}
+
+.indicator__period button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+.indicator__period button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.indicator__playback {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
 .indicator__period-kind {
