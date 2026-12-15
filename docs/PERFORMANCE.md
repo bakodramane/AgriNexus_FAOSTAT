@@ -1,6 +1,26 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, D-130, and D-131; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, D-130, D-131, and D-132; ADR 0004, ADR 0005, and ADR 0006.
+
+## Theme switch, high contrast, period playback, and globe toggle (M5-10)
+
+Measured on 15 December 2026 (M5-10) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) on `2026-12-agri-fs-climate-16`, opening `/#/agriculture?v=1` before (at `origin/main` `53663f3`) and after M5-10 (`--profile mid-tier --runs 10`), including 60 cached period-slider switches per map renderer and 60 cached playback-step button clicks (`period-prev` / `period-next` verifying both map heading and table caption update). Raw after report: [`docs/perf/2026-12-15-m5-10-map.json`](perf/2026-12-15-m5-10-map.json). `PlaybackEngine` loads lazily on first Play click (`2.27 kB` raw / `0.91 kB` gzip JS; zero bytes transferred on cold map loads), and `src/geo/projection.ts` lives inside the already-lazy `MapLibreMap` chunk (`300.92 kB` gzip, +0.15 kB gzip). No budget was changed.
+
+| Budget / measure (Agriculture map, 10 mid-tier runs on `-16`) | Target | Before (`53663f3`, p50 / p95) | After (M5-10, p50 / p95) | Verdict (after) |
+|---|---|---|---|---|
+| Initial shell JS + CSS, compressed (`perf.mjs` / `npm run size`) | ≤ 500 KiB | 171.2 KiB (`170.1 KiB`) | **173.1 KiB** (`172.1 KiB`) | **pass** |
+| First map: data + geometry, compressed | ≤ 3,072 KiB (3 MiB) | 520.8 KiB (344.5 + 176.3) | **520.8 KiB** (344.5 + 176.3) | **pass** |
+| Time to usable map, cold | ≤ 5,000 ms (p95) | 4,402 / **4,532 ms** | 4,374 / **4,538 ms** (min 4,294, max 4,538) | **pass** |
+| Filter response on cached slices, interactive (60 switches) | < 300 ms (p95) | 106 / **191 ms** | 110 / **164 ms** | **pass** |
+| Filter response on cached slices, simple (60 switches) | < 300 ms (p95) | 90 / **114 ms** | 93 / **125 ms** | **pass** |
+| Playback step response, cached (60 steps, map + table) | < 300 ms (p95) | — | 99 / **133 ms** (min 71, max 214) | **pass** |
+| Warm usable map | — | 984 / 1,088 ms | 946 / 1,115 ms | recorded |
+| Cold / warm interactive map drawn | — | 7,168 / 7,306 ms (warm 1,744 / 2,012 ms) | 7,124 / 7,366 ms (warm 1,591 / 1,905 ms) | recorded |
+| Cold CPU, all tasks / script (p50) | — | 2,481 / 969 ms | 2,214 / 899 ms | recorded |
+| JS heap after usable map / after filters (p50) | — | 41.4 / 48.3 MiB | 41.3 / 44.1 MiB | recorded |
+| Secondary pages cold ready (p50 / p95) | — | Overview 3,674 / 3,851 ms; Profile 3,531 / 3,677 ms; Climate temp 4,469 / 4,646 ms; Trade flows 9,209 / 9,516 ms; Trade dense 9,032 / 9,150 ms | Overview 3,660 / 3,773 ms; Profile 3,528 / 3,654 ms; Climate temp 4,396 / 4,614 ms; Trade flows 9,146 / 9,456 ms; Trade dense 8,977 / 9,053 ms (rapid filters p95 277 ms) | recorded |
+
+- **What was fixed during M5-10:** importing `useThemePreference` and `setThemePreference` through the `@/geo` barrel in `App.tsx` initially pulled `d3-geo`, `SvgMap`, and `geo.css` into the initial shell (`170.1 → 189.6 KiB` gzip). Importing them directly from `@/geo/scheme` brought the initial shell right back to **172.1 KiB** gzip (`npm run size`; `173.1 KiB` on the wire in `perf.mjs`), keeping cold usable-map p50/p95 flat against the `53663f3` baseline (`4,402 → 4,374 ms` p50; `4,532 → 4,538 ms` p95, 462 ms below the 5,000 ms limit) and cached playback steps at **p50 99 ms / p95 133 ms**.
 
 ## Map performance with Share, Reproduce, and SVG/PNG export (M5-09)
 
