@@ -33,6 +33,7 @@ There is no external host, no `'unsafe-inline'`, and no `'unsafe-eval'`. The sam
 - **`worker-src` has no `blob:`.** MapLibre starts its worker from a same-origin asset URL.
 - **`img-src data: blob:`** covers MapLibre's control icons and drawing an SVG export to PNG. A test checks that inline styles survive that drawing.
 - **The development server has no policy**, because it needs inline styles and a WebSocket.
+- **The profiler (`scripts/perf.mjs`) sets the policy aside** in its own browser contexts (`bypassCSP`): Playwright's waits evaluate code in the page, which the policy refuses. It measures speed only.
 
 `tests/e2e/security.spec.ts` visits every module on the built site, under both base paths, with a stored light and a stored dark theme, on desktop and at 360 px: the interactive map and globe toggle, map and chart SVG and PNG exports, CSV and metadata downloads, every Example Gallery link, period playback, tooltips, and French. It records `securitypolicyviolation` events, console messages, and page errors: **0 violations**, on the fixture release and on the `-18` candidate. A separate test injects a script, a `style` attribute, and an outside `fetch`, and checks that all three are refused, so a zero means something.
 
