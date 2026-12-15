@@ -10,9 +10,33 @@ import {
   type ExportScheme,
 } from '@/core';
 import { renderExportMapSvg, type RenderMapExportInput } from '@/geo/exportMap';
+import { COMPARE_COLOURS } from './compare';
 import { downloadBlob, downloadText } from './download';
 
 export type ImageExportFormat = 'svg' | 'png';
+
+/**
+ * Normalise a cloned dark-theme ECharts SVG to the print-friendly light theme (M5-10, D-132).
+ * Maps only the known ECharts dark tokens used by TrendChartView, CompareChartView, and ScatterChartView.
+ */
+export function normaliseChartSvgForLightExport(svgXml: string): string {
+  const pairs: readonly [string, string][] = [
+    ['#b8c0ba', '#4a524d'],
+    ['#2c322f', '#e4e6e3'],
+    ['#141816', '#fbfbf8'],
+    ['#84b9f3', '#2370cd'],
+    ['#5cc4ad', '#1b5e50'],
+    ['rgba(132, 185, 243, 0.22)', 'rgba(35, 112, 205, 0.18)'],
+    ['rgba(132,185,243,0.22)', 'rgba(35,112,205,0.18)'],
+    ...COMPARE_COLOURS.dark.map((darkHex, i): [string, string] => [darkHex, COMPARE_COLOURS.light[i] ?? darkHex]),
+  ];
+  let out = svgXml;
+  for (const [dark, light] of pairs) {
+    out = out.replaceAll(dark, light);
+    out = out.replaceAll(dark.toUpperCase(), light);
+  }
+  return out;
+}
 
 /** Rasterise a standalone SVG string into a 2x crisp PNG Blob via an offscreen canvas. */
 export async function svgToPngBlob(svg: string, width: number, height: number, scale = 2): Promise<Blob> {
@@ -59,6 +83,7 @@ export interface ExportChartImageInput {
   fileName: string;
   title: string;
   subtitle?: string;
+  /** Screen scheme at capture time; exports always render on the print-friendly light theme (D-132). */
   scheme: ExportScheme;
   legend?: ExportLegendSpec;
   captionLines: readonly string[];
@@ -83,14 +108,15 @@ export async function exportChartImage(input: ExportChartImageInput): Promise<vo
   if (!clone.getAttribute('viewBox')) {
     clone.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
   }
-  const xml = new XMLSerializer().serializeToString(clone);
+  const rawXml = new XMLSerializer().serializeToString(clone);
+  const xml = input.scheme === 'dark' ? normaliseChartSvgForLightExport(rawXml) : rawXml;
   const composed = composeCaptionedSvg({
     innerSvg: xml,
     innerWidth,
     innerHeight,
     title: input.title,
     subtitle: input.subtitle,
-    scheme: input.scheme,
+    scheme: 'light',
     legend: input.legend,
     captionLines: input.captionLines,
   });
@@ -102,8 +128,8 @@ export interface ExportMapImageInput extends RenderMapExportInput {
   fileName: string;
 }
 
-/** Export any map (choropleth, symbol, or bilateral flow) as captioned SVG or 2x PNG. */
+/** Export any map (choropleth, symbol, or bilateral flow) as captioned SVG or 2x PNG on the light theme (D-132). */
 export async function exportMapImage(input: ExportMapImageInput): Promise<void> {
-  const composed = renderExportMapSvg(input);
+  const composed = renderExportMapSvg({ ...input, scheme: 'light' });
   await emitComposed(composed, input.fileName, input.format);
 }

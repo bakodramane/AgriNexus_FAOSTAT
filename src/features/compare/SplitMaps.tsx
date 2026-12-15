@@ -288,10 +288,11 @@ function MapPane({ side, series, observations, release, geometry, period, geogra
             testIdPrefix={`export-split-${side}`}
             onExport={async (format) => {
               const { exportMapImage } = await import('@/ui/exportImage');
+              const exportColours = classes.diverging ? divergingColours(classes.count, 'light') : classColours(classes.count, 'light');
               const hasDisputed = geometry.collection.features.some((f) => f.properties.treatment === 'disputed_no_value');
               const swatches: ExportLegendSwatch[] = [
-                ...rangeLabels(classes, lang, t).map((lbl, idx) => ({ label: lbl, colour: colours[idx] ?? '' })),
-                { label: t('map.noData'), colour: PALETTES[scheme].noData },
+                ...rangeLabels(classes, lang, t).map((lbl, idx) => ({ label: lbl, colour: exportColours[idx] ?? '' })),
+                { label: t('map.noData'), colour: PALETTES.light.noData },
                 { label: t('map.reported'), hatch: 'reported' as const },
                 ...(hasDisputed ? [{ label: t('map.disputed'), hatch: 'disputed' as const }] : []),
               ];
@@ -310,8 +311,8 @@ function MapPane({ side, series, observations, release, geometry, period, geogra
                 fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${series.series_id}_${period.period_id}_${side}`, format),
                 collection: geometry.collection,
                 fills,
-                colours,
-                scheme,
+                colours: exportColours,
+                scheme: 'light',
                 selected: geography,
                 title: caption,
                 subtitle: series.unit.label[lang],

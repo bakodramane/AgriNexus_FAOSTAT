@@ -24,4 +24,5 @@ export * from './stories';
 export * from './catalogue';
 export * from './build';
 export * from './statistics/latest';
+export * from './theme';
 export * from './trade';

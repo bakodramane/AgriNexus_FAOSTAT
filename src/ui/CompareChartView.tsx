@@ -12,8 +12,8 @@ import { escapeHtml } from './TrendChartView';
 echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 const INK = {
-  light: { text: '#4a524d', grid: '#e4e6e3', surface: '#fbfbf8' },
-  dark: { text: '#b8c0ba', grid: '#2c322f', surface: '#141816' },
+  light: { text: '#4a524d', grid: '#e4e6e3', surface: '#fbfbf8', tipBg: '#ffffff', tipBorder: '#6b736e', tipText: '#1b1f1d' },
+  dark: { text: '#b8c0ba', grid: '#2c322f', surface: '#141816', tipBg: '#1b211e', tipBorder: '#7d8781', tipText: '#ecefea' },
 };
 
 export default function CompareChartView({ labels, lines, formatValue, formatAxis, scheme }: CompareChartProps) {
@@ -27,6 +27,9 @@ export default function CompareChartView({ labels, lines, formatValue, formatAxi
       grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
       tooltip: {
         trigger: 'axis',
+        backgroundColor: ink.tipBg,
+        borderColor: ink.tipBorder,
+        textStyle: { color: ink.tipText },
         formatter: (params: unknown) => {
           const list = (Array.isArray(params) ? params : [params]) as { dataIndex: number; seriesIndex: number }[];
           const first = list[0];

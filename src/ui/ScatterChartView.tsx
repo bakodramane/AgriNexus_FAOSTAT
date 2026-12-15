@@ -14,8 +14,8 @@ import { escapeHtml } from './TrendChartView';
 echarts.use([EChartsScatter, GridComponent, TooltipComponent, SVGRenderer]);
 
 const INK = {
-  light: { text: '#4a524d', grid: '#e4e6e3', surface: '#fbfbf8', point: '#1b5e50' },
-  dark: { text: '#b8c0ba', grid: '#2c322f', surface: '#141816', point: '#5cc4ad' },
+  light: { text: '#4a524d', grid: '#e4e6e3', surface: '#fbfbf8', point: '#1b5e50', tipBg: '#ffffff', tipBorder: '#6b736e', tipText: '#1b1f1d' },
+  dark: { text: '#b8c0ba', grid: '#2c322f', surface: '#141816', point: '#5cc4ad', tipBg: '#1b211e', tipBorder: '#7d8781', tipText: '#ecefea' },
 };
 
 export default function ScatterChartView({
@@ -52,6 +52,9 @@ export default function ScatterChartView({
         grid: { left: 64, right: 24, top: 24, bottom: 52, containLabel: true },
         tooltip: {
           trigger: 'item',
+          backgroundColor: ink.tipBg,
+          borderColor: ink.tipBorder,
+          textStyle: { color: ink.tipText },
           formatter: (param: unknown) => {
             const item = param as { data?: { point?: ScatterPlotPoint } };
             const pt = item.data?.point;

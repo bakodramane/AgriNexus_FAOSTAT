@@ -267,15 +267,16 @@ export function ChangeSection(props: ChangeSectionProps) {
               testIdPrefix="export-change-map"
               onExport={async (format) => {
                 const { exportMapImage } = await import("../exportImage");
+                const exportColours = divergingColours(classes.count, "light");
                 const hasDisputed = geometry.collection.features.some(
                   (f) => f.properties.treatment === "disputed_no_value",
                 );
                 const swatches: ExportLegendSwatch[] = [
                   ...rangeLabels(classes, lang, t).map((lbl, idx) => ({
                     label: lbl,
-                    colour: colours[idx] as string,
+                    colour: exportColours[idx] as string,
                   })),
-                  { label: t("map.noData"), colour: PALETTES[scheme].noData },
+                  { label: t("map.noData"), colour: PALETTES.light.noData },
                   ...(gapCount > 0 ? [{ label: t("map.reported"), hatch: "reported" as const }] : []),
                   ...(hasDisputed ? [{ label: t("map.disputed"), hatch: "disputed" as const }] : []),
                 ];
@@ -301,8 +302,8 @@ export function ChangeSection(props: ChangeSectionProps) {
                   ),
                   collection: geometry.collection,
                   fills,
-                  colours,
-                  scheme,
+                  colours: exportColours,
+                  scheme: "light",
                   selected: view.geography,
                   title: heading,
                   subtitle: unit,

@@ -18,8 +18,24 @@ export function escapeHtml(text: string): string {
 echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 const INK = {
-  light: { line: '#2370cd', band: 'rgba(35, 112, 205, 0.18)', text: '#4a524d', grid: '#e4e6e3' },
-  dark: { line: '#84b9f3', band: 'rgba(132, 185, 243, 0.22)', text: '#b8c0ba', grid: '#2c322f' },
+  light: {
+    line: '#2370cd',
+    band: 'rgba(35, 112, 205, 0.18)',
+    text: '#4a524d',
+    grid: '#e4e6e3',
+    tipBg: '#ffffff',
+    tipBorder: '#6b736e',
+    tipText: '#1b1f1d',
+  },
+  dark: {
+    line: '#84b9f3',
+    band: 'rgba(132, 185, 243, 0.22)',
+    text: '#b8c0ba',
+    grid: '#2c322f',
+    tipBg: '#1b211e',
+    tipBorder: '#7d8781',
+    tipText: '#ecefea',
+  },
 };
 
 /** The band as two stacked, symbol-less series; none when no point has both bounds. */
@@ -43,6 +59,9 @@ export default function TrendChartView({ points, formatValue, formatAxis, scheme
       grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
       tooltip: {
         trigger: 'axis',
+        backgroundColor: ink.tipBg,
+        borderColor: ink.tipBorder,
+        textStyle: { color: ink.tipText },
         formatter: (params: unknown) => {
           const p = (Array.isArray(params) ? params[0] : params) as { dataIndex: number } | undefined;
           const point = p ? points[p.dataIndex] : undefined;

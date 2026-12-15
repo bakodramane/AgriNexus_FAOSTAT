@@ -4,17 +4,45 @@
   line-height: 1.5;
   --fg: #1b1f1d;
   --bg: #fbfbf8;
+  --surface: #ffffff;
+  --surface-subtle: #f3f4f0;
   --muted: #4a524d;
   --link: #0b5a7a;
+  --accent: #0b5a7a;
+  --border: #c5cbc7;
+  --border-strong: #6b736e;
+  --text-secondary: var(--muted);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --fg: #ecefea;
     --bg: #141816;
+    --surface: #1b211e;
+    --surface-subtle: #202723;
     --muted: #b8c0ba;
     --link: #8fd0ea;
+    --accent: #8fd0ea;
+    --border: #3a433e;
+    --border-strong: #7d8781;
   }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --fg: #ecefea;
+  --bg: #141816;
+  --surface: #1b211e;
+  --surface-subtle: #202723;
+  --muted: #b8c0ba;
+  --link: #8fd0ea;
+  --accent: #8fd0ea;
+  --border: #3a433e;
+  --border-strong: #7d8781;
 }
 
 body {
@@ -60,30 +88,35 @@ a:focus-visible {
   margin: 0;
 }
 
-.shell__lang {
+.shell__lang,
+.shell__theme {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 
-.shell__lang button {
+.shell__lang button,
+.shell__theme button {
   font: inherit;
   min-height: 2.75rem;
   min-width: 2.75rem;
   padding: 0.25rem 0.75rem;
   color: var(--fg);
   background: transparent;
-  border: 1px solid var(--muted);
+  border: 1px solid var(--border-strong);
   border-radius: 0.25rem;
   cursor: pointer;
 }
 
-.shell__lang button[aria-pressed='true'] {
+.shell__lang button[aria-pressed='true'],
+.shell__theme button[aria-pressed='true'] {
   color: var(--bg);
   background: var(--fg);
   border-color: var(--fg);
 }
 
-.shell__lang button:focus-visible {
+.shell__lang button:focus-visible,
+.shell__theme button:focus-visible {
   outline: 3px solid var(--link);
   outline-offset: 2px;
 }
@@ -326,17 +359,88 @@ label {
   max-inline-size: 100%;
 }
 
+select,
+input[type='text'],
+input[type='search'],
+input[type='number'] {
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.25rem;
+}
+
+select:focus-visible,
+input:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
 fieldset {
   min-inline-size: 0;
 }
 
+@media (forced-colors: active) {
+  :root,
+  :root[data-theme='light'],
+  :root[data-theme='dark'] {
+    --fg: CanvasText;
+    --bg: Canvas;
+    --surface: Canvas;
+    --surface-subtle: Canvas;
+    --muted: CanvasText;
+    --link: LinkText;
+    --accent: Highlight;
+    --border: CanvasText;
+    --border-strong: CanvasText;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  .shell__lang button[aria-pressed='true'],
+  .shell__theme button[aria-pressed='true'],
+  .shell__lite[aria-pressed='true'],
+  .shell__search-option--active,
+  .shell__search-option:hover {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border: 2px solid Highlight;
+  }
+
+  .shell__lang button,
+  .shell__theme button,
+  .shell__lite,
+  .shell__notice,
+  .shell__search-list,
+  .shell__search-clear,
+  .shell__search input {
+    border-color: ButtonBorder;
+  }
+}
+
 @media print {
-  :root {
+  :root,
+  :root[data-theme='dark'] {
     color-scheme: light;
     --fg: #000;
     --bg: #fff;
+    --surface: #fff;
+    --surface-subtle: #f5f5f5;
     --muted: #333;
     --link: #000;
+    --accent: #000;
+    --border: #666;
+    --border-strong: #333;
   }
 
   body {
@@ -352,6 +456,7 @@ fieldset {
 
   .shell__nav,
   .shell__lang,
+  .shell__theme,
   .shell__lite,
   .shell__lite-note,
   .shell__search,

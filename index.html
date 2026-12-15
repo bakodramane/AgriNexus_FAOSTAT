@@ -8,6 +8,15 @@
       content="An independent open-source analytical atlas showcasing the potential of FAOSTAT data through interactive maps, integrated statistics and reproducible analytical tools."
     />
     <title>AgriNexus — Exploring the Power of FAOSTAT Data</title>
+    <script>
+      try {
+        var t = localStorage.getItem('agrinexus.theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.dataset.theme = t;
+          document.documentElement.style.colorScheme = t;
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

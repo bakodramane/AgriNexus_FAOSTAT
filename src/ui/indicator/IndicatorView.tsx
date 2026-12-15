@@ -616,10 +616,18 @@ function MapSection(props: MapSectionProps) {
             testIdPrefix="export-map"
             onExport={async (format) => {
               const { exportMapImage } = await import('../exportImage');
+              const exportColours = symbolsOn
+                ? [PALETTES.light.symbolBase]
+                : classes.diverging
+                  ? divergingColours(classes.count, 'light')
+                  : classColours(classes.count, 'light');
+              const exportLegendClasses = symbolsOn
+                ? []
+                : rangeLabels(classes, lang, t).map((lbl, i) => ({ label: lbl, colour: exportColours[i] as string }));
               const swatches: ExportLegendSwatch[] = [
-                ...(symbolsOn ? [{ label: t('indicator.symbolBase'), colour: PALETTES[scheme].symbolBase }] : []),
-                ...legendClasses.map((c) => ({ label: c.label, colour: c.colour })),
-                { label: t('map.noData'), colour: PALETTES[scheme].noData },
+                ...(symbolsOn ? [{ label: t('indicator.symbolBase'), colour: PALETTES.light.symbolBase }] : []),
+                ...exportLegendClasses.map((c) => ({ label: c.label, colour: c.colour })),
+                { label: t('map.noData'), colour: PALETTES.light.noData },
                 ...(hasReported ? [{ label: t('map.reported'), hatch: 'reported' as const }] : []),
                 ...(hasDisputed ? [{ label: t('map.disputed'), hatch: 'disputed' as const }] : []),
               ];
@@ -639,8 +647,8 @@ function MapSection(props: MapSectionProps) {
                 fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${series.series_id}_${period.period_id}_map`, format),
                 collection: geometry.collection,
                 fills,
-                colours,
-                scheme,
+                colours: exportColours,
+                scheme: 'light',
                 selected: view.geography,
                 symbols,
                 title: heading,

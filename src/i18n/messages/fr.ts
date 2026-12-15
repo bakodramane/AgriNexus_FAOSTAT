@@ -85,6 +85,14 @@ export const fr: Messages = {
     label: 'Langue',
     names: { en: 'English', fr: 'Français' },
   },
+  theme: {
+    label: 'Thème',
+    options: {
+      system: 'Système',
+      light: 'Clair',
+      dark: 'Sombre',
+    },
+  },
   disclaimer: {
     text: 'AgriNexus est un projet indépendant et open source de {{developer}}. Ce n’est pas un produit officiel de l’Organisation des Nations Unies pour l’alimentation et l’agriculture (FAO) ni des Nations Unies, et il n’est pas approuvé par elles.',
   },

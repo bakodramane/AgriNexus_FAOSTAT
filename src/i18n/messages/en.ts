@@ -86,6 +86,14 @@ export const en = {
     /** Name of each language in that language, for the switch. */
     names: { en: 'English', fr: 'Français' },
   },
+  theme: {
+    label: 'Theme',
+    options: {
+      system: 'System',
+      light: 'Light',
+      dark: 'Dark',
+    },
+  },
   disclaimer: {
     text: 'AgriNexus is an independent open-source project by {{developer}}. It is not an official product of the Food and Agriculture Organization of the United Nations (FAO) or the United Nations, and is not endorsed by them.',
   },

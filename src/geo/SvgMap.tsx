@@ -7,6 +7,7 @@ import { geoEqualEarth, type GeoPermissibleObjects, geoPath } from 'd3-geo';
 import { type KeyboardEvent, type PointerEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { BoundaryCollection, BoundaryFeature } from '@/core';
 import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES } from './palette';
+import { useForcedColors } from './scheme';
 import { rewindForD3 } from './rewind';
 import { FocusStatus } from './FocusStatus';
 import { MapTooltip, type TooltipState } from './Tooltip';
@@ -91,12 +92,43 @@ function Hatch({ id, angle, background, line }: { id: string; angle: number; bac
   );
 }
 
+/**
+ * Distinct class patterns for forced-colours (Windows High Contrast) mode (R-UX-06, P-SH-15):
+ * combines the class colour with a monochrome-safe CanvasText pattern so classes never rely on
+ * colour alone. Rendered only when `(forced-colors: active)` matches.
+ */
+function ForcedClassPattern({ id, index, fill }: { id: string; index: number; fill: string }) {
+  const variant = index % 5;
+  return (
+    <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill={fill} />
+      {variant === 0 && <circle cx="4" cy="4" r="0.9" fill="CanvasText" />}
+      {variant === 1 && (
+        <>
+          <circle cx="2" cy="2" r="1.1" fill="CanvasText" />
+          <circle cx="6" cy="6" r="1.1" fill="CanvasText" />
+        </>
+      )}
+      {variant === 2 && <line x1="0" y1="4" x2="8" y2="4" stroke="CanvasText" strokeWidth="1.2" />}
+      {variant === 3 && <line x1="4" y1="0" x2="4" y2="8" stroke="CanvasText" strokeWidth="1.2" />}
+      {variant === 4 && (
+        <>
+          <line x1="0" y1="4" x2="8" y2="4" stroke="CanvasText" strokeWidth="1.2" />
+          <line x1="4" y1="0" x2="4" y2="8" stroke="CanvasText" strokeWidth="1.2" />
+        </>
+      )}
+    </pattern>
+  );
+}
+
 export default function SvgMap(props: RendererProps) {
-  const { collection, fills, scheme, selected, onSelect, describe, label, text, camera } = props;
+  const { collection, fills, colours, scheme, selected, onSelect, describe, label, text, camera } = props;
   const palette = PALETTES[scheme];
+  const forcedColors = useForcedColors();
   const uid = useId().replace(/:/g, '');
   const reportedId = `${HATCH_REPORTED}-${uid}`;
   const disputedId = `${HATCH_DISPUTED}-${uid}`;
+  const classPatternId = (i: number) => `agrinexus-hc-class-${i}-${uid}`;
   const { shapes, evenOdd, point, line } = useMemo(() => projectEqualEarth(collection), [collection]);
   const circles = useMemo(() => (props.symbols ? symbolPoints(areaAnchors(collection), props.symbols) : []), [collection, props.symbols]);
   const box = useRef<HTMLDivElement>(null);
@@ -133,6 +165,10 @@ export default function SvgMap(props: RendererProps) {
   const fillOf = (f: BoundaryFeature): string => {
     if (f.properties.treatment === 'disputed_no_value') return `url(#${disputedId})`;
     if (isReported(f, fills)) return `url(#${reportedId})`;
+    if (forcedColors && f.properties.treatment === 'value' && f.properties.geo_id) {
+      const fill = fills.get(f.properties.geo_id);
+      if (fill?.kind === 'class' && colours[fill.index]) return `url(#${classPatternId(fill.index)})`;
+    }
     return featureColour(f, props) ?? palette.noData;
   };
 
@@ -166,8 +202,10 @@ export default function SvgMap(props: RendererProps) {
       >
         <svg viewBox={viewBox} aria-hidden="true" focusable="false" data-testid="svg-map">
           <defs>
-            <Hatch id={reportedId} angle={45} background={palette.noData} line={palette.hatch} />
-            <Hatch id={disputedId} angle={135} background={palette.noData} line={palette.hatch} />
+            <Hatch id={reportedId} angle={45} background={palette.noData} line={forcedColors ? 'CanvasText' : palette.hatch} />
+            <Hatch id={disputedId} angle={135} background={palette.noData} line={forcedColors ? 'CanvasText' : palette.hatch} />
+            {forcedColors &&
+              colours.map((c, i) => <ForcedClassPattern key={i} id={classPatternId(i)} index={i} fill={c} />)}
           </defs>
           {ordered.map(({ feature: f, d }) => {
             const clickable = f.properties.treatment === 'value' && f.properties.geo_id !== null;

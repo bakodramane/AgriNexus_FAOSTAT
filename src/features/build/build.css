@@ -150,6 +150,7 @@
 .build__pre {
   margin: 0;
   padding: 0.65rem;
+  background: var(--surface-subtle);
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85rem;
@@ -158,7 +159,7 @@
 }
 
 .build__pre:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--link);
   outline-offset: -2px;
 }
 
@@ -202,4 +203,17 @@
 
 .build__comparison-col h4 {
   margin: 0 0 0.4rem;
+}
+
+@media (forced-colors: active) {
+  .build__banner,
+  .build__callout,
+  .build__card,
+  .build__badge,
+  .build__code-block,
+  .build__code-bar,
+  .build__comparison-col,
+  .build__btn {
+    border-color: CanvasText;
+  }
 }
