@@ -48,7 +48,15 @@ export function Partners({ release, series, item, direction, measure, view, upda
   const headingId = 'trade-partners-heading';
 
   let body: ReactNode;
-  if (!hasTrade) body = <p data-testid="partners-none">{t('trade.partners.notInRelease')}</p>;
+  if (!hasTrade && tradeItems(release).size === 0) body = (
+    <div role="note" data-testid="partners-bilateral-absent">
+      <p data-testid="partners-flow-map-absent">{t('trade.partners.flowMapAbsent')}</p>
+      <p data-testid="partners-table-absent">{t('trade.partners.tableAbsent')}</p>
+      <p data-testid="partners-regions-absent">{t('trade.partners.regionsAbsent')}</p>
+      <p data-testid="partners-csv-absent">{t('trade.partners.csvAbsent')}</p>
+    </div>
+  );
+  else if (!hasTrade) body = <p data-testid="partners-none">{t('trade.partners.notInRelease')}</p>;
   else if (!reporter) body = <p data-testid="partners-choose">{t('trade.partners.choose')}</p>;
   else if (result.status === 'error') body = <p role="status">{t(`data.errors.${result.error}`)}</p>;
   else if (result.status !== 'ready') body = <p role="status">{t('trade.partners.loading')}</p>;

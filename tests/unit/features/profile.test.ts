@@ -17,6 +17,7 @@ import {
   regionalComparisonIds,
   suggestedRegionId,
   tradeCardIds,
+  tradeCardIdsWithoutBilateral,
 } from '@/features/profile/model';
 
 const obs = (p: string, value: number | null, status: ObservationStatus = 'observed'): Observation =>
@@ -125,6 +126,16 @@ describe('profile trade (M3-10, R-PROF-01)', () => {
       'faostat.tcl.15.5922',
       'derived.trade_balance.tcl.15.value',
       'derived.import_dependency.fbs.2511',
+    ]);
+  });
+  it('keeps TCL and FBS cards when the public release omits TM metadata', () => {
+    const available = new Set([
+      'faostat.tcl.15.5610', 'faostat.tcl.15.5622',
+      'derived.trade_balance.tcl.15.value', 'derived.import_dependency.fbs.2511',
+    ]);
+    expect(tradeCardIdsWithoutBilateral('15', '2511', (id) => available.has(id))).toEqual([
+      'faostat.tcl.15.5610', 'faostat.tcl.15.5622',
+      'derived.trade_balance.tcl.15.value', 'derived.import_dependency.fbs.2511',
     ]);
   });
   it('shows first the commodity with the largest latest import value, each in its own year', () => {

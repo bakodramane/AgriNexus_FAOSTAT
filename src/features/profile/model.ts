@@ -142,6 +142,18 @@ export function tradeCardIds(entry: TradeEntry, has: (id: string) => boolean): s
   ].filter((id) => id !== '' && has(id));
 }
 
+/** National TCL and FBS cards when the public release has no TM trade metadata. */
+export function tradeCardIdsWithoutBilateral(item: string, group: string | null, has: (id: string) => boolean): string[] {
+  return [
+    `faostat.tcl.${item}.5610`,
+    importValueId(item),
+    `faostat.tcl.${item}.5910`,
+    `faostat.tcl.${item}.5922`,
+    `derived.trade_balance.tcl.${item}.value`,
+    ...(group ? [`derived.import_dependency.fbs.${group}`, `derived.self_sufficiency.fbs.${group}`] : []),
+  ].filter(has);
+}
+
 /**
  * The commodity the trade section shows first: the one with the largest latest import value for the area,
  * each value in its own year (as key crops are ranked), ties by name; the release's first commodity when none

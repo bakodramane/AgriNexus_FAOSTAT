@@ -15,6 +15,7 @@ import { expect, test } from './data';
 import { isFixedDimensionLatestVersion } from '../../src/core/contracts/constants';
 
 const RELEASE = process.env.AGRINEXUS_E2E_RELEASE ? resolve(process.env.AGRINEXUS_E2E_RELEASE) : null;
+const NO_BILATERAL = RELEASE !== null && !(JSON.parse(readFileSync(resolve(RELEASE, 'manifest.json'), 'utf8')) as { trade?: unknown[] }).trade?.length;
 
 const POU = 'faostat.fs.210041.6121';
 const FIES = 'faostat.fs.210091.6121';
@@ -292,11 +293,8 @@ test.describe('Food Security on a real release', () => {
   });
 
   test('Trade & Markets: FTN’s food-balance dependency, Egypt 2024 wheat, kept apart from FAOSTAT’s cereal ratio (M3-09)', async ({ page }) => {
-    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
-      trade?: { item_code: string; food_balance?: { group_code: string | null; items: string[] } }[];
-    };
-    const wheat = (manifest.trade ?? []).find((t) => t.item_code === '15');
-    test.skip(!wheat?.food_balance, 'this release has no food balances (1.12.0, M3-09)');
+    const series = JSON.parse(readFileSync(resolve(RELEASE as string, 'catalogue/series.json'), 'utf8')) as { series_id: string }[];
+    test.skip(!series.some((s) => s.series_id === 'derived.import_dependency.fbs.2511'), 'this release has no wheat food-balance dependency series (M3-09)');
     // FTN's validation case, from FAOSTAT's FBS rows for Egypt, Wheat and products, 2024 (thousand tonnes):
     // production 9,437, imports 13,430, exports 1,749 (all I), so 13,430 / 21,118 = 63.60 % and
     // 9,437 / 21,118 = 44.69 %. Stock variation 2,547 and domestic supply 18,571 are shown as published.
@@ -541,6 +539,79 @@ test.describe('Food Security on a real release', () => {
     }
     await expectNoAxeViolations(page);
   });
+});
+
+test.describe('M6-01 real release without bilateral TM', () => {
+  test.skip(!NO_BILATERAL, 'requires AGRINEXUS_E2E_RELEASE with no bilateral trade in its manifest');
+  test.beforeEach(async ({ page }) => serveReal(page));
+
+  for (const lang of ['en', 'fr'] as const) {
+    const locale = lang === 'fr' ? '&lang=fr' : '';
+    const ownerNotice = lang === 'fr' ? 'action propriétaire 12' : 'owner action 12';
+
+    test(`Trade, profile, Compare, and Catalogue retain honest data states (${lang})`, async ({ page }) => {
+      await page.goto(`./#/trade/m49:818?v=1&i=faostat.tcl.15.5622&p=2024${locale}`);
+      await expect(page.getByTestId('values-table')).toBeVisible({ timeout: 30_000 });
+      for (const id of ['partners-flow-map-absent', 'partners-table-absent', 'partners-regions-absent', 'partners-csv-absent']) {
+        await expect(page.getByTestId(id)).toContainText(ownerNotice);
+      }
+      await expect(page.getByTestId('partner-table')).toHaveCount(0);
+      await expect(page.getByTestId('flow-layer')).toHaveCount(0);
+      await expect(page.getByTestId('download-partners')).toHaveCount(0);
+      await expect(page.getByTestId('regions-table')).toHaveCount(0);
+      await page.getByTestId('trade-flow-balance').check();
+      await expect(page).toHaveURL(/i=derived\.trade_balance\.tcl\.15\.value/);
+      await expect(page.getByTestId('values-table')).toBeVisible();
+      await page.getByTestId('trade-flow-import').check();
+      await page.getByTestId('trade-measure-quantity').check();
+      await expect(page.getByTestId('food-balance-open')).toBeVisible();
+      await page.getByTestId('food-balance-open').click();
+      await expect(page.getByTestId('food-balance-table')).toBeVisible();
+      await expectNoAxeViolations(page);
+
+      await page.goto(`./#/profile/m49:818?v=1${locale}`);
+      await expect(page.getByTestId('profile-section-trade')).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId('profile-suppliers-bilateral-absent')).toContainText(ownerNotice);
+      await expect(page.getByTestId('profile-suppliers-table')).toHaveCount(0);
+      await expect(page.getByTestId('profile-section-trade').locator('.value-cards li').first()).toBeVisible();
+      await expectNoAxeViolations(page);
+
+      await page.goto(`./#/compare/m49:818?v=1&c=15&story=trade-exposure${locale}`);
+      await expect(page.getByTestId('compare-stories')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+      await expect(page.getByTestId('story-statement-observed-suppliers')).toContainText(ownerNotice);
+      await expect(page.getByTestId('story-statement-hypothetical-exposure')).toHaveCount(0);
+      await expect(page.getByTestId('story-statement-concentration')).toHaveCount(0);
+      await expect(page.getByTestId('story-note-owner-12')).toBeVisible();
+      await expectNoAxeViolations(page);
+
+      await page.goto(`./#/catalogue?v=1&cv=domains${locale}`);
+      await expect(page.getByTestId('domain-availability-TM')).toHaveText(lang === 'fr'
+        ? 'Restreint ou en attente de vérification' : 'Restricted or pending verification', { timeout: 30_000 });
+      await expectNoAxeViolations(page);
+    });
+
+    test(`Gallery flags the bilateral example and opens the other five (${lang})`, async ({ page }) => {
+      const otherExamples = [
+        'production-and-yield',
+        'food-security-diet-affordability',
+        'environmental-comparison',
+        'cereal-production-trade-food-security',
+        'temperature-anomaly-crop-yield',
+      ];
+      await page.goto(`./#/catalogue/examples?v=1${locale}`);
+      await expect(page.getByTestId('gallery-module')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+      await expect(page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration')).toContainText(ownerNotice);
+      await expect(page.getByTestId('gallery-live-hhi')).toHaveCount(0);
+      await expectNoAxeViolations(page);
+      for (const id of otherExamples) {
+        await page.goto(`./#/catalogue/examples?v=1${locale}`);
+        await expect(page.getByTestId('gallery-module')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+        await page.getByTestId(`gallery-open-${id}`).click();
+        await expect(page.locator('main')).toBeVisible();
+        await expectNoAxeViolations(page);
+      }
+    });
+  }
 });
 
 test.describe('A real release loaded from its complete manifest (pre-1.9.0 pointer)', () => {
@@ -848,6 +919,8 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
   });
 
   test('Story presets 1 and 5 on the real release match DuckDB-verified Egypt FAOSTAT source rows (M5-05)', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as { trade?: unknown[] };
+    test.skip(!manifest.trade?.length, 'the source-row goldens for suppliers and hypothetical exposure require bilateral TM (M5-05)');
     // Egypt (m49:818, FAOSTAT Area Code '59') goldens queried independently from raw FAOSTAT ZIPs via DuckDB:
     //   QCL (Production_Crops_Livestock_E_All_Data_(Normalized).csv):
     //     SELECT "Area Code", Area, "Item Code", "Element Code", Year, Unit, Value, Flag
@@ -980,7 +1053,12 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page.getByTestId('gallery-live-cahd')).toContainText('3.92');
     await expect(page.getByTestId('gallery-live-cahd')).toContainText('2025');
     await expect(page.getByTestId('gallery-live-cahd')).toContainText('E');
-    await expect(page.getByTestId('gallery-live-hhi')).toContainText('0–1 scale');
+    if ('trade' in manifest) {
+      await expect(page.getByTestId('gallery-live-hhi')).toContainText('0–1 scale');
+    } else {
+      await expect(page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration')).toContainText('owner action 12');
+      await expect(page.getByTestId('gallery-live-hhi')).toHaveCount(0);
+    }
     await expect(page.getByTestId('gallery-live-d117-strict')).toContainText('calendar_vs_meteorological');
     await expectNoAxeViolations(page);
 
