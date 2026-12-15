@@ -135,9 +135,10 @@ export async function loadCatalogueExtras(
   release: LoadedRelease,
   fetcher: Fetcher,
   signal?: AbortSignal,
+  cache: RequestCache = 'default',
 ): Promise<{ domains: DomainInventory | null; derivedIndicators: DerivedIndicator[] }> {
   const get = async (path: string) =>
-    (await fetchJson(fetcher, joinPath(release.root, path), expectedFor(release.fileByPath, path), signal)).json;
+    (await fetchJson(fetcher, joinPath(release.root, path), expectedFor(release.fileByPath, path), signal, cache)).json;
   const [domains, derivedIndicators] = await Promise.all([
     release.fileByPath.has(CATALOGUE_FILES.domains)
       ? get(CATALOGUE_FILES.domains).then((v) => checkDomainInventory(v, release.pointer))

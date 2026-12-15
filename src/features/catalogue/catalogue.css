@@ -18,6 +18,21 @@
   margin: 0.25rem 0;
 }
 
+.catalogue__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--fg);
+  border-radius: 0.25rem;
+}
+
+.catalogue__error p {
+  margin: 0;
+  flex: 1 1 16rem;
+}
+
 .catalogue__tabs,
 .catalogue__group-switch {
   display: flex;
@@ -299,6 +314,7 @@
   .catalogue__card,
   .catalogue__filters,
   .catalogue__banner,
+  .catalogue__error,
   .catalogue__badge,
   .gallery__live {
     border-color: CanvasText;

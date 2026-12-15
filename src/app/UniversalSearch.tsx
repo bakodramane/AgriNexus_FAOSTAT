@@ -10,7 +10,7 @@ import {
   type SearchEntry,
   type ViewState,
 } from '@/core';
-import { type LoadedRelease, tradeItems, useDataClient } from '@/data';
+import { type LoadedRelease, tradeItems, useCatalogueExtras, useDataClient } from '@/data';
 import { useLang } from '@/i18n';
 
 interface UniversalSearchProps {
@@ -28,10 +28,11 @@ export function UniversalSearch({ release, update }: UniversalSearchProps) {
   const [engaged, setEngaged] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const extras = useCatalogueExtras(engaged);
 
   const engage = () => {
     if (!engaged) setEngaged(true);
-    if (release && !release.catalogueExtrasLoaded) {
+    if (release && !release.catalogueExtrasLoaded && extras.status === 'idle') {
       void client.ensureCatalogueExtras();
     }
   };
@@ -216,6 +217,12 @@ export function UniversalSearch({ release, update }: UniversalSearchProps) {
       <span className="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="universal-search-status">
         {liveAnnouncement}
       </span>
+
+      {engaged && extras.status === 'failed' && (
+        <p className="shell__search-note" role="alert" data-testid="universal-search-domains-error">
+          {t('search.domainsUnavailable')}
+        </p>
+      )}
 
       {expanded && (
         <ul id={listboxId} role="listbox" aria-label={t('search.label')} className="shell__search-list" data-testid="universal-search-results">
