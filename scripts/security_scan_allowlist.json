@@ -1,5 +1,14 @@
 {
-  "emails": [],
+  "emails": [
+    {
+      "address": "noreply@anthropic.com",
+      "reason": "Public no-reply address of the co-author trailer on commits."
+    },
+    {
+      "address": "noreply@github.com",
+      "reason": "Public no-reply address GitHub commits merges with."
+    }
+  ],
   "published_names": [
     {
       "name": "Dramane Bako",
