@@ -4,7 +4,7 @@
 // and self-sufficiency (Food Trade Navigator's foodRatios; config/derived.yaml). The ratios describe the
 // group, which is wider than the traded item, and are never FAOSTAT's cereal import dependency ratio (FS
 // 21035, OV-14). Pure functions over the manifest, tested without a browser.
-import { fbsGroupForTradeItem, tradeItemsForFbsGroup, type ReleaseManifest } from '@/core';
+import { fbsGroupForTradeItem, FOOD_BALANCE_UNMAPPED_NOTES, tradeItemsForFbsGroup, type ReleaseManifest } from '@/core';
 
 type Commodity = NonNullable<ReleaseManifest['trade']>[number];
 export type FoodBalanceLink = NonNullable<Commodity['food_balance']>;
@@ -58,7 +58,8 @@ export function linkFor(trade: ReleaseManifest['trade'], item: string | null, se
   if (!hasSeries) return null;
   const group = item !== null ? fbsGroupForTradeItem(item) : fbsGroupOf(seriesId);
   if (group === null) {
-    return item === '886' ? { item, link: { group_code: null, items: [], series: {}, note: null } } : null;
+    const note = item === null ? undefined : FOOD_BALANCE_UNMAPPED_NOTES[item];
+    return item !== null && note ? { item, link: { group_code: null, items: [], series: {}, note } } : null;
   }
   const linkedItem = item ?? tradeItemsForFbsGroup(group)[0];
   if (!linkedItem) return null;

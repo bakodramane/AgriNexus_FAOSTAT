@@ -345,8 +345,8 @@ test.describe('Food Security on a real release', () => {
     await expectNoAxeViolations(page);
   });
   test('Profile: Egypt’s trade, wheat first, with its main suppliers as shares of the reported total (M3-10)', async ({ page }) => {
-    const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as { trade?: unknown[] };
-    test.skip(!manifest.trade?.length, 'this release has no trade (1.10.0, M3-04)');
+    const series = JSON.parse(readFileSync(resolve(RELEASE as string, 'catalogue/series.json'), 'utf8')) as { series_id: string }[];
+    test.skip(!series.some((s) => s.series_id === 'faostat.tcl.15.5622'), 'this release has no wheat trade totals (1.10.0, M3-04)');
     // Read outside the app: Egypt's 2024 import value of wheat is 4,442,761 (1000 USD, TCL), the largest of the
     // eleven commodities; the raw TM archive gives its five largest suppliers (Russian Federation 3,057,344,
     // Ukraine 595,132, Romania 278,224, Bulgaria 176,600, France 175,645), so 68.8, 13.4, 6.3, 4.0, and 4.0 %.
@@ -358,6 +358,13 @@ test.describe('Food Security on a real release', () => {
     await expect(cards.nth(1)).toContainText('4,442,761');
     await expect(cards.nth(4)).toContainText('-4,440,467');
     await expect(cards.nth(5)).toContainText('63.6%');
+    // Suppliers come from the bilateral matrix; without it the section says so and draws no table.
+    if (NO_BILATERAL) {
+      await expect(trade.getByTestId('profile-suppliers-bilateral-absent')).toContainText('owner action 12');
+      await expect(trade.getByTestId('profile-suppliers-table')).toHaveCount(0);
+      await expectNoAxeViolations(page);
+      return;
+    }
     const table = trade.getByTestId('profile-suppliers-table');
     await expect(table).toHaveAttribute('data-year', '2024', { timeout: 30_000 });
     const rows = table.locator('tbody tr');
@@ -377,7 +384,8 @@ test.describe('Food Security on a real release', () => {
     const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
       trade?: { item_code: string; production?: { relation: string } }[];
     };
-    test.skip(!manifest.trade?.some((e) => e.production), 'this release has no production links (1.13.0, M3-10)');
+    // A release without TM has no `trade[]`; the app then applies the reviewed links itself (M6-01).
+    test.skip(!!manifest.trade?.length && !manifest.trade.some((e) => e.production), 'this release has no production links (1.13.0, M3-10)');
     // Rice (27, paddy) is produced and traded under one code; milled rice (31) is traded only.
     await page.goto('./#/agriculture/m49:818?v=1&p=2024&i=faostat.qcl.27.5510');
     const thread = page.getByTestId('thread');
@@ -527,7 +535,7 @@ test.describe('Food Security on a real release', () => {
 
     // World (fao:5000) on a traded item (wheat): no bilateral files, FBS quantities without derived ratios.
     await page.goto('./#/trade/fao:5000?v=1&i=faostat.tcl.15.5610&p=2024');
-    await expect(page.getByTestId('partners-empty')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId(NO_BILATERAL ? 'partners-bilateral-absent' : 'partners-empty')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('partner-table')).toHaveCount(0);
     const fbOpen = page.getByTestId('food-balance-open');
     if ((await fbOpen.count()) > 0) {

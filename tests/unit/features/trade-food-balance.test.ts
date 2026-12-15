@@ -50,6 +50,8 @@ describe('food-balance links (M3-09)', () => {
     expect(found && rolesOf(found.link).map((r) => r.role)).toEqual(['production', 'imports', 'import_dependency']);
     expect(linkFor(undefined, '1882', 'faostat.tcl.1882.5622', (id) => available.has(id))).toBeNull();
     expect(linkFor(undefined, '886', 'faostat.tcl.886.5622', (id) => available.has(id))?.link.group_code).toBeNull();
+    // The reviewed reason travels with the link, so a release without TM says the same thing (M6-01).
+    expect(linkFor(undefined, '886', 'faostat.tcl.886.5622', (id) => available.has(id))?.link.note?.en).toContain('Butter has no food-balance group');
   });
 
   it('lists only the roles the release has, quantities before ratios', () => {

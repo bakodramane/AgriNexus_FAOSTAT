@@ -6,7 +6,7 @@
 // indicator view's (`view.period`), or the latest year with partner rows. Partners are picked with the
 // keyboard as areas are on the indicator map, and the pick is kept in the URL (`pt`).
 import { type ReactNode, useMemo, useState } from 'react';
-import { type BoundaryFeature, type ExportLegendSwatch, imageFileName, lowBandwidthOn, type Series, topPartners, type TradeObservation, type ViewState } from '@/core';
+import { type BoundaryFeature, type ExportLegendSwatch, imageFileName, lowBandwidthOn, type Series, topPartners, type TradeObservation, TRADE_SCOPE_ITEMS, type ViewState } from '@/core';
 import { type LoadedRelease, tradeItems, useGeometry, useTradeRows } from '@/data';
 import { areaAnchors, type FlowOverlay, flowLines, GeoMap, type LonLat, type MapFill, PALETTES, useColourScheme } from '@/geo';
 import { formatNumber, formatObservationValue, useLang } from '@/i18n';
@@ -48,7 +48,8 @@ export function Partners({ release, series, item, direction, measure, view, upda
   const headingId = 'trade-partners-heading';
 
   let body: ReactNode;
-  if (!hasTrade && tradeItems(release).size === 0) body = (
+  // Aggregates and other items outside the trade scope have no partner data in any release.
+  if (tradeItems(release).size === 0 && TRADE_SCOPE_ITEMS.includes(item)) body = (
     <div role="note" data-testid="partners-bilateral-absent">
       <p data-testid="partners-flow-map-absent">{t('trade.partners.flowMapAbsent')}</p>
       <p data-testid="partners-table-absent">{t('trade.partners.tableAbsent')}</p>
