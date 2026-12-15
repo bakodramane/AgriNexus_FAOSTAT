@@ -51,7 +51,7 @@ describe('shell with a release', () => {
   it('shows the panel in French with French typography', async () => {
     await appAt('#/overview?v=1&lang=fr', 'fr');
     const asOf = await screen.findByTestId('as-of');
-    expect(asOf.textContent).toContain('QCL\u00a0: édition 2025-12-31, récupérée le 10 décembre 2026');
+    expect(asOf.textContent).toContain('QCL\u202f: édition 2025-12-31, récupérée le 10 décembre 2026');
     expect(screen.getByRole('heading', { level: 2, name: 'Publication de données' })).toBeInTheDocument();
   });
 
