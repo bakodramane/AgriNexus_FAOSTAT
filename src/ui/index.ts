@@ -1,5 +1,9 @@
 // Public surface of src/ui: shared presentational pieces and the indicator view (M2-07).
-export { downloadText } from './download';
+export { downloadBlob, downloadText } from './download';
+export { buildSeriesCaptionLines, captionLabels, resolveSeriesSources, type BuildSeriesCaptionInput } from './captionMeta';
+export { ShareButton, type ShareButtonProps } from './ShareButton';
+export { ImageExportButtons, type ImageExportButtonsProps } from './ImageExportButtons';
+export { ReproducePanel, type ReproduceDownloadAction, type ReproducePanelProps } from './ReproducePanel';
 export { TrendChart, type TrendChartProps, type TrendPoint } from './TrendChart';
 export { IndicatorView, type IndicatorViewProps, periodKind, periodText, TableSection } from './indicator/IndicatorView';
 export { ClimateMethod } from './indicator/ClimateMethod';

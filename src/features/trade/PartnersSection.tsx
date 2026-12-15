@@ -6,11 +6,11 @@
 // indicator view's (`view.period`), or the latest year with partner rows. Partners are picked with the
 // keyboard as areas are on the indicator map, and the pick is kept in the URL (`pt`).
 import { type ReactNode, useMemo, useState } from 'react';
-import { type BoundaryFeature, lowBandwidthOn, type Series, topPartners, type TradeObservation, type ViewState } from '@/core';
+import { type BoundaryFeature, type ExportLegendSwatch, imageFileName, lowBandwidthOn, type Series, topPartners, type TradeObservation, type ViewState } from '@/core';
 import { type LoadedRelease, tradeItems, useGeometry, useTradeRows } from '@/data';
-import { areaAnchors, type FlowOverlay, flowLines, GeoMap, type LonLat, type MapFill, useColourScheme } from '@/geo';
+import { areaAnchors, type FlowOverlay, flowLines, GeoMap, type LonLat, type MapFill, PALETTES, useColourScheme } from '@/geo';
 import { formatNumber, formatObservationValue, useLang } from '@/i18n';
-import { saveDataRequested } from '@/ui';
+import { buildSeriesCaptionLines, ImageExportButtons, saveDataRequested } from '@/ui';
 import { CoveragePanel, MirrorPanel, PartnerDownload, RegionsPanel, useReportedTotal } from './Analysis';
 import {
   type Direction,
@@ -220,22 +220,66 @@ function PartnerFlows({ release, series, reporter, year, years, rows, item, dire
           })}
         </p>
       ) : collection && overlay ? (
-        <GeoMap
-          collection={collection}
-          fills={NO_FILLS}
-          colours={[]}
-          scheme={scheme}
-          selected={selected}
-          onSelect={(geoId) => update({ partner: geoId })}
-          describe={describeArea}
-          label={t('trade.partners.mapLabel', {
-            flow: flowName,
-            reporter: name(reporter),
-            year,
-          })}
-          flows={overlay}
-          startSimple={lite}
-        />
+        <>
+          <GeoMap
+            collection={collection}
+            fills={NO_FILLS}
+            colours={[]}
+            scheme={scheme}
+            selected={selected}
+            onSelect={(geoId) => update({ partner: geoId })}
+            describe={describeArea}
+            label={t('trade.partners.mapLabel', {
+              flow: flowName,
+              reporter: name(reporter),
+              year,
+            })}
+            flows={overlay}
+            startSimple={lite}
+          />
+          <ImageExportButtons
+            kind="map"
+            testIdPrefix="export-flow-map"
+            onExport={async (format) => {
+              const { exportMapImage } = await import('@/ui/exportImage');
+              const palette = PALETTES[scheme];
+              const hasDisputed = collection.features.some((f) => f.properties.treatment === 'disputed_no_value');
+              const swatches: ExportLegendSwatch[] = [
+                { label: name(reporter), colour: palette.selected },
+                { label: `${t('trade.partners.topLabel')}: ${ranked.top.length}`, colour: palette.flow },
+                { label: t('map.noData'), colour: palette.noData },
+                ...(hasDisputed ? [{ label: t('map.disputed'), hatch: 'disputed' as const }] : []),
+              ];
+              const captionLines = buildSeriesCaptionLines({
+                kind: 'map',
+                release,
+                seriesList: [series],
+                title: t('trade.partners.mapLabel', { flow: flowName, reporter: name(reporter), year }),
+                unit,
+                periods: String(year),
+                observedSourceIds: new Set(rows.map((r) => r.source_release_id)),
+                geometry: geometry.status === 'ready' ? geometry.geometry : null,
+                bilateral: true,
+                lang,
+                t,
+              });
+              await exportMapImage({
+                format,
+                fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `tm_${item}_${reporter}_${year}_${direction}_flows`, format),
+                collection,
+                fills: NO_FILLS,
+                colours: [],
+                scheme,
+                selected,
+                flows: overlay,
+                title: t('trade.partners.mapLabel', { flow: flowName, reporter: name(reporter), year }),
+                subtitle: unit,
+                legend: { swatches },
+                captionLines,
+              });
+            }}
+          />
+        </>
       ) : (
         geometry.status === 'ready' && <p data-testid="partners-no-map">{t('trade.partners.noMap')}</p>
       )}

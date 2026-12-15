@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { africaIncludes, type AvailablePreset, type BoundaryFeature, type Camera, type Observation, type Period, type Series, type SplitMapState, lowBandwidthOn } from '@/core';
+import { africaIncludes, type AvailablePreset, type BoundaryFeature, buildViewMetadataJson, type Camera, type ExportLegendSwatch, imageFileName, type Observation, type Period, pinnedShareHash, safeFileName, type Series, type SplitMapState, lowBandwidthOn } from '@/core';
 import { type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
-import { CameraSync, classColours, type ColourScheme, divergingColours, GeoMap, Legend, type MapCamera, type MapSide, MAX_CLASSES, useColourScheme } from '@/geo';
-import { compareNames, formatObservationValue, useLang } from '@/i18n';
-import { ChangeSection, choosePeriod, ClimateMethod, isTemperatureAnomaly, mapClasses, mapFills, moduleSeries, periodText, periodsWithValues, rangeLabels, releaseFixedClasses, saveDataRequested, TableSection, unmappedAreas } from '@/ui';
+import { CameraSync, classColours, type ColourScheme, divergingColours, GeoMap, Legend, type MapCamera, type MapSide, MAX_CLASSES, PALETTES, useColourScheme } from '@/geo';
+import { compareNames, DEVELOPER_NAME, formatObservationValue, LANGS, useLang } from '@/i18n';
+import { buildSeriesCaptionLines, ChangeSection, choosePeriod, ClimateMethod, downloadText, ImageExportButtons, isTemperatureAnomaly, mapClasses, mapFills, moduleSeries, periodText, periodsWithValues, rangeLabels, releaseFixedClasses, ReproducePanel, resolveSeriesSources, saveDataRequested, TableSection, unmappedAreas } from '@/ui';
 import type { CompareProps } from './CompareModule';
 import { commonMapPeriods, splitMapComparison, temperatureYieldPeriods } from './model';
 import './split-maps.css';
@@ -28,7 +28,7 @@ interface SplitProps extends CompareProps {
 const EMPTY: Observation[] = [];
 
 export function SplitMaps({ release, view, update, split, left, right, groups, preset }: SplitProps) {
-  const { t, lang } = useLang();
+  const { t, lang, fixedT } = useLang();
   const scheme = useColourScheme();
   const { linked } = split;
   const [sync] = useState(() => new CameraSync(linked));
@@ -193,7 +193,7 @@ export function SplitMaps({ release, view, update, split, left, right, groups, p
                   update={(patch) => setArea(side, patch.geography ?? null)} />
               )}
               {loaded && !showChange && choice.period && (
-                <MapPane series={series} observations={observations} release={release}
+                <MapPane side={side} series={series} observations={observations} release={release}
                   geometry={loadedGeometry} period={choice.period} geography={geography} scheme={scheme}
                   onSelect={(id) => setArea(side, id)} camera={sideCamera(side)} lite={lite}
                   legend={shared ? first ? 'shared' : null : 'independent'} title={title} />
@@ -208,11 +208,42 @@ export function SplitMaps({ release, view, update, split, left, right, groups, p
           <p>{loadedGeometry.record.disclaimer[lang]}</p>
         </div>
       )}
+      <ReproducePanel
+        release={release}
+        view={view}
+        update={update}
+        seriesList={[left, right]}
+        observedSourceIds={new Set([...leftObs, ...rightObs].map((o) => o.source_release_id))}
+        downloads={[
+          {
+            id: 'split-metadata-json',
+            label: t('reproduce.downloadMetadataJson'),
+            onClick: () => {
+              const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as { en: string; fr: string };
+              const meta = buildViewMetadataJson({
+                viewType: 'compare_split_maps',
+                release: { manifest: release.manifest, manifestSha256: release.pointer.manifest_sha256 },
+                shareHash: pinnedShareHash(view, release.pointer.release_id),
+                series: [left, right],
+                sources: resolveSeriesSources(release, [left, right], new Set([...leftObs, ...rightObs].map((o) => o.source_release_id))),
+                filters: { left: left.series_id, right: right.series_id, linked, left_period: leftChoice.period?.period_id ?? null, right_period: rightChoice.period?.period_id ?? null },
+                transformations: ['synchronised_split_maps', ...(byYear ? ['d117_yield_temperature_pairing'] : [])],
+                boundaries: loadedGeometry?.record ?? null,
+                disclaimer,
+                exportedAt: new Date().toISOString(),
+              });
+              const suffix = release.manifest.synthetic ? '_SYNTHETIC' : '';
+              downloadText(`${safeFileName(`agrinexus_${release.pointer.release_id}_split_maps_metadata${suffix}`)}.json`, `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
+            },
+          },
+        ]}
+      />
     </div>
   );
 }
 
 interface PaneProps {
+  side: MapSide;
   series: Series;
   observations: Observation[];
   release: LoadedRelease;
@@ -227,7 +258,7 @@ interface PaneProps {
   title: string;
 }
 
-function MapPane({ series, observations, release, geometry, period, geography, scheme, onSelect, camera, lite, legend, title }: PaneProps) {
+function MapPane({ side, series, observations, release, geometry, period, geography, scheme, onSelect, camera, lite, legend, title }: PaneProps) {
   const { t, lang } = useLang();
   const shown = useMemo(() => observations.filter((o) => o.period_id === period.period_id), [observations, period]);
   const byGeo = useMemo(() => new Map(shown.map((o) => [o.geo_id, o])), [shown]);
@@ -248,8 +279,49 @@ function MapPane({ series, observations, release, geometry, period, geography, s
   const caption = t('compare.maps.caption', { side: title, series: series.label[lang], period: periodText(period, lang, t) });
   return (
     <>
-      {geometry && <GeoMap collection={geometry.collection} colours={colours} fills={fills} scheme={scheme}
-        selected={geography} onSelect={onSelect} describe={describe} label={caption} startSimple={lite} camera={camera} />}
+      {geometry && (
+        <>
+          <GeoMap collection={geometry.collection} colours={colours} fills={fills} scheme={scheme}
+            selected={geography} onSelect={onSelect} describe={describe} label={caption} startSimple={lite} camera={camera} />
+          <ImageExportButtons
+            kind="map"
+            testIdPrefix={`export-split-${side}`}
+            onExport={async (format) => {
+              const { exportMapImage } = await import('@/ui/exportImage');
+              const hasDisputed = geometry.collection.features.some((f) => f.properties.treatment === 'disputed_no_value');
+              const swatches: ExportLegendSwatch[] = [
+                ...rangeLabels(classes, lang, t).map((lbl, idx) => ({ label: lbl, colour: colours[idx] ?? '' })),
+                { label: t('map.noData'), colour: PALETTES[scheme].noData },
+                { label: t('map.reported'), hatch: 'reported' as const },
+                ...(hasDisputed ? [{ label: t('map.disputed'), hatch: 'disputed' as const }] : []),
+              ];
+              const captionLines = buildSeriesCaptionLines({
+                kind: 'map',
+                release,
+                seriesList: [series],
+                periods: periodText(period, lang, t),
+                observedSourceIds: new Set(shown.map((o) => o.source_release_id)),
+                geometry,
+                lang,
+                t,
+              });
+              await exportMapImage({
+                format,
+                fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${series.series_id}_${period.period_id}_${side}`, format),
+                collection: geometry.collection,
+                fills,
+                colours,
+                scheme,
+                selected: geography,
+                title: caption,
+                subtitle: series.unit.label[lang],
+                legend: { title: series.unit.label[lang], swatches },
+                captionLines,
+              });
+            }}
+          />
+        </>
+      )}
       {selected && (
         <p data-testid="split-selected">{t('compare.maps.selected', { area: selected.label[lang] })}{' '}
           <button type="button" onClick={() => onSelect(null)}>{t('indicator.clearSelection')}</button>

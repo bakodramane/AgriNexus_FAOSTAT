@@ -5,6 +5,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { lowBandwidthOn, type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, type UrlIssue, validateAgainstCatalogue } from '@/core';
 import { saveDataRequested } from '@/ui/bandwidth';
+import { ShareButton } from '@/ui/ShareButton';
 import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
 import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
@@ -122,6 +123,7 @@ export function App() {
           >
             {t('shell.lite')}
           </button>
+          {release && <ShareButton view={view} releaseId={release.pointer.release_id} />}
         </div>
         <p className="shell__subtitle">{t('app.subtitle')}</p>
         {lite && (

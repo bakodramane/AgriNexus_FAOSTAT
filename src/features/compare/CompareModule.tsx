@@ -3,12 +3,12 @@
 // The first area picked is the selected area; the second makes the comparison set (core `addToCompare`).
 // Ported in idea from Zero Hunger Explorer 57f67c3 `src/features/compare/CompareExplorer.tsx` (trend
 // lines, table, CSV) and AgriWorld ee36c4a `src/components/Compare.tsx`; the scatter plot is not ported.
-import { type ChangeEvent, useMemo, useState } from 'react';
-import { addToCompare, CLIMATE_PRESET_PARAMETERS, climatePresetView, COMPARE_MAX, COMPARE_MIN, comparePicks, fixedDimensions, type Geography, removeFromCompare, serialiseHash, type Series, type ViewState } from '@/core';
+import { type ChangeEvent, useMemo, useRef, useState } from 'react';
+import { addToCompare, buildViewMetadataJson, CLIMATE_PRESET_PARAMETERS, climatePresetView, COMPARE_MAX, COMPARE_MIN, comparePicks, fixedDimensions, type Geography, imageFileName, pinnedShareHash, removeFromCompare, serialiseHash, type Series, type ViewState } from '@/core';
 import { type LoadedRelease, useReleaseState, useSeries } from '@/data';
 import { useColourScheme } from '@/geo';
-import { compareNames, formatNumber, formatObservationValue, useLang } from '@/i18n';
-import { assignSlots, chooseSeries, ClimateMethod, ClimatePresetNotes, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, isAreaType, themeGroups } from '@/ui';
+import { compareNames, DEVELOPER_NAME, formatNumber, formatObservationValue, LANGS, useLang } from '@/i18n';
+import { assignSlots, buildSeriesCaptionLines, chooseSeries, ClimateMethod, ClimatePresetNotes, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, ImageExportButtons, isAreaType, ReproducePanel, resolveSeriesSources, themeGroups } from '@/ui';
 import { ClimateTrends } from './ClimateTrends';
 import { compareGrid, compareGroups, plotted, withoutValues } from './model';
 import { ScatterView } from './ScatterView';
@@ -248,7 +248,7 @@ function Compare({ release, view, update }: CompareProps & { release: LoadedRele
       {picks.length < COMPARE_MIN ? (
         <p data-testid="compare-need">{t('compare.needMore', { min: COMPARE_MIN })}</p>
       ) : (
-        <CompareView release={release} series={series} picks={picks} colour={colour} name={name} scheme={scheme} />
+        <CompareView release={release} series={series} picks={picks} colour={colour} name={name} scheme={scheme} view={view} update={update} />
       )}
     </div>
   );
@@ -261,10 +261,13 @@ interface CompareViewProps {
   colour: (id: string) => string;
   name: (id: string) => string;
   scheme: 'light' | 'dark';
+  view: ViewState;
+  update: CompareProps['update'];
 }
 
-function CompareView({ release, series, picks, colour, name, scheme }: CompareViewProps) {
-  const { t, lang } = useLang();
+function CompareView({ release, series, picks, colour, name, scheme, view, update }: CompareViewProps) {
+  const { t, lang, fixedT } = useLang();
+  const chartBox = useRef<HTMLDivElement>(null);
   const { status, observations } = useSeries(series.series_id);
   const grid = useMemo(
     () => (observations ? compareGrid(observations, picks, release.periodById, fixedDimensions(series)) : null),
@@ -284,7 +287,25 @@ function CompareView({ release, series, picks, colour, name, scheme }: CompareVi
   if (!grid) return <p role="status">{t('data.loading')}</p>;
   const missing = withoutValues(grid);
   const shown = observations?.filter((o) => picks.includes(o.geo_id)) ?? [];
+  const observedSourceIds = new Set(shown.map((o) => o.source_release_id));
   const climateOnly = (series.themes ?? []).some((theme) => theme.id.startsWith('climate.')) && !(series.themes ?? []).some((theme) => theme.id.startsWith('agriculture.'));
+  const downloadCompareCsv = () =>
+    downloadText(exportFileName(release, series, 'compare', 'csv'), csvFor(shown, series, release, lang), 'text/csv;charset=utf-8');
+  const downloadCompareMetadata = () => {
+    const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as { en: string; fr: string };
+    const meta = buildViewMetadataJson({
+      viewType: 'compare_trends',
+      release: { manifest: release.manifest, manifestSha256: release.pointer.manifest_sha256 },
+      shareHash: pinnedShareHash(view, release.pointer.release_id),
+      series: [series],
+      sources: resolveSeriesSources(release, [series], observedSourceIds),
+      filters: { geographies: picks, series_id: series.series_id },
+      transformations: ['aligned_multi_area_trends'],
+      disclaimer,
+      exportedAt: new Date().toISOString(),
+    });
+    downloadText(exportFileName(release, series, 'compare_metadata', 'json'), `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
+  };
   return (
     <>
       <section aria-labelledby="compare-heading">
@@ -297,7 +318,40 @@ function CompareView({ release, series, picks, colour, name, scheme }: CompareVi
         <ClimateMethod series={series} />
         {series.emissions_scope && <p className="indicator__note">{t('climate.overlappingScopes')}</p>}
         {grid.periods.length > 0 && (
-          <CompareChart labels={labels} lines={lines} formatValue={formatValue} formatAxis={formatAxis} scheme={scheme} loading={t('data.loading')} />
+          <>
+            <div ref={chartBox}>
+              <CompareChart labels={labels} lines={lines} formatValue={formatValue} formatAxis={formatAxis} scheme={scheme} loading={t('data.loading')} />
+            </div>
+            <ImageExportButtons
+              kind="chart"
+              testIdPrefix="export-compare-chart"
+              onExport={async (format) => {
+                const { exportChartImage } = await import('@/ui/exportImage');
+                const firstP = grid.periods[0]?.label[lang] ?? '';
+                const lastP = grid.periods.at(-1)?.label[lang] ?? '';
+                const periodSpan = firstP && lastP && firstP !== lastP ? `${firstP}–${lastP}` : firstP;
+                const captionLines = buildSeriesCaptionLines({
+                  kind: 'chart',
+                  release,
+                  seriesList: [series],
+                  periods: periodSpan,
+                  observedSourceIds,
+                  lang,
+                  t,
+                });
+                await exportChartImage({
+                  container: chartBox.current,
+                  format,
+                  fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${series.series_id}_compare`, format),
+                  title: t('compare.heading', { series: series.label[lang], unit: series.unit.label[lang] }),
+                  subtitle: picks.map(name).join(' · '),
+                  scheme,
+                  legend: { swatches: lines.map((l) => ({ label: l.name, colour: l.colour })) },
+                  captionLines,
+                });
+              }}
+            />
+          </>
         )}
         <p className="indicator__note">{t('compare.gapsNote')}</p>
         {missing.length > 0 && (
@@ -344,14 +398,26 @@ function CompareView({ release, series, picks, colour, name, scheme }: CompareVi
             </tbody>
           </table>
         </div>
-        <button
-          type="button"
-          data-testid="download-compare"
-          onClick={() => downloadText(exportFileName(release, series, 'compare', 'csv'), csvFor(shown, series, release, lang), 'text/csv;charset=utf-8')}
-        >
-          {t('compare.download')}
-        </button>
+        <div className="indicator__buttons">
+          <button type="button" data-testid="download-compare" onClick={downloadCompareCsv}>
+            {t('compare.download')}
+          </button>
+          <button type="button" data-testid="download-compare-metadata" onClick={downloadCompareMetadata}>
+            {t('reproduce.downloadMetadataJson')}
+          </button>
+        </div>
       </section>
+      <ReproducePanel
+        release={release}
+        view={view}
+        update={update}
+        seriesList={[series]}
+        observedSourceIds={observedSourceIds}
+        downloads={[
+          { id: 'compare-csv', label: t('compare.download'), onClick: downloadCompareCsv },
+          { id: 'compare-metadata-json', label: t('reproduce.downloadMetadataJson'), onClick: downloadCompareMetadata },
+        ]}
+      />
     </>
   );
 }

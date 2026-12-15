@@ -6,6 +6,8 @@ import { useCallback, useId, useMemo, useState } from "react";
 import {
   type BoundaryFeature,
   classify,
+  type ExportLegendSwatch,
+  imageFileName,
   type Observation,
   type Period,
   type Series,
@@ -15,14 +17,16 @@ import {
   type ViewState,
 } from "@/core";
 import type { LoadedGeometry, LoadedRelease } from "@/data";
-import { divergingColours, GeoMap, Legend, type MapCamera, type MapFill } from "@/geo";
+import { divergingColours, GeoMap, Legend, type MapCamera, type MapFill, PALETTES } from "@/geo";
 import {
   compareNames,
   formatNumber,
   formatObservationValue,
   useLang,
 } from "@/i18n";
+import { buildSeriesCaptionLines } from "../captionMeta";
 import { downloadText } from "../download";
+import { ImageExportButtons } from "../ImageExportButtons";
 import {
   type ChangeRow,
   changeClasses,
@@ -257,6 +261,55 @@ export function ChangeSection(props: ChangeSectionProps) {
                 from: fromText,
                 to: toText,
               })}
+            />
+            <ImageExportButtons
+              kind="map"
+              testIdPrefix="export-change-map"
+              onExport={async (format) => {
+                const { exportMapImage } = await import("../exportImage");
+                const hasDisputed = geometry.collection.features.some(
+                  (f) => f.properties.treatment === "disputed_no_value",
+                );
+                const swatches: ExportLegendSwatch[] = [
+                  ...rangeLabels(classes, lang, t).map((lbl, idx) => ({
+                    label: lbl,
+                    colour: colours[idx] as string,
+                  })),
+                  { label: t("map.noData"), colour: PALETTES[scheme].noData },
+                  ...(gapCount > 0 ? [{ label: t("map.reported"), hatch: "reported" as const }] : []),
+                  ...(hasDisputed ? [{ label: t("map.disputed"), hatch: "disputed" as const }] : []),
+                ];
+                const captionLines = buildSeriesCaptionLines({
+                  kind: "map",
+                  release,
+                  seriesList: [series],
+                  title: heading,
+                  unit,
+                  periods: `${fromText} → ${toText}`,
+                  observedSourceIds: new Set(observations.map((o) => o.source_release_id)),
+                  geometry,
+                  lang,
+                  t,
+                });
+                await exportMapImage({
+                  format,
+                  fileName: imageFileName(
+                    release.pointer.release_id,
+                    release.manifest.synthetic,
+                    `${series.series_id}_${from.period_id}_to_${to.period_id}_change`,
+                    format,
+                  ),
+                  collection: geometry.collection,
+                  fills,
+                  colours,
+                  scheme,
+                  selected: view.geography,
+                  title: heading,
+                  subtitle: unit,
+                  legend: { title: unit, swatches, notes },
+                  captionLines,
+                });
+              }}
             />
             <Legend
               title={unit}

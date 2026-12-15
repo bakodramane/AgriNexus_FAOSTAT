@@ -1,6 +1,24 @@
 # Performance (R-PERF)
 
-Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, and D-130; ADR 0004, ADR 0005, and ADR 0006.
+Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, D-130, and D-131; ADR 0004, ADR 0005, and ADR 0006.
+
+## Map performance with Share, Reproduce, and SVG/PNG export (M5-09)
+
+Measured on 14 December 2026 (M5-09) on the same Windows 11 laptop and Playwright bundled Chromium (`159.0.8154.6`) as M4-08 to M5-08, on `2026-12-agri-fs-climate-16`, opening `/#/agriculture?v=1` (with `ShareButton` in the shell, `ReproducePanel`, and SVG/PNG export controls present on the map and trend). Ten cold and ten warm runs and sixty cached period switches per map renderer under the mid-tier profile (`--profile mid-tier --runs 10`), plus ten cold runs across the secondary pages and the dense-flow trade stress pass. Raw report: [`docs/perf/2026-12-14-m5-09-map.json`](perf/2026-12-14-m5-09-map.json). Because map PNG export rasterises the d3-geo Equal Earth SVG on demand rather than capturing a MapLibre WebGL canvas, `preserveDrawingBuffer` stays disabled (D-131), and `exportImage` loads lazily on click (`5.38 kB` raw / `2.26 kB` gzip JS; zero bytes transferred during cold or warm map loads). No budget was changed.
+
+| Budget / measure (Agriculture map with export controls, 10 mid-tier runs on `-16`) | Target | Mid-tier (p50 / p95) | Verdict |
+|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | **171.2 KiB** (`npm run size`: 170.1 KiB) | **pass** |
+| First map: data + geometry, compressed | ≤ 3,072 KiB (3 MiB) | **520.8 KiB** (data 344.5 KiB + geometry 176.3 KiB) | **pass** |
+| Time to usable map, cold p95 | ≤ 5,000 ms | 4,506 ms / **4,940 ms** (min 4,203 ms, max 4,940 ms) | **pass** |
+| Filter response on cached slices, p95 (slower of the two maps) | < 300 ms | interactive 81 / **114 ms**; simple 53 / **138 ms** | **pass** |
+| Warm usable map | — | 858 / 1,025 ms | recorded |
+| Cold / warm interactive map drawn | — | 7,414 / 7,705 ms (warm 1,485 / 1,957 ms) | recorded |
+| Cold CPU, all tasks / script (p50 / p95) | — | 2,724 / 3,812 ms (script 965 / 1,488 ms) | recorded |
+| JS heap after usable map / after filter changes (p50) | — | 43.2 / 51.7 MiB | recorded |
+| Secondary pages cold ready (p50 / p95) | — | Overview 3,700 / 4,167 ms; Profile 3,631 / 4,180 ms (0 shards); Climate temperature 4,566 / 5,046 ms; Climate emissions 4,492 / 4,871 ms; Trade flows 9,363 / 10,265 ms; Trade dense 9,170 / 9,747 ms (rapid filters p95 127 ms) | recorded |
+
+- **What was fixed during M5-09:** before commit `a177167`, rendering the closed `ReproducePanel` body eagerly in the DOM and rebuilding `observedSourceIds` on every period frame caused mid-tier filter response p95 to spike to 900 ms and cold usable map p95 to 5,543 ms, while pulling the full `src/core` barrel into the shell grew `npm run size` to 188.0 KiB gzip. Mounting `ReproducePanel` body content only when `<details>` is opened, memoising `observedSourceIds`, moving `pinnedShareHash`/`buildShareUrl` into `src/core/state/url.ts`, and enabling `rolldownOptions.treeshake.moduleSideEffects` for pure `src/core/` in `vite.config.ts` reduced the initial shell by 17.9 KiB gzip (`188.0 → 170.1 KiB`), cut mid-tier filter response p95 to **138 ms** (interactive **114 ms**), and brought cold usable map p95 to **4,940 ms** — passing all four BUILD_BRIEF 9.1 budgets without any budget change.
 
 ## Build with FAOSTAT hub (M5-08)
 
