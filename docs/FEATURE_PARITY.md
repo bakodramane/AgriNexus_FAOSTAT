@@ -123,9 +123,9 @@ Requirement: R-PAR (BUILD_BRIEF section 3.2), gate "Parity" (section 12). One ro
 | P-PL-03 | Flag → status, censored parsing, period parsing | AW, ZHE, ACE | refactor | pipeline | P0 | T-PL-03 | M1 | done (FAOSTAT flags, censoring, and periods done in M1-06, flag `T` included; census years and months in M2-03 with month ends from the calendar, D-36; shared value-status cases in pytest and Vitest; UNICEF OBS_STATUS map explicit, unknown codes are errors and an empty status only where the series defines it, M2-05, D-44) | Add flag `T`; fix ZHE month-end and empty-status defaults (R-DATA-10) |
 | P-PL-04 | Geography crosswalk with disputed areas, historical entities, aggregates | AW, ACE, FTN | refactor | pipeline | P0 | T-PL-04 | M1 | done (M1-09: `config/geography.yaml`, `geography.py`; codes only, bilingual labels from FAOSTAT code lists, Natural Earth v5.1.2 geometry with no-data and disputed overlay; D-20, D-22) | R-DATA-07 |
 | P-PL-05 | Validation gates and seeded reconciliation sample | AW, ZHE, FTN, ACE | refactor | pipeline | P0 | T-QA-01 | M1 | done (M2-12: each release's sample size, strata, mismatches, and derived recomputation shown to readers in the release panel; M3-04: bilateral trade reconciliation sample and TM/TCL coverage report added; on `2026-12-agri-fs-13` all three checks pass with 0 mismatches: 1,484 source rows, 927,211 derived values across 111 series, and 703 bilateral trade rows; D-23, D-94) | R-GATE reconciliation |
-| P-PL-06 | Release diff and change log | FTN | refactor | pipeline | P0 | T-PL-05 | M6 | planned | `data-release.yml` |
-| P-PL-07 | Source approval lock (catalogue date + hash) | FTN | refactor | pipeline | P0 | T-PL-06 | M1 | planned | Plus raw-archive retention (ADR 0002) |
-| P-PL-08 | Secret scanning script | ZHE, FTN, ACE | reuse | `scripts/` | P0 | T-SEC-01 | M1 | planned | R-SEC-03 |
+| P-PL-06 | Release diff and change log | FTN | refactor | pipeline | P0 | T-PL-05 | M6 | planned (`M6-06`) | `data-release.yml`; draft candidate with row counts, coverage, vintages, revisions, and conflicts |
+| P-PL-07 | Source approval lock (catalogue date + hash) | FTN | refactor | pipeline | P0 | T-PL-06 | M6 | planned (`M6-06`) | Plus raw-archive retention (ADR 0002) |
+| P-PL-08 | Secret scanning script | ZHE, FTN, ACE | reuse | `scripts/` | P0 | T-SEC-01 | M6 | planned (`M6-02`) | R-SEC-03; scan in CI |
 
 ## M2 exit review (M2-12)
 
