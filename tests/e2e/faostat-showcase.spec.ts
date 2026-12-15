@@ -266,10 +266,16 @@ for (const target of TARGETS) {
       await page.getByTestId('story-tab-trade-exposure').click();
       await expect(page.getByTestId('compare-stories')).toHaveAttribute('aria-busy', 'false', { timeout: 25_000 });
       const expCard = page.getByTestId('story-statement-hypothetical-exposure');
-      await expect(expCard).toBeVisible();
-      await expect(expCard.getByTestId('story-hypothetical-badge')).toHaveText('Hypothetical');
-      await expect(expCard).toContainText(/Derived/i);
-      await expect(page.getByTestId('story-facts-table')).toContainText('static_supplier_exposure');
+      const hasBilateral = !target.isReal || Boolean((JSON.parse(readFileSync(`${REAL_RELEASE_DIR}/manifest.json`, 'utf8')) as { trade?: unknown[] }).trade?.length);
+      if (hasBilateral) {
+        await expect(expCard).toBeVisible();
+        await expect(expCard.getByTestId('story-hypothetical-badge')).toHaveText('Hypothetical');
+        await expect(expCard).toContainText(/Derived/i);
+        await expect(page.getByTestId('story-facts-table')).toContainText('static_supplier_exposure');
+      } else {
+        await expect(page.getByTestId('story-statement-observed-suppliers')).toContainText('not available in this release');
+        await expect(expCard).toHaveCount(0);
+      }
       await expectNoAxeViolations(page);
     });
 

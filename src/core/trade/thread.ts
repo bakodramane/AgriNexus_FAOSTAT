@@ -4,8 +4,9 @@
 // a link never says two commodities are the same when the release does not.
 import type { ReleaseManifest } from '../contracts';
 
-type Entries = ReleaseManifest['trade'];
-export type ProductionLink = NonNullable<NonNullable<Entries>[number]['production']>;
+type Entry = NonNullable<ReleaseManifest['trade']>[number];
+type Entries = readonly Pick<Entry, 'item_code' | 'production'>[] | undefined;
+export type ProductionLink = NonNullable<Entry['production']>;
 export type ProductionRelation = ProductionLink['relation'];
 
 export interface TradeForProduction {

@@ -35,7 +35,7 @@ function Trade({ release, view, update }: TradeProps & { release: LoadedRelease 
   const series = chooseSeries(view.indicator, options, 'trade');
   if (!series) return <p data-testid="trade-empty">{t('trade.noSeries')}</p>;
   const key = tradeKey(series);
-  const linked = linkFor(release.manifest.trade, key?.item ?? null, series.series_id);
+  const linked = linkFor(release.manifest.trade, key?.item ?? null, series.series_id, (id) => release.seriesById.has(id));
   const bilateralAbsent = tradeItems(release).size === 0;
   return (
     <div className="indicator" data-testid="trade">

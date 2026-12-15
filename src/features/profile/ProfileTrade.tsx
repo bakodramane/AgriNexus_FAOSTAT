@@ -4,11 +4,11 @@
 // with their shares of the total the area itself reports (FAOSTAT TCL), never of a partner sum alone.
 // The commodity shown first is the one with the largest latest import value (`defaultTradeItem`).
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { hasNumber, numericOrNull, partnerBreakdown, type PartnerValue, type Series, share, topPartners, type ViewState } from '@/core';
+import { FBS_GROUP_BY_TRADE_ITEM, fbsGroupForTradeItem, hasNumber, numericOrNull, partnerBreakdown, type PartnerValue, type Series, share, topPartners, type ViewState } from '@/core';
 import { type LatestValue, type LoadedRelease, tradeItems, useLatestValues, useTradeRows } from '@/data';
 import { formatNumber, formatPercent, useLang } from '@/i18n';
 import { ValueCard } from '@/ui';
-import { defaultTradeItem, importValueId, tradeCardIds } from './model';
+import { defaultTradeItem, importValueId, tradeCardIds, tradeCardIdsWithoutBilateral } from './model';
 
 export const TOP_SUPPLIERS = 5;
 
@@ -27,7 +27,10 @@ const yearOf = (periodId: string | undefined): number | null => (periodId && /^\
 export function ProfileTrade({ release, geoId, areaName, holdOlder, update, onActiveTradeCards }: Props) {
   const { t, lang } = useLang();
   const entries = useMemo(() => release.manifest.trade ?? [], [release]);
-  const items = useMemo(() => entries.map((e) => e.item_code), [entries]);
+  const items = useMemo(() => entries.length > 0
+    ? entries.map((e) => e.item_code)
+    : release.series.filter((s) => s.domain === 'TCL' && s.element?.code === '5622'
+      && (s.item.code in FBS_GROUP_BY_TRADE_ITEM || s.item.code === '886')).map((s) => s.item.code), [entries, release]);
   const itemLabel = (item: string) => release.series.find((s) => s.domain === 'TCL' && s.item.code === item)?.item.label[lang] ?? item;
   const rankIds = useMemo(() => items.map(importValueId), [items]);
   const ranking = useLatestValues(rankIds, geoId, holdOlder);
@@ -36,7 +39,9 @@ export function ProfileTrade({ release, geoId, areaName, holdOlder, update, onAc
   const fallback = ranked ? defaultTradeItem(items, new Map(rankIds.map((id) => [id, ranking.get(id)?.observation ?? null])), itemLabel) : null;
   const item = picked && items.includes(picked) ? picked : fallback;
   const entry = entries.find((e) => e.item_code === item);
-  const cardIds = useMemo(() => (entry ? tradeCardIds(entry, (id) => release.seriesById.has(id)) : []), [entry, release]);
+  const cardIds = useMemo(() => entry
+    ? tradeCardIds(entry, (id) => release.seriesById.has(id))
+    : item ? tradeCardIdsWithoutBilateral(item, fbsGroupForTradeItem(item), (id) => release.seriesById.has(id)) : [], [entry, item, release]);
   const cards = useLatestValues(cardIds, geoId, holdOlder);
 
   useEffect(() => {
@@ -44,8 +49,8 @@ export function ProfileTrade({ release, geoId, areaName, holdOlder, update, onAc
   }, [cardIds, onActiveTradeCards]);
 
   let body: ReactNode;
-  if (entries.length === 0) body = <p data-testid="profile-trade-none">{t('profile.trade.none')}</p>;
-  else if (!item || !entry) body = <p role="status">{t('data.loading')}</p>;
+  if (items.length === 0) body = <p data-testid="profile-trade-none">{t('profile.trade.none')}</p>;
+  else if (!item) body = <p role="status">{t('data.loading')}</p>;
   else {
     const importValue = cards.get(importValueId(item));
     body = (
@@ -77,7 +82,7 @@ export function ProfileTrade({ release, geoId, areaName, holdOlder, update, onAc
             );
           })}
         </ul>
-        {entry.food_balance?.group_code && <p className="indicator__note">{t('profile.trade.groupNote')}</p>}
+        {(entry?.food_balance?.group_code || fbsGroupForTradeItem(item)) && <p className="indicator__note">{t('profile.trade.groupNote')}</p>}
         <Suppliers release={release} geoId={geoId} areaName={areaName} item={item} itemName={itemLabel(item)} total={importValue} />
       </>
     );
@@ -85,7 +90,7 @@ export function ProfileTrade({ release, geoId, areaName, holdOlder, update, onAc
   return (
     <section aria-labelledby="profile-trade" data-testid="profile-section-trade">
       <h2 id="profile-trade">{t('profile.trade.heading')}</h2>
-      <p className="indicator__note">{t('profile.trade.intro')}</p>
+      <p className="indicator__note">{t(entries.length === 0 ? 'profile.trade.introNoBilateral' : 'profile.trade.intro')}</p>
       {body}
     </section>
   );
@@ -112,7 +117,8 @@ function Suppliers({ release, geoId, areaName, item, itemName, total }: Supplier
 
   let body: ReactNode;
   if (total?.status === 'loading') body = <p role="status">{t('data.loading')}</p>;
-  else if (!hasTrade || year === null) body = <p data-testid="profile-suppliers-none">{t('profile.trade.suppliers.noTotal', { area: areaName, item: itemName })}</p>;
+  else if (!hasTrade) body = <p data-testid="profile-suppliers-bilateral-absent">{t('profile.trade.suppliers.bilateralAbsent')}</p>;
+  else if (year === null) body = <p data-testid="profile-suppliers-none">{t('profile.trade.suppliers.noTotal', { area: areaName, item: itemName })}</p>;
   else if (result.status === 'error') body = <p role="status">{t(`data.errors.${result.error}`)}</p>;
   else if (result.status !== 'ready') body = <p role="status">{t('data.loading')}</p>;
   else {

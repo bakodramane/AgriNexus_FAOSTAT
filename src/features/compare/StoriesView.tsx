@@ -14,6 +14,7 @@ import {
   buildViewMetadataJson,
   DEFAULT_STORY_REDUCTION_PCT,
   fixedDimensions,
+  fbsGroupForTradeItem,
   type Geography,
   isFlagFForecast,
   latestNonForecastObservation,
@@ -301,21 +302,9 @@ export function StoriesView({ release, view, update, storyId }: StoriesViewProps
       }
     }
     // Also detect FBS group code from series catalogue when manifest.trade is stripped (owner action 12).
-    const knownFbsByItem: Record<string, string> = {
-      '15': '2511',
-      '56': '2514',
-      '27': '2807',
-      '31': '2807',
-      '236': '2555',
-      '162': '2542',
-      '257': '2577',
-      '661': '2633',
-      '656': '2630',
-      '870': '2731',
-    };
     for (const item of map.values()) {
       if (!item.fbsGroup) {
-        const fallbackGroup = knownFbsByItem[item.code];
+        const fallbackGroup = fbsGroupForTradeItem(item.code);
         if (fallbackGroup && release.seriesById.has(`derived.import_dependency.fbs.${fallbackGroup}`)) {
           item.fbsGroup = fallbackGroup;
         }

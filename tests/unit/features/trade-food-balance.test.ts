@@ -39,6 +39,21 @@ describe('food-balance links (M3-09)', () => {
     expect(linkFor(undefined, '27', 'faostat.tcl.27.5610')).toBeNull();
   });
 
+  it('keeps published FBS ratios available without TM metadata and never invents absent series', () => {
+    const available = new Set([
+      'faostat.fbs.2511.5511',
+      'faostat.fbs.2511.5611',
+      'derived.import_dependency.fbs.2511',
+    ]);
+    const found = linkFor(undefined, '15', 'faostat.tcl.15.5610', (id) => available.has(id));
+    expect(found?.link.group_code).toBe('2511');
+    expect(found && rolesOf(found.link).map((r) => r.role)).toEqual(['production', 'imports', 'import_dependency']);
+    expect(linkFor(undefined, '1882', 'faostat.tcl.1882.5622', (id) => available.has(id))).toBeNull();
+    expect(linkFor(undefined, '886', 'faostat.tcl.886.5622', (id) => available.has(id))?.link.group_code).toBeNull();
+    // The reviewed reason travels with the link, so a release without TM says the same thing (M6-01).
+    expect(linkFor(undefined, '886', 'faostat.tcl.886.5622', (id) => available.has(id))?.link.note?.en).toContain('Butter has no food-balance group');
+  });
+
   it('lists only the roles the release has, quantities before ratios', () => {
     expect(rolesOf(rice).map((r) => r.role)).toEqual(['production', 'exports', 'import_dependency']);
     expect(rolesOf(rice).filter((r) => isRatio(r.role)).map((r) => r.seriesId)).toEqual(['derived.import_dependency.fbs.2807']);

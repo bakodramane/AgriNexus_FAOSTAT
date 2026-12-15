@@ -2,7 +2,9 @@
 // back, keeping the area and the period (only the module and the indicator change). The links come from the
 // release's reviewed `trade[].production` (contracts 1.13.0): the same FAOSTAT item, or a different
 // commodity read beside it with a note saying how they differ. Where there is nothing to follow, it says so.
-import { productionForTrade, type Series, tradeForProduction, type ViewState } from '@/core';
+// A release without the TM matrix has no `trade[]`; the same reviewed links then apply to the production
+// and trade series it publishes (M6-01, D-133).
+import { productionForTrade, productionLinksWithoutMatrix, type Series, tradeForProduction, type ViewState } from '@/core';
 import { memo } from 'react';
 import type { LoadedRelease } from '@/data';
 import { useLang } from '@/i18n';
@@ -30,9 +32,11 @@ export function tradeSeriesOf(release: LoadedRelease, item: string): Series | nu
 // not re-render the thread (a period change measured p95 354 ms with re-renders against 169 ms without, M3-10).
 export const CommodityThread = memo(function CommodityThread({ release, series, from, update }: CommodityThreadProps) {
   const { t, lang } = useLang();
-  const trade = release.manifest.trade;
-  // Releases before 1.13.0 carry no links: nothing is shown rather than a guess.
-  if (!trade?.some((e) => e.production)) return null;
+  const trade = release.manifest.trade?.length
+    ? release.manifest.trade
+    : productionLinksWithoutMatrix((id) => release.seriesById.has(id));
+  // A `trade[]` from before 1.13.0 carries no links: nothing is shown rather than a guess.
+  if (!trade.some((e) => e.production)) return null;
   const item = series.item.code;
   const name = series.item.label[lang];
   const go = (module: 'agriculture' | 'trade', indicator: string) => update({ module, indicator, changeFrom: null }, 'push');
