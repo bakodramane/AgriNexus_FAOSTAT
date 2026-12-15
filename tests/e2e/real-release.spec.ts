@@ -592,22 +592,22 @@ test.describe('M6-01 real release without bilateral TM', () => {
 
     test(`Gallery flags the bilateral example and opens the other five (${lang})`, async ({ page }) => {
       const otherExamples = [
-        'production-and-yield',
-        'food-security-diet-affordability',
-        'environmental-comparison',
-        'cereal-production-trade-food-security',
-        'temperature-anomaly-crop-yield',
-      ];
+        { id: 'production-and-yield', ready: 'values-table' },
+        { id: 'food-security-diet-affordability', ready: 'values-table' },
+        { id: 'environmental-comparison', ready: 'split-maps' },
+        { id: 'cereal-production-trade-food-security', ready: 'compare-stories' },
+        { id: 'temperature-anomaly-crop-yield', ready: 'compare-scatter' },
+      ] as const;
       await page.goto(`./#/catalogue/examples?v=1${locale}`);
       await expect(page.getByTestId('gallery-module')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
       await expect(page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration')).toContainText(ownerNotice);
       await expect(page.getByTestId('gallery-live-hhi')).toHaveCount(0);
       await expectNoAxeViolations(page);
-      for (const id of otherExamples) {
+      for (const { id, ready } of otherExamples) {
         await page.goto(`./#/catalogue/examples?v=1${locale}`);
         await expect(page.getByTestId('gallery-module')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
         await page.getByTestId(`gallery-open-${id}`).click();
-        await expect(page.locator('main')).toBeVisible();
+        await expect(page.getByTestId(ready)).toBeVisible({ timeout: 30_000 });
         await expectNoAxeViolations(page);
       }
     });
@@ -1034,6 +1034,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     //     -> ('233', 'Burkina Faso', '70040', '6226', '2025', 'Int$ (PPP) per person per day', '3.92', 'E')
     const manifest = JSON.parse(readFileSync(resolve(RELEASE as string, 'manifest.json'), 'utf8')) as {
       release_id: string;
+      trade?: unknown[];
     };
     const releaseId = manifest.release_id;
 
@@ -1053,7 +1054,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page.getByTestId('gallery-live-cahd')).toContainText('3.92');
     await expect(page.getByTestId('gallery-live-cahd')).toContainText('2025');
     await expect(page.getByTestId('gallery-live-cahd')).toContainText('E');
-    if ('trade' in manifest) {
+    if (manifest.trade?.length) {
       await expect(page.getByTestId('gallery-live-hhi')).toContainText('0–1 scale');
     } else {
       await expect(page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration')).toContainText('owner action 12');
