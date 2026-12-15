@@ -3,6 +3,7 @@
 // docs/UPSTREAM_AUDIT.md. French typography rules: R-UX-07.
 import { describe, expect, it } from 'vitest';
 import { en, fr, MESSAGES, type Messages } from '@/i18n';
+import exceptions from './french-typography-exceptions.json';
 
 /** Every leaf as [path, text]; paths are arrays because keys may contain dots. */
 function leaves(o: unknown, prefix: string[] = []): [string, string][] {
@@ -15,18 +16,12 @@ const EN = new Map(leaves(en));
 const FR = new Map(leaves(fr));
 
 /**
- * Explicit allowlist of non-French-prose tokens excluded before checking narrow no-break spaces:
- * - URLs (`https://...`, `http://...`)
- * - i18next interpolation placeholders (`{{...}}`)
- * - 24-hour clock literals (`10:30`)
- * - Machine codes with namespace colons (`m49:854`, `fao:5000`, `faostat:QCL`)
+ * Explicit allowlist of non-French-prose tokens excluded before checking narrow no-break spaces: URLs,
+ * i18next placeholders, 24-hour clock literals, and machine codes with namespace colons. The list is in a
+ * JSON file so that pipeline/tests/test_french_typography.py applies the same one to config/ and src/core.
  */
-export const FRENCH_TYPOGRAPHY_EXCEPTIONS: ReadonlyArray<{ name: string; pattern: RegExp; placeholder: string }> = [
-  { name: 'urls', pattern: /https?:\/\/\S+/g, placeholder: 'URL' },
-  { name: 'placeholders', pattern: /\{\{\s*\w+\s*\}\}/g, placeholder: 'X' },
-  { name: 'clock_times', pattern: /\b\d{1,2}:\d{2}\b/g, placeholder: '0h0' },
-  { name: 'namespaced_codes', pattern: /\b(?:m49|fao|faostat):[A-Za-z0-9_.-]+/g, placeholder: 'CODE' },
-];
+export const FRENCH_TYPOGRAPHY_EXCEPTIONS: ReadonlyArray<{ name: string; pattern: RegExp; placeholder: string }> =
+  exceptions.map((e) => ({ name: e.name, pattern: new RegExp(e.pattern, 'g'), placeholder: e.placeholder }));
 
 /** Top-level namespaces that must exist in both EN and FR dictionaries (every shell and module). */
 const REQUIRED_MODULE_NAMESPACES = [
