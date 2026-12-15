@@ -102,11 +102,13 @@ describe('observation values (R-DATA-10)', () => {
 });
 
 describe('dates, sorting, and search', () => {
-  it('formats dates in UTC so they never shift by a day, using French month names and order', () => {
+  it('formats dates in UTC so they never shift by a day, using French month names, 1er ordinal, and order', () => {
     expect(formatDate('2026-11-23', 'en')).toBe('23 November 2026');
     expect(formatDate('2026-11-23', 'fr')).toBe('23 novembre 2026');
     expect(formatDate('2026-12-15', 'fr')).toBe('15 décembre 2026');
-    expect(formatDate('2026-02-01', 'fr')).toBe('1 février 2026');
+    expect(formatDate('2026-02-01', 'fr')).toBe('1er février 2026');
+    expect(formatDate('2026-02-02', 'fr')).toBe('2 février 2026');
+    expect(formatDate('2026-02-01', 'en')).toBe('1 February 2026');
     expect(formatDate('2026-11-23T23:30:00-05:00', 'en')).toBe('24 November 2026');
     expect(formatDate('not a date', 'en')).toBe('not a date');
     expect(formatDate(null, 'en')).toBe(NO_VALUE);
