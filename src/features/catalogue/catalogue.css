@@ -286,3 +286,21 @@
   align-items: center;
   text-decoration: none;
 }
+
+@media (forced-colors: active) {
+  .catalogue__tab[aria-pressed='true'],
+  .catalogue__btn[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border: 2px solid Highlight;
+  }
+
+  .catalogue__card,
+  .catalogue__filters,
+  .catalogue__banner,
+  .catalogue__badge,
+  .gallery__live {
+    border-color: CanvasText;
+  }
+}

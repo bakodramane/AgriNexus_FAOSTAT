@@ -85,6 +85,14 @@ export const fr: Messages = {
     label: 'Langue',
     names: { en: 'English', fr: 'Français' },
   },
+  theme: {
+    label: 'Thème',
+    options: {
+      system: 'Système',
+      light: 'Clair',
+      dark: 'Sombre',
+    },
+  },
   disclaimer: {
     text: 'AgriNexus est un projet indépendant et open source de {{developer}}. Ce n’est pas un produit officiel de l’Organisation des Nations Unies pour l’alimentation et l’agriculture (FAO) ni des Nations Unies, et il n’est pas approuvé par elles.',
   },
@@ -108,6 +116,9 @@ export const fr: Messages = {
   map: {
     rendererLabel: 'Type de carte',
     renderer: { interactive: 'Carte interactive', simple: 'Carte simple' },
+    projectionLabel: 'Projection de la carte',
+    projection: { flat: 'Carte plane', globe: 'Globe' },
+    globeFlowDisabled: 'La vue globe est indisponible sur les cartes de flux bilatéraux afin que les arcs et les étiquettes des partenaires restent exacts de part et d’autre de l’antiméridien.',
     fallback: 'La carte interactive n’a pas pu démarrer sur cet appareil ; la carte simple est affichée.',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
@@ -142,6 +153,19 @@ export const fr: Messages = {
     seriesLabel: 'Indicateur',
     periodLabel: 'Période',
     latestButton: 'Afficher la dernière période',
+    playback: {
+      controlsLabel: 'Lecture des périodes',
+      play: 'Lancer la lecture',
+      pause: 'Mettre en pause',
+      prev: 'Période précédente',
+      next: 'Période suivante',
+      stepAnnounce: 'Affichage de {{period}} ({{kind}}).',
+      paused: 'Lecture des périodes mise en pause sur {{period}}.',
+      ended: 'Lecture des périodes arrêtée à la dernière période, {{period}}.',
+      reducedMotion: 'La lecture automatique est désactivée car la réduction des animations est active\u202f; utilisez les boutons période précédente et suivante pour avancer manuellement.',
+      heldNotice: 'Mode économie de données\u202f: la lecture ignore les périodes antérieures retenues ({{from}} à {{to}}) tant que vous ne les chargez pas.',
+      heldNoticePeriods: 'Mode économie de données\u202f: la lecture ignore les périodes météorologiques antérieures retenues tant que vous ne les chargez pas.',
+    },
     latestPerArea: 'Chaque zone affiche sa dernière enquête\u202f; il n’y a donc pas de période unique à choisir.',
     periodUnavailable: 'Le lien demande {{period}}, qui n’a pas de valeur pour cet indicateur. Affichage de {{shown}}.',
     periodKind: {

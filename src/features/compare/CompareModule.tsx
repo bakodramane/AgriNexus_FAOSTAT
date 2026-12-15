@@ -346,7 +346,15 @@ function CompareView({ release, series, picks, colour, name, scheme, view, updat
                   title: t('compare.heading', { series: series.label[lang], unit: series.unit.label[lang] }),
                   subtitle: picks.map(name).join(' · '),
                   scheme,
-                  legend: { swatches: lines.map((l) => ({ label: l.name, colour: l.colour })) },
+                  legend: {
+                    swatches: lines.map((l) => {
+                      const darkIdx = COMPARE_COLOURS.dark.indexOf(l.colour as (typeof COMPARE_COLOURS.dark)[number]);
+                      return {
+                        label: l.name,
+                        colour: darkIdx >= 0 ? (COMPARE_COLOURS.light[darkIdx] as string) : l.colour,
+                      };
+                    }),
+                  },
                   captionLines,
                 });
               }}

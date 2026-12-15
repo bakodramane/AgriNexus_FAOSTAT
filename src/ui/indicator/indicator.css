@@ -123,9 +123,26 @@
   padding: 0.25rem 0.75rem;
   color: var(--fg);
   background: transparent;
-  border: 1px solid var(--muted);
+  border: 1px solid var(--border-strong, var(--muted));
   border-radius: 0.25rem;
   cursor: pointer;
+}
+
+.indicator__period button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--fg);
+  border-color: var(--fg);
+}
+
+.indicator__period button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.indicator__playback {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
 .indicator__period-kind {
@@ -179,4 +196,24 @@
   min-width: 0;
   min-height: 2.75rem;
   font: inherit;
+}
+
+@media (forced-colors: active) {
+  .indicator__buttons button,
+  .indicator__trend > button,
+  .indicator__period button {
+    border-color: ButtonBorder;
+  }
+
+  .indicator__period button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border: 2px solid Highlight;
+  }
+
+  .indicator__swatch {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
 }

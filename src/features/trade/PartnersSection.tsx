@@ -242,7 +242,7 @@ function PartnerFlows({ release, series, reporter, year, years, rows, item, dire
             testIdPrefix="export-flow-map"
             onExport={async (format) => {
               const { exportMapImage } = await import('@/ui/exportImage');
-              const palette = PALETTES[scheme];
+              const palette = PALETTES.light;
               const hasDisputed = collection.features.some((f) => f.properties.treatment === 'disputed_no_value');
               const swatches: ExportLegendSwatch[] = [
                 { label: name(reporter), colour: palette.selected },
@@ -269,7 +269,7 @@ function PartnerFlows({ release, series, reporter, year, years, rows, item, dire
                 collection,
                 fills: NO_FILLS,
                 colours: [],
-                scheme,
+                scheme: 'light',
                 selected,
                 flows: overlay,
                 title: t('trade.partners.mapLabel', { flow: flowName, reporter: name(reporter), year }),

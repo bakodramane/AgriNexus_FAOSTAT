@@ -23,6 +23,10 @@ export type PeriodPolicy = (typeof PERIOD_POLICIES)[number];
 export const MAP_MODES = ['choropleth', 'symbols'] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 
+/** Interactive map projection (P-SH-07): flat Web Mercator (default) or native MapLibre globe. */
+export const MAP_PROJECTIONS = ['flat', 'globe'] as const;
+export type MapProjection = (typeof MAP_PROJECTIONS)[number];
+
 /** Legend scale: fixed breaks for like-for-like comparison, or quantiles of the current view. */
 export const SCALES = ['fixed', 'quantile'] as const;
 export type Scale = (typeof SCALES)[number];
@@ -156,6 +160,8 @@ export interface ViewState {
   partner: string | null;
   measure: string | null;
   mapMode: MapMode;
+  /** Interactive map projection (P-SH-07); simple SVG map and exports always stay Equal Earth. */
+  projection: MapProjection;
   /** Legend scale chosen by the reader; null means the default for the mode (`effectiveScale`). */
   scale: Scale | null;
   /** Low-bandwidth mode chosen by the reader (P-SH-16); null follows the browser's Save-Data request. */
@@ -188,6 +194,7 @@ export const DEFAULT_VIEW: Readonly<ViewState> = Object.freeze({
   partner: null,
   measure: null,
   mapMode: 'choropleth',
+  projection: 'flat',
   scale: null,
   lite: null,
   camera: null,
@@ -231,4 +238,12 @@ export function lowBandwidthOn(state: Pick<ViewState, 'lite'>, saveData: boolean
  */
 export function effectiveScale(state: Pick<ViewState, 'scale'>, lite: boolean, fixedInRelease = false): Scale {
   return state.scale ?? (lite && !fixedInRelease ? 'quantile' : 'fixed');
+}
+
+/**
+ * Effective interactive map projection (P-SH-07, D-132): bilateral flow maps stay flat so
+ * antimeridian-split great-circle arcs, bearings, and SVG partner labels stay accurate.
+ */
+export function effectiveProjection(requested: MapProjection, hasFlows: boolean): MapProjection {
+  return hasFlows ? 'flat' : requested;
 }

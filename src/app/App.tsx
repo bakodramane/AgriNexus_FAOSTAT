@@ -3,7 +3,8 @@
 // Modules render plainly as "not built yet" until their milestone lands (R-GOAL-03); built modules
 // are loaded lazily and receive the view state and its updater as props (decision D-18).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { lowBandwidthOn, type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, type UrlIssue, validateAgainstCatalogue } from '@/core';
+import { lowBandwidthOn, type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, THEME_PREFERENCES, type UrlIssue, validateAgainstCatalogue } from '@/core';
+import { setThemePreference, useThemePreference } from '@/geo/scheme';
 import { saveDataRequested } from '@/ui/bandwidth';
 import { ShareButton } from '@/ui/ShareButton';
 import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
@@ -51,6 +52,7 @@ export function App() {
   const [switchNotice, setSwitchNotice] = useState<SwitchNotice | null>(null);
   const saveData = saveDataRequested();
   const lite = lowBandwidthOn(view, saveData);
+  const themePreference = useThemePreference();
 
   // Whether a module shows a series; undefined while the release is unknown or the module has no themes.
   const shows = (seriesId: string, module: ModuleId): boolean | undefined => {
@@ -110,6 +112,19 @@ export function App() {
                 data-testid={`lang-${l}`}
               >
                 {t(`language.names.${l}`)}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label={t('theme.label')} className="shell__theme" data-testid="theme-switch">
+            {THEME_PREFERENCES.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={themePreference === mode}
+                onClick={() => setThemePreference(mode)}
+                data-testid={`theme-${mode}`}
+              >
+                {t(`theme.options.${mode}`)}
               </button>
             ))}
           </div>

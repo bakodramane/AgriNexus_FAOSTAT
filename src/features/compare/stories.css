@@ -110,3 +110,18 @@
   display: grid;
   gap: 0.35rem;
 }
+
+@media (forced-colors: active) {
+  .stories__tab[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border: 2px solid Highlight;
+  }
+
+  .stories__card,
+  .stories__badge,
+  .stories__notes {
+    border-color: CanvasText;
+  }
+}

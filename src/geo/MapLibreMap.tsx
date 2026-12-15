@@ -10,10 +10,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // self-contained, so it is emitted as an asset and its URL handed over (same origin, no blob URL).
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { BoundaryCollection, BoundaryFeature } from '@/core';
+import { type BoundaryCollection, type BoundaryFeature, effectiveProjection } from '@/core';
 import { arrowImage, hatchImage } from './hatch';
 import { FlowLabels, flowLabelLayout } from './FlowLabels';
 import { HATCH_DISPUTED, HATCH_REPORTED, PALETTES } from './palette';
+import { applyMapProjection } from './projection';
 import { FocusStatus } from './FocusStatus';
 import { MapTooltip, type TooltipState } from './Tooltip';
 import { areaAnchors } from './keyboard';
@@ -230,7 +231,7 @@ export default function MapLibreMap(props: RendererProps) {
       renderWorldCopies: false,
       dragRotate: false,
       pitchWithRotate: false,
-      locale: { 'NavigationControl.ZoomIn': zoomIn, 'NavigationControl.ZoomOut': zoomOut },
+      locale: { 'NavigationControl.ZoomIn': latest.current.text.zoomIn, 'NavigationControl.ZoomOut': latest.current.text.zoomOut },
       fadeDuration: reduceMotion ? 0 : 300,
     });
     mapRef.current = map;
@@ -386,15 +387,38 @@ export default function MapLibreMap(props: RendererProps) {
       mapRef.current = null;
       map.remove();
     };
-  }, [collection, epoch, zoomIn, zoomOut, helpId]);
+  }, [collection, epoch, helpId]);
+
+  useEffect(() => {
+    const el = container.current;
+    if (!ready || !el) return;
+    const zin = el.querySelector<HTMLButtonElement>('.maplibregl-ctrl-zoom-in');
+    const zout = el.querySelector<HTMLButtonElement>('.maplibregl-ctrl-zoom-out');
+    if (zin) {
+      zin.setAttribute('aria-label', zoomIn);
+      zin.title = zoomIn;
+    }
+    if (zout) {
+      zout.setAttribute('aria-label', zoomOut);
+      zout.title = zoomOut;
+    }
+  }, [ready, zoomIn, zoomOut]);
 
   const { fills, colours, scheme, selected, label } = props;
+  const activeProjection = effectiveProjection(props.projection ?? 'flat', Boolean(props.flows));
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     paint(map, latest.current, focusId);
     map.getCanvas().setAttribute('aria-label', label);
   }, [ready, fills, colours, scheme, selected, label, focusId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    applyMapProjection(map, activeProjection, reduceMotion);
+  }, [ready, activeProjection]);
 
   const { symbols } = props;
   useEffect(() => {
@@ -491,6 +515,7 @@ export default function MapLibreMap(props: RendererProps) {
       className="geo-map geo-map--gl"
       data-testid="gl-map"
       data-ready={ready ? 'true' : 'false'}
+      data-projection={activeProjection}
       data-flows-drawn={flowsDrawn === null ? undefined : flowsDrawn}
     >
       <div ref={container} className="geo-map__canvas" />

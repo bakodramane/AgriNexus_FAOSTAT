@@ -86,6 +86,14 @@ export const en = {
     /** Name of each language in that language, for the switch. */
     names: { en: 'English', fr: 'Français' },
   },
+  theme: {
+    label: 'Theme',
+    options: {
+      system: 'System',
+      light: 'Light',
+      dark: 'Dark',
+    },
+  },
   disclaimer: {
     text: 'AgriNexus is an independent open-source project by {{developer}}. It is not an official product of the Food and Agriculture Organization of the United Nations (FAO) or the United Nations, and is not endorsed by them.',
   },
@@ -109,6 +117,9 @@ export const en = {
   map: {
     rendererLabel: 'Map type',
     renderer: { interactive: 'Interactive map', simple: 'Simple map' },
+    projectionLabel: 'Map projection',
+    projection: { flat: 'Flat', globe: 'Globe' },
+    globeFlowDisabled: 'Globe view is unavailable on bilateral trade flow maps so arcs and partner labels stay accurate across the antimeridian.',
     fallback: 'The interactive map could not start on this device, so the simple map is shown.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
@@ -142,6 +153,19 @@ export const en = {
     seriesLabel: 'Indicator',
     periodLabel: 'Period',
     latestButton: 'Show the latest period',
+    playback: {
+      controlsLabel: 'Period playback',
+      play: 'Play periods',
+      pause: 'Pause playback',
+      prev: 'Previous period',
+      next: 'Next period',
+      stepAnnounce: 'Showing {{period}} ({{kind}}).',
+      paused: 'Period playback paused at {{period}}.',
+      ended: 'Period playback stopped at the last period, {{period}}.',
+      reducedMotion: 'Automatic playback is off because reduced motion is enabled; use the previous and next period buttons to step manually.',
+      heldNotice: 'Low-bandwidth mode: playback skips earlier held periods ({{from}} to {{to}}) until you load them.',
+      heldNoticePeriods: 'Low-bandwidth mode: playback skips earlier held meteorological periods until you load them.',
+    },
     latestPerArea: 'Each area shows its latest survey, so there is no single period to choose.',
     periodUnavailable: 'The link asks for {{period}}, which has no values for this indicator. Showing {{shown}}.',
     periodKind: {

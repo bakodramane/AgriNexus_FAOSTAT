@@ -282,6 +282,40 @@ async function filterResponses(page) {
 }
 
 /**
+ * Steps period playback controls (previous/next buttons) across cached periods (M5-10, P-SH-08),
+ * timing each click to the next painted frame after both the map heading and table caption update.
+ */
+async function playbackStepResponses(page) {
+  const found = await page.evaluate(async () => {
+    const prev = document.querySelector('[data-testid="period-prev"]');
+    const next = document.querySelector('[data-testid="period-next"]');
+    const output = document.querySelector('[data-testid="period-value"]');
+    if (!prev || !next || !output) return null;
+    const frame = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const heading = () => document.querySelector('#ind-map')?.textContent ?? '';
+    const caption = () => document.querySelector('[data-testid="values-table"] caption')?.textContent ?? '';
+    const out = [];
+    for (const btn of [prev, prev, prev, next, next, next]) {
+      if (btn.disabled) continue;
+      const before = (output.textContent ?? '').trim();
+      const start = performance.now();
+      btn.click();
+      for (;;) {
+        const label = (output.textContent ?? '').trim();
+        if (label && label !== before && heading().includes(label) && caption().includes(label)) break;
+        if (performance.now() - start > 10_000) return 'no-response';
+        await frame();
+      }
+      await frame();
+      out.push(Math.round(performance.now() - start));
+    }
+    return out;
+  });
+  if (found === 'no-response') throw new Error('perf: playback step did not update map and table within 10 s.');
+  return found ?? [];
+}
+
+/**
  * Steps the scatter period selector across up to 6 cached periods, measuring each change from the
  * change event to the next painted frame after the matched-period text updates.
  */
@@ -651,10 +685,11 @@ async function profileRun(name, profile, index) {
     await page.waitForSelector('[data-testid="svg-map"] path[data-feature]');
   }
   const filterSimple = hasChoice ? await filterResponses(page) : filter;
+  const playbackStep = await playbackStepResponses(page);
   const warmMetrics = await metrics(cdp);
   await context.close();
   if (errors.length) console.warn(`perf: page errors in ${name} run ${index + 1}: ${errors.join('; ')}`);
-  return { coldMs: Math.round(cold.at), warmMs: Math.round(warm.at), coldInteractiveMs: coldInteractive, warmInteractiveMs: warmInteractive, firstRenderer: cold.renderer, coldBytes, warmBytes, coldRequests: coldList, filterMs: filter, filterSimpleMs: filterSimple, coldMetrics, warmMetrics, errors };
+  return { coldMs: Math.round(cold.at), warmMs: Math.round(warm.at), coldInteractiveMs: coldInteractive, warmInteractiveMs: warmInteractive, firstRenderer: cold.renderer, coldBytes, warmBytes, coldRequests: coldList, filterMs: filter, filterSimpleMs: filterSimple, playbackStepMs: playbackStep, coldMetrics, warmMetrics, errors };
 }
 
 /**
@@ -1010,6 +1045,7 @@ try {
       warmMs: summarise(each.map((r) => r.warmMs)),
       filterMs: summarise(each.flatMap((r) => r.filterMs)),
       filterSimpleMs: summarise(each.flatMap((r) => r.filterSimpleMs)),
+      playbackStepMs: summarise(each.flatMap((r) => r.playbackStepMs ?? [])),
       coldBytes: first.coldBytes,
       warmBytes: first.warmBytes,
       coldTaskMs: summarise(each.map((r) => r.coldMetrics.taskMs)),
@@ -1078,6 +1114,7 @@ for (const [name, r] of Object.entries(results)) {
     'warm, interactive map drawn (ms)': r.warmInteractiveMs ?? 'no WebGL',
     'filter response, cached, interactive map (ms)': r.filterMs,
     'filter response, cached, simple map (ms)': r.filterSimpleMs,
+    ...(r.playbackStepMs ? { 'playback step response, cached (ms)': r.playbackStepMs } : {}),
     'cold CPU, all tasks (ms)': r.coldTaskMs,
     'cold CPU, script (ms)': r.coldScriptMs,
   });

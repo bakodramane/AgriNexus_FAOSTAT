@@ -32,14 +32,15 @@
 
 .table-scroll th,
 .table-scroll td {
-  padding: 0.25rem 0.75rem 0.25rem 0;
+  padding: 0.35rem 0.75rem 0.35rem 0.35rem;
   text-align: start;
-  border-bottom: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
+  border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
 
 .table-scroll thead th {
-  border-bottom-color: var(--muted);
+  background: var(--surface-subtle);
+  border-bottom: 2px solid var(--border-strong);
 }
 
 .table-scroll .num {
@@ -73,7 +74,8 @@
   gap: 1rem;
 }
 .value-card {
-  border: 1px solid var(--border, #d6d9d4);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
   padding: 0.75rem 1rem;
   height: 100%;
@@ -160,7 +162,8 @@
 
 .reproduce-panel {
   margin-top: 1.5rem;
-  border: 1px solid var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 0.25rem;
   padding: 0.75rem 1rem;
 }
@@ -256,7 +259,8 @@
 .reproduce-panel__pre {
   margin: 0;
   padding: 0.6rem;
-  border: 1px solid var(--muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: 0.25rem;
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -266,7 +270,7 @@
 }
 
 .reproduce-panel__pre:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--link);
   outline-offset: -2px;
 }
 
@@ -275,6 +279,34 @@
   flex-wrap: wrap;
   gap: 0.9rem;
   margin-top: 0.5rem;
+}
+
+@media (forced-colors: active) {
+  .value-card,
+  .reproduce-panel,
+  .reproduce-panel__pre,
+  .share-control__button,
+  .share-control__input,
+  .reproduce-panel__url-input,
+  .export-image-bar button {
+    border-color: CanvasText;
+  }
+
+  .table-scroll th,
+  .table-scroll td {
+    border-bottom-color: CanvasText;
+  }
+
+  /* Keep ECharts SVG strokes and text legible under Windows High Contrast. */
+  .trend-chart__canvas svg path,
+  .scatter-chart__canvas svg path {
+    forced-color-adjust: none;
+  }
+
+  .trend-chart__canvas svg text,
+  .scatter-chart__canvas svg text {
+    fill: CanvasText !important;
+  }
 }
 
 @media print {

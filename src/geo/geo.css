@@ -5,11 +5,18 @@
   margin: 0.5rem 0 1rem;
 }
 
+.geo-frame__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
 .geo-frame__switch {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
-  margin-bottom: 0.5rem;
 }
 
 .geo-frame__switch button {
@@ -18,9 +25,20 @@
   padding: 0.25rem 0.75rem;
   color: var(--fg);
   background: transparent;
-  border: 1px solid var(--muted);
+  border: 1px solid var(--border-strong, var(--muted));
   border-radius: 0.25rem;
   cursor: pointer;
+}
+
+.geo-frame__switch button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.geo-frame__note {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  color: var(--muted);
 }
 
 .geo-frame__switch button[aria-pressed='true'] {
@@ -167,4 +185,93 @@
 
 .geo-map__flow {
   cursor: pointer;
+}
+
+/* Designed dark-mode styling for MapLibre's built-in zoom buttons. */
+.geo-map--gl .maplibregl-ctrl-group {
+  background: var(--surface, var(--bg));
+  border: 1px solid var(--border-strong, var(--muted));
+  box-shadow: none;
+}
+
+.geo-map--gl .maplibregl-ctrl-group button {
+  color: var(--fg);
+  background: transparent;
+}
+
+.geo-map--gl .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--border, var(--muted));
+}
+
+.geo-map--gl .maplibregl-ctrl-group button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: -3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .geo-map--gl .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    filter: invert(0.92);
+  }
+}
+
+:root[data-theme='dark'] .geo-map--gl .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(0.92);
+}
+
+@media (forced-colors: active) {
+  .geo-frame__switch button {
+    border-color: ButtonBorder;
+  }
+
+  .geo-frame__switch button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border: 2px solid Highlight;
+  }
+
+  .geo-map__focus-target:focus-visible,
+  .geo-map--gl .geo-map__canvas canvas:focus-visible,
+  .geo-frame__switch button:focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  .geo-tooltip {
+    border: 2px solid CanvasText;
+  }
+
+  /* Keep data fills and explicit CanvasText strokes/patterns legible in Windows High Contrast. */
+  .geo-map--svg svg,
+  .geo-legend__swatch,
+  .geo-legend__sizes svg {
+    forced-color-adjust: none;
+  }
+
+  .geo-map--svg .geo-map__area {
+    stroke: CanvasText;
+    stroke-width: 0.9px;
+  }
+
+  .geo-map--svg [data-testid='map-selected'] {
+    stroke: Highlight;
+    stroke-width: 2.5px;
+  }
+
+  .geo-map--svg [data-testid='map-focused'] path:last-child {
+    stroke: Highlight;
+  }
+
+  .geo-map--svg .geo-map__flow path {
+    stroke: CanvasText;
+  }
+
+  .geo-legend__swatch rect,
+  .geo-legend__sizes circle {
+    stroke: CanvasText;
+    stroke-width: 1.5px;
+  }
+
+  .geo-legend__notes li {
+    border-left-color: CanvasText;
+  }
 }
