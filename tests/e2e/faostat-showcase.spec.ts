@@ -12,7 +12,7 @@ const sha256 = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
 
 /** Allowed official hosts for FAOSTAT and supplementary source links in Catalogue & Build (zero live fetches in CI). */
 const ALLOWED_FAO_HOSTS = new Set(['www.fao.org', 'bulks-faostat.fao.org']);
-const ALLOWED_SUPPLEMENTARY_HOSTS = new Set(['sdmx.data.unicef.org', 'data.unicef.org', 'www.ipcinfo.org', 'www.who.int', 'www.naturalearthdata.com']);
+const ALLOWED_SUPPLEMENTARY_HOSTS = new Set(['sdmx.data.unicef.org', 'www.ipcinfo.org', 'www.who.int', 'www.naturalearthdata.com']);
 
 /** Recorded official URL patterns checked once by hand on 2026-12-15. */
 const ALLOWED_OFFICIAL_PATTERNS: readonly RegExp[] = [
@@ -23,7 +23,6 @@ const ALLOWED_OFFICIAL_PATTERNS: readonly RegExp[] = [
   /^https:\/\/www\.fao\.org\/contact-us\/terms\/db-terms-of-use\/?$/,
   /^https:\/\/bulks-faostat\.fao\.org\/production\/[A-Za-z0-9_().,-]+\.(json|zip)$/,
   /^https:\/\/sdmx\.data\.unicef\.org\/ws\/public\/sdmxapi\/rest\/dataflow\/UNICEF\/NUTRITION\/1\.0$/,
-  /^https:\/\/data\.unicef\.org\/resources\/jme-report-2023\/$/,
   /^https:\/\/www\.ipcinfo\.org\/$/,
 ];
 
