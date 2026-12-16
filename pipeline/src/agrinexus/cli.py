@@ -2,8 +2,9 @@
 
 Subcommands are registered only once they work: ``sources`` and ``fetch`` (M1-06), ``release
 --fixtures`` (M1-07), and, from M1-09, ``fetch faostat --labels fr``, ``fetch boundaries``, and
-``release --config`` for real releases, from M2-01 ``series`` (the series register), and from M3-03
-``trade-scope`` (the partner crosswalk and the trade scope's row counts).
+``release --config`` for real releases, from M2-01 ``series`` (the series register), from M3-03
+``trade-scope`` (the partner crosswalk and the trade scope's row counts), and from M6-06 ``release-diff``
+(the change log against an earlier release).
 """
 
 from __future__ import annotations
@@ -85,7 +86,32 @@ def build_parser() -> argparse.ArgumentParser:
     release.add_argument(
         "--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)"
     )
+
+    delta = sub.add_parser(
+        "release-diff", help="write a release's change log against an earlier one (Markdown and JSON)"
+    )
+    delta.add_argument("release", type=Path, help="the new release directory")
+    delta.add_argument(
+        "--previous",
+        type=Path,
+        help="the last approved release: its directory, or its manifest.json alone (no revisions then)",
+    )
+    delta.add_argument("--previous-label", help="what the previous release is, for the change log")
+    delta.add_argument("--out", type=Path, required=True, help="folder for changelog.md and changelog.json")
     return parser
+
+
+def _release_diff(args: argparse.Namespace) -> int:
+    from agrinexus import release_diff
+
+    try:
+        found = release_diff.diff(args.release, args.previous, previous_label=args.previous_label)
+    except (OSError, KeyError, ValueError) as exc:
+        print(json.dumps({"status": "error", "reason": str(exc)}))
+        return EXIT_SOURCE_PROBLEM
+    md, js = release_diff.write(found, args.out)
+    print(json.dumps({"status": "ok", "compared": found["compared"], "markdown": str(md), "json": str(js)}))
+    return EXIT_OK
 
 
 def _git_commit() -> str | None:
@@ -381,6 +407,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _trade_scope(args)
     if args.command == "release":
         return _release(args)
+    if args.command == "release-diff":
+        return _release_diff(args)
     parser.print_help()
     return EXIT_OK
 
