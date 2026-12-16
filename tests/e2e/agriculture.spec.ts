@@ -10,6 +10,9 @@ const MILLET = 'faostat.qcl.79.5510'; // synthetic millet production: Burkina Fa
 
 async function simpleMap(page: Page) {
   // Headless Chromium may or may not offer WebGL; the simple map is the same everywhere.
+  // Wait for the map and its renderer switch: asked too early, the button is not there yet and the
+  // interactive map stays chosen.
+  await expect(page.locator('.geo-frame').first()).toBeVisible();
   const simple = page.getByTestId('map-simple');
   if (await simple.isVisible()) await simple.click();
   const map = page.getByTestId('svg-map');
@@ -142,6 +145,32 @@ test('the simple map can be used from the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('map-focused')).toHaveCount(0);
   await expectNoAxeViolations(page);
+});
+
+test('the stand-in map is not swapped out while the keyboard is on it', async ({ page }) => {
+  // Holds the interactive map's code back, as a slow connection would.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/assets\/MapLibreMap-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
+  await expect(page.getByTestId('values-table')).toBeVisible();
+  test.skip(!(await page.getByTestId('map-interactive').isVisible()), 'this browser offers no WebGL, so nothing replaces the simple map');
+  const target = page.getByTestId('map-keyboard');
+  await target.focus();
+  await focusArea(page, 'Burkina Faso');
+  const arrived = page.waitForResponse(/\/assets\/MapLibreMap-[^/]*\.js$/);
+  release();
+  await arrived;
+  await page.waitForTimeout(1000); // long enough for the code to run and a swap to happen
+  await expect(target).toBeFocused();
+  await expect(page.getByTestId('map-focus')).toContainText('Burkina Faso');
+  await expect(page.getByTestId('gl-map')).toHaveCount(0);
+  // Leaving the map lets the interactive one take its place.
+  await page.getByTestId('map-simple').focus();
+  await expect(page.getByTestId('gl-map')).toHaveAttribute('data-ready', 'true');
 });
 
 test('the interactive map can be used from the keyboard alone', async ({ page }) => {
