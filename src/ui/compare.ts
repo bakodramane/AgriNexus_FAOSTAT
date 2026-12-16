@@ -1,9 +1,9 @@
 // Colours of a comparison (M2-10, P-AG-08): five categorical slots in a fixed order, validated for light
-// and dark surfaces (dataviz validator: lightness band, chroma, colour-blind and normal-vision separation;
-// the light slots fall under 3:1 against the surface, so every line is named in the legend and every
-// value is in the table). A colour follows its area: removing one area never repaints the others.
+// and dark surfaces (dataviz validator: lightness band, chroma, colour-blind and normal-vision separation,
+// and 3:1 against the surface, WCAG 1.4.11). Every line is also named in the legend and every value is
+// in the table. A colour follows its area: removing one area never repaints the others.
 export const COMPARE_COLOURS = {
-  light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'],
+  light: ['#1f6fd0', '#c9531a', '#00826a', '#9a6c00', '#c0447a'],
   dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'],
 } as const;
 
