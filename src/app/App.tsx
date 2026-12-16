@@ -48,7 +48,8 @@ export function App() {
   const releaseState = useReleaseState();
   const release = releaseState.release;
   const heading = useRef<HTMLHeadingElement>(null);
-  const previousModule = useRef(view.module);
+  const page = `${view.module}/${view.catalogueSeries ?? ''}`;
+  const previousPage = useRef(page);
   const [switchNotice, setSwitchNotice] = useState<SwitchNotice | null>(null);
   const saveData = saveDataRequested();
   const lite = lowBandwidthOn(view, saveData);
@@ -83,9 +84,9 @@ export function App() {
 
   // Move focus to the new page heading after navigation (not on first load).
   useEffect(() => {
-    if (previousModule.current !== view.module) heading.current?.focus();
-    previousModule.current = view.module;
-  }, [view.module]);
+    if (previousPage.current !== page) heading.current?.focus();
+    previousPage.current = page;
+  }, [page]);
 
   return (
     <div className="shell">

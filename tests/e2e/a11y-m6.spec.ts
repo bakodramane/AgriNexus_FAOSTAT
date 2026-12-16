@@ -283,3 +283,31 @@ test('the interactive map can be moved without dragging (2.5.7)', async ({ page 
   await page.getByTestId('map-moveRight').click();
   await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
 });
+
+test('opening and leaving an indicator page moves focus to the page heading (2.4.3)', async ({ page }) => {
+  await open(page, 'catalogue');
+  const heading = page.getByRole('heading', { level: 1 });
+  await page.locator('[data-testid^="catalogue-series-"] a').first().press('Enter');
+  await expect(page.getByTestId('catalogue-series-detail')).toBeVisible();
+  await expect(heading).toBeFocused();
+  await page.getByTestId('catalogue-back').press('Enter');
+  await expect(page.getByTestId('catalogue-module')).toBeVisible();
+  await expect(heading).toBeFocused();
+});
+
+test('Escape dismisses the map and chart tooltips without moving the pointer (1.4.13)', async ({ page }) => {
+  await serveRealRelease(page);
+  await page.goto('./#/agriculture/m49:854?v=1&lite=1');
+  const map = page.getByTestId('svg-map');
+  await map.locator('[data-geo="m49:854"]').first().hover({ force: true });
+  await expect(page.getByTestId('map-tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('map-tooltip')).toHaveCount(0);
+
+  const chart = page.getByTestId('trend-chart');
+  await chart.hover();
+  const tip = chart.locator('div').filter({ hasText: /\d{4}/ }).last();
+  await expect(tip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+});
