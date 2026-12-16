@@ -123,6 +123,7 @@ export const fr: Messages = {
     fallback: 'La carte interactive n’a pas pu démarrer sur cet appareil ; la carte simple est affichée.',
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
+    move: { label: 'Déplacer la carte', left: 'Déplacer la carte vers la gauche', up: 'Déplacer la carte vers le haut', down: 'Déplacer la carte vers le bas', right: 'Déplacer la carte vers la droite' },
     noData: 'Aucune donnée',
     reported: 'Déclarée sans valeur chiffrée',
     disputed: 'Zone contestée, aucune valeur affichée',

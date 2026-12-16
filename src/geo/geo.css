@@ -71,6 +71,14 @@
   height: clamp(16rem, 55vw, 30rem);
 }
 
+.geo-map__move {
+  margin-top: 0.25rem;
+}
+
+.geo-map__move button {
+  min-width: 2.75rem;
+}
+
 .geo-tooltip {
   position: absolute;
   z-index: 2;

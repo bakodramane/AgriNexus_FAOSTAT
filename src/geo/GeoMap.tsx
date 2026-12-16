@@ -84,6 +84,11 @@ export function GeoMap({ startSimple = false, projection, onProjectionChange, ..
     help: t(Renderer || props.camera ? 'map.keys.interactive' : 'map.keys.simple'),
     zoomIn: t('map.zoomIn'),
     zoomOut: t('map.zoomOut'),
+    move: t('map.move.label'),
+    moveLeft: t('map.move.left'),
+    moveUp: t('map.move.up'),
+    moveDown: t('map.move.down'),
+    moveRight: t('map.move.right'),
   };
 
   return (

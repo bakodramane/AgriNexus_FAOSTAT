@@ -124,6 +124,7 @@ export const en = {
     fallback: 'The interactive map could not start on this device, so the simple map is shown.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
+    move: { label: 'Move the map', left: 'Move the map left', up: 'Move the map up', down: 'Move the map down', right: 'Move the map right' },
     noData: 'No data',
     reported: 'Reported without a number',
     disputed: 'Disputed area, no value shown',

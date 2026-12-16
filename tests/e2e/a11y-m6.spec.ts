@@ -273,3 +273,13 @@ test('forced colours keep the zoom icons dark on white', async ({ page }) => {
   await expect(icon).toHaveCSS('filter', 'none', { timeout: 30_000 });
   await expect(page.locator('.maplibregl-ctrl-group')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });
+
+test('the interactive map can be moved without dragging (2.5.7)', async ({ page }) => {
+  await open(page, 'agriculture/m49:854');
+  test.skip(!(await page.getByTestId('map-interactive').isVisible()), 'this browser offers no WebGL');
+  await expect(page.getByTestId('gl-map')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  const canvas = page.locator('.geo-map__canvas canvas');
+  const before = await canvas.screenshot();
+  await page.getByTestId('map-moveRight').click();
+  await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+});

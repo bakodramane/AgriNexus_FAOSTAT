@@ -66,6 +66,14 @@ const ARROW = 'agrinexus-flow-arrow';
 const ARROW_SELECTED = 'agrinexus-flow-arrow-selected';
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
+/** The buttons that move the map with one click or tap, with the key whose pan each one does. */
+const MOVES = [
+  ['moveLeft', 'ArrowLeft', '←'],
+  ['moveUp', 'ArrowUp', '↑'],
+  ['moveDown', 'ArrowDown', '↓'],
+  ['moveRight', 'ArrowRight', '→'],
+] as const;
+
 /** Flow lines, arrow tips, and dots as GeoJSON for the interactive map (M3-07). */
 function flowData(flows: FlowOverlay | null | undefined) {
   if (!flows) return { lines: EMPTY, tips: EMPTY, dots: EMPTY, reporter: EMPTY };
@@ -504,6 +512,12 @@ export default function MapLibreMap(props: RendererProps) {
     sync.restore(side, comparisonCamera(splitLon ?? lon, splitLat ?? lat, splitZoom ?? 0));
   }, [loadedMap, side, sync, splitLon, splitLat, splitZoom]);
 
+  const panBy = (key: keyof typeof PAN) => {
+    const offset = PAN[key];
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (offset) mapRef.current?.panBy(offset, { duration: reduceMotion ? 0 : 300 });
+  };
+
   // Bring the focused area into view when it is off screen.
   const anchor = keys.focusedAnchor;
   useEffect(() => {
@@ -524,6 +538,14 @@ export default function MapLibreMap(props: RendererProps) {
     >
       <div ref={container} className="geo-map__canvas" />
       {ready && flows && loadedMap && <GlFlowLabels map={loadedMap} flows={flows} scheme={props.scheme} epoch={moved} />}
+      {/* A pan needs no drag (WCAG 2.5.7). */}
+      <div role="group" aria-label={props.text.move} className="geo-frame__switch geo-map__move">
+        {MOVES.map(([name, key, arrow]) => (
+          <button key={name} type="button" aria-label={props.text[name]} title={props.text[name]} onClick={() => panBy(key)} data-testid={`map-${name}`}>
+            {arrow}
+          </button>
+        ))}
+      </div>
       <FocusStatus helpId={helpId} help={props.text.help} focused={keys.focused} describe={props.describe} />
       <MapTooltip tip={tip} />
     </div>

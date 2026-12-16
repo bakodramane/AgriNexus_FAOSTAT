@@ -4,10 +4,11 @@
 // made by the reviewer and kept outside the repository; nothing here is used by a build or by CI.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { env } from 'node:process';
 import { defineConfig, mergeConfig } from 'vite';
 import base from './vite.config.ts';
 
-const dir = process.env.AGRINEXUS_REVIEW_CERT_DIR;
+const dir = env.AGRINEXUS_REVIEW_CERT_DIR;
 if (!dir) throw new Error('Set AGRINEXUS_REVIEW_CERT_DIR to the folder holding key.pem and cert.pem.');
 
 export default mergeConfig(
