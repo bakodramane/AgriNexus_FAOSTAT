@@ -51,6 +51,32 @@ test('without a published release, the app says so and shows no data', async ({ 
   await expect(page.getByTestId('release-panel')).toHaveCount(0);
 });
 
+for (const [lang, message, reload] of [
+  ['en', 'This section could not be loaded', 'Reload the page'],
+  ['fr', 'Cette section n’a pas pu être chargée', 'Recharger la page'],
+] as const) {
+  test(`offline, a section not yet loaded says so and the loaded one still opens (${lang})`, async ({ page, context }) => {
+    await page.goto(`./#/agriculture?v=1&lang=${lang}`);
+    await expect(page.getByTestId('period-slider')).toBeVisible();
+    await context.setOffline(true);
+    await page.evaluate(() => (window.location.hash = '#/climate?v=1'));
+    await expect(page.getByTestId('module-failed')).toContainText(message);
+    await expect(page.getByRole('button', { name: reload })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await page.evaluate(() => (window.location.hash = '#/agriculture?v=1'));
+    await expect(page.getByTestId('period-slider')).toBeVisible();
+    await expect(page.getByTestId('module-failed')).toHaveCount(0);
+  });
+}
+
+test('a data file the server lacks is reported as such, not as a missing release', async ({ page }) => {
+  await page.unrouteAll();
+  await serveRelease(page, (path, body) => (path.includes('/shards/') ? null : body));
+  await page.goto('./#/agriculture?v=1');
+  await expect(page.getByRole('status').filter({ hasText: 'A data file could not be downloaded' })).toBeVisible();
+});
+
 test('a tampered data file is refused (R-REL-01)', async ({ page }) => {
   await page.unrouteAll();
   await serveRelease(page, (path, body) =>

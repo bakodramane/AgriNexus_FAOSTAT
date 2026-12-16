@@ -10,6 +10,8 @@ export const fr: Messages = {
   shell: {
     skipToMain: 'Aller au contenu principal',
     navLabel: 'Modules',
+    moduleFailed: 'Cette section n’a pas pu être chargée. Vérifiez votre connexion, puis rechargez la page.',
+    reload: 'Recharger la page',
     switchReset: '{{module}} n’affiche pas «\u202f{{indicator}}\u202f»\u202f; un de ses propres indicateurs est affiché. La zone, la comparaison, la période et la langue sont conservées.',
     lite: 'Mode économie de données',
     liteOn: 'Le mode économie de données est activé\u202f: les cartes s’ouvrent en carte simple, et les années antérieures ne se chargent qu’à votre demande.',
@@ -44,7 +46,7 @@ export const fr: Messages = {
     staleRelease: 'Une publication de données plus récente n’a pas pu être chargée. La publication {{id}} reste affichée.',
     errors: {
       network: 'Les données n’ont pas pu être téléchargées. Vérifiez votre connexion, puis rechargez la page.',
-      http: 'Aucune publication de données n’est encore disponible\u202f; aucune donnée n’est affichée.',
+      http: 'Un fichier de données n’a pas pu être téléchargé\u202f; il n’est pas affiché. Rechargez la page\u202f; si le problème persiste, réessayez plus tard.',
       integrity: 'Un fichier de données ne correspond pas à son empreinte publiée\u202f; il n’a pas été utilisé. Rechargez la page\u202f; si le problème persiste, une nouvelle publication est en cours.',
       invalid: 'Un fichier de données n’a pas pu être lu\u202f; il n’a pas été utilisé.',
       mixed_release: 'Des fichiers de deux publications de données différentes ont été trouvés\u202f; aucun n’a été utilisé. Rechargez la page.',

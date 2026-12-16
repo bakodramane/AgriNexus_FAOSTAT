@@ -11,6 +11,7 @@ import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
 import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
 import { useView } from './context';
+import { ModuleBoundary } from './ModuleBoundary';
 import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 import { UniversalSearch } from './UniversalSearch';
 
@@ -193,56 +194,58 @@ export function App() {
             <strong>{t('data.synthetic')}</strong>
           </p>
         )}
-        {view.module === 'overview' && (
-          <>
-            {release && (
-              <Suspense fallback={null}>
-                <Overview view={view} update={update} />
-              </Suspense>
-            )}
-            <ReleasePanel state={releaseState} />
-          </>
-        )}
-        {view.module === 'agriculture' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Agriculture view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'food-security' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <FoodSecurity view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'trade' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Trade view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'climate' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Climate view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'compare' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Compare view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'profile' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Profile view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'catalogue' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Catalogue view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'build' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Build view={view} update={update} />
-          </Suspense>
-        )}
+        <ModuleBoundary key={view.module}>
+          {view.module === 'overview' && (
+            <>
+              {release && (
+                <Suspense fallback={null}>
+                  <Overview view={view} update={update} />
+                </Suspense>
+              )}
+              <ReleasePanel state={releaseState} />
+            </>
+          )}
+          {view.module === 'agriculture' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Agriculture view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'food-security' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <FoodSecurity view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'trade' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Trade view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'climate' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Climate view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'compare' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Compare view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'profile' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Profile view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'catalogue' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Catalogue view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'build' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Build view={view} update={update} />
+            </Suspense>
+          )}
+        </ModuleBoundary>
         {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}
         <p>
           {t('shell.officialPrefix')}{' '}
