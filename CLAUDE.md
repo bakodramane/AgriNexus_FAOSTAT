@@ -86,7 +86,7 @@ uv run --project pipeline agrinexus release --config config/releases/<id>.yaml  
 npm run build && npm run size                 # production build and size budget
 npm run recipes:test                          # standalone Python, R (when installed / required in CI), and TypeScript recipes against fixtures
 npm run perf -- --release <id> [--releases DIR] [--profile mid-tier|desktop|all] [--runs N] [--out FILE] [--route '/#/…'] [--manifest-only]   # cold/warm load profiles, other pages, and budgets; --manifest-only loads a 1.9.0 release the pre-entry way (docs/PERFORMANCE.md)
-npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data
+npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data, and missing third-party notices
 uv run --project pipeline python scripts/security_scan.py --dist dist   # secrets and private data in tracked files and dist/ (CI runs it with python3; docs/SECURITY.md)
 uv run --project pipeline python scripts/security_scan.py --history [--locations]   # every line ever added: counts only
 npm run schemas:types                         # regenerate TS contract types after editing schemas/
