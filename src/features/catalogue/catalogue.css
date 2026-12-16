@@ -285,6 +285,11 @@
   gap: 0.25rem;
 }
 
+.gallery__inline-list li {
+  /* A long id or unit must wrap under wider text spacing (WCAG 1.4.12). */
+  overflow-wrap: anywhere;
+}
+
 .gallery__live {
   padding: 0.65rem 0.85rem;
   border: 1px dashed var(--muted);

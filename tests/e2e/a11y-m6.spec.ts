@@ -26,12 +26,21 @@ const url = (route: string, lang: string) => {
   return `./#/${path}?v=1&lang=${lang}${query ? `&${query}` : ''}`;
 };
 
-async function open(page: Page, route: string, lang = 'en') {
-  await serveRealRelease(page);
-  await page.goto(url(route, lang));
+/**
+ * The view has loaded: its heading, nothing busy, and no "Loading" note. Content that arrives later
+ * would move the focused control off screen in the middle of a keyboard pass.
+ */
+async function settled(page: Page) {
   await expect(page.locator('main h1')).toBeVisible();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator('main [role="status"]').filter({ hasText: /^(Loading|Chargement)/ })).toHaveCount(0, { timeout: 30_000 });
+  if (page.url().includes('#/catalogue')) await expect(page.getByTestId('catalogue-module')).toBeVisible({ timeout: 30_000 });
+}
+
+async function open(page: Page, route: string, lang = 'en') {
+  await serveRealRelease(page);
+  await page.goto(url(route, lang));
+  await settled(page);
 }
 
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -195,8 +204,7 @@ for (const route of ROUTES) {
 
     // A fresh load, so that the Tab order starts again at the top of the page.
     await page.reload();
-    await expect(page.locator('main h1')).toBeVisible();
-    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 30_000 });
+    await settled(page);
     const seen = new Set<number>();
     const noRing: string[] = [];
     const covered: string[] = [];
