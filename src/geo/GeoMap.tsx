@@ -11,6 +11,19 @@ import { webglAvailable } from './webgl';
 
 /** The interactive renderer once its code has arrived; kept so later maps start with it. */
 let loadedRenderer: ComponentType<RendererProps> | null = null;
+let pendingRenderer: Promise<ComponentType<RendererProps>> | null = null;
+
+/** One request for the renderer's code; a failed one is forgotten, so that a later map asks again. */
+function loadRenderer(): Promise<ComponentType<RendererProps>> {
+  pendingRenderer ??= import('./MapLibreMap').then(
+    (module) => (loadedRenderer = module.default),
+    (error: unknown) => {
+      pendingRenderer = null;
+      throw error;
+    },
+  );
+  return pendingRenderer;
+}
 
 class Fallback extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -51,13 +64,15 @@ export function GeoMap({ startSimple = false, projection, onProjectionChange, ..
   const [MapLibreMap, setMapLibreMap] = useState(() => loadedRenderer);
   const [inUse, setInUse] = useState(false);
   const Renderer = interactive && !inUse ? MapLibreMap : null;
+  // Asked for while rendering, not in the effect below: an effect waits for the stand-in map to be drawn,
+  // which held the request back by most of a second on a slow phone (M6-05). The effect reports a failure.
+  if (interactive && !MapLibreMap) loadRenderer().catch(() => {});
   useEffect(() => {
     if (!interactive || MapLibreMap) return;
     let current = true;
-    import('./MapLibreMap').then(
-      (module) => {
-        loadedRenderer = module.default;
-        if (current) setMapLibreMap(() => module.default);
+    loadRenderer().then(
+      (renderer) => {
+        if (current) setMapLibreMap(() => renderer);
       },
       () => {
         if (current) setFailed(true);

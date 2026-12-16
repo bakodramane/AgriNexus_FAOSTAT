@@ -2,27 +2,29 @@
 // a notice for ignored link settings (R-UX-04), and the bilingual disclaimer (R-BRAND-02).
 // Modules render plainly as "not built yet" until their milestone lands (R-GOAL-03); built modules
 // are loaded lazily and receive the view state and its updater as props (decision D-18).
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { lowBandwidthOn, type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, THEME_PREFERENCES, type UrlIssue, validateAgainstCatalogue } from '@/core';
 import { setThemePreference, useThemePreference } from '@/geo/scheme';
 import { saveDataRequested } from '@/ui/bandwidth';
+import { lazyModule } from '@/ui/lazyModule';
 import { ShareButton } from '@/ui/ShareButton';
 import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
 import { useReleaseState } from '@/data';
 import { DEVELOPER_NAME, LANGS, useLang } from '@/i18n';
 import { useView } from './context';
+import { ModuleBoundary } from './ModuleBoundary';
 import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 import { UniversalSearch } from './UniversalSearch';
 
-const Agriculture = lazy(() => import('@/features/agriculture'));
-const FoodSecurity = lazy(() => import('@/features/food-security'));
-const Trade = lazy(() => import('@/features/trade'));
-const Climate = lazy(() => import('@/features/climate'));
-const Compare = lazy(() => import('@/features/compare'));
-const Overview = lazy(() => import('@/features/overview'));
-const Profile = lazy(() => import('@/features/profile'));
-const Catalogue = lazy(() => import('@/features/catalogue'));
-const Build = lazy(() => import('@/features/build'));
+const Agriculture = lazyModule(() => import('@/features/agriculture'));
+const FoodSecurity = lazyModule(() => import('@/features/food-security'));
+const Trade = lazyModule(() => import('@/features/trade'));
+const Climate = lazyModule(() => import('@/features/climate'));
+const Compare = lazyModule(() => import('@/features/compare'));
+const Overview = lazyModule(() => import('@/features/overview'));
+const Profile = lazyModule(() => import('@/features/profile'));
+const Catalogue = lazyModule(() => import('@/features/catalogue'));
+const Build = lazyModule(() => import('@/features/build'));
 
 /** Modules with a view; the others say they are not built yet. */
 const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'trade', 'climate', 'compare', 'profile', 'catalogue', 'build']);
@@ -193,56 +195,58 @@ export function App() {
             <strong>{t('data.synthetic')}</strong>
           </p>
         )}
-        {view.module === 'overview' && (
-          <>
-            {release && (
-              <Suspense fallback={null}>
-                <Overview view={view} update={update} />
-              </Suspense>
-            )}
-            <ReleasePanel state={releaseState} />
-          </>
-        )}
-        {view.module === 'agriculture' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Agriculture view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'food-security' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <FoodSecurity view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'trade' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Trade view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'climate' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Climate view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'compare' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Compare view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'profile' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Profile view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'catalogue' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Catalogue view={view} update={update} />
-          </Suspense>
-        )}
-        {view.module === 'build' && (
-          <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-            <Build view={view} update={update} />
-          </Suspense>
-        )}
+        <ModuleBoundary key={view.module}>
+          {view.module === 'overview' && (
+            <>
+              {release && (
+                <Suspense fallback={null}>
+                  <Overview view={view} update={update} />
+                </Suspense>
+              )}
+              <ReleasePanel state={releaseState} />
+            </>
+          )}
+          {view.module === 'agriculture' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Agriculture view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'food-security' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <FoodSecurity view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'trade' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Trade view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'climate' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Climate view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'compare' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Compare view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'profile' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Profile view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'catalogue' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Catalogue view={view} update={update} />
+            </Suspense>
+          )}
+          {view.module === 'build' && (
+            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Build view={view} update={update} />
+            </Suspense>
+          )}
+        </ModuleBoundary>
         {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}
         <p>
           {t('shell.officialPrefix')}{' '}

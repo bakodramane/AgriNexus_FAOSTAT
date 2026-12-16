@@ -17,7 +17,8 @@ function sourceLabel(s: AsOf, t: ReturnType<typeof useLang>['t']): string {
 export function ReleaseStatus({ state }: { state: ReleaseState }) {
   const { t } = useLang();
   if (state.status === 'loading') return <p role="status">{t('data.loading')}</p>;
-  if (state.status === 'error') return <p role="status">{t(`data.errors.${state.error}`)}</p>;
+  // An HTTP failure at this stage is the release pointer or manifest: nothing has been published.
+  if (state.status === 'error') return <p role="status">{state.error === 'http' ? t('data.none') : t(`data.errors.${state.error}`)}</p>;
   if (state.status === 'stale') {
     return (
       <p role="status" data-testid="stale-release">

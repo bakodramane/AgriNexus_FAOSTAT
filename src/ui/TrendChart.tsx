@@ -1,5 +1,6 @@
 // Lazy wrapper for the trend chart, so ECharts loads only when a trend is shown.
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyModule } from './lazyModule';
 import './ui.css';
 
 export interface TrendPoint {
@@ -19,7 +20,7 @@ export interface TrendChartProps {
   scheme: 'light' | 'dark';
 }
 
-const View = lazy(() => import('./TrendChartView'));
+const View = lazyModule(() => import('./TrendChartView'));
 
 export function TrendChart(props: TrendChartProps & { loading: string }) {
   const { loading, ...rest } = props;

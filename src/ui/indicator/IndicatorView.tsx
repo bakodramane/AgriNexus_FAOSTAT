@@ -4,7 +4,7 @@
 // flags, the trend of a selected area with its bounds band, and exports. The view state comes from the
 // shell as props (D-18): the series id and period travel in the URL; the theme follows the series.
 // Moved here from the agriculture module so that feature modules share it without importing each other.
-import { type ChangeEvent, lazy, type ReactNode, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactNode, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
 import {
   type BoundaryFeature,
   effectiveScale,
@@ -39,6 +39,7 @@ import { saveDataRequested } from '../bandwidth';
 import { buildSeriesCaptionLines } from '../captionMeta';
 import { downloadText } from '../download';
 import { ImageExportButtons } from '../ImageExportButtons';
+import { lazyModule } from '../lazyModule';
 import { ReproducePanel } from '../ReproducePanel';
 import { TrendChart, type TrendPoint } from '../TrendChart';
 import { offersChange, offersSymbols, rankInfo, symbolRadii, symbolSizes } from './change';
@@ -75,7 +76,7 @@ import {
 
 type T = ReturnType<typeof useLang>['t'];
 
-const PlaybackEngine = lazy(() => import('./PlaybackEngine'));
+const PlaybackEngine = lazyModule(() => import('./PlaybackEngine'));
 
 export interface IndicatorViewProps {
   module: IndicatorModule;

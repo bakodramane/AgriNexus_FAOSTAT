@@ -10,6 +10,9 @@ export const en = {
   shell: {
     skipToMain: 'Skip to main content',
     navLabel: 'Modules',
+    moduleFailed: 'This section could not be loaded. Check your connection, then reload the page.',
+    moduleError: 'This section stopped because of an error. Reload the page; if it happens again, the problem is in the application, not your connection.',
+    reload: 'Reload the page',
     switchReset: '{{module}} does not show “{{indicator}}”, so it shows one of its own indicators. The area, comparison set, period, and language are kept.',
     lite: 'Low-bandwidth mode',
     liteOn: 'Low-bandwidth mode is on: maps start as the simple map, and earlier years load only when you ask for them.',
@@ -44,7 +47,7 @@ export const en = {
     staleRelease: 'A newer data release could not be loaded. Still showing release {{id}}.',
     errors: {
       network: 'The data could not be downloaded. Check your connection, then reload the page.',
-      http: 'No data release is available yet, so no data is shown.',
+      http: 'A data file could not be downloaded, so it is not shown. Reload the page; if this continues, try again later.',
       integrity: 'A data file did not match its published checksum, so it was not used. Reload the page; if this continues, a new release is being published.',
       invalid: 'A data file could not be read, so it was not used.',
       mixed_release: 'Files from two different data releases were found, so neither was used. Reload the page.',

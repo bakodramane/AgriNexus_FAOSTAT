@@ -1,7 +1,7 @@
 // Data Catalogue module (M5-06; R-MOD-01, R-FAO-01, R-FAO-05, R-EXP-01, R-BRAND-06, P-CA-01, P-SH-19).
 // Displays verified indicators published in the active release, every live FAOSTAT domain from
 // catalogue/domains.json with its exact availability state and proposed roadmap, and the glossary/almanac.
-import { lazy, Suspense, useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import type { TFunction } from 'i18next';
 import {
   CATALOGUE_AVAILABILITIES,
@@ -26,11 +26,12 @@ import {
 } from '@/core';
 import { useCatalogueExtras, useDataClient, useReleaseState } from '@/data';
 import { formatNumber, useLang } from '@/i18n';
+import { lazyModule } from '@/ui/lazyModule';
 import { GlossarySection } from './GlossarySection';
 import { SeriesDetail } from './SeriesDetail';
 import './catalogue.css';
 
-const ExampleGallery = lazy(() => import('./ExampleGallery'));
+const ExampleGallery = lazyModule(() => import('./ExampleGallery'));
 
 interface CatalogueModuleProps {
   view: ViewState;

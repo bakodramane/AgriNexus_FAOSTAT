@@ -1,0 +1,939 @@
+{
+  "measured_at": "2026-12-16T17:59:46.783Z",
+  "release_id": "2026-12-agri-fs-climate-18",
+  "synthetic": false,
+  "route": "/#/agriculture?v=1",
+  "entry": true,
+  "host": {
+    "platform": "win32",
+    "os": "10.0.22631",
+    "cpu": "Intel(R) Core(TM) Ultra 5 125U",
+    "cores": 14,
+    "memoryGiB": 31,
+    "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "browser": "159.0.8154.6",
+  "budgets": {
+    "shellBytes": 512000,
+    "firstMapBytes": 3145728,
+    "usableMapMs": 5000,
+    "filterMs": 300
+  },
+  "verdicts": [],
+  "mode": "memory-only",
+  "runs": 3,
+  "notApplicable": [
+    {
+      "measure": "trade-flows: bilateral flow map drawn",
+      "reason": "the release holds no bilateral TM (D-123); the route is timed as national totals with the owner action 12 notice"
+    },
+    {
+      "measure": "trade-dense: bilateral flow map drawn",
+      "reason": "the release holds no bilateral TM (D-123); the route is timed as national totals with the owner action 12 notice"
+    },
+    {
+      "measure": "dense-flow stress pass (top-N, show all partners, rapid filters, heap)",
+      "reason": "needs partner rows, and the release holds no bilateral TM (D-123)"
+    },
+    {
+      "measure": "compare-stories: supplier reduction response",
+      "reason": "the reduction selector needs bilateral TM (D-123); the page is timed without it"
+    }
+  ],
+  "profiles": {
+    "mid-tier": {
+      "profile": {
+        "label": "Mid-tier phone on slow 4G",
+        "latencyMs": 150,
+        "downloadKbps": 1638.4,
+        "uploadKbps": 750,
+        "cpuSlowdown": 4,
+        "viewport": {
+          "width": 412,
+          "height": 823
+        }
+      },
+      "pages": {
+        "agriculture": {
+          "route": "/#/agriculture?v=1",
+          "rendererPeakBytes": {
+            "p50": 279343104,
+            "p95": 282632192,
+            "min": 269570048,
+            "max": 282632192,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 93024256,
+            "p95": 105287680,
+            "min": 90849280,
+            "max": 105287680,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 483459072,
+            "p95": 523771904,
+            "min": 470773760,
+            "max": 523771904,
+            "n": 3
+          }
+        },
+        "overview": {
+          "route": "/#/overview?v=1",
+          "rendererPeakBytes": {
+            "p50": 117374976,
+            "p95": 119648256,
+            "min": 117362688,
+            "max": 119648256,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 53587968,
+            "p95": 53653504,
+            "min": 53571584,
+            "max": 53653504,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 280379392,
+            "p95": 282017792,
+            "min": 279764992,
+            "max": 282017792,
+            "n": 3
+          }
+        },
+        "profile": {
+          "route": "/#/profile/m49:854?v=1",
+          "rendererPeakBytes": {
+            "p50": 130785280,
+            "p95": 132128768,
+            "min": 130134016,
+            "max": 132128768,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 53882880,
+            "p95": 53891072,
+            "min": 53878784,
+            "max": 53891072,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 294551552,
+            "p95": 296009728,
+            "min": 293146624,
+            "max": 296009728,
+            "n": 3
+          }
+        },
+        "profile-lite": {
+          "route": "/#/profile/m49:854?v=1&lite=1",
+          "rendererPeakBytes": {
+            "p50": 130322432,
+            "p95": 132456448,
+            "min": 130019328,
+            "max": 132456448,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 53334016,
+            "p95": 53362688,
+            "min": 53321728,
+            "max": 53362688,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 292900864,
+            "p95": 294866944,
+            "min": 292122624,
+            "max": 294866944,
+            "n": 3
+          }
+        },
+        "lite": {
+          "route": "/#/agriculture?v=1&lite=1",
+          "rendererPeakBytes": {
+            "p50": 181755904,
+            "p95": 183353344,
+            "min": 178716672,
+            "max": 183353344,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 58826752,
+            "p95": 58839040,
+            "min": 57958400,
+            "max": 58839040,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 350416896,
+            "p95": 350662656,
+            "min": 347271168,
+            "max": 350662656,
+            "n": 3
+          }
+        },
+        "climate-temperature": {
+          "route": "/#/climate?v=1&i=faostat.et.7020.7271",
+          "rendererPeakBytes": {
+            "p50": 299008000,
+            "p95": 310726656,
+            "min": 296779776,
+            "max": 310726656,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 91287552,
+            "p95": 91414528,
+            "min": 71548928,
+            "max": 91414528,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 500326400,
+            "p95": 514396160,
+            "min": 482992128,
+            "max": 514396160,
+            "n": 3
+          }
+        },
+        "compare-split-maps": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271",
+          "rendererPeakBytes": {
+            "p50": 335704064,
+            "p95": 336330752,
+            "min": 334061568,
+            "max": 336330752,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 96956416,
+            "p95": 97316864,
+            "min": 93941760,
+            "max": 97316864,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 543281152,
+            "p95": 545058816,
+            "min": 541544448,
+            "max": 545058816,
+            "n": 3
+          }
+        },
+        "compare-split-maps-interactive": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271",
+          "rendererPeakBytes": {
+            "p50": 336035840,
+            "p95": 338825216,
+            "min": 334798848,
+            "max": 338825216,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 97353728,
+            "p95": 114704384,
+            "min": 96088064,
+            "max": 114704384,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 552579072,
+            "p95": 601706496,
+            "min": 545275904,
+            "max": 601706496,
+            "n": 3
+          }
+        },
+        "compare-split-maps-lite": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271&lite=1",
+          "rendererPeakBytes": {
+            "p50": 233877504,
+            "p95": 239628288,
+            "min": 232751104,
+            "max": 239628288,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 63750144,
+            "p95": 84733952,
+            "min": 57389056,
+            "max": 84733952,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 428154880,
+            "p95": 482353152,
+            "min": 403881984,
+            "max": 482353152,
+            "n": 3
+          }
+        },
+        "climate-emissions": {
+          "route": "/#/climate?v=1&i=faostat.gt.6518.723113.source-3050",
+          "rendererPeakBytes": {
+            "p50": 281370624,
+            "p95": 285548544,
+            "min": 278622208,
+            "max": 285548544,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 93097984,
+            "p95": 93200384,
+            "min": 92811264,
+            "max": 93200384,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 485187584,
+            "p95": 489693184,
+            "min": 482861056,
+            "max": 489693184,
+            "n": 3
+          }
+        },
+        "compare-scatter": {
+          "route": "/#/compare?v=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110",
+          "rendererPeakBytes": {
+            "p50": 209350656,
+            "p95": 209522688,
+            "min": 209059840,
+            "max": 209522688,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 54460416,
+            "p95": 54472704,
+            "min": 54403072,
+            "max": 54472704,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 375123968,
+            "p95": 375230464,
+            "min": 374747136,
+            "max": 375230464,
+            "n": 3
+          }
+        },
+        "compare-stories": {
+          "route": "/#/compare/m49:818?v=1&c=15&story=trade-exposure",
+          "rendererPeakBytes": {
+            "p50": 121122816,
+            "p95": 123015168,
+            "min": 120700928,
+            "max": 123015168,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 54140928,
+            "p95": 54231040,
+            "min": 54140928,
+            "max": 54231040,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 284803072,
+            "p95": 287637504,
+            "min": 284659712,
+            "max": 287637504,
+            "n": 3
+          }
+        },
+        "catalogue": {
+          "route": "/#/catalogue?v=1&cv=domains",
+          "rendererPeakBytes": {
+            "p50": 138158080,
+            "p95": 141164544,
+            "min": 136978432,
+            "max": 141164544,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 58101760,
+            "p95": 58114048,
+            "min": 57421824,
+            "max": 58114048,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 306626560,
+            "p95": 308809728,
+            "min": 304144384,
+            "max": 308809728,
+            "n": 3
+          }
+        },
+        "gallery": {
+          "route": "/#/catalogue/examples?v=1",
+          "rendererPeakBytes": {
+            "p50": 140525568,
+            "p95": 140582912,
+            "min": 139935744,
+            "max": 140582912,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 54140928,
+            "p95": 54140928,
+            "min": 54120448,
+            "max": 54140928,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 304025600,
+            "p95": 304889856,
+            "min": 303562752,
+            "max": 304889856,
+            "n": 3
+          }
+        },
+        "build": {
+          "route": "/#/build?v=1",
+          "rendererPeakBytes": {
+            "p50": 116441088,
+            "p95": 116539392,
+            "min": 116436992,
+            "max": 116539392,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 54210560,
+            "p95": 54255616,
+            "min": 54165504,
+            "max": 54255616,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 280698880,
+            "p95": 280973312,
+            "min": 280481792,
+            "max": 280973312,
+            "n": 3
+          }
+        },
+        "trade-flows": {
+          "route": "/#/trade/m49:818?v=1&i=faostat.tcl.15.5610",
+          "rendererPeakBytes": {
+            "p50": 295841792,
+            "p95": 296579072,
+            "min": 293609472,
+            "max": 296579072,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 91295744,
+            "p95": 91860992,
+            "min": 91279360,
+            "max": 91860992,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 498335744,
+            "p95": 499855360,
+            "min": 496640000,
+            "max": 499855360,
+            "n": 3
+          }
+        },
+        "trade-dense": {
+          "route": "/#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024",
+          "rendererPeakBytes": {
+            "p50": 285433856,
+            "p95": 285831168,
+            "min": 269123584,
+            "max": 285831168,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 91475968,
+            "p95": 95956992,
+            "min": 91402240,
+            "max": 95956992,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 489058304,
+            "p95": 501690368,
+            "min": 471851008,
+            "max": 501690368,
+            "n": 3
+          }
+        },
+        "trade-world": {
+          "route": "/#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622",
+          "rendererPeakBytes": {
+            "p50": 295370752,
+            "p95": 296652800,
+            "min": 217436160,
+            "max": 296652800,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 91291648,
+            "p95": 91549696,
+            "min": 64196608,
+            "max": 91549696,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 498135040,
+            "p95": 499650560,
+            "min": 393904128,
+            "max": 499650560,
+            "n": 3
+          }
+        }
+      }
+    },
+    "desktop": {
+      "profile": {
+        "label": "Desktop, no throttling",
+        "latencyMs": 0,
+        "downloadKbps": 0,
+        "uploadKbps": 0,
+        "cpuSlowdown": 1,
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        }
+      },
+      "pages": {
+        "agriculture": {
+          "route": "/#/agriculture?v=1",
+          "rendererPeakBytes": {
+            "p50": 279146496,
+            "p95": 286162944,
+            "min": 278818816,
+            "max": 286162944,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 111640576,
+            "p95": 111931392,
+            "min": 111075328,
+            "max": 111931392,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 501592064,
+            "p95": 508596224,
+            "min": 500371456,
+            "max": 508596224,
+            "n": 3
+          }
+        },
+        "overview": {
+          "route": "/#/overview?v=1",
+          "rendererPeakBytes": {
+            "p50": 121360384,
+            "p95": 121458688,
+            "min": 121278464,
+            "max": 121458688,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 61976576,
+            "p95": 61980672,
+            "min": 61947904,
+            "max": 61980672,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 292007936,
+            "p95": 292261888,
+            "min": 291790848,
+            "max": 292261888,
+            "n": 3
+          }
+        },
+        "profile": {
+          "route": "/#/profile/m49:854?v=1",
+          "rendererPeakBytes": {
+            "p50": 137396224,
+            "p95": 138911744,
+            "min": 136781824,
+            "max": 138911744,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 61968384,
+            "p95": 61988864,
+            "min": 61964288,
+            "max": 61988864,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 308899840,
+            "p95": 310054912,
+            "min": 307982336,
+            "max": 310054912,
+            "n": 3
+          }
+        },
+        "profile-lite": {
+          "route": "/#/profile/m49:854?v=1&lite=1",
+          "rendererPeakBytes": {
+            "p50": 138833920,
+            "p95": 142774272,
+            "min": 135516160,
+            "max": 142774272,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 61464576,
+            "p95": 61472768,
+            "min": 61423616,
+            "max": 61472768,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 309497856,
+            "p95": 313036800,
+            "min": 306081792,
+            "max": 313036800,
+            "n": 3
+          }
+        },
+        "lite": {
+          "route": "/#/agriculture?v=1&lite=1",
+          "rendererPeakBytes": {
+            "p50": 181833728,
+            "p95": 183480320,
+            "min": 180985856,
+            "max": 183480320,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 65318912,
+            "p95": 66027520,
+            "min": 65282048,
+            "max": 66027520,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 357445632,
+            "p95": 358055936,
+            "min": 355745792,
+            "max": 358055936,
+            "n": 3
+          }
+        },
+        "climate-temperature": {
+          "route": "/#/climate?v=1&i=faostat.et.7020.7271",
+          "rendererPeakBytes": {
+            "p50": 288186368,
+            "p95": 293580800,
+            "min": 286085120,
+            "max": 293580800,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 111783936,
+            "p95": 111853568,
+            "min": 111702016,
+            "max": 111853568,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 510111744,
+            "p95": 515510272,
+            "min": 508088320,
+            "max": 515510272,
+            "n": 3
+          }
+        },
+        "compare-split-maps": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271",
+          "rendererPeakBytes": {
+            "p50": 348217344,
+            "p95": 357359616,
+            "min": 341630976,
+            "max": 357359616,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 111726592,
+            "p95": 111763456,
+            "min": 111677440,
+            "max": 111763456,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 571297792,
+            "p95": 579837952,
+            "min": 564367360,
+            "max": 579837952,
+            "n": 3
+          }
+        },
+        "compare-split-maps-interactive": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271",
+          "rendererPeakBytes": {
+            "p50": 351522816,
+            "p95": 357163008,
+            "min": 331546624,
+            "max": 357163008,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 111304704,
+            "p95": 111403008,
+            "min": 111128576,
+            "max": 111403008,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 573341696,
+            "p95": 579141632,
+            "min": 553508864,
+            "max": 579141632,
+            "n": 3
+          }
+        },
+        "compare-split-maps-lite": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271&lite=1",
+          "rendererPeakBytes": {
+            "p50": 236449792,
+            "p95": 237662208,
+            "min": 228462592,
+            "max": 237662208,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 64602112,
+            "p95": 65343488,
+            "min": 64598016,
+            "max": 65343488,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 410984448,
+            "p95": 412667904,
+            "min": 402915328,
+            "max": 412667904,
+            "n": 3
+          }
+        },
+        "climate-emissions": {
+          "route": "/#/climate?v=1&i=faostat.gt.6518.723113.source-3050",
+          "rendererPeakBytes": {
+            "p50": 276279296,
+            "p95": 285847552,
+            "min": 276049920,
+            "max": 285847552,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 111243264,
+            "p95": 111308800,
+            "min": 110923776,
+            "max": 111308800,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 497479680,
+            "p95": 507424768,
+            "min": 497459200,
+            "max": 507424768,
+            "n": 3
+          }
+        },
+        "compare-scatter": {
+          "route": "/#/compare?v=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110",
+          "rendererPeakBytes": {
+            "p50": 211058688,
+            "p95": 217333760,
+            "min": 210632704,
+            "max": 217333760,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 62873600,
+            "p95": 62877696,
+            "min": 62844928,
+            "max": 62877696,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 383696896,
+            "p95": 390258688,
+            "min": 383139840,
+            "max": 390258688,
+            "n": 3
+          }
+        },
+        "compare-stories": {
+          "route": "/#/compare/m49:818?v=1&c=15&story=trade-exposure",
+          "rendererPeakBytes": {
+            "p50": 123604992,
+            "p95": 126574592,
+            "min": 123547648,
+            "max": 126574592,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 61181952,
+            "p95": 61214720,
+            "min": 61157376,
+            "max": 61214720,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 293888000,
+            "p95": 297070592,
+            "min": 293806080,
+            "max": 297070592,
+            "n": 3
+          }
+        },
+        "catalogue": {
+          "route": "/#/catalogue?v=1&cv=domains",
+          "rendererPeakBytes": {
+            "p50": 142180352,
+            "p95": 144437248,
+            "min": 141406208,
+            "max": 144437248,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 64729088,
+            "p95": 65175552,
+            "min": 64708608,
+            "max": 65175552,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 315764736,
+            "p95": 319102976,
+            "min": 314810368,
+            "max": 319102976,
+            "n": 3
+          }
+        },
+        "gallery": {
+          "route": "/#/catalogue/examples?v=1",
+          "rendererPeakBytes": {
+            "p50": 145944576,
+            "p95": 149127168,
+            "min": 145797120,
+            "max": 149127168,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 61898752,
+            "p95": 61906944,
+            "min": 61861888,
+            "max": 61906944,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 316628992,
+            "p95": 320000000,
+            "min": 316436480,
+            "max": 320000000,
+            "n": 3
+          }
+        },
+        "build": {
+          "route": "/#/build?v=1",
+          "rendererPeakBytes": {
+            "p50": 122937344,
+            "p95": 123461632,
+            "min": 121454592,
+            "max": 123461632,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 62009344,
+            "p95": 66863104,
+            "min": 61947904,
+            "max": 66863104,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 293638144,
+            "p95": 309288960,
+            "min": 292270080,
+            "max": 309288960,
+            "n": 3
+          }
+        },
+        "trade-flows": {
+          "route": "/#/trade/m49:818?v=1&i=faostat.tcl.15.5610",
+          "rendererPeakBytes": {
+            "p50": 289816576,
+            "p95": 290668544,
+            "min": 286887936,
+            "max": 290668544,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 112099328,
+            "p95": 112365568,
+            "min": 111779840,
+            "max": 112365568,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 511950848,
+            "p95": 513208320,
+            "min": 509140992,
+            "max": 513208320,
+            "n": 3
+          }
+        },
+        "trade-dense": {
+          "route": "/#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024",
+          "rendererPeakBytes": {
+            "p50": 285773824,
+            "p95": 288555008,
+            "min": 285626368,
+            "max": 288555008,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 111869952,
+            "p95": 112197632,
+            "min": 111800320,
+            "max": 112197632,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 508735488,
+            "p95": 510849024,
+            "min": 507957248,
+            "max": 510849024,
+            "n": 3
+          }
+        },
+        "trade-world": {
+          "route": "/#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622",
+          "rendererPeakBytes": {
+            "p50": 292921344,
+            "p95": 293232640,
+            "min": 288813056,
+            "max": 293232640,
+            "n": 3
+          },
+          "gpuPeakBytes": {
+            "p50": 111804416,
+            "p95": 112025600,
+            "min": 111415296,
+            "max": 112025600,
+            "n": 3
+          },
+          "allProcessesPeakBytes": {
+            "p50": 514703360,
+            "p95": 515112960,
+            "min": 511692800,
+            "max": 515112960,
+            "n": 3
+          }
+        }
+      }
+    }
+  }
+}
