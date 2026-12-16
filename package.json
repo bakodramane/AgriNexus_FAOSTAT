@@ -21,7 +21,8 @@
     "recipes:test": "node scripts/test-recipes.mjs",
     "check:dist": "node scripts/check-dist.mjs",
     "schemas:types": "node scripts/gen-contract-types.mjs",
-    "schemas:check": "node scripts/gen-contract-types.mjs --check"
+    "schemas:check": "node scripts/gen-contract-types.mjs --check",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "d3-geo": "3.1.2",
