@@ -2,6 +2,201 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, D-130, D-131, and D-132; ADR 0004, ADR 0005, and ADR 0006.
 
+## M6-05: performance and size on the release candidate
+
+Measured on 16 December 2026 on `2026-12-agri-fs-climate-18` (the M6 candidate: local only, not approved for publication, the same 334 series and 2,823,210 observations as `-17`, no bilateral TM). The comparison column is the M5 exit record on `-17`. No budget was changed and no ADR was written.
+
+**All four budgets of BUILD_BRIEF 9.1 pass.**
+
+| Budget (mid-tier, 10 runs) | Limit | M5 `-17` | M6 `-18` | Change | Verdict |
+|---|---|---|---|---|---|
+| Initial shell JS + CSS, compressed | ≤ 500 KiB | 173.9 KiB | **174.9 KiB** | +1.0 KiB | pass |
+| First map: data + geometry, compressed | ≤ 3,072 KiB | 497.8 KiB | **494.8 KiB** | −3.0 KiB | pass |
+| Time to usable map, cold p95 | ≤ 5,000 ms | 4,284 ms | **4,265 ms** (p50 4,181) | −19 ms | pass |
+| Filter response on cached slices, p95 (slower of the two maps) | < 300 ms | 135 ms | **164 ms** (p50 93) | +29 ms | pass |
+| Playback step, cached (part of the filter budget) | < 300 ms | 149 ms | **125 ms** (p50 85) | −24 ms | pass |
+| Deployed site | < 750 MB | 606.14 MB (with TM) | 481.66 MB | −0.10 MB from M6-01 | pass |
+
+Raw reports of record: [`mid-tier`](perf/2026-12-16-m6-05-mid-tier-18.json) and [`desktop`](perf/2026-12-16-m6-05-desktop-18.json) (ten runs each, one profile at a time), and [`peak memory`](perf/2026-12-16-m6-05-memory-18.json) (three runs).
+
+### Host and conditions
+
+The same laptop as M5-12: Windows 11 (10.0.22631), Intel Core Ultra 5 125U (14 logical processors), 31 GiB, Playwright bundled Chromium 159.0.8154.6 with SwiftShader WebGL; Playwright 1.65.2, Node 24.16.0, Intel graphics driver 32.0.101.6651 (not used by SwiftShader). The reports of record were taken on mains power, on the "HP Optimized (Modern Standby)" power plan, after the owner closed other programs. No Teams, Chrome, Edge, Dropbox, ChatGPT or Grammarly process was running at a check made earlier that evening; the processes were not checked again during the runs, and several were running after the last one. The M5-12 records do not say which power mode was used.
+
+- **Earlier runs that day were slower** with the same code, because of conditions on the laptop (other programs idle in the background, and some runs on battery). The M5 build itself missed the filter budget in one of them (p95 413 ms on `-17`, [`report`](perf/2026-12-16-m6-05-filter-mid-tier-17-local-m5app-earlier.json)), the application before the two changes below gave 372 ms ([`report`](perf/2026-12-16-m6-05-filter-mid-tier-17-local-before-fix-earlier.json)), and after them 353 ms on `-17` ([`report`](perf/2026-12-16-m6-05-filter-mid-tier-17-local-fixed-earlier.json)) and **339 ms on `-18`, a failed budget** ([`printed output; its JSON was overwritten by the later run`](perf/2026-12-16-m6-05-mid-tier-18-failed-run.txt)). These are kept, not replaced: a filter p95 on this laptop moves by a factor of two with its conditions.
+- **Battery.** The laptop ran on battery for part of the day. Desktop timings taken then were run again on mains power. The memory report was taken on battery; peak memory is not a timing.
+- The mid-tier viewport is 412 × 823 px in the code and in every report. The M5-12 text above says 360 × 800, which is wrong.
+
+### What was measured against M5
+
+Times are milliseconds. A page "cold" time is until the page's own ready condition; "change" is at p95 over ten runs, so one slow run moves it.
+
+
+#### Mid-tier: Agriculture map (`/#/agriculture?v=1`)
+
+| Measure (ms, p50 / p95) | M5 `-17` | M6 `-18` | p95 change |
+|---|---|---|---|
+| Cold, usable map | 4,211 / 4,284 | 4,181 / 4,265 | -0% |
+| Warm, usable map | 904 / 1,061 | 822 / 884 | -17% |
+| Cold, interactive map drawn | 6,937 / 7,045 | 6,850 / 7,009 | -1% |
+| Warm, interactive map drawn | 1,664 / 1,827 | 1,477 / 1,655 | -9% |
+| Cached period switch, interactive map (n = 60) | 106 / 135 | 93 / 164 | +21% |
+| Cached period switch, simple map (n = 60) | 99 / 129 | 79 / 119 | -8% |
+| Cached playback step (n = 60) | 101 / 149 | 85 / 125 | -16% |
+| Cold CPU, all tasks | 2,208 / 2,390 | 2,079 / 2,401 | +0% |
+| Cold CPU, script | 891 / 959 | 844 / 938 | -2% |
+
+#### Mid-tier: every other page
+
+| Page | Cold M5 `-17` | Cold M6 `-18` | change | Warm p95 M5 → M6 | Interaction p95 M5 → M6 | Requests (shards) M5 → M6 | Transferred data + geometry + lazy code, KiB, M5 → M6 |
+|---|---|---|---|---|---|---|---|
+| overview | 3,498 / 3,645 | 3,447 / 3,620 | -1% | 916 → 931 | — → — | 14 (0) → 14 (0) | 156.8 + 0.0 + 38.2 → 153.8 + 0.0 + 39.5 |
+| profile | 3,362 / 3,488 | 3,311 / 3,451 | -1% | 732 → 724 | — → — | 19 (0) → 20 (0) | 157.1 + 0.0 + 54.0 → 154.1 + 0.0 + 56.0 |
+| profile-lite | 3,362 / 3,496 | 3,337 / 3,694 | +6% | 758 → 744 | — → — | 19 (0) → 20 (0) | 157.1 + 0.0 + 54.0 → 154.1 + 0.0 + 56.0 |
+| lite | 4,197 / 4,469 | 4,145 / 4,258 | -5% | 993 → 874 | — → — | 16 (1) → 16 (1) | 154.3 + 176.3 + 37.8 → 151.4 + 176.3 + 39.1 |
+| climate-temperature | 4,301 / 4,441 | 4,181 / 4,331 | -2% | 2,111 → 1,938 | — → — | 18 (1) → 18 (1) | 155.4 + 176.3 + 49.8 → 152.5 + 176.3 + 51.1 |
+| compare-split-maps | 5,675 / 5,894 | 5,538 / 5,852 | -1% | 1,658 → 1,464 | — → — | 29 (7) → 30 (7) | 351.5 + 176.3 + 81.5 → 348.5 + 176.3 + 83.3 |
+| compare-split-maps-interactive | 7,559 / 7,801 | 7,471 / 7,600 | -3% | 2,584 → 2,223 | — → — | 30 (7) → 31 (7) | 351.5 + 176.3 + 373.0 → 348.5 + 176.3 + 375.0 |
+| compare-split-maps-lite | 5,619 / 5,723 | 5,523 / 5,821 | +2% | 1,453 → 1,370 | — → — | 28 (7) → 29 (7) | 351.5 + 176.3 + 71.4 → 348.5 + 176.3 + 73.2 |
+| climate-emissions | 4,311 / 4,406 | 4,179 / 4,264 | -3% | 1,034 → 954 | — → — | 17 (1) → 18 (1) | 159.0 + 176.3 + 39.7 → 156.0 + 176.3 + 51.1 |
+| compare-scatter | 5,546 / 5,782 | 5,455 / 5,527 | -4% | 1,393 → 1,204 | 196 → 100 | 32 (10) → 33 (10) | 353.8 + 0.0 + 241.4 → 350.8 + 0.0 + 243.3 |
+| compare-stories² | 3,861 / 3,910 | 3,386 / 3,457 | -12% | 613 → 580 | 27 → — | 22 (0) → 21 (0) | 178.1 + 0.0 + 71.4 → 154.2 + 0.0 + 73.2 |
+| catalogue | 3,029 / 3,198 | 2,960 / 3,048 | -5% | 639 → 695 | 38 → 37 | 14 (0) → 14 (0) | 156.9 + 0.0 + 13.7 → 153.9 + 0.0 + 13.9 |
+| gallery | 4,016 / 4,162 | 3,950 / 4,391 | +6% | 1,059 → 1,067 | 53 → 66 | 25 (2) → 23 (2) | 231.9 + 0.0 + 24.6 → 209.5 + 0.0 + 24.8 |
+| build | 1,726 / 1,811 | 1,712 / 1,810 | -0% | 681 → 645 | 36 → 37 | 6 (0) → 6 (0) | 0.5 + 0.0 + 4.6 → 0.5 + 0.0 + 4.6 |
+| trade-flows¹ | 9,504 / 10,201 | 4,256 / 4,350 | -57% | 6,237 → 1,028 | — → — | 29 (7) → 19 (1) | 358.2 + 176.3 + 516.1 → 154.5 + 176.3 + 50.1 |
+| trade-dense¹ | 9,342 / 9,620 | 4,197 / 4,303 | -55% | 6,110 → 979 | — → — | 29 (7) → 19 (1) | 331.9 + 176.3 + 516.1 → 151.2 + 176.3 + 50.1 |
+| trade-world | 4,286 / 4,605 | 4,228 / 4,273 | -7% | 1,916 → 1,913 | — → — | 19 (1) → 19 (1) | 158.8 + 176.3 + 58.1 → 155.8 + 176.3 + 50.1 |
+
+#### Desktop: Agriculture map (`/#/agriculture?v=1`)
+
+| Measure (ms, p50 / p95) | M5 `-17` | M6 `-18` | p95 change |
+|---|---|---|---|
+| Cold, usable map | 306 / 385 | 321 / 402 | +4% |
+| Warm, usable map | 179 / 203 | 174 / 207 | +2% |
+| Cold, interactive map drawn | 586 / 666 | 612 / 681 | +2% |
+| Warm, interactive map drawn | 415 / 466 | 409 / 484 | +4% |
+| Cached period switch, interactive map (n = 60) | 29 / 35 | 29 / 43 | +23% |
+| Cached period switch, simple map (n = 60) | 18 / 28 | 21 / 30 | +7% |
+| Cached playback step (n = 60) | 33 / 38 | 33 / 38 | +0% |
+| Cold CPU, all tasks | 551 / 634 | 568 / 653 | +3% |
+| Cold CPU, script | 227 / 275 | 241 / 282 | +3% |
+
+#### Desktop: every other page
+
+| Page | Cold M5 `-17` | Cold M6 `-18` | change | Warm p95 M5 → M6 | Interaction p95 M5 → M6 | Requests (shards) M5 → M6 | Transferred data + geometry + lazy code, KiB, M5 → M6 |
+|---|---|---|---|---|---|---|---|
+| overview | 480 / 503 | 478 / 552 | +10% | 381 → 399 | — → — | 14 (0) → 14 (0) | 156.8 + 0.0 + 38.2 → 153.8 + 0.0 + 39.5 |
+| profile | 212 / 225 | 209 / 258 | +15% | 104 → 129 | — → — | 19 (0) → 20 (0) | 157.1 + 0.0 + 54.0 → 154.1 + 0.0 + 56.0 |
+| profile-lite | 249 / 257 | 245 / 269 | +5% | 131 → 136 | — → — | 19 (0) → 20 (0) | 157.1 + 0.0 + 54.0 → 154.1 + 0.0 + 56.0 |
+| lite | 317 / 352 | 311 / 362 | +3% | 209 → 206 | — → — | 16 (1) → 16 (1) | 154.3 + 176.3 + 37.8 → 151.4 + 176.3 + 39.1 |
+| climate-temperature | 314 / 383 | 310 / 381 | -1% | 223 → 262 | — → — | 19 (1) → 19 (1) | 155.4 + 176.3 + 341.3 → 152.5 + 176.3 + 342.8 |
+| compare-split-maps | 457 / 526 | 443 / 518 | -2% | 323 → 350 | — → — | 29 (7) → 30 (7) | 351.5 + 176.3 + 81.5 → 348.5 + 176.3 + 83.3 |
+| compare-split-maps-interactive | 948 / 1,062 | 687 / 748 | -30% | 862 → 625 | — → — | 30 (7) → 31 (7) | 351.5 + 176.3 + 373.0 → 348.5 + 176.3 + 375.0 |
+| compare-split-maps-lite | 437 / 454 | 445 / 519 | +14% | 293 → 318 | — → — | 28 (7) → 29 (7) | 351.5 + 176.3 + 71.4 → 348.5 + 176.3 + 73.2 |
+| climate-emissions | 323 / 388 | 319 / 386 | -1% | 232 → 219 | — → — | 19 (1) → 19 (1) | 159.0 + 176.3 + 341.3 → 156.0 + 176.3 + 342.8 |
+| compare-scatter | 609 / 663 | 611 / 641 | -3% | 203 → 231 | 29 → 31 | 32 (10) → 33 (10) | 353.8 + 0.0 + 241.4 → 350.8 + 0.0 + 243.3 |
+| compare-stories² | 217 / 224 | 206 / 224 | +0% | 114 → 123 | 17 → — | 22 (0) → 21 (0) | 178.1 + 0.0 + 71.4 → 154.2 + 0.0 + 73.2 |
+| catalogue | 191 / 200 | 201 / 211 | +6% | 123 → 146 | 17 → 18 | 14 (0) → 14 (0) | 156.9 + 0.0 + 13.7 → 153.9 + 0.0 + 13.9 |
+| gallery | 525 / 564 | 523 / 569 | +1% | 428 → 430 | 34 → 34 | 25 (2) → 23 (2) | 231.9 + 0.0 + 24.6 → 209.5 + 0.0 + 24.8 |
+| build | 141 / 145 | 134 / 164 | +13% | 113 → 108 | 35 → 35 | 11 (0) → 11 (0) | 133.8 + 0.0 + 4.6 → 130.8 + 0.0 + 4.6 |
+| trade-flows¹ | 1,642 / 2,005 | 271 / 344 | -83% | 2,045 → 229 | — → — | 29 (7) → 20 (1) | 358.2 + 176.3 + 516.1 → 154.5 + 176.3 + 60.3 |
+| trade-dense¹ | 1,645 / 1,890 | 342 / 396 | -79% | 2,118 → 276 | — → — | 29 (7) → 20 (1) | 331.9 + 176.3 + 516.1 → 151.2 + 176.3 + 60.3 |
+| trade-world | 323 / 356 | 324 / 372 | +4% | 202 → 215 | — → — | 20 (2) → 21 (1) | 183.0 + 176.3 + 58.1 → 155.8 + 176.3 + 352.0 |
+
+#### Peak memory (`-18`, three runs, p50, MiB)
+
+| Page | Mid-tier renderer / GPU / all processes | Desktop renderer / GPU / all processes |
+|---|---|---|
+| agriculture | 266 / 89 / 461 | 266 / 106 / 478 |
+| overview | 112 / 51 / 267 | 116 / 59 / 278 |
+| profile | 125 / 51 / 281 | 131 / 59 / 295 |
+| profile-lite | 124 / 51 / 279 | 132 / 59 / 295 |
+| lite | 173 / 56 / 334 | 173 / 62 / 341 |
+| climate-temperature | 285 / 87 / 477 | 275 / 107 / 486 |
+| compare-split-maps | 320 / 92 / 518 | 332 / 107 / 545 |
+| compare-split-maps-interactive | 320 / 93 / 527 | 335 / 106 / 547 |
+| compare-split-maps-lite | 223 / 61 / 408 | 225 / 62 / 392 |
+| climate-emissions | 268 / 89 / 463 | 263 / 106 / 474 |
+| compare-scatter | 200 / 52 / 358 | 201 / 60 / 366 |
+| compare-stories | 116 / 52 / 272 | 118 / 58 / 280 |
+| catalogue | 132 / 55 / 292 | 136 / 62 / 301 |
+| gallery | 134 / 52 / 290 | 139 / 59 / 302 |
+| build | 111 / 52 / 268 | 117 / 59 / 280 |
+| trade-flows | 282 / 87 / 475 | 276 / 107 / 488 |
+| trade-dense | 272 / 87 / 466 | 273 / 107 / 485 |
+| trade-world | 282 / 87 / 475 | 279 / 107 / 491 |
+
+¹ `-18` has no bilateral TM (D-123), so these two routes show national totals and the owner action 12 notice. They are **not comparable** with the `-17` flow maps and their lower times are not a speed-up. The perf script times them as that notice.
+
+² The supplier-reduction response needs bilateral TM, so it is not measured.
+
+**Not applicable on `-18`** (listed in each report as `notApplicable`): both bilateral flow-map draws, the dense-flow stress pass, and the supplier-reduction response.
+
+**Bytes.** Shell 173.9 → 174.9 KiB, lazy code of the Agriculture map 339.5 → 341.0 KiB, data 321.5 → 318.5 KiB, geometry unchanged at 176.3 KiB. Where the "lazy code" of a page differs by about 300 KiB between runs, the MapLibre chunk had arrived, or not, when the page's ready condition was met: the M5 build shows the same figure in a same-day run ([`M5 build`](perf/2026-12-16-m6-05-ab-desktop-17-local-m5app.json), [`M6 build`](perf/2026-12-16-m6-05-ab-desktop-17-local-m6app.json), both `-17`, local only).
+
+### Rows more than about 10% slower at p95
+
+| Measure | M5 `-17` → M6 `-18` | What the measurements show |
+|---|---|---|
+| Mid-tier filter p95, interactive map | 135 → 164 ms | p50 is lower (106 → 93). On `-18`, map only, the M5 and M6 builds in turn gave 178, 137, 194, and 165 ms (M5 [1](perf/2026-12-16-m6-05-ab-filter-18-m5app-1.json), [2](perf/2026-12-16-m6-05-ab-filter-18-m5app-2.json); M6 [1](perf/2026-12-16-m6-05-ab-filter-18-m6app-1.json), [2](perf/2026-12-16-m6-05-ab-filter-18-m6app-2.json)): M5 was the slower of each pair, so this is variation between runs (D-137) |
+| Mid-tier gallery interaction p95 | 53 → 66 ms | p50 34 → 33 ms; one frame at 60 Hz; desktop unchanged at 34 ms (D-137) |
+| Desktop filter p95, interactive map | 35 → 43 ms | the M5 and M6 builds run back to back on `-17` give 42 and 41 ms |
+| Desktop cold p95: profile, split maps (lite), build | 225 → 258, 454 → 519, 145 → 164 ms | back to back on `-17`: 248 → 238, 504 → 520, 176 → 163 ms |
+| Desktop warm p95: profile, temperature, scatter, catalogue | 104 → 129, 223 → 262, 203 → 231, 123 → 146 ms | back to back on `-17`: 130 → 114, 233 → 245, 219 → 246 (+12%), 149 → 153 ms |
+
+The desktop rows are differences of tens of milliseconds in the slowest of ten runs, and the M5 build gives the same figures on the same day, so no code cause was found and nothing was tuned (D-137). The M5 build could not run the full page list on `-18` (it did not reach the ready condition on a page; not investigated), so the back-to-back pages comparison is on `-17`. The gallery row has no back-to-back pair.
+
+### Two regressions found, and fixed
+
+1. **MapLibre was requested about 0.85 s later on slow 4G.** Against the M5 build on `-17`, run the same day, mid-tier cold p50 was 14% higher for the two trade flow pages (Egypt 9,299 → 10,620 ms; Belgium 9,141 → 10,483 ms; [before-fix report](perf/2026-12-16-m6-05-filter-mid-tier-17-local-before-fix-earlier.json)) and for the split maps with both canvases (7,769 → 8,533 ms). A request log showed the MapLibre chunk asked for after the stand-in map had been painted (about 5.15 s against 4.3 s), when it shared the link with history shards. `GeoMap` now asks for it while rendering. The stand-in map while the reader has focus on it (M6-04) is unchanged. After the fix, the Belgium page's cold p50 is 8,626 ms for the M5 build and 8,761 ms for this one, back to back.
+2. **A slow first top-N switch on desktop** (dense flows, `-17`: p95 219 ms against 32 ms for M5): the interactive map replaced the stand-in while the switches were being made. After the same fix it is 33 ms for both builds.
+
+Before-fix reports of the candidate: [mid-tier](perf/2026-12-16-m6-05-mid-tier-18-before-fix.json), [desktop](perf/2026-12-16-m6-05-desktop-18-before-fix.json).
+
+### Dense-flow comparison: `-17`, local only, not publishable
+
+`-18` has no partner flows. To see whether application code regressed since M5, the Belgium coffee stress pass (108 partners, 1,864 rows) was run on **`-17`, which holds bilateral TM and must not be published (D-123)**, with the M5 build and this one back to back, ten runs each. It does not describe the candidate.
+
+| `-17`, p50 / p95 | Mid-tier, M5 build | Mid-tier, M6 | Desktop, M5 build | Desktop, M6 |
+|---|---|---|---|---|
+| Cold page, ms | 8,626 / 9,066 | 8,761 / 9,167 | 1,176 / 1,384 | 1,283 / 1,503 |
+| Top-N switches, ms | 32 / 61 | 32 / 71 | 31 / 33 | 31 / 33 |
+| Show all partners, ms | 62 / 117 | 59 / 89 | 25 / 31 | 24 / 26 |
+| Rapid year and measure switches, ms | 132 / 213 | 105 / 231 | 49 / 84 | 51 / 86 |
+| Heap after garbage collection, MiB | 19.7 / 20.3 | 19.6 / 35.0 | 22.8 / 22.9 | 22.8 / 22.9 |
+| Page errors | 0 | 0 | 0 | 0 |
+
+The mid-tier p95 of the post-collection heap is one run of ten; the p50 is unchanged. Reports: mid-tier [`M5`](perf/2026-12-16-m6-05-dense-mid-tier-17-local-m5app.json) and [`M6`](perf/2026-12-16-m6-05-dense-mid-tier-17-local-m6app.json), desktop [`M5`](perf/2026-12-16-m6-05-dense-desktop-17-local-m5app.json) and [`M6`](perf/2026-12-16-m6-05-dense-desktop-17-local-m6app.json).
+
+### Slow and offline connections
+
+Recorded with a throwaway probe on `-18` in English and French, then covered where a fault was found by `tests/e2e/release.spec.ts`.
+
+- **Slow (mid-tier profile), cold Agriculture route:** the page says "Loading the data release…" until about 3 s, then draws the map. No blank values and no zeros are shown while loading.
+- **Offline after the first load:** what is already on screen stays. Before M6-05, opening a section whose code had not been fetched left the **whole page blank**, and going back did not restore it. It now says "This section could not be loaded. Check your connection, then reload the page." (and in French), with a reload button, and sections already loaded still open. Tested in both languages, with an axe check.
+- **A shard that returns 404:** before M6-05 the page said no data release was available. It now says a data file could not be downloaded, so it is not shown. Tested.
+- **A shard that is aborted or corrupt** already gave a network message and a checksum message. Existing tests: `release.spec.ts` (tampered shard, no release), `catalogue.spec.ts` (tampered catalogue file, with retry), and the data client unit tests.
+
+The Content Security Policy added in M6-02 is a `meta` tag, so it adds no request. `scripts/perf.mjs` sets `bypassCSP` for its own browser contexts, because its waits run code in the page; `tests/e2e/security.spec.ts` checks the published page with the policy in force.
+
+### Size
+
+`dist/` built with `AGRINEXUS_BASE=/AgriNexus_FAOSTAT/` and `-18` staged; `npm run check:dist` passes (2,601 files, all on the allowlist) and the security scan finds nothing.
+
+| Output | Files | MB on disk | Gzip transfer MB |
+|---|---:|---:|---:|
+| `-18` release directory | 2,539 | 469.71 | 37.02 |
+| Staged `dist/` | 2,601 | 481.66 | 40.00 |
+
+That is 0.10 MB and one file more than M6-01 (481.56 MB, 2,600 files), 268.34 MB under the 750 MB budget, and within the GitHub Pages 1 GB limit. It includes 25 source maps (8.69 MB). `npm run size` on the default build: 173.8 KiB.
+
+Largest ten files (MB): the `faostat.cp.23013.6125` shards 2010-2019 (4.63) and 2000-2009 (4.58); the `faostat.cp.23014.6121` shards 2010-2019 (3.94) and 2000-2009 (3.52); `cp.23013.6125` 2020-2029 (3.00); `TrendChartView-*.js.map` (2.97); `cp.23014.6121` 2020-2029 (2.54); `MapLibreMap-*.js.map` (2.35); `index-*.js.map` (1.90); the release `manifest.json` (1.16).
+
+### Owner action 11 (GPU review), still open
+
+The hardware evidence is M3-11's, on this laptop with local Chrome 159 and Direct3D 11 (`docs/perf/2026-12-12-m3-11-gpu.json`): desktop interactive filter p50 31 ms, p95 80 ms, against 30 and 90 ms for the simple map; dense-page cold p50 about 1.3 s. Under 4× CPU throttling, headless full Chrome stalls on both maps (p95 976 ms interactive, 776 ms simple), which looks like frame pacing and not WebGL drawing. No new hardware run was made in M6-05. The action is the owner's to close.
+
 ## M6-01 publishable candidate size
 
 Measured on 15 December 2026 for `2026-12-agri-fs-climate-18`, with bilateral TM omitted under D-123. File counts and disk bytes include every regular file in each directory; MB means 1,000,000 bytes. Compressed transfer is the sum of each staged file gzipped separately at level 9, with each file counted once. No ten-run performance pass was done here (M6-05).
@@ -553,8 +748,10 @@ Measured on 10 December 2026 with `2026-12-qcl-cereals-1` (12,941 observations),
 
 ```
 npm run build
-npm run perf -- --release 2026-12-agri-fs-6 [--releases releases] [--profile mid-tier|desktop|all] [--runs 10] [--out report.json] [--route '/#/agriculture?v=1']
+npm run perf -- --release 2026-12-agri-fs-6 [--releases releases] [--profile mid-tier|desktop|all] [--runs 10] [--out report.json] [--route '/#/agriculture?v=1'] [--dense-only] [--memory-only]
 ```
+
+`--dense-only` runs the dense-flow page and its stress pass alone; `--memory-only` records each page's peak working set in a browser of its own (Windows).
 
 `scripts/perf.mjs` serves `dist/` and the named release as GitHub Pages serves them (gzip, `Cache-Control: max-age=600`, ETags), with a `current.json` that points at that release. It opens the agriculture map in Chromium through Playwright and uses the DevTools protocol for throttling and metrics. The release is read from disk and never copied into `dist/`. The exit status is 1 when a measured budget fails.
 
@@ -573,7 +770,7 @@ CI runs the profiler once, unthrottled, on the synthetic fixture release after t
 - **Hosts.** M1-11 to M3-10 ran on a 4-core Intel Xeon at 2.10 GHz in a cloud container (Chromium 158, software WebGL). M3-11 ran on a Windows 11 laptop (Intel Core Ultra 5 125U, 12 cores / 14 logical processors, 32 GiB RAM, Intel Graphics GPU; Chromium 159 headless shell with SwiftShader and local Chrome 159 with D3D11 GPU). "Four times slower" is relative to each host's CPU, so figures from different hosts are never compared run-for-run.
 - **GPU vs software WebGL.** Container measurements render WebGL in software (SwiftShader). On this laptop's Intel Graphics GPU, unthrottled interactive-map filter response is 31 ms p50 / 80 ms p95; full Chrome `--headless=new` on Windows exhibits periodic frame-pacing stalls under 4× CDP CPU throttling even on the pure-SVG map.
 - **HTTP/1.1.** The test server speaks HTTP/1.1, where Chromium opens at most six connections to one host. GitHub Pages serves HTTP/2, which has no such limit. The loading waterfall here may be slightly slower than on Pages.
-- **Not yet measured:** peak memory (snapshots before, after, and after GC are now recorded), offline connections, a physical phone, and the deployed GitHub Pages site.
+- **Not yet measured:** a physical phone and the deployed GitHub Pages site. Peak memory (`--memory-only`) and offline behaviour were first recorded in M6-05.
 
 ## What changed in M1-11 to meet the budgets
 

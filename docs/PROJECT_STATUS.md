@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 16 December 2026, M6-03 rights and notices. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 16 December 2026, M6-05 performance and size. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 next).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
+**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 done: all four budgets pass on the candidate).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,17 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M6-05 Performance and size
+
+Requirements `R-PERF` and the Performance gate; decision D-137. Figures and conditions: `docs/PERFORMANCE.md`, "M6-05". Raw reports: `docs/perf/2026-12-16-m6-05-*`.
+
+- **Budgets** (mid-tier, ten runs, `-18`): shell 174.9 KiB; first map 494.8 KiB; cold usable map p95 4,265 ms; cached filter p95 164 ms (playback 125 ms). All pass; none changed; no ADR.
+- **Size:** 481.66 MB staged for Pages (2,601 files), under 750 MB and 1 GB.
+- **Fixed:** MapLibre was requested about 0.85 s later than at M5 on slow 4G; offline, opening an unvisited section left the whole page blank; a missing shard was reported as no release at all.
+- **Script:** `perf.mjs` reports the measures that need TM as not applicable, and has `--dense-only` and `--memory-only`.
+- **Not run:** a new hardware-GPU pass, a physical phone, the deployed site, R recipes (not installed; CI runs them), and `pytest` (no pipeline code changed). The M5 build could not run the full page list on `-18`.
+- **Owner action 11** stays open.
 
 ## M6-04 Accessibility review (automated part done; manual pending)
 
@@ -2107,6 +2118,6 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 
 ## Next
 
-**M6-05 — Performance review**, as set out in `docs/IMPLEMENTATION_PLAN.md`.
+**M6-06 — Manual data-release workflow**, as set out in `docs/IMPLEMENTATION_PLAN.md`.
 
 Owner actions 1, 4, 6, and 8 to 19 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.

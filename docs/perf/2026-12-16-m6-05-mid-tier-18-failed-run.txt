@@ -1,0 +1,46 @@
+Release 2026-12-agri-fs-climate-18, loaded from its entry, 10 run(s) per profile, host Intel(R) Core(TM) Ultra 5 125U x14
+  not applicable: trade-flows: bilateral flow map drawn (the release holds no bilateral TM (D-123); the route is timed as national totals with the owner action 12 notice)
+  not applicable: trade-dense: bilateral flow map drawn (the release holds no bilateral TM (D-123); the route is timed as national totals with the owner action 12 notice)
+  not applicable: dense-flow stress pass (top-N, show all partners, rapid filters, heap) (needs partner rows, and the release holds no bilateral TM (D-123))
+  not applicable: compare-stories: supplier reduction response (the reduction selector needs bilateral TM (D-123); the page is timed without it)
+
+mid-tier: Mid-tier phone on slow 4G; first map drawn: simple
+┌───────────────────────────────────────────────┬──────┬──────┬──────┬──────┬────┐
+│ (index)                                       │ p50  │ p95  │ min  │ max  │ n  │
+├───────────────────────────────────────────────┼──────┼──────┼──────┼──────┼────┤
+│ cold, time to usable map (ms)                 │ 4390 │ 4869 │ 4279 │ 4869 │ 10 │
+│ warm, time to usable map (ms)                 │ 1072 │ 1133 │ 957  │ 1133 │ 10 │
+│ cold, interactive map drawn (ms)              │ 7128 │ 7593 │ 7018 │ 7593 │ 10 │
+│ warm, interactive map drawn (ms)              │ 2147 │ 2389 │ 1860 │ 2389 │ 10 │
+│ filter response, cached, interactive map (ms) │ 227  │ 339  │ 58   │ 433  │ 60 │
+│ filter response, cached, simple map (ms)      │ 113  │ 249  │ 56   │ 270  │ 60 │
+│ playback step response, cached (ms)           │ 136  │ 206  │ 56   │ 310  │ 60 │
+│ cold CPU, all tasks (ms)                      │ 2574 │ 3081 │ 2359 │ 3081 │ 10 │
+│ cold CPU, script (ms)                         │ 1101 │ 1365 │ 944  │ 1365 │ 10 │
+└───────────────────────────────────────────────┴──────┴──────┴──────┴──────┴────┘
+  transferred cold: shell 174.7 KiB, lazy code 341.0 KiB, data 318.5 KiB, geometry 176.3 KiB
+  transferred warm: shell 0.2 KiB, lazy code 0.0 KiB, data 0.2 KiB, geometry 0.0 KiB
+  JS heap after usable map p50 48600.9 KiB, after filter changes p50 60280.1 KiB
+  overview (/#/overview?v=1): cold p50 3553 ms, p95 4138 ms; warm p95 1250 ms; data 153.8 KiB, geometry 0.0 KiB, lazy code 39.5 KiB
+  profile (/#/profile/m49:854?v=1): cold p50 3434 ms, p95 3618 ms; warm p95 837 ms; data 154.1 KiB, geometry 0.0 KiB, lazy code 56.0 KiB
+  profile-lite (/#/profile/m49:854?v=1&lite=1): cold p50 3465 ms, p95 3597 ms; warm p95 895 ms; data 154.1 KiB, geometry 0.0 KiB, lazy code 56.0 KiB
+  lite (/#/agriculture?v=1&lite=1): cold p50 4338 ms, p95 4581 ms; warm p95 1241 ms; data 151.4 KiB, geometry 176.3 KiB, lazy code 39.1 KiB
+  climate-temperature (/#/climate?v=1&i=faostat.et.7020.7271): cold p50 4336 ms, p95 4647 ms; warm p95 2144 ms; data 152.5 KiB, geometry 176.3 KiB, lazy code 51.1 KiB
+  compare-split-maps (/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271): cold p50 5835 ms, p95 6166 ms; warm p95 1535 ms; data 348.5 KiB, geometry 176.3 KiB, lazy code 83.3 KiB
+  compare-split-maps-interactive (/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271): cold p50 7818 ms, p95 8107 ms; warm p95 3565 ms; data 348.5 KiB, geometry 176.3 KiB, lazy code 375.0 KiB
+  compare-split-maps-lite (/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271&lite=1): cold p50 5768 ms, p95 5978 ms; warm p95 1541 ms; data 348.5 KiB, geometry 176.3 KiB, lazy code 73.2 KiB
+  climate-emissions (/#/climate?v=1&i=faostat.gt.6518.723113.source-3050): cold p50 4411 ms, p95 4624 ms; warm p95 1098 ms; data 156.0 KiB, geometry 176.3 KiB, lazy code 51.1 KiB
+  compare-scatter (/#/compare?v=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110): cold p50 5717 ms, p95 5886 ms; warm p95 1249 ms; filter/interaction p50 100 ms, p95 202 ms; data 350.8 KiB, geometry 0.0 KiB, lazy code 243.3 KiB
+  compare-stories (/#/compare/m49:818?v=1&c=15&story=trade-exposure): cold p50 3521 ms, p95 3675 ms; warm p95 695 ms; data 154.2 KiB, geometry 0.0 KiB, lazy code 73.2 KiB
+  catalogue (/#/catalogue?v=1&cv=domains): cold p50 3166 ms, p95 3294 ms; warm p95 772 ms; filter/interaction p50 19 ms, p95 43 ms; data 153.9 KiB, geometry 0.0 KiB, lazy code 13.9 KiB
+  gallery (/#/catalogue/examples?v=1): cold p50 4069 ms, p95 4283 ms; warm p95 1389 ms; filter/interaction p50 34 ms, p95 67 ms; data 209.5 KiB, geometry 0.0 KiB, lazy code 24.8 KiB
+  build (/#/build?v=1): cold p50 1739 ms, p95 1802 ms; warm p95 731 ms; filter/interaction p50 33 ms, p95 37 ms; data 0.5 KiB, geometry 0.0 KiB, lazy code 4.6 KiB
+  trade-flows (/#/trade/m49:818?v=1&i=faostat.tcl.15.5610): cold p50 4452 ms, p95 4718 ms; warm p95 1211 ms; data 154.5 KiB, geometry 176.3 KiB, lazy code 60.3 KiB
+  trade-dense (/#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024): cold p50 4428 ms, p95 4605 ms; warm p95 1084 ms; data 151.2 KiB, geometry 176.3 KiB, lazy code 50.1 KiB
+  trade-world (/#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622): cold p50 4372 ms, p95 4564 ms; warm p95 1989 ms; data 155.8 KiB, geometry 176.3 KiB, lazy code 60.3 KiB
+
+Budgets (BUILD_BRIEF 9.1):
+  pass  Initial shell JS + CSS (compressed): 174.7 KiB (limit 500.0 KiB)
+  pass  First map: data + geometry (compressed): 494.8 KiB (limit 3072.0 KiB)
+  pass  Time to usable map, cold p95: 4869 ms (limit 5000 ms)
+  FAIL  Filter response on cached slices, p95 (slower of the two maps): 339 ms (limit 300 ms)
