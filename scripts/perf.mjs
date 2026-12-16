@@ -5,7 +5,15 @@
 //
 //   npm run build && npm run perf -- --release 2026-12-qcl-cereals-1 [--releases releases]
 //       [--profile mid-tier|desktop|all] [--runs 5] [--out perf.json] [--route '/#/agriculture?v=1']
-//       [--manifest-only]
+//       [--manifest-only] [--dense-only] [--memory-only]
+//
+// --dense-only measures the densest bilateral page and repeats its stress pass --runs times, and nothing
+// else. --memory-only times nothing: it opens each page in a browser of its own and reads the peak
+// working set of the browser's processes (Windows and Linux).
+//
+// A release without bilateral TM (D-123) is measured as the app shows it: the Trade routes are ready
+// when the national map and the owner action 12 notice are both drawn, and every measure that needs TM
+// is listed in the report's notApplicable, never timed.
 //
 // --route is the page measured (default: the agriculture map). Its series needs two periods or more,
 // so that the filter step can move the period slider.
@@ -16,6 +24,7 @@
 //
 // The release is read from disk and never copied into dist/. Exit status 1 when a budget fails.
 /* global document, requestAnimationFrame, HTMLInputElement, HTMLSelectElement -- used only inside page.evaluate, which runs in the browser */
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -40,6 +49,8 @@ const { values: args } = parseArgs({
     out: { type: 'string' },
     route: { type: 'string', default: '/#/agriculture?v=1' },
     'manifest-only': { type: 'boolean', default: false },
+    'dense-only': { type: 'boolean', default: false },
+    'memory-only': { type: 'boolean', default: false },
   },
 });
 
@@ -814,6 +825,32 @@ function findDensestTrade() {
 }
 
 const denseTrade = findDensestTrade();
+const hasBilateral = (manifest.trade ?? []).length > 0;
+if (args['dense-only'] && !denseTrade) fail('--dense-only needs a release with bilateral trade.');
+const hasGeo = (id) => geoList.some((g) => g.geo_id === id);
+// Without TM the same Trade routes show national totals and the owner action 12 notice. The page is ready
+// only when both are drawn, so an empty or half-drawn page is never timed.
+const NATIONAL_TRADE_READY = `(() => {
+  if (!document.querySelector('[data-testid="partners-bilateral-absent"]')) return false;
+  const usable = ${USABLE};
+  return usable ? usable.at : false;
+})()`;
+const NATIONAL_TRADE = hasBilateral
+  ? []
+  : [
+      ...(hasGeo('m49:818') && seriesIds.has('faostat.tcl.15.5610') ? [{ key: 'trade-flows', route: '/#/trade/m49:818?v=1&i=faostat.tcl.15.5610', readyFn: NATIONAL_TRADE_READY }] : []),
+      ...(hasGeo('m49:056') && seriesIds.has('faostat.tcl.656.5910') ? [{ key: 'trade-dense', route: '/#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024', readyFn: NATIONAL_TRADE_READY }] : []),
+    ];
+const NOT_APPLICABLE = hasBilateral
+  ? []
+  : [
+      { measure: 'trade-flows: bilateral flow map drawn', reason: 'the release holds no bilateral TM (D-123); the route is timed as national totals with the owner action 12 notice' },
+      { measure: 'trade-dense: bilateral flow map drawn', reason: 'the release holds no bilateral TM (D-123); the route is timed as national totals with the owner action 12 notice' },
+      { measure: 'dense-flow stress pass (top-N, show all partners, rapid filters, heap)', reason: 'needs partner rows, and the release holds no bilateral TM (D-123)' },
+      { measure: 'compare-stories: supplier reduction response', reason: 'the reduction selector needs bilateral TM (D-123); the page is timed without it' },
+    ];
+// The story page is measured for Egypt where the release has it, with or without TM, so that releases compare.
+const storyGeo = hasGeo('m49:818') ? 'm49:818' : (tradeGeo ?? profileGeo);
 const worldTradeSeries = seriesIds.has('faostat.tcl.1882.5622')
   ? 'faostat.tcl.1882.5622'
   : seriesIds.has('faostat.tcl.1944.5610')
@@ -870,13 +907,13 @@ const PAGES = [
       ]
     : []),
   // M5-12: Story presets, Data Catalogue (domains tab + universal search), Example Gallery, and Build hub.
-  ...(tradeGeo || profileGeo
+  ...(storyGeo
     ? [
         {
           key: 'compare-stories',
-          route: `/#/compare/${tradeGeo ?? profileGeo}?v=1&c=15&story=trade-exposure`,
+          route: `/#/compare/${storyGeo}?v=1&c=15&story=trade-exposure`,
           readyFn: STORY_READY,
-          interaction: storyInteractionResponses,
+          ...(hasBilateral ? { interaction: storyInteractionResponses } : {}),
         },
       ]
     : []),
@@ -898,6 +935,7 @@ const PAGES = [
     readyFn: BUILD_READY,
     interaction: buildInteractionResponses,
   },
+  ...NATIONAL_TRADE,
   // M3-07: the Trade page of a reporter, ready when the interactive flow map has drawn its lines.
   ...(tradeGeo
     ? [
@@ -1070,6 +1108,8 @@ async function tradeStressRun(profile, target) {
     topSwitchMs: summarise(topSwitchMs),
     showAllMs,
     rapidFilterMs: summarise(rapidFilterMs),
+    topSwitchSamplesMs: topSwitchMs,
+    rapidFilterSamplesMs: rapidFilterMs,
     heapBeforeBytes,
     heapAfterBytes,
     heapAfterGcBytes,
@@ -1104,16 +1144,111 @@ async function pageRun(profile, page) {
   return { ms: Math.round(coldAt), warmMs: Math.round(warmAt), interactionMs, bytes, requestCount, shardRequests, gtShardRequests };
 }
 
+/** The stress pass repeated, its samples pooled across runs (--dense-only). */
+async function repeatedStress(profile, target) {
+  const list = [];
+  for (let i = 0; i < runs; i += 1) list.push(await tradeStressRun(profile, target));
+  const each = (key) => summarise(list.map((r) => r[key]));
+  return {
+    ...list[0],
+    runs: list.length,
+    topSwitchMs: summarise(list.flatMap((r) => r.topSwitchSamplesMs)),
+    rapidFilterMs: summarise(list.flatMap((r) => r.rapidFilterSamplesMs)),
+    showAllMs: each('showAllMs'),
+    heapBeforeBytes: each('heapBeforeBytes'),
+    heapAfterBytes: each('heapAfterBytes'),
+    heapAfterGcBytes: each('heapAfterGcBytes'),
+    topSwitchSamplesMs: list.flatMap((r) => r.topSwitchSamplesMs),
+    rapidFilterSamplesMs: list.flatMap((r) => r.rapidFilterSamplesMs),
+    pageErrors: list.flatMap((r) => r.pageErrors),
+  };
+}
+
+/** Peak working set, in bytes, of each process id; the operating system keeps the peak, so nothing is sampled. */
+function peakWorkingSets(pids) {
+  if (platform() === 'win32') {
+    const script = `Get-Process -Id ${pids.join(',')} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $($_.PeakWorkingSet64)" }`;
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+    return new Map(out.trim().split(/\r?\n/).filter(Boolean).map((line) => line.split(' ').map(Number)));
+  }
+  return new Map(pids.map((pid) => [pid, 1024 * Number(/VmHWM:\s+(\d+) kB/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))?.[1])]));
+}
+
+/**
+ * Peak memory of one cold load and the page's interactions, in a browser launched for it alone: the
+ * largest renderer process, the GPU process (where software WebGL draws), and all processes added up.
+ */
+async function memoryRun(profile, page) {
+  const own = await chromium.launch(executablePath ? { executablePath } : {});
+  try {
+    const context = await own.newContext({ viewport: profile.viewport, locale: 'en-GB', bypassCSP: BYPASS_CSP });
+    const tab = await context.newPage();
+    const cdp = await context.newCDPSession(tab);
+    await throttle(cdp, profile);
+    await tab.goto(`${origin}${page.route}`);
+    if (page.readyFn) await tab.waitForFunction(page.readyFn, null, { polling: 'raf', timeout: 120_000 });
+    else if (page.ready) await tab.waitForFunction(`Boolean(document.querySelector('${page.ready}'))`, null, { polling: 'raf', timeout: 120_000 });
+    else await waitUsable(tab);
+    // Let what loads after the ready marker (the interactive map among it) arrive and draw.
+    await tab.waitForLoadState('networkidle');
+    await tab.waitForTimeout(3000);
+    if (page.interaction) await page.interaction(tab);
+    const browserCdp = await own.newBrowserCDPSession();
+    const { processInfo } = await browserCdp.send('SystemInfo.getProcessInfo');
+    const peaks = peakWorkingSets(processInfo.map((p) => p.id));
+    const of = (type) => processInfo.filter((p) => p.type === type).map((p) => peaks.get(p.id) ?? 0);
+    const all = processInfo.map((p) => peaks.get(p.id) ?? 0);
+    return { renderer: Math.max(0, ...of('renderer')), gpu: Math.max(0, ...of('GPU')), all: all.reduce((a, b) => a + b, 0) };
+  } finally {
+    await own.close();
+  }
+}
+
 function summarise(raw) {
   const list = raw.filter((v) => v !== null);
   if (list.length === 0) return null;
   return { p50: percentile(list, 50), p95: percentile(list, 95), min: Math.min(...list), max: Math.max(...list), n: list.length };
 }
 
+function pageSummary(page, list) {
+  return {
+    route: page.route,
+    coldMs: summarise(list.map((r) => r.ms)),
+    warmMs: summarise(list.map((r) => r.warmMs)),
+    ...(list.some((r) => r.interactionMs.length > 0) ? { interactionMs: summarise(list.flatMap((r) => r.interactionMs)) } : {}),
+    coldBytes: list[0].bytes,
+    requestCount: list[0].requestCount,
+    shardRequests: list[0].shardRequests,
+    gtShardRequests: list[0].gtShardRequests,
+  };
+}
+
 const results = {};
 try {
   for (const name of profileNames) {
     const profile = PROFILES[name];
+    if (args['memory-only']) {
+      const pages = {};
+      for (const page of [{ key: 'agriculture', route: ROUTE }, ...PAGES]) {
+        const list = [];
+        for (let i = 0; i < runs; i += 1) list.push(await memoryRun(profile, page));
+        pages[page.key] = {
+          route: page.route,
+          rendererPeakBytes: summarise(list.map((r) => r.renderer)),
+          gpuPeakBytes: summarise(list.map((r) => r.gpu)),
+          allProcessesPeakBytes: summarise(list.map((r) => r.all)),
+        };
+      }
+      results[name] = { profile, pages };
+      continue;
+    }
+    if (args['dense-only']) {
+      const page = PAGES.find((p) => p.route === denseTrade.route) ?? PAGES.find((p) => p.key === 'trade-dense');
+      const list = [];
+      for (let i = 0; i < runs; i += 1) list.push(await pageRun(profile, page));
+      results[name] = { profile, pages: { [page.key]: pageSummary(page, list) }, tradeStress: await repeatedStress(profile, denseTrade) };
+      continue;
+    }
     const each = [];
     for (let i = 0; i < runs; i += 1) each.push(await profileRun(name, profile, i));
     const first = each[0];
@@ -1141,18 +1276,7 @@ try {
       for (const page of PAGES) {
         const list = [];
         for (let i = 0; i < runs; i += 1) list.push(await pageRun(profile, page));
-        pages[page.key] = {
-          route: page.route,
-          coldMs: summarise(list.map((r) => r.ms)),
-          warmMs: summarise(list.map((r) => r.warmMs)),
-          ...(list.some((r) => r.interactionMs.length > 0)
-            ? { interactionMs: summarise(list.flatMap((r) => r.interactionMs)) }
-            : {}),
-          coldBytes: list[0].bytes,
-          requestCount: list[0].requestCount,
-          shardRequests: list[0].shardRequests,
-          gtShardRequests: list[0].gtShardRequests,
-        };
+        pages[page.key] = pageSummary(page, list);
       }
     }
     results[name].pages = pages;
@@ -1165,7 +1289,8 @@ try {
 
 const kib = (b) => `${(b / 1024).toFixed(1)} KiB`;
 const mid = results['mid-tier'] ?? results[profileNames[0]];
-const checks = verdicts({
+const timed = !args['dense-only'] && !args['memory-only'];
+const checks = !timed ? [] : verdicts({
   shellBytes: mid.coldBytes.shell,
   firstMapBytes: IS_CUSTOM_ROUTE ? null : mid.coldBytes.data + mid.coldBytes.geometry,
   usableP95Ms: IS_CUSTOM_ROUTE ? null : (results['mid-tier']?.coldMs?.p95 ?? null),
@@ -1185,11 +1310,19 @@ const report = {
   browser: browser.version?.() ?? null,
   budgets: BUDGETS,
   verdicts: checks,
+  mode: args['memory-only'] ? 'memory-only' : args['dense-only'] ? 'dense-only' : 'full',
+  runs,
+  notApplicable: NOT_APPLICABLE,
   profiles: results,
 };
 if (args.out) writeFileSync(args.out, `${JSON.stringify(report, null, 2)}\n`);
 
 console.log(`Release ${manifest.release_id}${manifest.synthetic ? ' (SYNTHETIC)' : ''}, loaded from its ${withEntry ? 'entry' : 'complete manifest'}, ${runs} run(s) per profile, host ${report.host.cpu} x${report.host.cores}`);
+for (const n of NOT_APPLICABLE) console.log(`  not applicable: ${n.measure} (${n.reason})`);
+if (!timed) {
+  console.log(JSON.stringify(results, null, 1));
+  process.exit(0);
+}
 for (const [name, r] of Object.entries(results)) {
   console.log(`\n${name}: ${r.profile.label}; first map drawn: ${r.firstRenderer}`);
   console.table({
