@@ -30,7 +30,7 @@ const SHOTS = [
   { name: 'trade', route: '#/trade/m49:818?v=1&i=faostat.tcl.15.5610', at: 'role=heading[name="Trading partners of Egypt"]', above: 540,
     alt: 'Trade: the end of the table of national wheat import totals, the downloads, and the notice that bilateral partner data are withheld (owner action 12)' },
   { name: 'climate', route: '#/climate?v=1&i=faostat.et.7020.7271', at: '.geo-frame', above: 200,
-    alt: 'Climate and Resources: world map of temperature change on land, coloured below and above zero' },
+    alt: 'Climate and Resources: world map of temperature change on land in the 2025 meteorological year, shaded by value class' },
   { name: 'compare', route: '#/compare?v=1&cmp=m49:384,m49:288,m49:566&i=faostat.qcl.661.5510', at: '[data-testid="compare-chart"]', above: 90,
     alt: 'Compare: line chart of cocoa bean production in Côte d’Ivoire, Ghana, and Nigeria from 1961 to 2024' },
   { name: 'profile', route: '#/profile/m49:854?v=1',
@@ -105,7 +105,6 @@ async function capture(browser, origin, shot) {
     viewport,
     locale: shot.lang === 'fr' ? 'fr-FR' : 'en-GB',
     colorScheme: shot.theme ?? 'light',
-    reducedMotion: 'reduce',
   });
   const page = await context.newPage();
   const errors = [];
