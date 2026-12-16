@@ -3,13 +3,19 @@
 GitHub runs the workflow; this checks what must stay true of every workflow and local action, present
 and future: actions pinned by full commit SHA; `permissions` set at the top, read-only; a write scope
 only for a job named in WRITE_SCOPES, never in a workflow a pull request can start; no secrets and no
-pull_request_target or workflow_run; checkouts that keep no credentials. For ci.yml also: toolchain
-versions that match the repository's pins, and every check that CLAUDE.md lists under "Commands".
+pull_request_target or workflow_run; checkouts that keep no credentials; no input written into a script.
+For ci.yml also: toolchain versions that match the repository's pins, and every check that CLAUDE.md lists
+under "Commands". For data-release.yml (M6-06): manual start only, one write job that creates a draft and
+runs no repository code, and no release ever edited, deleted, published, or marked latest.
 """
 
 from __future__ import annotations
 
+import hashlib
+import os
 import re
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -20,15 +26,21 @@ REPO = Path(__file__).resolve().parents[2]
 WORKFLOWS = sorted(p for p in (REPO / ".github" / "workflows").rglob("*") if p.suffix in {".yml", ".yaml"})
 ACTIONS = sorted((REPO / ".github" / "actions").rglob("action.y*ml"))
 CI = REPO / ".github" / "workflows" / "ci.yml"
+DATA_RELEASE = REPO / ".github" / "workflows" / "data-release.yml"
 
 USES = re.compile(r"^\s*-?\s*uses:\s*(\S+)(.*)$", re.MULTILINE)
 PINNED = re.compile(r"^[\w.-]+/[\w.-]+(/[\w./-]+)?@[0-9a-f]{40}$")
 VERSION_COMMENT = re.compile(r"\s*#\s*v\d+(\.\d+){2}\s*$")
 SECRETS = re.compile(r"\bsecrets\s*(?:\.|\[|:\s*inherit)|\(\s*secrets\s*\)")
 
-# Job-level write scopes, as (workflow file, job, scope), each with its reason in a comment. None today:
-# a deployment workflow (M6-06) adds its own here when the owner approves it.
-WRITE_SCOPES: set[tuple[str, str, str]] = set()
+# Job-level write scopes, as (workflow file, job, scope), each with its reason in a comment. The deployment
+# workflow (M6-09) adds its own here when it is written.
+WRITE_SCOPES: set[tuple[str, str, str]] = {
+    # M6-06: creating a draft GitHub Release with its assets needs contents: write (ADR 0002). The job is
+    # started by hand, skipped in a dry run, checks out nothing, and runs no repository code.
+    ("data-release.yml", "draft", "contents"),
+}
+INPUT_IN_SCRIPT = re.compile(r"\$\{\{[^}]*\b(inputs|github\.event)\b")
 
 
 def parse(text: str) -> dict:
@@ -81,6 +93,8 @@ def workflow_problems(name: str, text: str) -> list[str]:
     found += [f"the {t} trigger is not allowed" for t in triggers & {"pull_request_target", "workflow_run"}]
     if SECRETS.search(text):
         found.append("secrets are used")
+    if any(INPUT_IN_SCRIPT.search(str(step.get("run", ""))) for step in steps(doc)):
+        found.append("an input is written into a script (pass it through env)")
     top = doc.get("permissions")
     if not isinstance(top, dict) or any(v not in ("read", "none") for v in top.values()):
         found.append("top-level permissions must be set and read-only")
@@ -150,6 +164,12 @@ jobs:
         ("    steps:", "    env:\n      T: ${{ secrets.T }}\n    steps:", "secrets"),
         ("    steps:", "    env:\n      T: ${{ toJSON(secrets) }}\n    steps:", "secrets"),
         ("    steps:", "    secrets: inherit\n    steps:", "secrets"),
+        ("    steps:", "    steps:\n      - run: echo ${{ inputs.name }}", "written into a script"),
+        (
+            "    steps:",
+            "    steps:\n      - run: echo ${{ github.event.issue.title }}",
+            "written into a script",
+        ),
     ],
 )
 def test_the_rules_catch_each_breach(old: str, new: str, problem: str):
@@ -264,3 +284,121 @@ def test_dependabot_keeps_actions_and_dependencies_current():
     doc = yaml.safe_load((REPO / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
     ecosystems = {(u["package-ecosystem"], u["directory"]) for u in doc["updates"]}
     assert ecosystems == {("github-actions", "/"), ("npm", "/"), ("uv", "/pipeline")}
+
+
+# -- data-release.yml (M6-06) ------------------------------------------------------------------------
+
+
+def draft_script() -> str:
+    return load(DATA_RELEASE)["jobs"]["draft"]["steps"][-1]["run"]
+
+
+def test_data_release_is_started_by_hand_only_and_dry_by_default():
+    doc = load(DATA_RELEASE)
+    assert list(doc["on"]) == ["workflow_dispatch"]
+    inputs = doc["on"]["workflow_dispatch"]["inputs"]
+    assert set(inputs) == {"release_id", "config", "dry_run"}
+    assert inputs["dry_run"] == {**inputs["dry_run"], "type": "boolean", "default": True}
+    assert doc["permissions"] == {"contents": "read"}
+    assert not any("environment" in job for job in doc["jobs"].values())
+    assert doc["concurrency"]["cancel-in-progress"] is False
+
+
+def test_data_release_has_one_write_job_that_runs_no_repository_code():
+    jobs = load(DATA_RELEASE)["jobs"]
+    assert [name for name, job in jobs.items() if "permissions" in job] == ["draft"]
+    draft = jobs["draft"]
+    assert draft["permissions"] == {"contents": "write"}
+    assert draft["needs"] == "build"
+    assert draft["if"] == "${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}"
+    used = [str(step["uses"]).split("@")[0] for step in draft["steps"] if "uses" in step]
+    assert used == ["actions/download-artifact", "actions/download-artifact"]
+    assert [step for step in draft["steps"] if "run" in step] == [draft["steps"][-1]]
+    # No interpreter or repository script is started, in any command position.
+    assert not re.search(r"(^|[;&|(])\s*(npm|npx|node|uv|python3?|bash|sh|source|\.)\s", draft_script(), re.M)
+    assert "scripts/" not in draft_script()
+
+
+def test_data_release_only_ever_creates_a_draft():
+    lines = "\n".join(run_lines(load(DATA_RELEASE)))
+    assert set(re.findall(r"gh release (\w+)", lines)) == {"create", "download"}
+    # Every `gh api` call only reads: no method or field flag (quoted jq programs set aside).
+    for command in re.sub(r"'[^']*'", "Q", lines).split("\n"):
+        for part in re.split(r"[|;]|\$\(", command):
+            if "gh api" in part:
+                assert not re.search(r"\s(-X|-f|-F|--method|--field|--raw-field|--input)\b", part), command
+    assert lines.count("gh release create") == 1
+    assert "--draft" in draft_script() and "--latest=false" in draft_script()
+    assert "--latest=true" not in lines and "--draft=false" not in lines
+
+
+def test_data_release_keeps_no_package_from_a_dry_run():
+    build = load(DATA_RELEASE)["jobs"]["build"]["steps"]
+    uploads = [s for s in build if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+    package = [s for s in uploads if str(s["with"]["path"]).endswith(".tar.zst")]
+    assert len(package) == 1 and package[0]["if"] == "${{ !inputs.dry_run }}"
+    assert package[0]["with"]["retention-days"] == 1
+    for step in uploads:
+        if step is not package[0]:
+            assert not any(p.endswith(".tar.zst") for p in str(step["with"]["path"]).split())
+
+
+def test_data_release_runs_every_step_of_the_script_and_matches_the_toolchain_pins():
+    doc = load(DATA_RELEASE)
+    lines = "\n".join(run_lines(doc))
+    order = re.findall(r"--step (\w+)", lines)
+    assert order == ["guard", "discover", "fetch", "verify", "build", "stage", "package"]
+    assert lines.index("npm run build") < lines.index("--step stage")
+    assert doc["env"]["UV_VERSION"] == load(CI)["env"]["UV_VERSION"]
+    assert "scripts/data_release.py --dry-run" in (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+
+
+# The draft job's own script, run with a stand-in for `gh`: what it refuses, and what it would create.
+FAKE_GH = """#!/usr/bin/env bash
+echo "$*" >> "$GH_LOG"
+case "$*" in
+  *matching-refs*) printf '%s' "$FAKE_TAGS" ;;
+  "api --paginate"*) if [ "$FAKE_RELEASES" = fail ]; then exit 1; fi; printf '%s' "$FAKE_RELEASES" ;;
+esac
+"""
+
+
+@pytest.mark.skipif(os.name != "posix" or not shutil.which("sha256sum"), reason="needs bash and sha256sum")
+@pytest.mark.parametrize(
+    ("case", "releases", "tags", "tamper", "creates"),
+    [
+        ("free", "", "", False, True),
+        ("a release exists", "123", "", False, False),
+        ("a tag exists", "", "refs/tags/data-2026-12-x", False, False),
+        ("the listing fails", "fail", "", False, False),
+        ("the package was altered", "", "", True, False),
+    ],
+)
+def test_the_draft_job_refuses(tmp_path, case, releases, tags, tamper, creates):
+    fake = tmp_path / "bin" / "gh"
+    fake.parent.mkdir()
+    fake.write_text(FAKE_GH, encoding="utf-8")
+    fake.chmod(0o755)
+    (tmp_path / "release").mkdir()
+    package = tmp_path / "release" / "data-2026-12-x.tar.zst"
+    package.write_bytes(b"package")
+    expected = hashlib.sha256(b"package").hexdigest()
+    if tamper:
+        package.write_bytes(b"another")
+    env = {
+        "PATH": f"{fake.parent}{os.pathsep}{os.environ['PATH']}",
+        "GH_LOG": str(tmp_path / "gh.log"),
+        "FAKE_RELEASES": releases,
+        "FAKE_TAGS": tags,
+        "RELEASE_ID": "2026-12-x",
+        "EXPECTED_SHA256": expected,
+        "GITHUB_REPOSITORY": "owner/repo",
+        "GITHUB_SHA": "0" * 40,
+    }
+    done = subprocess.run(  # noqa: S603 - the workflow's own script
+        [shutil.which("bash"), "-c", draft_script()], cwd=tmp_path, env=env, capture_output=True, check=False
+    )
+    log = (tmp_path / "gh.log").read_text(encoding="utf-8") if (tmp_path / "gh.log").exists() else ""
+    assert ("release create" in log) is creates, case
+    assert (done.returncode == 0) is creates, case
+    assert "release delete" not in log and "release edit" not in log

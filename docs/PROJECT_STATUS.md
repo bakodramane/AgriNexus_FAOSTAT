@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 16 December 2026, M6-05 performance and size. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 16 December 2026, M6-06 data-release workflow. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 done: all four budgets pass on the candidate).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
+**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 done: all four budgets pass on the candidate; M6-06 done: the manual data-release workflow, not yet run).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,35 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M6-06 Manual data-release workflow (built; never dispatched)
+
+Requirements R-REL-01 to R-REL-05 and R-DATA-02 to R-DATA-04; decision D-138. How to use it: `docs/RELEASING.md`.
+
+- **Workflow** `data-release.yml`: `workflow_dispatch` only, `dry_run` true by default. Job `build` (`contents: read`) fetches, checks, builds, gates with `check:dist`, packages, and writes the source lock and change log. Job `draft` (`contents: write`; not in a dry run, `main` only, no checkout) verifies the package and only creates a draft.
+- **Pipeline:** `scripts/data_release.py` (the workflow's steps), `agrinexus release-diff`, `schemas/pipeline/source-lock.schema.json`.
+- **Refusals tested:** a config with `trade: {matrix: TM}`, TM or OEA domains, a synthetic config, a dataset not `cleared`; a staged fixture release is refused by `check:dist` and never packaged.
+
+**Local dry run on `-18`'s cached inputs** (16 December, Windows 11 laptop, nothing fetched or uploaded; `check:dist` passed 2,601 files):
+
+- Package `data-2026-12-agri-fs-climate-18.tar.zst`: 32,101,037 bytes, SHA-256 `bc5acf89b66bdd73f8e9a7e46c95256a27d1a8acf68f39a7780228042980954f`.
+- Lock: 79 files read (439,045,144 bytes), catalogue 2026-12-14, two without a vintage (UNICEF JME).
+- Change log against the local `-18`: 0 series added or removed, 0 coverage changes; 0 values, annotations, or keys changed in 334 series (2,823,210 observations); QA errors 0; 0 reconciliation mismatches in 1,610 sampled rows; 0 derived mismatches in 927,211 values.
+- Four files differ from `-18` (`entry.json` and three in `catalogue/`): the narrow no-break spaces added to French text after `-18` was built (`f779274`). `entry.json` differs only in the sizes and hashes of catalogue files. The change log compares data, not catalogue wording.
+- Time 55 minutes (build 53.7). Peak memory 7.8 GB, reached in the series check. Work folder 952 MB.
+
+**Runner assessment** (from those figures and GitHub's published limits for public repositories; **not verified on a runner**):
+
+- `ubuntu-24.04` has 16 GB memory, about 14 GB free disk, and a 6 h job limit (`timeout-minutes: 350`). The build should fit with about 440 MB of inputs, under 1 GB of work files, and the toolchain.
+- The package is far below the 2 GiB per-asset limit.
+- A first run with no published release has no `previous` download; later runs unpack one, adding under 1 GB.
+- Unknown: whether the publishers' hosts serve the runner, the fetch time, and the runner's speed. The first dry run answers these.
+
+**Checks run here:** `pytest` 801 passed, 18 skipped (12 of them, the JME and climate goldens, then passed with the cached data); `ruff`; `typecheck`; `lint`; `npm test` 809 passed, 1 skipped; `check:dist`; `schemas:check`; security scan 0 findings; `pip-audit` and `npm audit` clean; `actionlint` 1.7.12 clean.
+
+**Not run:** any `workflow_dispatch` (dry or real); a draft release; the fetch and discovery steps of the script; downloading and comparing with a published release on GitHub; `e2e` (no app code changed); the R and other recipes; a second real-data build to prove the package is byte-identical (tested on fixtures only).
+
+**Next:** the owner runs a dry run, then decides on the first real run (owner action 20).
 
 ## M6-05 Performance and size
 
@@ -2116,9 +2145,10 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 17. **Git history holds a local path (owner decision; the repository is already public; M6-02).** Past versions of two documentation files hold one Windows home path, with this machine's account name, in 4 added lines. The current files are clean and no secret was found. To see the files, run `python scripts/security_scan.py --history --locations`. The repository is already public on GitHub, so those old commits are already visible. Either accept that, or ask for a history rewrite, which changes every later commit hash and needs a force push; a rewrite would not remove copies already in forks, clones, or caches. Nothing has been rewritten. Commit metadata also carries 2 author or committer addresses, as usual for Git.
 18. **Third-party caveats on other FAOSTAT domains (before public release; L-01, L-05; M6-03).** FAO's metadata for CP, FS, GT, QCL, RFN, RP, and CAHD says third-party data "might be subject to additional restrictions", the same form of words that holds TM back under action 12. `-18` carries these domains, and no citation mentions it. Decide whether they publish as they are, with an added note, or wait for the third parties' terms to be read.
 19. **OA licence label (before public release; L-03; M6-03).** The app and exports say CC BY 4.0; FAO's OA metadata, read 16 December 2026, says CC BY 3.0 IGO (as does the UN's WPP 2024). Approve correcting `config/licences.yaml`, which needs a rebuild.
+20. **First data-release run (M6-06; `docs/RELEASING.md`).** After merging, run `data-release` once as a dry run. Approve the first real run (which creates a draft release) only after that. Before approving, accept that the repository is public, so any signed-in GitHub user can download the data package from the run for up to one day.
 
 ## Next
 
 **M6-06 — Manual data-release workflow**, as set out in `docs/IMPLEMENTATION_PLAN.md`.
 
-Owner actions 1, 4, 6, and 8 to 19 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.
+Owner actions 1, 4, 6, and 8 to 20 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.

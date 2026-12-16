@@ -1,0 +1,182 @@
+# Manual data release (BUILD_BRIEF 10.1, R-REL-02, ADR 0002, D-138). Started by hand only: there is no
+# schedule (owner action 4). `dry_run` (the default) does everything except create the draft release.
+# The draft is never published, never marked latest, and no existing release is edited or deleted; the owner
+# publishes it by hand (docs/RELEASING.md). Inputs reach scripts through the environment, never by being
+# written into them. pipeline/tests/test_workflows.py holds these rules.
+name: data-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: "Release id, e.g. 2026-12-agri-fs-climate-18 (must be the config's release_id)"
+        type: string
+        required: true
+      config:
+        description: "Release config in the repository, e.g. config/releases/2026-12-agri-fs-climate-18.yaml"
+        type: string
+        required: true
+      dry_run:
+        description: "Dry run: build and check, but create no release and keep no data package"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One data release at a time, so two runs cannot both find the tag free.
+concurrency:
+  group: data-release
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.11.32"
+  RELEASE_ID: ${{ inputs.release_id }}
+  RELEASE_CONFIG: ${{ inputs.config }}
+  DRY_RUN: ${{ inputs.dry_run }}
+
+jobs:
+  build:
+    name: build and check (read-only)
+    runs-on: ubuntu-24.04
+    # A hosted job stops at 360 minutes. The laptop build of the current candidate takes about 80.
+    timeout-minutes: 350
+    outputs:
+      package_sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - name: Check the inputs
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[0-9]{4}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "release_id is not of the form YYYY-MM-name"; exit 1; }
+          [[ "$RELEASE_CONFIG" =~ ^config/releases/[A-Za-z0-9._-]+\.yaml$ ]] || { echo "config must be a file in config/releases/"; exit 1; }
+          if [ "$DRY_RUN" != "true" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "A draft release is created only from main; run a dry run from other branches"
+            exit 1
+          fi
+      # A read-only token cannot see drafts, so this finds tags and published releases, before an hour of
+      # building. The draft job checks again, and there drafts are visible.
+      - name: Refuse an existing tag or release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: data-${{ inputs.release_id }}
+        run: |
+          set -euo pipefail
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == env.TAG or .name == env.TAG) | .id')
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[] | select(.ref == "refs/tags/" + env.TAG) | .ref')
+          if [ -n "$releases$tags" ]; then
+            echo "A release or tag named $TAG already exists. Use a new release id."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - run: npm ci
+      - run: uv sync --locked --project pipeline
+      - name: Disk before
+        run: df -h . "$RUNNER_TEMP"
+      # scripts/data_release.py never uploads anything; --dry-run states that. Only the draft job does.
+      - name: Refuse an unpublishable config
+        run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step guard
+      - name: Discover the sources
+        run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step discover
+      - name: Fetch
+        run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step fetch
+      - name: Schema checks against the series register
+        run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step verify
+      - name: Build, QA, and reconciliation
+        run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step build
+      - name: Build the app
+        run: npm run build
+      - name: Production allowlist on the staged site
+        run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step stage
+      # The last approved release is the most recently published data-* release. Drafts do not count.
+      - name: Package, source lock, and change log
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          previous=()
+          tag=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == false and (.tag_name | startswith("data-"))) | .published_at + " " + .tag_name' | sort | tail -n 1 | cut -d " " -f 2)
+          if [ -n "$tag" ]; then
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$tag.tar.zst" --dir "$RUNNER_TEMP/previous"
+            previous=(--previous "$RUNNER_TEMP/previous/$tag.tar.zst" --previous-label "published release $tag")
+          fi
+          uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step package "${previous[@]}"
+          echo "sha256=$(cut -d ' ' -f 1 "$RUNNER_TEMP/release/out/data-$RELEASE_ID.tar.zst.sha256")" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/release/out/changelog.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Disk and time after
+        run: |
+          df -h . "$RUNNER_TEMP"
+          du -sh data "$RUNNER_TEMP/release"
+          cat "$RUNNER_TEMP/release/timings.json"
+      - name: Keep the lock and change log
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-${{ inputs.release_id }}
+          path: |
+            ${{ runner.temp }}/release/out/changelog.md
+            ${{ runner.temp }}/release/out/changelog.json
+            ${{ runner.temp }}/release/out/source-lock-${{ inputs.release_id }}.json
+            ${{ runner.temp }}/release/out/data-${{ inputs.release_id }}.tar.zst.sha256
+          if-no-files-found: error
+          retention-days: 14
+      # This repository is public, so any signed-in GitHub user can download a workflow artefact. The data
+      # package is therefore handed on only when a draft is wanted, and kept for one day.
+      - name: Hand the package to the draft job
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ inputs.release_id }}
+          path: ${{ runner.temp }}/release/out/data-${{ inputs.release_id }}.tar.zst
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job with a write scope. It checks out nothing and runs no code of this repository: it verifies
+  # the files the build job handed over, then creates a draft release, or stops.
+  draft:
+    name: create the draft release
+    needs: build
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: review-${{ inputs.release_id }}
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-${{ inputs.release_id }}
+          path: release
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA256: ${{ needs.build.outputs.package_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[0-9]{4}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "release_id is not of the form YYYY-MM-name"; exit 1; }
+          export TAG="data-$RELEASE_ID"
+          cd release
+          echo "$EXPECTED_SHA256  $TAG.tar.zst" | sha256sum --check --strict
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == env.TAG or .name == env.TAG) | .id')
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[] | select(.ref == "refs/tags/" + env.TAG) | .ref')
+          if [ -n "$releases$tags" ]; then
+            echo "A release or tag named $TAG already exists, in some state. Nothing was changed."
+            exit 1
+          fi
+          gh release create "$TAG" "$TAG.tar.zst" "$TAG.tar.zst.sha256" "source-lock-$RELEASE_ID.json" changelog.json changelog.md \
+            --repo "$GITHUB_REPOSITORY" --draft --latest=false --target "$GITHUB_SHA" --title "$TAG" --notes-file changelog.md
