@@ -86,3 +86,9 @@ The licence and attribution review is M6-03's (`G-SEC-08`). Evidence and limits:
 | `G-SEC-06` | Production allowlist; no fixtures or blocked data in `dist/` | — | `npm run check:dist` | `-18` staged | pass | 2,601 files with `-18` staged (M6-03) |
 | `G-SEC-07` | Workflow pins, permissions, and fork safety | — | `pipeline/tests/test_workflows.py` | n/a | pass | |
 | `G-SEC-08` | Licence and attribution review | — | `docs/LICENCE_REGISTER.md` (M6-03 review); `tests/unit/third-party-notices.test.ts`; `tests/e2e/attribution.spec.ts`; `pipeline/tests/test_notice.py` | both (`-18`) | reviewed, **open for the owner** | Every source has a verdict and none in `-18` is excluded; owner actions 10, 18, and 19 should be settled before launch |
+
+## 6. Accessibility (`BUILD_BRIEF` §12, M6-04)
+
+| Gate | Requirement | Evidence | Status |
+|---|---|---|---|
+| Accessibility | Keyboard, focus, EN/FR parity, screen-reader tables, contrast, reduced motion, 360 px mobile, axe clean, manual review recorded | `tests/e2e/a11y-m6.spec.ts`; `docs/ACCESSIBILITY_REVIEW.md` (M6-04) | automated: pass; manual: pending owner action 15 |

@@ -72,11 +72,69 @@ Checked on `fixture-0001` and local real release `2026-12-agri-fs-climate-16` in
 - **Automated axe coverage across acceptance gates:** zero WCAG 2.2 AA violations across all pages reached by `integrated-workflows.spec.ts` (`[IW-01]` to `[IW-05]`) and `faostat-showcase.spec.ts` (`[FS-01]`, `[FS-02]`, `[FS-02-NO-TM]`, `[FS-04]`, `[FS-06]`) on fixtures and `-16`.
 - **Not done here:** no live screen-reader pass (NVDA, JAWS, VoiceOver, or TalkBack), no physical mobile-device pass at 200 % text size, and no usability session with disabled readers; these remain tracked under "Open items" below.
 
+## M6-04 review: automated and agent checks (16 December 2026)
+
+**This is not a WCAG 2.2 AA pass.** The screen-reader and physical-phone parts are pending the owner (owner action 15, "Manual results" below).
+
+- **Build and data:** a production build of this branch with `fixture-0001`, and locally with the M6 candidate `2026-12-agri-fs-climate-18`, in Playwright Chromium on the desktop (1280 × 720) and 360 px projects, in English and French.
+- **Specs:** `tests/e2e/a11y-m6.spec.ts` (every module and catalogue section), with `axe.ts` in every spec, `[IW-03]`, `[FS-06]`, `agriculture.spec.ts`, `theme-playback-globe.spec.ts`, and `reflow.spec.ts`.
+- **Methods:** **Auto** is a Playwright or axe assertion; **Tree** is read from the DOM and accessibility attributes by the agent or a test; **Computed** is a contrast calculation from the palette files; **Manual** is pending the owner.
+
+| Criterion | What was checked | Method | Result |
+|---|---|---|---|
+| 1.1.1 Non-text content | Maps and charts are hidden from assistive technology and have a table and status text | Tree | pass; Manual pending |
+| 1.3.1 Info and relationships | One `h1`, no skipped heading level, `main`, header, and footer, tables named with `th scope` | Auto, Tree | pass |
+| 1.4.1 Use of colour | Legends with values, hatching for no number, status as text; comparison lines named in the legend and table | Tree, screenshots | pass |
+| 1.4.3 Contrast (text) | axe on every module, light theme; theme spec for dark | Auto | pass |
+| 1.4.4 Resize text | Root font size 200%: no sideways scroll, no clipped text | Auto | pass; Manual pending (phone) |
+| 1.4.10 Reflow | 320 CSS px (400% of 1280): the page does not scroll sideways; maps and tables scroll in their own boxes | Auto | pass |
+| 1.4.11 Non-text contrast | Comparison lines, selected and focused outlines, focus rings, hatches | Computed, screenshots | **fixed** (lines, selected outline); one exception below |
+| 1.4.12 Text spacing | The four overrides at 360 px: no sideways scroll, no clipped text | Auto | pass |
+| 1.4.13 Content on hover | Map and chart tooltips dismiss with Escape | Auto | **fixed** |
+| 2.1.1 Keyboard | Every stop reached by Tab; maps by arrows, Page Up/Down, Enter, Escape; `[IW-03]` workflow | Auto | **fixed** (stand-in map); Manual pending |
+| 2.1.2 No keyboard trap | Tab goes through every module and leaves the page | Auto | pass |
+| 2.1.4 Character key shortcuts | `+` and `-` act only when the map has focus | Tree | pass |
+| 2.2.2 Pause, stop, hide | Playback never starts by itself; it pauses on request | Auto | pass |
+| 2.4.1 Bypass blocks | Skip link is the first stop and moves focus to the heading | Auto | pass |
+| 2.4.2 Page titled | Title names the module | Tree | pass |
+| 2.4.3 Focus order | Focus moves to the heading on a module change and on an indicator page | Auto | **fixed** (indicator page) |
+| 2.4.7, 2.4.11 Focus visible and not obscured | Every Tab stop draws a ring or outline and nothing covers it (there is no sticky header) | Auto | pass |
+| 2.5.1 Pointer gestures | Pinch zoom also has zoom buttons | Tree | pass; Manual pending (phone) |
+| 2.5.7 Dragging | The period slider has Previous and Next; the map can be moved with buttons | Auto | **fixed** (map); Manual pending (phone) |
+| 2.5.8 Target size | Every control is at least 24 × 24 px or meets the spacing or inline exception | Auto | pass, no other exception |
+| 3.1.1, 3.1.2 Language | `lang` follows the language switch; French pages checked | Auto | pass; Manual pending (voice) |
+| 3.3.2 Labels | Controls have names (axe) | Auto | pass |
+| 4.1.2 Name, role, value | axe on every module | Auto | pass |
+| 4.1.3 Status messages | Map focus, playback, search, loading, errors, and the catalogue's result count | Tree, Auto | **fixed** (result count); Manual pending |
+| Reduced motion (R-UX-06) | No running animation or autoplay | Auto | pass |
+| Forced colours (R-UX-06) | Screenshots of Agriculture, Compare, and Catalogue (not committed) | screenshots | **fixed** (map zoom icons) |
+
+Not checked: 1.3.2 to 1.3.5, 2.4.4 to 2.4.6 beyond what axe covers (M2 review above), 2.5.2 to 2.5.4, and 3.2.x.
+
+### Fixes in this task
+
+1. **Stand-in map (2.1.1, 2.4.3).** The simple map stands in while the interactive map's code loads. It was replaced even while in use, losing focus, the focused area, and its announcement. It now stays until focus leaves it.
+2. **Comparison lines (1.4.11).** Four of the five light colours were under 3:1 (lowest 1.98:1). The new ones pass every check of the dataviz palette validator.
+3. **Selected area (1.4.11).** Its single outline was as low as 1.13:1 against a fill; it now has a halo of the surface colour.
+4. **Forced colours.** The interactive map's zoom icons were nearly invisible.
+5. **Moving the map (2.5.7).** Added four buttons.
+6. **Tooltips (1.4.13).** Escape now dismisses them.
+7. **Indicator pages (2.4.3).** Focus moved to the top of the document; it now goes to the heading.
+8. **Catalogue filters (4.1.3).** The number of matching entries is announced.
+
+### Exception
+
+- **Neighbouring map classes (1.4.11, D-136).** Adjacent fills of the five-class ramps are 1.01:1 to 2.73:1 apart; five classes cannot all be 3:1 from their neighbours. Areas are separated by borders, the legend gives each range, and the table below the map gives every value. The "No data" grey is 1.12:1 (light) and 1.23:1 (dark) against the page.
+
+## Manual results
+
+**Pending (owner action 15).** Follow [`docs/a11y/MANUAL_REVIEW_SCRIPT.md`](a11y/MANUAL_REVIEW_SCRIPT.md) and record here the devices, browsers, screen-reader versions, and results.
+
 ## Open items
 
-- A screen-reader pass (NVDA with Firefox, and VoiceOver on iOS) over the map, the slider, the comparison chart, and the profile. This is owner-assisted or for a later session with those tools. Target: before the M6 release candidate, and earlier if a reader reports a problem.
-- A physical-phone pass at 200% text size.
-- The interactive (MapLibre) map's keyboard support depends on MapLibre's own controls. The simple map is the keyboard path and is always offered beside it.
+- **Manual pass (owner action 15):** NVDA with Firefox, VoiceOver if available, and a physical phone at 200% text. Pending.
+- The interactive (MapLibre) map's keyboard path is the app's own area navigation; the simple map is always offered beside it. Manual confirmation pending.
+- Touch scrolling and pinch on a real device are not covered by the automated runs.
 
 ## Evidence
 
