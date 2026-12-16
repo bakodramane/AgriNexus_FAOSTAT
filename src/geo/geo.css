@@ -219,6 +219,16 @@
 }
 
 @media (forced-colors: active) {
+  /* The zoom icons are pictures, not text: they keep their own dark-on-white colours. */
+  .geo-map--gl .maplibregl-ctrl-group {
+    forced-color-adjust: none;
+    background: #fff;
+  }
+
+  .geo-map--gl .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    filter: none !important;
+  }
+
   .geo-frame__switch button {
     border-color: ButtonBorder;
   }
