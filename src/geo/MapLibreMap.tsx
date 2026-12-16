@@ -109,6 +109,7 @@ function paint(map: MLMap, props: MapViewProps, focusId: string | null): void {
     map.setPaintProperty('background', 'background-color', palette.surface);
     map.setPaintProperty('areas', 'fill-color', ['coalesce', ['feature-state', 'colour'], palette.noData]);
     map.setPaintProperty('borders', 'line-color', palette.outline);
+    map.setPaintProperty('selected-halo', 'line-color', palette.surface);
     map.setPaintProperty('selected', 'line-color', palette.selected);
     map.setPaintProperty('focus-halo', 'line-color', palette.surface);
     map.setPaintProperty('focused', 'line-color', palette.selected);
@@ -157,7 +158,9 @@ function paint(map: MLMap, props: MapViewProps, focusId: string | null): void {
   };
   setFilter('reported', ['in', ['coalesce', ['get', 'geo_id'], ''], ['literal', reported.sort()]]);
   // Without a selection nothing is outlined (a null geo_id must never match).
-  setFilter('selected', props.selected ? ['==', ['get', 'geo_id'], props.selected] : MATCH_NONE);
+  const chosen: ExpressionSpecification = props.selected ? ['==', ['get', 'geo_id'], props.selected] : MATCH_NONE;
+  setFilter('selected-halo', chosen);
+  setFilter('selected', chosen);
   const focus: ExpressionSpecification = focusId !== null ? ['==', ['get', 'feature_id'], focusId] : MATCH_NONE;
   setFilter('focus-halo', focus);
   setFilter('focused', focus);
@@ -329,6 +332,7 @@ export default function MapLibreMap(props: RendererProps) {
         source: 'flow-reporter',
         paint: { 'circle-radius': 5.6, 'circle-color': palette.selected, 'circle-stroke-color': palette.surface, 'circle-stroke-width': 1.5 },
       });
+      map.addLayer({ id: 'selected-halo', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.surface, 'line-width': 4 } });
       map.addLayer({ id: 'selected', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.selected, 'line-width': 2 } });
       // Keyboard focus: a dashed line on a halo of the surface colour, visible on every fill.
       map.addLayer({ id: 'focus-halo', type: 'line', source: 'boundaries', filter: MATCH_NONE, paint: { 'line-color': palette.surface, 'line-width': 5 } });
