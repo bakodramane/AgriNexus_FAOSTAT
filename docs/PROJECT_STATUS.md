@@ -4,7 +4,7 @@ Updated: 16 December 2026, M6-03 rights and notices. Read this first in every se
 
 ## Current milestone
 
-**M6 — Release candidate (M6-01 to M6-03 done; M6-04 next).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
+**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 next).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,30 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M6-04 Accessibility review (automated part done; manual pending)
+
+Requirements `R-UX-06`, `R-UX-07`, and the Accessibility gate; decision D-136. Criteria, methods, and results: `docs/ACCESSIBILITY_REVIEW.md`, "M6-04 review". **The gate is not passed:** the screen-reader and phone parts need owner action 15.
+
+- **Flaky keyboard test, cause:** two faults together. The test's helper asked for the "Simple map" button before the map existed, so the interactive map stayed chosen; the test then used the simple map that stands in while the interactive map's code loads, and the app replaced it under the focus. The second is an app defect that a reader on a slow device would meet.
+- **Fix and counts** (`--repeat-each=60`, both projects, 14-core laptop, default workers): before, 109 of 120 failed; with the app fix alone, 1 of 120; with the helper also waiting for the map, 0 of 120, and 0 of 120 at 4× CPU throttling. No assertion or timeout changed.
+- **Other fixes:** light comparison colours, selected-area halo, zoom icons in forced colours, buttons to move the map, Escape for tooltips, focus on indicator pages, and the catalogue's result count.
+- **For the owner:** `docs/a11y/MANUAL_REVIEW_SCRIPT.md` (with `vite.review.config.mjs` for an HTTPS preview on a phone).
+
+| Check (16 December 2026, Windows 11, 14 cores) | Result |
+|---|---|
+| `typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 805 passed, 1 skipped; one earlier run failed on a probe-file race between two tests, unrelated to this task |
+| `recipes:test` | Python and TypeScript pass; R skipped (not installed; CI runs it) |
+| `pytest`, `ruff check`, `ruff format --check` | 770 passed, 13 skipped; pass |
+| `build`, `size`, `check:dist` | pass; 173.6 KiB; 61 files |
+| `npm audit --audit-level=moderate`; security scan | 0 vulnerabilities; 0 findings |
+| `e2e`, default workers (7) | 438 passed, 114 skipped, 2 failed: `[FS-06]` over its 30 s limit under load, in both layouts; `main` fails it too (desktop) |
+| `e2e --workers=2` | 440 passed, 114 skipped |
+| `a11y-m6` and `real-release` on `-18`, `--workers=2` | 214 passed, 10 skipped |
+| `real-release` on `-18`, default workers (before the last two fixes) | 5 failed on the 30 s limit; all pass with fewer workers |
+
+**Not run here:** the R recipe, the manual screen-reader and phone pass (owner action 15), real-data goldens (no pipeline code changed), M6-05 performance, and any deployment.
 
 ## M6-03 Published-data rights and notices (done)
 
@@ -2075,7 +2099,7 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 12. **TM third-party terms (before any public release carries bilateral flows; L-02, D-15, D-123):** FAO's TM page (read 2026-12-11) licenses TM under CC BY 4.0 but says data from UNSD and Eurostat "might be subject to additional restrictions" and points to https://comtrade.un.org/licenseagreement.html and https://ec.europa.eu/eurostat/help/copyright-notice. Those hosts are not allowed in this environment, so they were not read. Either confirm that OD-01 covers TM with this caveat, or allow those two hosts so the terms can be read and recorded. Bilateral flows, regional shares, and partner CSVs stay in local releases only until resolved, enforced by `scripts/check-dist.mjs` and `config/publish-allowlist.json` (M5-01, D-123). **M6-03 (16 December 2026), evidence only, TM not cleared:** UN Comtrade's licence (now https://comtradeplus.un.org/LicenseAgreement) and re-dissemination policy say the data are for internal use and may not be re-disseminated without UNSD's permission, with exceptions. Eurostat (https://ec.europa.eu/eurostat/help/copyright-notice) authorises reuse with acknowledgement, with exceptions that bar commercial reuse of some data.
 13. **"Build with FAOSTAT" hub and recipe naming (non-blocking until M6 public release; R-BRAND-01, R-BRAND-03, D-12, D-122):** confirm that descriptive use of "FAOSTAT" in the "Build with FAOSTAT" hub name, navigation label, and recipe titles (with explicit non-endorsement wording) is acceptable, or specify an alternative title before public release.
 14. **Preset 5 default: 25 % reduction or full loss (100 %) of one supplier (non-blocking, M5-05/M5-06, D-127):** confirm whether Story preset 5 (`trade-exposure`) should default to a 25 % hypothetical supplier reduction (current default) or a full 100 % loss of one supplier.
-15. **Manual accessibility pass (M6-04, before public release):** with the candidate build, follow the short script in the M6 plan using NVDA with Firefox on the map/table alternative, period slider, Compare chart, and profile; use VoiceOver on iOS or Mac if available. Check a physical phone at 360 px with 200 % text. Record device, browser, assistive technology, reading order, focus, labels, and failures; an agent records automated zoom, reduced-motion, forced-colours, keyboard, and axe results separately. Do not mark the Accessibility gate passed without the manual evidence or an explicit owner-accepted exception.
+15. **Manual accessibility pass (M6-04, before public release):** with the candidate build, follow the short script in the M6 plan using NVDA with Firefox on the map/table alternative, period slider, Compare chart, and profile; use VoiceOver on iOS or Mac if available. Check a physical phone at 360 px with 200 % text. Record device, browser, assistive technology, reading order, focus, labels, and failures; an agent records automated zoom, reduced-motion, forced-colours, keyboard, and axe results separately. Do not mark the Accessibility gate passed without the manual evidence or an explicit owner-accepted exception. **M6-04 (16 December 2026):** the script is `docs/a11y/MANUAL_REVIEW_SCRIPT.md`; record results in `docs/ACCESSIBILITY_REVIEW.md`, "Manual results". Open.
 16. **Pages setup and deployment approval (M6-09/M6-10, before public release):** after the deployment dry run, complete the numbered Pages setup in `docs/IMPLEMENTATION_PLAN.md` (GitHub Actions source, protected `github-pages` environment with owner review, branch checks, approved asset and checksum), then approve the exact deployment and rollback demonstration. No Pages setting, environment, secret, public deployment, or old-site redirect has been changed in this planning PR.
 17. **Git history holds a local path (owner decision; the repository is already public; M6-02).** Past versions of two documentation files hold one Windows home path, with this machine's account name, in 4 added lines. The current files are clean and no secret was found. To see the files, run `python scripts/security_scan.py --history --locations`. The repository is already public on GitHub, so those old commits are already visible. Either accept that, or ask for a history rewrite, which changes every later commit hash and needs a force push; a rewrite would not remove copies already in forks, clones, or caches. Nothing has been rewritten. Commit metadata also carries 2 author or committer addresses, as usual for Git.
 18. **Third-party caveats on other FAOSTAT domains (before public release; L-01, L-05; M6-03).** FAO's metadata for CP, FS, GT, QCL, RFN, RP, and CAHD says third-party data "might be subject to additional restrictions", the same form of words that holds TM back under action 12. `-18` carries these domains, and no citation mentions it. Decide whether they publish as they are, with an added note, or wait for the third parties' terms to be read.
@@ -2083,6 +2107,6 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 
 ## Next
 
-**M6-04 — Accessibility review.** Re-run axe and keyboard flows on the candidate, find the cause of the intermittent simple-map keyboard test, and give the owner the manual script, as set out in `docs/IMPLEMENTATION_PLAN.md`.
+**M6-05 — Performance review**, as set out in `docs/IMPLEMENTATION_PLAN.md`.
 
 Owner actions 1, 4, 6, and 8 to 19 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.

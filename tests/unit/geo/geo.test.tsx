@@ -83,7 +83,7 @@ function svgMap(onSelect = vi.fn(), symbols: ReadonlyMap<string, number> | null 
         describe={(f: BoundaryFeature) => `about ${f.id}`}
         label="Test map"
         symbols={symbols}
-        text={{ help: 'Keyboard help', zoomIn: 'Zoom in', zoomOut: 'Zoom out' }}
+        text={{ help: 'Keyboard help', zoomIn: 'Zoom in', zoomOut: 'Zoom out', move: 'Move', moveLeft: 'Left', moveUp: 'Up', moveDown: 'Down', moveRight: 'Right' }}
       />
     </I18nProvider>,
   );

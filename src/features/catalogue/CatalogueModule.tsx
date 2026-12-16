@@ -238,6 +238,11 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
         ))}
       </div>
 
+      {/* Announces what a filter left: the count on the tab changes silently (WCAG 4.1.3). */}
+      <p className="visually-hidden" role="status" data-testid="catalogue-result-count">
+        {tabs.find((tab) => tab.id === (catState.tab === 'domains' ? 'domains' : 'series'))?.label}
+      </p>
+
       {/* Filter bar (R-EXP-01: all 9 facets persisted in URL; omitted on Example Gallery tab) */}
       {catState.tab !== 'examples' && (
       <form

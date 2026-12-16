@@ -249,8 +249,12 @@ export default function SvgMap(props: RendererProps) {
               }}
             />
           )}
+          {/* A halo under the outline: one of the two lines has 3:1 against any fill (WCAG 1.4.11). */}
           {chosen.map(({ feature: f, d }) => (
-            <path key={`sel-${f.id}`} d={d} fill="none" stroke={palette.selected} strokeWidth={2} pointerEvents="none" data-testid="map-selected" />
+            <g key={`sel-${f.id}`} pointerEvents="none">
+              <path d={d} fill="none" stroke={palette.surface} strokeWidth={4} data-testid="map-selected-halo" />
+              <path d={d} fill="none" stroke={palette.selected} strokeWidth={2} data-testid="map-selected" />
+            </g>
           ))}
           {focused.map(({ feature: f, d }) => (
             <g key={`focus-${f.id}`} pointerEvents="none" data-testid="map-focused" data-focused={f.id}>

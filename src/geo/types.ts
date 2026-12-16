@@ -74,6 +74,12 @@ export interface MapText {
   /** Accessible names of the zoom buttons (interactive map). */
   zoomIn: string;
   zoomOut: string;
+  /** Name of the group of buttons that move the interactive map without dragging. */
+  move: string;
+  moveLeft: string;
+  moveUp: string;
+  moveDown: string;
+  moveRight: string;
 }
 
 /** What a renderer receives from the chooser. */

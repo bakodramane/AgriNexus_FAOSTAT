@@ -35,8 +35,14 @@ export default function ScatterChartView({
     chartRef.current = chart;
     const resize = () => chart.resize();
     window.addEventListener('resize', resize);
+    // Escape puts the chart's tooltip away without moving the pointer (WCAG 1.4.13).
+    const hideTip = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') chart.dispatchAction({ type: 'hideTip' });
+    };
+    window.addEventListener('keydown', hideTip);
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('keydown', hideTip);
       chart.dispose();
       chartRef.current = null;
     };

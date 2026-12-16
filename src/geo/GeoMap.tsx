@@ -1,15 +1,16 @@
 // Map chooser (R-UX-06): the interactive MapLibre map where WebGL works, the SVG map otherwise. A
 // reader can switch to the simple map at any time (lighter, and the same on every device), and a
 // MapLibre failure falls back to the SVG map with a notice instead of an empty frame.
-import { Component, lazy, type ReactNode, Suspense, useId, useState } from 'react';
+import { Component, type ComponentType, type FocusEvent, type ReactNode, useEffect, useId, useState } from 'react';
 import { effectiveProjection, type MapProjection } from '@/core';
 import { useLang } from '@/i18n';
 import './geo.css';
 import SvgMap from './SvgMap';
-import type { MapText, MapViewProps } from './types';
+import type { MapText, MapViewProps, RendererProps } from './types';
 import { webglAvailable } from './webgl';
 
-const MapLibreMap = lazy(() => import('./MapLibreMap'));
+/** The interactive renderer once its code has arrived; kept so later maps start with it. */
+let loadedRenderer: ComponentType<RendererProps> | null = null;
 
 class Fallback extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -45,6 +46,32 @@ export function GeoMap({ startSimple = false, projection, onProjectionChange, ..
   const [failed, setFailed] = useState(false);
   const flowNoteId = `${useId().replace(/:/g, '')}-globe-flow`;
   const interactive = choice === 'interactive' && canUseGl && !failed;
+  // The simple map stands in while the interactive map's code loads. It is not swapped out while it has
+  // keyboard focus: that would drop the reader's focus, area, and announcement (WCAG 2.1.1, 2.4.3).
+  const [MapLibreMap, setMapLibreMap] = useState(() => loadedRenderer);
+  const [inUse, setInUse] = useState(false);
+  const Renderer = interactive && !inUse ? MapLibreMap : null;
+  useEffect(() => {
+    if (!interactive || MapLibreMap) return;
+    let current = true;
+    import('./MapLibreMap').then(
+      (module) => {
+        loadedRenderer = module.default;
+        if (current) setMapLibreMap(() => module.default);
+      },
+      () => {
+        if (current) setFailed(true);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [interactive, MapLibreMap]);
+  const leftStandIn = (e: FocusEvent<HTMLDivElement>) => {
+    // Switching browser tabs blurs the element but leaves it focused: that is not leaving the map.
+    if (e.target === document.activeElement || e.currentTarget.contains(e.relatedTarget)) return;
+    setInUse(false);
+  };
   const hasFlows = Boolean(props.flows);
   const requestedProjection = projection ?? localProjection;
   const activeProjection = effectiveProjection(requestedProjection, hasFlows);
@@ -54,9 +81,14 @@ export function GeoMap({ startSimple = false, projection, onProjectionChange, ..
     else setLocalProjection(next);
   };
   const text: MapText = {
-    help: t(interactive || props.camera ? 'map.keys.interactive' : 'map.keys.simple'),
+    help: t(Renderer || props.camera ? 'map.keys.interactive' : 'map.keys.simple'),
     zoomIn: t('map.zoomIn'),
     zoomOut: t('map.zoomOut'),
+    move: t('map.move.label'),
+    moveLeft: t('map.move.left'),
+    moveUp: t('map.move.up'),
+    moveDown: t('map.move.down'),
+    moveRight: t('map.move.right'),
   };
 
   return (
@@ -106,14 +138,14 @@ export function GeoMap({ startSimple = false, projection, onProjectionChange, ..
           {t('map.fallback')}
         </p>
       )}
-      {interactive ? (
+      {Renderer ? (
         <Fallback onError={() => setFailed(true)}>
-          <Suspense fallback={<SvgMap {...props} text={text} />}>
-            <MapLibreMap {...props} projection={activeProjection} text={text} />
-          </Suspense>
+          <Renderer {...props} projection={activeProjection} text={text} />
         </Fallback>
       ) : (
-        <SvgMap {...props} text={text} />
+        <div onFocus={() => setInUse(true)} onBlur={leftStandIn}>
+          <SvgMap {...props} text={text} />
+        </div>
       )}
     </div>
   );
