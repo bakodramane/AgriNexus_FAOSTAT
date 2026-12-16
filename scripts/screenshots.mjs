@@ -23,6 +23,8 @@ const PHONE = { width: 360, height: 740 };
 // `at` names the element the capture starts from (top of page without it); `above` keeps that many
 // pixels of the page before it in view.
 const SHOTS = [
+  { name: 'overview', route: '#/overview?v=1',
+    alt: 'Overview: the navigation, the search box, and the first World headline cards, each with its period, unit, status, and source' },
   { name: 'agriculture', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', at: '.geo-frame', above: 200,
     alt: 'Agriculture: world map of wheat production in 2024, shaded by value class, under its heading and coverage counts' },
   { name: 'food-security', route: '#/food-security?v=1&i=faostat.fs.210041.6121', at: '.geo-frame', above: 200,
