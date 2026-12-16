@@ -118,9 +118,10 @@ export function Legend({ title, classes, scheme, noData, reported, disputed, not
             <span>{base}</span>
           </li>
         )}
+        {/* The class patterns are for forced colours only: elsewhere a class swatch shows its colour. */}
         {classes.map((c, idx) => (
           <li key={c.label}>
-            <Swatch fill={c.colour} patternId={`hc-${uid}`} classIndex={idx} forcedColors={forcedColors} scheme={scheme} />
+            <Swatch fill={c.colour} {...(forcedColors ? { patternId: `hc-${uid}` } : {})} classIndex={idx} forcedColors={forcedColors} scheme={scheme} />
             <span>{c.label}</span>
           </li>
         ))}

@@ -18,6 +18,10 @@ M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriW
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
+## Fix: map legend class swatches showed hatching (17 December 2026)
+
+Outside forced-colours mode, every value-class swatch in the map legend was drawn with the "reported without a number" hatch instead of its class colour, so the classes could not be told apart in the legend (found while capturing M6-07 screenshots; present since M5-10, `54fa4ac`). The class swatches now take their pattern only in forced colours, where each class keeps its own pattern over its colour. The table and the map itself were unaffected. Checked: a unit test for each mode (the normal-mode test fails without the fix), a new check in the light and dark legend e2e tests (fails without the fix), `theme-playback-globe` e2e 12 passed, typecheck, lint, and `npm test` (812 passed). Not run here: `real-release` e2e on `-18` (no local release in this environment) and the screenshots, which M6-07 retakes after this merges.
+
 ## M6-06 Manual data-release workflow (built; never dispatched)
 
 Requirements R-REL-01 to R-REL-05 and R-DATA-02 to R-DATA-04; decision D-138. How to use it: `docs/RELEASING.md`.

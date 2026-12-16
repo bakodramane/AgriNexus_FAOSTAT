@@ -190,6 +190,40 @@ describe('Legend', () => {
     expect(PALETTES.dark.symbolBase).not.toBe(PALETTES.dark.noData);
   });
 
+  const swatchFills = (figure: HTMLElement) => [...figure.querySelectorAll('li svg > rect')].map((r) => r.getAttribute('fill'));
+  const classes = [
+    { colour: '#9dc8f7', label: 'Under 10' },
+    { colour: '#3a7dc9', label: '10 or more' },
+  ];
+
+  it('fills each class swatch with its own colour, and hatches only the reported state', () => {
+    render(<Legend title="tonnes" classes={classes} scheme="light" noData="No data" reported="Reported" />);
+    const fills = swatchFills(screen.getByRole('figure'));
+    expect(fills.slice(0, 2)).toEqual(['#9dc8f7', '#3a7dc9']);
+    expect(fills[2]).toBe(PALETTES.light.noData);
+    expect(fills[3]).toMatch(/^url\(#/);
+  });
+
+  it('gives each class its own pattern over its colour in forced colours', () => {
+    // jsdom has no matchMedia: stand one in that reports forced colours.
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({ matches: query === '(forced-colors: active)', media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+    );
+    try {
+      render(<Legend title="tonnes" classes={classes} scheme="light" noData="No data" />);
+      const figure = screen.getByRole('figure');
+      const [first, second] = swatchFills(figure);
+      expect(first).toMatch(/^url\(#hc-.*-c0\)$/);
+      expect(second).toMatch(/^url\(#hc-.*-c1\)$/);
+      const patterns = [...figure.querySelectorAll('pattern')];
+      expect(patterns.map((p) => p.querySelector('rect')?.getAttribute('fill')).slice(0, 2)).toEqual(['#9dc8f7', '#3a7dc9']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('writes its notes under the swatches, in order (P-SH-04)', () => {
     render(<Legend title="%" classes={[]} scheme="light" noData="No data" notes={['Censored: 1.', 'Three-year averages.']} />);
     const notes = screen.getByTestId('legend-notes');

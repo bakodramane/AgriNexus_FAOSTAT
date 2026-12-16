@@ -67,6 +67,11 @@ test.describe('M5-10: Theme switch, dark mode, and forced colours (P-SH-15, R-UX
             // Forced colours adds monochrome-safe class patterns in addition to colour fills.
             const patterns = await legend.locator('pattern').count();
             expect(patterns).toBeGreaterThanOrEqual(1);
+          } else {
+            // Outside forced colours, the first class swatch shows its colour, not a hatch, and the classes differ.
+            const fills = await swatches.locator(':scope > rect').evaluateAll((rects) => rects.map((r) => r.getAttribute('fill') ?? ''));
+            expect(fills[0]).not.toMatch(/^url\(/);
+            expect(new Set(fills.filter((f) => !f.startsWith('url('))).size).toBeGreaterThanOrEqual(2);
           }
         }
       }
