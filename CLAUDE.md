@@ -87,6 +87,7 @@ uv run --project pipeline agrinexus release-diff <release dir> [--previous <rele
 uv run --project pipeline python scripts/data_release.py --dry-run --work <dir> --release-id <id> --config config/releases/<id>.yaml [--cached --data-dir <dir>] [--previous <dir, manifest.json, or .tar.zst>]   # the data-release workflow's steps; uploads nothing; needs npm run build (docs/RELEASING.md)
 uv run --project pipeline python scripts/data_release.py --dry-run --work <dir> --fixtures   # same on fixtures; stops at check:dist, as synthetic data must
 npm run build && npm run size                 # production build and size budget
+npm run screenshots -- --release <release dir>   # documentation screenshots from a Pages build of a real release, into docs/screenshots/ (refuses synthetic data)
 npm run recipes:test                          # standalone Python, R (when installed / required in CI), and TypeScript recipes against fixtures
 npm run perf -- --release <id> [--releases DIR] [--profile mid-tier|desktop|all] [--runs N] [--out FILE] [--route '/#/…'] [--manifest-only] [--dense-only] [--memory-only]   # cold/warm load profiles, other pages, and budgets; --manifest-only loads a 1.9.0 release the pre-entry way; --dense-only and --memory-only run the dense-flow stress pass or peak memory alone (docs/PERFORMANCE.md)
 npm run check:dist                            # production allowlist: refuses fixtures, synthetic or uncleared data, and missing third-party notices

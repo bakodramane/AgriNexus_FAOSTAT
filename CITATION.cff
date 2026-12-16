@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "AgriNexus: Exploring the Power of FAOSTAT Data"
+message: "If you use AgriNexus, cite it with these details, the data release id, and your access date. Cite the data from its original source, using the citation the app shows."
+type: software
+authors:
+  - family-names: Bako
+    given-names: Dramane
+repository-code: "https://github.com/bakodramane/AgriNexus_FAOSTAT"
+abstract: >-
+  An independent open-source analytical atlas showcasing the potential of FAOSTAT data through
+  interactive maps, integrated statistics and reproducible analytical tools. AgriNexus is not an
+  official product of the Food and Agriculture Organization of the United Nations (FAO) or the
+  United Nations, and is not endorsed by them.
+keywords:
+  - FAOSTAT
+  - agriculture
+  - food security
+  - open data
+license: Apache-2.0

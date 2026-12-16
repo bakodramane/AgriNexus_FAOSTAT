@@ -101,3 +101,21 @@ Additional explicit non-adoption wording on the `"Build with FAOSTAT"` hub (`bui
 ## 6. Open owner checkpoint
 
 - **Owner action 13 (open — non-blocking until M6 public release):** final owner confirmation that the descriptive use of `"FAOSTAT"` in the `"Build with FAOSTAT"` hub heading, shell navigation label, and recipe titles (paired with the non-endorsement banners above) is acceptable, or specification of an alternative title before public deployment (`docs/PROJECT_STATUS.md`, `D-12`, `D-130`).
+
+---
+
+## 7. M6-07 note: user documentation and screenshots (16 December 2026)
+
+Checked: `README.md`, `README.fr.md`, `docs/user/GUIDE.md`, `docs/user/GUIDE.fr.md`, `CITATION.cff`, and the 15 images in `docs/screenshots/` (release `2026-12-agri-fs-climate-18`).
+
+| Requirement (`BUILD_BRIEF.md` 1.2) | Result |
+|---|---|
+| R-BRAND-01 | Pass. AgriNexus is the name, FAOSTAT is in the subtitle and used descriptively, and both READMEs link to the official portal. Owner action 13 ("Build with FAOSTAT") stays open. |
+| R-BRAND-02 | Pass. The app's disclaimer, naming the developer, is in both READMEs and both guides, word for word. |
+| R-BRAND-03 | Pass. No logo, badge, or emblem in the docs or images. |
+| R-BRAND-04 | Not changed by this task; owner action 13 stays open. |
+| R-BRAND-05 | Pass in `README.md` (word for word) and `CITATION.cff`; `README.fr.md` gives a French rendering and the English original. The repository "About" text is an owner action. |
+| R-BRAND-06 | Pass. The READMEs and guides state the three provenance labels and that derived and supplementary values are not FAOSTAT statistics. |
+| R-BRAND-07 | Pass. No claim of use, adoption, or partnership; the docs say the site is not deployed and `-18` is not approved. |
+
+Images: each was viewed before commit. No browser chrome, local path, host or account name, email address, notification, or personal information other than the credited developer's name. The capture script also fails if the page text holds the account name, host name, `localhost`, or a home path.

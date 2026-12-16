@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 16 December 2026, M6-06 data-release workflow. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 16 December 2026, M6-07 user documentation. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 done: all four budgets pass on the candidate; M6-06 done: the manual data-release workflow, not yet run).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
+**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 done: all four budgets pass on the candidate; M6-06 done: the manual data-release workflow, not yet run; M6-07 done: user documentation and screenshots).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 20 remain open.
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,33 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M6-07 User documentation, citation, and screenshots
+
+Requirements R-BRAND-01 to R-BRAND-07, R-UX-07, and the "FAOSTAT showcase" gate (not marked passed here).
+
+**Done**
+
+- `README.md` and `README.fr.md`; `docs/user/GUIDE.md` and `GUIDE.fr.md`; `CITATION.cff` (no DOI, no version).
+- 15 PNG screenshots, 1.49 MiB, in `docs/screenshots/`, with an index giving route, viewport, language, theme, release, app commit, and date. Repeat with `npm run screenshots -- --release <dir>` (`scripts/screenshots.mjs`).
+
+**Evidence**
+
+- Screenshots come from a Pages build of `2026-12-agri-fs-climate-18` that passed `check:dist` (2,601 files). Every image was viewed; see the M6-07 note in `docs/BRANDING_REVIEW.md`.
+- Counts in the READMEs come from the `-18` manifest and catalogue.
+- Guide steps were exercised on that build with Playwright.
+- The French copy item carried from PR 69 needed no change: `shell.moduleError` already holds U+202F before ";".
+- `cffconvert --validate` passes.
+
+**Found, not fixed (app behaviour was out of scope)**
+
+1. **Map legend swatches are hatched, not coloured,** on every class and at every width outside forced-colours mode: `src/geo/Legend.tsx` passes `patternId` to class swatches, so they take the hatch pattern. A reader cannot match a map colour to its range. Fix before release, then run `npm run screenshots` again (the map images leave the legend out of frame).
+2. 326 of 334 series have the register status "experimental", so the app shows that label widely; nine series are unranked. Check that this is the intended meaning.
+3. The SDGB citation reads "FAO. 2027", from a source edition dated 2027-02-28, after the retrieval date.
+
+**Not run:** a live deployment (none exists); the manual accessibility pass (action 15); a check of the Markdown rendering on GitHub before the PR was opened.
+
+**Next:** fix the legend swatches, then M6-08.
 
 ## M6-06 Manual data-release workflow (built; never dispatched)
 
@@ -2147,8 +2174,10 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 19. **OA licence label (before public release; L-03; M6-03).** The app and exports say CC BY 4.0; FAO's OA metadata, read 16 December 2026, says CC BY 3.0 IGO (as does the UN's WPP 2024). Approve correcting `config/licences.yaml`, which needs a rebuild.
 20. **First data-release run (M6-06; `docs/RELEASING.md`).** After merging, run `data-release` once as a dry run. Approve the first real run (which creates a draft release) only after that. Before approving, accept that the repository is public, so any signed-in GitHub user can download the data package from the run for up to one day.
 
+21. **Repository "About" text (M6-07; R-BRAND-05).** In the repository settings, paste: "An independent open-source analytical atlas showcasing the potential of FAOSTAT data through interactive maps, integrated statistics and reproducible analytical tools."
+
 ## Next
 
-**M6-06 — Manual data-release workflow**, as set out in `docs/IMPLEMENTATION_PLAN.md`.
+Fix the map legend swatches (found in M6-07), then **M6-08 — Pre-launch owner checklist**.
 
-Owner actions 1, 4, 6, and 8 to 20 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.
+Owner actions 1, 4, 6, and 8 to 21 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.
