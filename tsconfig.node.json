@@ -37,6 +37,7 @@
     "tests/unit/check-dist.test.ts",
     "tests/unit/csp.test.ts",
     "tests/unit/raw-html.test.ts",
+    "tests/unit/third-party-notices.test.ts",
     "tests/unit/dev-data.test.ts",
     "tests/unit/acute-source.test.ts",
     "tests/unit/core/breaks-vectors.test.ts",

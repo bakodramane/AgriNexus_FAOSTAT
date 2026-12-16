@@ -10,12 +10,14 @@
 // cleared in docs/LICENCE_REGISTER.md (or cleared for tests only, quarantined for a later milestone, or
 // held local-only), cite quarantined climate/IPC sources, carry an experimental series without its
 // experimental status, non-ranking flag, and bilingual experimental labels, or whose files do not match
-// their recorded SHA-256 and size; a current.json that points anywhere else.
+// their recorded SHA-256 and size; a current.json that points anywhere else; a missing third-party notices
+// file, or one that does not cover every production package with a permissive licence and its text (D-135).
 // Hiding data in the UI does not make it publishable.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { NOTICES_FILE, noticeProblems, productionPackages } from './third-party-notices.mjs';
 
 const TEXT = /\.(html|js|css|json|map|svg|txt)$/;
 
@@ -103,6 +105,9 @@ export function checkDist(dist, allowlist, register) {
       }
     }
   }
+
+  if (!files.includes(NOTICES_FILE)) problems.push(`${NOTICES_FILE} is missing`);
+  else problems.push(...noticeProblems(readFileSync(join(dist, NOTICES_FILE), 'utf8'), productionPackages()));
 
   const quarantinedLicences = new Set(allowlist.quarantined_licences ?? []);
   const quarantinedSources = new Set((allowlist.quarantined_sources ?? []).map((s) => String(s).toLowerCase()));

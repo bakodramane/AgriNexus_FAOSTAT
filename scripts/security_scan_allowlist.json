@@ -51,6 +51,18 @@
       "rule": "Password in a URL",
       "sha256": "7ddcba9e3e77c3b73ed526aa78b7b1219560d13715c1c1bfa6e4556b15e7096b",
       "reason": "Made-up credentials in the test of URL redaction and of the refusal of credentials in URLs."
+    },
+    {
+      "path": "dist/THIRD_PARTY_NOTICES.txt",
+      "rule": "Email address",
+      "sha256": "5419aac783157c0810dda0aaea6d8cc8aeb033d72f7935ca4768f84bc09c6a27",
+      "reason": "The author's published address in the copyright line of the html-parse-stringify licence, which the licence requires us to reproduce."
+    },
+    {
+      "path": "dist/THIRD_PARTY_NOTICES.txt",
+      "rule": "Email address",
+      "sha256": "3dfc24cc14237d6698790b4a837a86db2e72a3ffef5ec6866e4a765ba1c9f9de",
+      "reason": "The author's published address in the copyright line of the require-from-string licence, which the licence requires us to reproduce."
     }
   ]
 }

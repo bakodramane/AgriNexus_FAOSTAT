@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Production allowlist (R-REL-05): scripts/check-dist.mjs must refuse fixture and synthetic artefacts,
 // files outside the allowlist, uncleared licences, and tampered release files.
 import { spawnSync } from 'node:child_process';
@@ -6,8 +7,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { productionPackages, renderNotices } from '../../scripts/third-party-notices.mjs';
 
 let dist: string;
+const PACKAGES = productionPackages();
+const NOTICES = renderNotices(PACKAGES);
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -80,11 +84,22 @@ beforeEach(() => {
   put('index.html', '<!doctype html><script type="module" src="/assets/index-abc.js"></script>');
   put('assets/index-abc.js', 'console.log("app")');
   put('assets/index-abc.css', 'body{}');
+  put('THIRD_PARTY_NOTICES.txt', NOTICES);
 });
 
 afterEach(() => rmSync(dist, { recursive: true, force: true }));
 
 describe('check:dist', () => {
+  it('refuses a build without its third-party notices, or with a package left out', () => {
+    rmSync(join(dist, 'THIRD_PARTY_NOTICES.txt'));
+    expect(run().status).toBe(1);
+    expect(run().err).toContain('THIRD_PARTY_NOTICES.txt is missing');
+    put('THIRD_PARTY_NOTICES.txt', renderNotices(PACKAGES.slice(1)));
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain(`${PACKAGES[0]?.name}@${PACKAGES[0]?.version}: missing`);
+  });
+
   it('accepts an app-only build', () => {
     expect(run().status).toBe(0);
   });
