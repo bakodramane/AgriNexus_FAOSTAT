@@ -1,6 +1,7 @@
 // Attribution and disclaimers per dataset (M6-03, R-BRAND-02, R-DATA-04): for one series of every domain
 // in the release, in EN and FR, the catalogue detail shows its citation and licence, and the metadata
-// download carries the citation, each source used with its licence, and the bilingual disclaimer.
+// download carries the citation, each source used with its licence, and the bilingual disclaimer. The
+// exported map image carries the disclaimer and the boundary credit.
 // Set AGRINEXUS_E2E_RELEASE to run the same checks against a locally built real release.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -93,6 +94,16 @@ for (const domain of DOMAINS) {
         expect(meta.boundaries.attribution.en).toBeTruthy();
         expect(meta.boundaries.attribution.fr).toBeTruthy();
       }
+
+      // The exported map image says so too, in the interface language, and credits the boundaries.
+      const [image] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
+      const caption = readFileSync(await image.path(), 'utf8')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ');
+      expect(caption).toContain(lang === 'en' ? 'not an official product' : 'pas un produit officiel');
+      // The caption wraps over several lines, so compare the credit's words with spaces collapsed.
+      expect(meta.boundaries, 'the map view records its boundaries').toBeTruthy();
+      expect(caption.replace(/\s+/g, '')).toContain(meta.boundaries?.attribution[lang as 'en' | 'fr'].replace(/\s+/g, '') ?? '');
     });
   }
 }
