@@ -132,7 +132,7 @@ La provenance des images est décrite dans [docs/screenshots](docs/screenshots/R
 
 **L’atlas.** Indiquez l’auteur, le titre, le dépôt, l’édition de données utilisée et la date de consultation :
 
-> Bako, Dramane. *AgriNexus: Exploring the Power of FAOSTAT Data*. https://github.com/bakodramane/AgriNexus_FAOSTAT. Édition de données [identifiant de l’édition]. Consulté le [date].
+> Dramane Bako. *AgriNexus: Exploring the Power of FAOSTAT Data*. https://github.com/bakodramane/AgriNexus_FAOSTAT. Édition de données [identifiant de l’édition]. Consulté le [date].
 
 L’application affiche l’identifiant de l’édition sur la page Vue d’ensemble. L’édition candidate actuelle, `2026-12-agri-fs-climate-18`, n’est pas publiée. Le fichier [CITATION.cff](CITATION.cff) reprend les mêmes informations sur le projet.
 

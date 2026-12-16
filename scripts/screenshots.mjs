@@ -1,3 +1,4 @@
+/* global document, window, requestAnimationFrame */
 // Captures the documentation screenshots (M6-07) from a Pages build of a real, publishable data release.
 //
 //   npm run screenshots -- --release <release dir> [--port 4317]

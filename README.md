@@ -128,7 +128,7 @@ How the images were made: [docs/screenshots](docs/screenshots/README.md). For st
 
 **The atlas.** Give the developer, the title, the repository, the data release you used, and the date you accessed it:
 
-> Bako, Dramane. *AgriNexus: Exploring the Power of FAOSTAT Data*. https://github.com/bakodramane/AgriNexus_FAOSTAT. Data release [release id]. Accessed [date].
+> Dramane Bako. *AgriNexus: Exploring the Power of FAOSTAT Data*. https://github.com/bakodramane/AgriNexus_FAOSTAT. Data release [release id]. Accessed [date].
 
 The app shows the release id on the Overview page. The current candidate, `2026-12-agri-fs-climate-18`, is not published. [CITATION.cff](CITATION.cff) holds the same project details.
 

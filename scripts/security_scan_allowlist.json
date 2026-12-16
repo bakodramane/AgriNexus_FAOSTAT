@@ -13,6 +13,10 @@
     {
       "name": "Dramane Bako",
       "reason": "The owner's published credit line (D-11, NOTICE, and the disclaimer)."
+    },
+    {
+      "name": "family-names: Bako",
+      "reason": "The credited developer's surname in CITATION.cff, whose format splits the name (M6-07)."
     }
   ],
   "findings": [
