@@ -297,7 +297,11 @@ test('opening and leaving an indicator page moves focus to the page heading (2.4
 
 test('Escape dismisses the map and chart tooltips without moving the pointer (1.4.13)', async ({ page }) => {
   await serveRealRelease(page);
-  await page.goto('./#/agriculture/m49:854?v=1&lite=1');
+  await page.goto('./#/agriculture/m49:854?v=1');
+  // Not low-bandwidth mode: a real release then holds the earlier years, and the trend, back.
+  await expect(page.locator('.geo-frame')).toBeVisible({ timeout: 30_000 });
+  const simple = page.getByTestId('map-simple');
+  if (await simple.isVisible()) await simple.click();
   const map = page.getByTestId('svg-map');
   await map.locator('[data-geo="m49:854"]').first().hover({ force: true });
   await expect(page.getByTestId('map-tooltip')).toBeVisible();
