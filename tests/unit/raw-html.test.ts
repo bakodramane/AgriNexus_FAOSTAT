@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 const SINK = /dangerouslySetInnerHTML|\.(inner|outer)HTML\b|insertAdjacentHTML|createContextualFragment|document\.write|\bsrcdoc\b|\beval\(|new Function\(/;
 
-const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f));
+// Not module-boundaries.test.ts's probe modules: it creates and removes them under src/ while this runs.
+const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.endsWith('__boundary_probe__.ts'));
 
 describe('raw HTML in application code (R-SEC-01)', () => {
   it('uses no raw-HTML or string-evaluation sink', () => {
