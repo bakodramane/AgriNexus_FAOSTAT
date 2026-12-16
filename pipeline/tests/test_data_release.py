@@ -166,7 +166,7 @@ def test_the_lock_schema_accepts_a_missing_vintage_but_not_a_missing_field():
     del broken["sources"][0]["vintage"]
     with pytest.raises(data_release.Refused, match="source lock"):
         data_release.validate_lock(broken)
-    broken = {**LOCK, "config": {"path": "/home/someone/config.yaml", "sha256": "0" * 64}}
+    broken = {**LOCK, "config": {"path": "/elsewhere/config.yaml", "sha256": "0" * 64}}
     with pytest.raises(data_release.Refused, match="config/path"):
         data_release.validate_lock(broken)
 
