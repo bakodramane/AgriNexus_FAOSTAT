@@ -18,6 +18,10 @@ M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriW
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
+## Fix: catalogue links for the monthly food price index (16 December 2026)
+
+The catalogue entry for the monthly food consumer price index linked to Food security and Compare, which cannot show a monthly series and opened with another indicator. The links now open the annual means derived from it, and the entry says so in English and French. Checked: typecheck, lint, unit tests, `e2e -- catalogue` on fixtures, and the new `real-release` test on `-18` (the fixture release has no monthly series).
+
 ## M6-02 Security controls (done)
 
 Requirements `R-SEC-01` to `R-SEC-04`, `R-PACK-02`, and `P-PL-08`; decision D-134. The controls, measurements, and limits are in `docs/SECURITY.md`.

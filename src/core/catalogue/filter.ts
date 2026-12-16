@@ -288,6 +288,24 @@ export function filterCatalogueDomains(
   });
 }
 
+/**
+ * The series the map views can show for a catalogue entry: itself, or, for a series that is not mappable
+ * (a monthly index), the annual means derived from it. Null when the release has neither.
+ */
+export function seriesShownInViews(
+  series: Series,
+  seriesById: ReadonlyMap<string, Series>,
+  derived: Iterable<DerivedIndicator>,
+): Series | null {
+  if (series.map_eligible) return series;
+  for (const d of derived) {
+    if (d.method_id !== 'annual_mean_of_months' || !d.inputs.some((i) => i.series_id === series.series_id)) continue;
+    const annual = seriesById.get(d.output_series_id);
+    if (annual?.map_eligible) return annual;
+  }
+  return null;
+}
+
 /** Views in AgriNexus that render a given series (for stable deep links from `#/catalogue/<series_id>`). */
 export function seriesViewLinks(series: Series): SeriesViewTarget[] {
   const targets: SeriesViewTarget[] = [];

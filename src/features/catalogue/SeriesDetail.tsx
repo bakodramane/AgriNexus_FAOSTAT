@@ -6,6 +6,7 @@ import {
   examplesForSeries,
   type Series,
   serialiseHash,
+  seriesShownInViews,
   seriesViewLinks,
   sourceReleasesForSeries,
   type ViewState,
@@ -40,7 +41,9 @@ export function SeriesDetail({ release, ctx, series, view, update }: SeriesDetai
   const domainEntry = series.domain
     ? release.domains?.domains.find((d) => d.code.toUpperCase() === series.domain?.toUpperCase())
     : undefined;
-  const viewLinks = seriesViewLinks(series);
+  // Views that take an indicator get one they can show; with none, only the area profile is linked.
+  const shown = seriesShownInViews(series, release.seriesById, release.derivedBySeriesId.values());
+  const viewLinks = shown ? seriesViewLinks(shown) : seriesViewLinks(series).filter((l) => !l.indicator);
   const matchingExamples = examplesForSeries(series.series_id);
   const stableHash = `#/catalogue/${series.series_id}`;
   const publisher = sources[0]?.publisher ?? null;
@@ -264,6 +267,7 @@ export function SeriesDetail({ release, ctx, series, view, update }: SeriesDetai
 
       <section aria-labelledby="detail-views-heading">
         <h3 id="detail-views-heading">{t('catalogue.detail.viewsHeading')}</h3>
+        {shown && shown !== series && <p data-testid="detail-annual-note">{t('catalogue.detail.annualNote')}</p>}
         <div className="catalogue__links">
           {viewLinks.map((lnk) => {
             const targetState: ViewState = {
