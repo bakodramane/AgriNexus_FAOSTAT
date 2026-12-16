@@ -1,6 +1,7 @@
 // Lazy wrapper for the comparison chart (M2-10, P-AG-08): one line per area on one axis, so ECharts
 // loads only when a comparison is shown.
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyModule } from './lazyModule';
 import './ui.css';
 
 export interface CompareLine {
@@ -18,7 +19,7 @@ export interface CompareChartProps {
   scheme: 'light' | 'dark';
 }
 
-const View = lazy(() => import('./CompareChartView'));
+const View = lazyModule(() => import('./CompareChartView'));
 
 export function CompareChart(props: CompareChartProps & { loading: string }) {
   const { loading, ...rest } = props;

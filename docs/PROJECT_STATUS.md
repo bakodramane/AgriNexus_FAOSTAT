@@ -25,6 +25,7 @@ Requirements `R-PERF` and the Performance gate; decision D-137. Figures and cond
 - **Budgets** (mid-tier, ten runs, `-18`): shell 174.9 KiB; first map 494.8 KiB; cold usable map p95 4,265 ms; cached filter p95 164 ms (playback 125 ms). All pass; none changed; no ADR.
 - **Size:** 481.66 MB staged for Pages (2,601 files), under 750 MB and 1 GB.
 - **Fixed:** MapLibre was requested about 0.85 s later than at M5 on slow 4G; offline, opening an unvisited section left the whole page blank; a missing shard was reported as no release at all.
+- **Two messages for a failed section:** only a failed download of code (`ModuleLoadError`, `src/ui/lazyModule.ts`, all 15 lazy imports) tells the reader to check the connection; any other error says the fault is in the application. Initial shell 174.1 KiB (`npm run size`).
 - **Script:** `perf.mjs` reports the measures that need TM as not applicable, and has `--dense-only` and `--memory-only`.
 - **Not run:** a new hardware-GPU pass, a physical phone, the deployed site, R recipes (not installed; CI runs them), and `pytest` (no pipeline code changed). The M5 build could not run the full page list on `-18`.
 - **Owner action 11** stays open.

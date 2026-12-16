@@ -2,12 +2,13 @@
 // Shown across Agriculture, Food Security, Trade, Climate, Compare (trends, split, scatter, stories),
 // and Profile. Lazily loads ReproducePanelBody only when expanded so Example Gallery metadata stays
 // off the cold map critical path (M5-12, R-PERF).
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { lazyModule } from './lazyModule';
 import type { Series, ViewState } from '@/core';
 import type { LoadedRelease } from '@/data';
 import { useLang } from '@/i18n';
 
-const ReproducePanelBody = lazy(() => import('./ReproducePanelBody'));
+const ReproducePanelBody = lazyModule(() => import('./ReproducePanelBody'));
 
 export interface ReproduceDownloadAction {
   id: string;

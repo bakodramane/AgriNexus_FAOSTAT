@@ -11,6 +11,7 @@ export const en = {
     skipToMain: 'Skip to main content',
     navLabel: 'Modules',
     moduleFailed: 'This section could not be loaded. Check your connection, then reload the page.',
+    moduleError: 'This section stopped because of an error. Reload the page; if it happens again, the problem is in the application, not your connection.',
     reload: 'Reload the page',
     switchReset: '{{module}} does not show “{{indicator}}”, so it shows one of its own indicators. The area, comparison set, period, and language are kept.',
     lite: 'Low-bandwidth mode',
