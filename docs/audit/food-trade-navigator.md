@@ -6,7 +6,7 @@ Legend: **verified** = seen in code or observed in a command run during this aud
 
 | Field | Value |
 |---|---|
-| Repository | `bakodramane/Food-Trade-Navigator`, local clone `/home/user/bakodramane/food-trade-navigator` |
+| Repository | `bakodramane/Food-Trade-Navigator` |
 | Pinned SHA | `bc39137d9772739cc694b82c419ea639b6d44710` (branch `main`, merge of PR #6, committed 2026-12-08) **verified** (`git rev-parse HEAD`, `git log`) |
 | Audit date | 10 December 2026 |
 | Working tree | Clean before and after; only ignored `node_modules/` remains (fixture build outputs were removed) **verified** |

@@ -28,6 +28,10 @@ Whole files ported:
   (with wrapText from src/text.ts) and tests/labels.test.ts (Apache-2.0), commit
   bc39137d9772739cc694b82c419ea639b6d44710. Changed: formatting, import paths, the label font
   stack, doc comments, and the test imports (M3-07).
+- scripts/secret_scan.py: AgriClimate Explorer scripts/secret_scan.py (MIT, Copyright (c)
+  2026 bakodramane), commit 91c798385a7ac1ad943e9e23da0d4f5b237becd8. Changed: no path or
+  suffix is skipped, file names are read NUL-separated, and undecodable bytes are replaced.
+  Upstream has no tests for it (M6-02).
 
 Ported in part:
 

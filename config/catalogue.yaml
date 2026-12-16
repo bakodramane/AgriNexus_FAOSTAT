@@ -63,7 +63,7 @@ caveats:
         third-party terms verification remains open (owner action 1).
       fr: >-
         Les séries MODIS d’occupation des sols sont publiées comme expérimentales et exclues des
-        classements (D-118) ; la vérification des conditions tierces reste ouverte (action propriétaire 1).
+        classements (D-118) ; la vérification des conditions tierces reste ouverte (action propriétaire 1).
   GT:
     owner_actions: [4]
     decisions: [D-111]
@@ -72,7 +72,7 @@ caveats:
         Historical and estimated emissions (FAO TIER 1) are integrated by separate scope; forecast rows
         carrying flag F (such as 2030 and 2050) stay excluded from stories while owner action 4 is open (D-111).
       fr: >-
-        Les émissions historiques et estimées (FAO TIER 1) sont intégrées par périmètre distinct ; les
+        Les émissions historiques et estimées (FAO TIER 1) sont intégrées par périmètre distinct ; les
         prévisions portant le drapeau F (telles que 2030 et 2050) restent exclues des récits tant que
         l’action propriétaire 4 reste ouverte (D-111).
   FS:
@@ -83,7 +83,7 @@ caveats:
         Published PoU and FIES series keep their native three-year periods and confidence bounds;
         verification of FAOSTAT’s exact FIES confidence-interval level remains open (owner action 9, D-42).
       fr: >-
-        Les séries PoU et FIES conservent leurs périodes triennales d’origine et leurs bornes ; la
+        Les séries PoU et FIES conservent leurs périodes triennales d’origine et leurs bornes ; la
         vérification du niveau exact d’intervalle de confiance FIES de FAOSTAT reste ouverte (action propriétaire 9, D-42).
 
 # Non-FAOSTAT supplementary sources shown beside (never inside) the FAOSTAT domain counts.
@@ -104,7 +104,7 @@ supplementary_sources:
         Integrated for SDG 2.2 child stunting, overweight, and wasting via the UNICEF SDMX API; confirmation of redistribution
         terms remains open (owner action 10, D-47, L-07).
       fr: >-
-        Intégré pour le retard de croissance, le surpoids et l’émaciation de l’enfant (ODD 2.2) via l’API SDMX de l’UNICEF ; la
+        Intégré pour le retard de croissance, le surpoids et l’émaciation de l’enfant (ODD 2.2) via l’API SDMX de l’UNICEF ; la
         confirmation des conditions de redistribution reste ouverte (action propriétaire 10, D-47, L-07).
   - source_id: ipc
     name:
@@ -121,7 +121,7 @@ supplementary_sources:
         action 2, L-08); quarantined from releases and never inferred from chronic indicators.
       fr: >-
         Les phases d’insécurité alimentaire aiguë exigent un jeton d’accès API et un examen des
-        conditions de redistribution (action propriétaire 2, L-08) ; tenues hors des éditions et jamais
+        conditions de redistribution (action propriétaire 2, L-08) ; tenues hors des éditions et jamais
         déduites des indicateurs chroniques.
 
 # Default R-FAO-05 roadmap reasons used when a domain override omits a dimension.
@@ -133,10 +133,10 @@ roadmap_defaults:
       fr: Domaine spécialisé à demande plus ciblée que les thèmes centraux production, commerce, sécurité alimentaire et climat.
     coverage:
       en: Country and year coverage varies by reporting programme; verify before ingesting.
-      fr: Couverture par pays et par année variable selon les déclarations ; à vérifier avant intégration.
+      fr: Couverture par pays et par année variable selon les déclarations ; à vérifier avant intégration.
     quality:
       en: Official FAOSTAT bulk archive with published flag codes; layout requires review before integration.
-      fr: Archive en masse officielle FAOSTAT avec drapeaux publiés ; structure à examiner avant intégration.
+      fr: Archive en masse officielle FAOSTAT avec drapeaux publiés ; structure à examiner avant intégration.
     relevance:
       en: Secondary thematic fit for the current four-module atlas scope.
       fr: Pertinence thématique secondaire pour le périmètre actuel à quatre modules.
@@ -145,7 +145,7 @@ roadmap_defaults:
       fr: Conditions ouvertes FAOSTAT (CC BY 4.0) sous réserve de vérification tierce par domaine dans LICENCE_REGISTER.md.
     size:
       en: Compact to moderate bulk archive; see catalogue FileSize and FileRows.
-      fr: Archive en masse compacte à modérée ; voir FileSize et FileRows du catalogue.
+      fr: Archive en masse compacte à modérée ; voir FileSize et FileRows du catalogue.
 
 # Owner-editable proposed roadmap table (R-FAO-05). Domains integrated in a release automatically
 # receive priority `integrated`; priorities below govern candidate ordering for non-integrated domains.
@@ -159,7 +159,7 @@ roadmap_domains:
       quality: { en: Verified layout and published FAOSTAT flags., fr: Structure vérifiée et drapeaux FAOSTAT publiés. }
       relevance: { en: Foundation of the Agriculture module and country profiles., fr: Socle du module Agriculture et des fiches pays. }
       licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
-      size: { en: Large normalised archive (~88 MB compressed); filtered to registered items., fr: Archive normalisée volumineuse (~88 Mo compressée) ; filtrée aux produits enregistrés. }
+      size: { en: Large normalised archive (~88 MB compressed); filtered to registered items., fr: Archive normalisée volumineuse (~88 Mo compressée) ; filtrée aux produits enregistrés. }
   RL:
     priority: integrated
     reasons:
@@ -192,7 +192,7 @@ roadmap_domains:
     reasons:
       demand: { en: Core SDG 2.1 undernourishment (PoU), FIES, and dietary supply., fr: Indicateurs centraux ODD 2.1 (PoU, FIES) et disponibilités alimentaires. }
       coverage: { en: Global three-year rolling and annual series., fr: Séries mondiales triennales glissantes et annuelles. }
-      quality: { en: Verified layout; censored <2.5 values and bounds preserved (owner action 9 open on FIES CI level)., fr: Structure vérifiée ; valeurs censurées <2,5 et bornes conservées (action propriétaire 9 ouverte sur le niveau IC FIES). }
+      quality: { en: Verified layout; censored <2.5 values and bounds preserved (owner action 9 open on FIES CI level)., fr: Structure vérifiée ; valeurs censurées <2,5 et bornes conservées (action propriétaire 9 ouverte sur le niveau IC FIES). }
       relevance: { en: Core of the Food Security module and SDG 2 tracker., fr: Cœur du module Sécurité alimentaire et du suivi ODD 2. }
       licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
       size: { en: Small archive (~5 MB compressed)., fr: Petite archive (~5 Mo compressée). }
@@ -228,7 +228,7 @@ roadmap_domains:
     reasons:
       demand: { en: Monthly food CPI and year-on-year food inflation., fr: IPC alimentaire mensuel et inflation alimentaire annuelle. }
       coverage: { en: Broad monthly country coverage from 2000., fr: Large couverture mensuelle par pays depuis 2000. }
-      quality: { en: Verified layout; monthly series and documented annual mean., fr: Structure vérifiée ; séries mensuelles et moyenne annuelle documentée. }
+      quality: { en: Verified layout; monthly series and documented annual mean., fr: Structure vérifiée ; séries mensuelles et moyenne annuelle documentée. }
       relevance: { en: Food Security prices theme and Preset 3 story., fr: Thème prix alimentaires et récit guidé 3. }
       licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
       size: { en: Small archive (~4 MB compressed)., fr: Petite archive (~4 Mo compressée). }
@@ -237,25 +237,25 @@ roadmap_domains:
     reasons:
       demand: { en: Official annual national import and export totals by commodity., fr: Totaux nationaux officiels annuels d’importation et d’exportation par produit. }
       coverage: { en: Global annual series from 1961., fr: Séries annuelles mondiales depuis 1961. }
-      quality: { en: Verified layout; official denominators for trade shares., fr: Structure vérifiée ; dénominateurs officiels des parts commerciales. }
+      quality: { en: Verified layout; official denominators for trade shares., fr: Structure vérifiée ; dénominateurs officiels des parts commerciales. }
       relevance: { en: Core of the Trade module, profiles, and stories., fr: Cœur du module Commerce, des fiches pays et des récits. }
       licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
-      size: { en: Large archive (~110 MB compressed); filtered to registered commodities., fr: Archive volumineuse (~110 Mo compressée) ; filtrée aux produits enregistrés. }
+      size: { en: Large archive (~110 MB compressed); filtered to registered commodities., fr: Archive volumineuse (~110 Mo compressée) ; filtrée aux produits enregistrés. }
   FBS:
     priority: integrated
     reasons:
       demand: { en: Food Balance Sheets (2010–) for validated import dependency and self-sufficiency., fr: Bilans alimentaires (2010–) pour la dépendance aux importations et l’autosuffisance. }
       coverage: { en: Global annual series from 2010., fr: Séries annuelles mondiales depuis 2010. }
-      quality: { en: Verified layout; stock variation kept visible alongside derived ratios., fr: Structure vérifiée ; variation de stocks visible à côté des ratios dérivés. }
+      quality: { en: Verified layout; stock variation kept visible alongside derived ratios., fr: Structure vérifiée ; variation de stocks visible à côté des ratios dérivés. }
       relevance: { en: Trade and Food Security bridge (M3-09)., fr: Pont entre Commerce et Sécurité alimentaire (M3-09). }
       licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
-      size: { en: Large archive (~90 MB compressed); filtered to registered commodity groups., fr: Archive volumineuse (~90 Mo compressée) ; filtrée aux groupes enregistrés. }
+      size: { en: Large archive (~90 MB compressed); filtered to registered commodity groups., fr: Archive volumineuse (~90 Mo compressée) ; filtrée aux groupes enregistrés. }
   ET:
     priority: integrated
     reasons:
       demand: { en: National meteorological-year land temperature change anomalies., fr: Anomalies nationales de température sur les terres en année météorologique. }
       coverage: { en: Global series from 1961 against 1951–1980 baseline., fr: Séries mondiales depuis 1961 par rapport à la référence 1951–1980. }
-      quality: { en: Verified layout; Dec–Nov meteorological calendar preserved (D-113)., fr: Structure vérifiée ; calendrier météorologique déc.–nov. conservé (D-113). }
+      quality: { en: Verified layout; Dec–Nov meteorological calendar preserved (D-113)., fr: Structure vérifiée ; calendrier météorologique déc.–nov. conservé (D-113). }
       relevance: { en: Core of the Climate module and D-117 yield–temperature comparison., fr: Cœur du module Climat et comparaison rendement–température D-117. }
       licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
       size: { en: Small archive (~4 MB compressed)., fr: Petite archive (~4 Mo compressée). }
@@ -264,7 +264,7 @@ roadmap_domains:
     reasons:
       demand: { en: Agrifood-system and farm-gate greenhouse gas emissions totals., fr: Totaux des émissions de gaz à effet de serre des systèmes agroalimentaires et à la ferme. }
       coverage: { en: Global annual series from 1961 (FAO TIER 1)., fr: Séries annuelles mondiales depuis 1961 (FAO TIER 1). }
-      quality: { en: Separate scopes enforced (D-112); flag F forecasts excluded from stories (D-111, owner action 4)., fr: Périmètres distincts imposés (D-112) ; prévisions drapeau F exclues des récits (D-111, action propriétaire 4). }
+      quality: { en: Separate scopes enforced (D-112); flag F forecasts excluded from stories (D-111, owner action 4)., fr: Périmètres distincts imposés (D-112) ; prévisions drapeau F exclues des récits (D-111, action propriétaire 4). }
       relevance: { en: Core of the Climate & Resources module., fr: Cœur du module Climat et ressources. }
       licence: { en: CC BY 4.0 (L-01, cleared)., fr: CC BY 4.0 (L-01, validé). }
       size: { en: Moderate archive (~25 MB compressed)., fr: Archive modérée (~25 Mo compressée). }
@@ -282,7 +282,7 @@ roadmap_domains:
     reasons:
       demand: { en: Satellite land-cover shares (MODIS) complementing reported land use., fr: Occupation des sols par satellite (MODIS) en complément de l’utilisation des terres. }
       coverage: { en: Global annual series from 2001., fr: Séries annuelles mondiales depuis 2001. }
-      quality: { en: Experimental Earth-observation series; excluded from rankings (D-118)., fr: Séries expérimentales d’observation de la Terre ; exclues des classements (D-118). }
+      quality: { en: Experimental Earth-observation series; excluded from rankings (D-118)., fr: Séries expérimentales d’observation de la Terre ; exclues des classements (D-118). }
       relevance: { en: Climate & Resources land-cover context., fr: Contexte d’occupation des sols dans Climat et ressources. }
       licence: { en: Experimental third-party terms review open (L-06, owner action 1)., fr: Examen des conditions tierces expérimentales ouvert (L-06, action propriétaire 1). }
       size: { en: Small archive (~2 MB compressed)., fr: Petite archive (~2 Mo compressée). }
@@ -292,11 +292,11 @@ roadmap_domains:
     priority: deferred
     reasons:
       demand: { en: High demand for bilateral supplier exposure and regional trade flows., fr: Forte demande pour l’exposition aux fournisseurs bilatéraux et les flux régionaux. }
-      coverage: { en: Global reporter–partner matrix; coverage varies by reporter., fr: Matrice mondiale déclarant–partenaire ; couverture variable selon les déclarants. }
-      quality: { en: Reconciliation against TCL totals required; never sum partners to infer totals., fr: Rapprochement avec les totaux TCL requis ; ne jamais sommer les partenaires pour estimer un total. }
+      coverage: { en: Global reporter–partner matrix; coverage varies by reporter., fr: Matrice mondiale déclarant–partenaire ; couverture variable selon les déclarants. }
+      quality: { en: Reconciliation against TCL totals required; never sum partners to infer totals., fr: Rapprochement avec les totaux TCL requis ; ne jamais sommer les partenaires pour estimer un total. }
       relevance: { en: Core local Trade Explorer capability, held local-only pending review., fr: Capacité locale centrale du module Commerce, maintenue locale en attente d’examen. }
       licence: { en: Third-party terms review open (L-02, owner action 12, D-123)., fr: Examen des conditions tierces ouvert (L-02, action propriétaire 12, D-123). }
-      size: { en: Very large archive (>8 GB uncompressed); needs chunked processing., fr: Archive très volumineuse (>8 Go décompressée) ; traitement par lots requis. }
+      size: { en: Very large archive (>8 GB uncompressed); needs chunked processing., fr: Archive très volumineuse (>8 Go décompressée) ; traitement par lots requis. }
   OEA:
     priority: deferred
     reasons:
@@ -343,7 +343,7 @@ roadmap_domains:
       quality: { en: Detailed item taxonomy requires mapping to QCL and FBS., fr: Taxonomie fine nécessitant une correspondance avec QCL et FBS. }
       relevance: { en: Bridges Agriculture, Trade, and Food Security., fr: Relie Agriculture, Commerce et Sécurité alimentaire. }
       licence: { en: Standard FAOSTAT CC BY 4.0 pending domain check., fr: CC BY 4.0 standard FAOSTAT sous réserve de vérification du domaine. }
-      size: { en: Large archive (~120 MB compressed); select key items only., fr: Archive volumineuse (~120 Mo compressée) ; sélectionner uniquement les produits clés. }
+      size: { en: Large archive (~120 MB compressed); select key items only., fr: Archive volumineuse (~120 Mo compressée) ; sélectionner uniquement les produits clés. }
   TI:
     priority: high
     reasons:

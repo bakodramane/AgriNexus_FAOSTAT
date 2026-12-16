@@ -26,6 +26,11 @@ import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import { BUDGETS, bytesByClass, percentile, PROFILES, shellAssetsOf, verdicts } from './perf/stats.mjs';
 
+// The waits below are evaluated inside the page, which the app's Content Security Policy refuses
+// (no 'unsafe-eval'). Only this profiler's contexts set the policy aside; the published page is
+// unchanged, and tests/e2e/security.spec.ts checks it with the policy in force.
+const BYPASS_CSP = true;
+
 const { values: args } = parseArgs({
   options: {
     release: { type: 'string' },
@@ -492,7 +497,7 @@ async function catalogueSearchResponses(page) {
 }
 
 async function profileRun(name, profile, index) {
-  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB' });
+  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB', bypassCSP: BYPASS_CSP });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await throttle(cdp, profile);
@@ -939,7 +944,7 @@ async function collectGc(cdp) {
  * flow/measure filter changes, and records JS heap before, after, and after garbage collection.
  */
 async function tradeStressRun(profile, target) {
-  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB' });
+  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB', bypassCSP: BYPASS_CSP });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await throttle(cdp, profile);
@@ -1073,7 +1078,7 @@ async function tradeStressRun(profile, target) {
 }
 
 async function pageRun(profile, page) {
-  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB' });
+  const context = await browser.newContext({ viewport: profile.viewport, locale: 'en-GB', bypassCSP: BYPASS_CSP });
   const tab = await context.newPage();
   const cdp = await context.newCDPSession(tab);
   await throttle(cdp, profile);

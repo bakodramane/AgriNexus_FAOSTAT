@@ -48,6 +48,9 @@ jobs:
         run: npm run size
       - name: Production allowlist
         run: npm run check:dist
+      # Standard library only, so the runner's own Python is enough.
+      - name: Secret and private-data scan (tracked files and the built site)
+        run: python3 scripts/security_scan.py --dist dist
 
   pipeline:
     name: pipeline (lint, tests, audit, fixture release)

@@ -1,0 +1,6 @@
+[
+  { "name": "urls", "pattern": "https?:\\/\\/\\S+", "placeholder": "URL" },
+  { "name": "placeholders", "pattern": "\\{\\{\\s*\\w+\\s*\\}\\}", "placeholder": "X" },
+  { "name": "clock_times", "pattern": "\\b\\d{1,2}:\\d{2}\\b", "placeholder": "0h0" },
+  { "name": "namespaced_codes", "pattern": "\\b(?:m49|fao|faostat):[A-Za-z0-9_.-]+", "placeholder": "CODE" }
+]

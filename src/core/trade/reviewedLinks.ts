@@ -11,7 +11,7 @@ export const TRADE_SCOPE_ITEMS: readonly string[] = ['15', '27', '31', '56', '16
 export const FOOD_BALANCE_UNMAPPED_NOTES: Readonly<Record<string, LocalisedText>> = {
   '886': {
     en: 'Butter has no food-balance group of its own in FAOSTAT\'s food balances, so no dependency is shown.',
-    fr: 'Le beurre n’a pas de groupe propre dans les bilans alimentaires de FAOSTAT ; aucune dépendance n’est donc affichée.',
+    fr: 'Le beurre n’a pas de groupe propre dans les bilans alimentaires de FAOSTAT\u202f; aucune dépendance n’est donc affichée.',
   },
 };
 
@@ -21,21 +21,21 @@ export const RELATED_PRODUCTION: Readonly<Record<string, { items: readonly strin
     items: ['27'],
     note: {
       en: 'Milled rice has no production series in FAOSTAT. Rice production is reported as paddy (item 27), a different commodity, so the two quantities are not comparable.',
-      fr: 'Le riz usiné n’a pas de série de production dans FAOSTAT. La production de riz est publiée en paddy (produit 27), un autre produit ; les deux quantités ne sont donc pas comparables.',
+      fr: 'Le riz usiné n’a pas de série de production dans FAOSTAT. La production de riz est publiée en paddy (produit 27), un autre produit\u202f; les deux quantités ne sont donc pas comparables.',
     },
   },
   '162': {
     items: ['156'],
     note: {
       en: 'FAOSTAT\'s raw sugar production (item 162) is not in this release. Raw sugar is made from sugar cane and sugar beet; sugar cane (item 156) is a different commodity, so the two quantities are not comparable.',
-      fr: 'La production de sucre brut de FAOSTAT (produit 162) ne figure pas dans cette version. Le sucre brut est tiré de la canne et de la betterave ; la canne à sucre (produit 156) est un autre produit, et les deux quantités ne sont donc pas comparables.',
+      fr: 'La production de sucre brut de FAOSTAT (produit 162) ne figure pas dans cette version. Le sucre brut est tiré de la canne et de la betterave\u202f; la canne à sucre (produit 156) est un autre produit, et les deux quantités ne sont donc pas comparables.',
     },
   },
   '257': {
     items: ['254'],
     note: {
       en: 'FAOSTAT\'s palm oil production (item 257) is not in this release. Palm oil is extracted from oil palm fruit (item 254), a different commodity, so the two quantities are not comparable.',
-      fr: 'La production d’huile de palme de FAOSTAT (produit 257) ne figure pas dans cette version. L’huile de palme est extraite des fruits du palmier à huile (produit 254), un autre produit ; les deux quantités ne sont donc pas comparables.',
+      fr: 'La production d’huile de palme de FAOSTAT (produit 257) ne figure pas dans cette version. L’huile de palme est extraite des fruits du palmier à huile (produit 254), un autre produit\u202f; les deux quantités ne sont donc pas comparables.',
     },
   },
   '870': {

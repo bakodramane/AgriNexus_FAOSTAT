@@ -34,9 +34,9 @@ methods:
       - every input value is numeric with status observed, provisional, estimated, or imputed
       - the World value of the same period exists and is greater than 0
     assumptions:
-      - {en: "FAO’s World total is the denominator as published; it is not recomputed from country values, so country shares need not add up to 100 %.", fr: "Le total mondial de la FAO est le dénominateur tel que publié ; il n’est pas recalculé à partir des valeurs des pays, de sorte que la somme des parts des pays peut différer de 100 %."}
+      - {en: "FAO’s World total is the denominator as published; it is not recomputed from country values, so country shares need not add up to 100 %.", fr: "Le total mondial de la FAO est le dénominateur tel que publié ; il n’est pas recalculé à partir des valeurs des pays, de sorte que la somme des parts des pays peut différer de 100 %."}
     label_template: {en: '{base_label}, share of the world total', fr: '{base_label}, part du total mondial'}
-    definition_template: {en: 'AgriNexus calculation: {base_label} of the area divided by the World total of the same series and year, in per cent. Inputs are FAOSTAT’s published values; regional totals are FAO’s own.', fr: 'Calcul d’AgriNexus : {base_label} de la zone divisée par le total mondial de la même série et de la même année, en pourcentage. Les données d’entrée sont les valeurs publiées par FAOSTAT ; les totaux régionaux sont ceux de la FAO.'}
+    definition_template: {en: 'AgriNexus calculation: {base_label} of the area divided by the World total of the same series and year, in per cent. Inputs are FAOSTAT’s published values; regional totals are FAO’s own.', fr: 'Calcul d’AgriNexus : {base_label} de la zone divisée par le total mondial de la même série et de la même année, en pourcentage. Les données d’entrée sont les valeurs publiées par FAOSTAT ; les totaux régionaux sont ceux de la FAO.'}
     display_precision: 2
     status: experimental
 
@@ -59,10 +59,10 @@ methods:
       - the population of the same area and period exists and is greater than 0
       - the value is in tonnes and the population in thousands of persons
     assumptions:
-      - {en: "Population is FAOSTAT’s annual total population from UN World Population Prospects estimates; projection years are not in the release.", fr: "La population est la population totale annuelle de FAOSTAT, issue des estimations des Perspectives de la population mondiale des Nations Unies ; les années de projection ne figurent pas dans la version."}
-      - {en: "Production per person is not consumption per person; trade and stocks are not taken into account.", fr: "La production par habitant n’est pas la consommation par habitant ; le commerce et les stocks ne sont pas pris en compte."}
+      - {en: "Population is FAOSTAT’s annual total population from UN World Population Prospects estimates; projection years are not in the release.", fr: "La population est la population totale annuelle de FAOSTAT, issue des estimations des Perspectives de la population mondiale des Nations Unies ; les années de projection ne figurent pas dans la version."}
+      - {en: "Production per person is not consumption per person; trade and stocks are not taken into account.", fr: "La production par habitant n’est pas la consommation par habitant ; le commerce et les stocks ne sont pas pris en compte."}
     label_template: {en: '{base_label} per person', fr: '{base_label} par habitant'}
-    definition_template: {en: 'AgriNexus calculation: {base_label} of the area divided by its total population in the same year, in kilograms per person. Inputs are FAOSTAT’s published values.', fr: 'Calcul d’AgriNexus : {base_label} de la zone divisée par sa population totale de la même année, en kilogrammes par habitant. Les données d’entrée sont les valeurs publiées par FAOSTAT.'}
+    definition_template: {en: 'AgriNexus calculation: {base_label} of the area divided by its total population in the same year, in kilograms per person. Inputs are FAOSTAT’s published values.', fr: 'Calcul d’AgriNexus : {base_label} de la zone divisée par sa population totale de la même année, en kilogrammes par habitant. Les données d’entrée sont les valeurs publiées par FAOSTAT.'}
     display_precision: 1
     status: experimental
 
@@ -83,8 +83,8 @@ methods:
       - the area harvested of the same item, area, and period exists and is greater than 0
       - production is in tonnes and area harvested in hectares
     assumptions:
-      - {en: "FAOSTAT publishes its own yield (element 5412) from unrounded data; the recomputed value can differ from it and never replaces it.", fr: "FAOSTAT publie son propre rendement (élément 5412) à partir de données non arrondies ; la valeur recalculée peut en différer et ne le remplace jamais."}
-    definition_template: {en: 'AgriNexus calculation: {base_label} divided by the area harvested of the same crop, area, and year, in kilograms per hectare. FAOSTAT’s published yield (QCL element 5412) is a separate series and is not replaced.', fr: 'Calcul d’AgriNexus : {base_label} divisée par la superficie récoltée de la même culture, de la même zone et de la même année, en kilogrammes par hectare. Le rendement publié par FAOSTAT (QCL, élément 5412) est une série distincte et n’est pas remplacé.'}
+      - {en: "FAOSTAT publishes its own yield (element 5412) from unrounded data; the recomputed value can differ from it and never replaces it.", fr: "FAOSTAT publie son propre rendement (élément 5412) à partir de données non arrondies ; la valeur recalculée peut en différer et ne le remplace jamais."}
+    definition_template: {en: 'AgriNexus calculation: {base_label} divided by the area harvested of the same crop, area, and year, in kilograms per hectare. FAOSTAT’s published yield (QCL element 5412) is a separate series and is not replaced.', fr: 'Calcul d’AgriNexus : {base_label} divisée par la superficie récoltée de la même culture, de la même zone et de la même année, en kilogrammes par hectare. Le rendement publié par FAOSTAT (QCL, élément 5412) est une série distincte et n’est pas remplacé.'}
     display_precision: 0
     status: experimental
 
@@ -100,7 +100,7 @@ methods:
       - all 12 months of the year are present, numeric, and have status observed, provisional, estimated, or imputed
       - the input series is monthly
     assumptions:
-      - {en: "An unweighted mean of monthly index values; a year with any month missing has no value (Zero Hunger Explorer accepted 6 months).", fr: "Moyenne non pondérée des valeurs mensuelles de l’indice ; une année où un mois manque n’a pas de valeur (Zero Hunger Explorer acceptait 6 mois)."}
+      - {en: "An unweighted mean of monthly index values; a year with any month missing has no value (Zero Hunger Explorer accepted 6 months).", fr: "Moyenne non pondérée des valeurs mensuelles de l’indice ; une année où un mois manque n’a pas de valeur (Zero Hunger Explorer acceptait 6 mois)."}
     display_precision: 1
     status: experimental
 
@@ -110,7 +110,7 @@ methods:
     roles: [exports, imports]
     theme: trade.balance
     input_domain: tcl
-    label: {en: "Trade balance: exports minus imports", fr: "Solde commercial : exportations moins importations"}
+    label: {en: "Trade balance: exports minus imports", fr: "Solde commercial : exportations moins importations"}
     formula: balance = exports[area, period] − imports[area, period], both from the reporter's TCL totals, in the unit of both
     unit_conversions: []
     denominator: null
@@ -118,17 +118,17 @@ methods:
       - every input value is numeric with status observed, provisional, estimated, or imputed
       - exports and imports exist for the same item, area, and period, in the same unit
     assumptions:
-      - {en: "Both totals are as the area reports them to FAOSTAT (TCL), from its own perspective; a partner's mirror figures are not used.", fr: "Les deux totaux sont tels que la zone les déclare à FAOSTAT (TCL), de son propre point de vue ; les données miroirs des partenaires ne sont pas utilisées."}
+      - {en: "Both totals are as the area reports them to FAOSTAT (TCL), from its own perspective; a partner's mirror figures are not used.", fr: "Les deux totaux sont tels que la zone les déclare à FAOSTAT (TCL), de son propre point de vue ; les données miroirs des partenaires ne sont pas utilisées."}
       - {en: "Values are in nominal current US dollars, not adjusted for inflation or exchange rates.", fr: "Les valeurs sont en dollars des États-Unis courants, non corrigés de l’inflation ni des taux de change."}
     variants:
       value:
         elements: {exports: '5922', imports: '5622'}
-        label: {en: 'Trade balance (value), {name}', fr: 'Solde commercial (valeur) : {name}'}
-        definition: {en: 'AgriNexus calculation: export value minus import value of {name}, as each area reports them to FAOSTAT (TCL), in thousand US dollars (nominal, current). A negative value means imports exceed exports. The published import and export series are not replaced.', fr: 'Calcul d’AgriNexus : valeur des exportations moins valeur des importations de {name}, telles que chaque zone les déclare à FAOSTAT (TCL), en milliers de dollars des États-Unis (courants, nominaux). Une valeur négative signifie que les importations dépassent les exportations. Les séries publiées des importations et des exportations ne sont pas remplacées.'}
+        label: {en: 'Trade balance (value), {name}', fr: 'Solde commercial (valeur) : {name}'}
+        definition: {en: 'AgriNexus calculation: export value minus import value of {name}, as each area reports them to FAOSTAT (TCL), in thousand US dollars (nominal, current). A negative value means imports exceed exports. The published import and export series are not replaced.', fr: 'Calcul d’AgriNexus : valeur des exportations moins valeur des importations de {name}, telles que chaque zone les déclare à FAOSTAT (TCL), en milliers de dollars des États-Unis (courants, nominaux). Une valeur négative signifie que les importations dépassent les exportations. Les séries publiées des importations et des exportations ne sont pas remplacées.'}
       quantity:
         elements: {exports: '5910', imports: '5610'}
-        label: {en: 'Trade balance (quantity), {name}', fr: 'Solde commercial (quantité) : {name}'}
-        definition: {en: 'AgriNexus calculation: export quantity minus import quantity of {name}, as each area reports them to FAOSTAT (TCL), in tonnes. A negative value means imports exceed exports. The published import and export series are not replaced.', fr: 'Calcul d’AgriNexus : quantité exportée moins quantité importée de {name}, telles que chaque zone les déclare à FAOSTAT (TCL), en tonnes. Une valeur négative signifie que les importations dépassent les exportations. Les séries publiées des importations et des exportations ne sont pas remplacées.'}
+        label: {en: 'Trade balance (quantity), {name}', fr: 'Solde commercial (quantité) : {name}'}
+        definition: {en: 'AgriNexus calculation: export quantity minus import quantity of {name}, as each area reports them to FAOSTAT (TCL), in tonnes. A negative value means imports exceed exports. The published import and export series are not replaced.', fr: 'Calcul d’AgriNexus : quantité exportée moins quantité importée de {name}, telles que chaque zone les déclare à FAOSTAT (TCL), en tonnes. Une valeur négative signifie que les importations dépassent les exportations. Les séries publiées des importations et des exportations ne sont pas remplacées.'}
     display_precision: 0
     status: experimental
 
@@ -138,7 +138,7 @@ methods:
     roles: [value, quantity]
     theme: trade.unit_value
     input_domain: tcl
-    label: {en: "Unit value: trade value divided by quantity", fr: "Valeur unitaire : valeur des échanges divisée par la quantité"}
+    label: {en: "Unit value: trade value divided by quantity", fr: "Valeur unitaire : valeur des échanges divisée par la quantité"}
     formula: unit_value = value[area, period] (1000 USD) × 1000 / quantity[area, period] (t), in USD per tonne, same item and flow
     unit: USD/t
     unit_conversions:
@@ -150,17 +150,17 @@ methods:
       - the quantity of the same item, flow, area, and period exists and is greater than 0
       - the value is in thousand US dollars and the quantity in tonnes
     assumptions:
-      - {en: "A unit value averages every quality and origin traded in the year; it is not a market price.", fr: "Une valeur unitaire fait la moyenne de toutes les qualités et origines échangées dans l’année ; ce n’est pas un prix de marché."}
+      - {en: "A unit value averages every quality and origin traded in the year; it is not a market price.", fr: "Une valeur unitaire fait la moyenne de toutes les qualités et origines échangées dans l’année ; ce n’est pas un prix de marché."}
       - {en: "Values are in nominal current US dollars, not adjusted for inflation or exchange rates.", fr: "Les valeurs sont en dollars des États-Unis courants, non corrigés de l’inflation ni des taux de change."}
     variants:
       import:
         elements: {value: '5622', quantity: '5610'}
-        label: {en: 'Unit value of imports, {name}', fr: 'Valeur unitaire des importations : {name}'}
-        definition: {en: 'AgriNexus calculation: import value of {name} (thousand US dollars) × 1000 divided by import quantity (tonnes), for the same area and year, in US dollars per tonne (nominal, current). FAOSTAT’s published value and quantity are not replaced.', fr: 'Calcul d’AgriNexus : valeur des importations de {name} (milliers de dollars des États-Unis) × 1000 divisée par la quantité importée (tonnes), pour la même zone et la même année, en dollars des États-Unis par tonne (courants, nominaux). La valeur et la quantité publiées par FAOSTAT ne sont pas remplacées.'}
+        label: {en: 'Unit value of imports, {name}', fr: 'Valeur unitaire des importations : {name}'}
+        definition: {en: 'AgriNexus calculation: import value of {name} (thousand US dollars) × 1000 divided by import quantity (tonnes), for the same area and year, in US dollars per tonne (nominal, current). FAOSTAT’s published value and quantity are not replaced.', fr: 'Calcul d’AgriNexus : valeur des importations de {name} (milliers de dollars des États-Unis) × 1000 divisée par la quantité importée (tonnes), pour la même zone et la même année, en dollars des États-Unis par tonne (courants, nominaux). La valeur et la quantité publiées par FAOSTAT ne sont pas remplacées.'}
       export:
         elements: {value: '5922', quantity: '5910'}
-        label: {en: 'Unit value of exports, {name}', fr: 'Valeur unitaire des exportations : {name}'}
-        definition: {en: 'AgriNexus calculation: export value of {name} (thousand US dollars) × 1000 divided by export quantity (tonnes), for the same area and year, in US dollars per tonne (nominal, current). FAOSTAT’s published value and quantity are not replaced.', fr: 'Calcul d’AgriNexus : valeur des exportations de {name} (milliers de dollars des États-Unis) × 1000 divisée par la quantité exportée (tonnes), pour la même zone et la même année, en dollars des États-Unis par tonne (courants, nominaux). La valeur et la quantité publiées par FAOSTAT ne sont pas remplacées.'}
+        label: {en: 'Unit value of exports, {name}', fr: 'Valeur unitaire des exportations : {name}'}
+        definition: {en: 'AgriNexus calculation: export value of {name} (thousand US dollars) × 1000 divided by export quantity (tonnes), for the same area and year, in US dollars per tonne (nominal, current). FAOSTAT’s published value and quantity are not replaced.', fr: 'Calcul d’AgriNexus : valeur des exportations de {name} (milliers de dollars des États-Unis) × 1000 divisée par la quantité exportée (tonnes), pour la même zone et la même année, en dollars des États-Unis par tonne (courants, nominaux). La valeur et la quantité publiées par FAOSTAT ne sont pas remplacées.'}
     display_precision: 0
     status: experimental
 
@@ -172,23 +172,23 @@ methods:
     input_domain: fbs
     elements: {production: '5511', imports: '5611', exports: '5911'}
     geo_types: [country, territory, historical]
-    label: {en: "Import dependency: imports over production plus imports minus exports", fr: "Dépendance aux importations : importations rapportées à la production plus les importations moins les exportations"}
+    label: {en: "Import dependency: imports over production plus imports minus exports", fr: "Dépendance aux importations : importations rapportées à la production plus les importations moins les exportations"}
     formula: import_dependency = 100 × imports[area, period] / (production + imports − exports)[area, period], all three from the same FBS group, in thousand tonnes
     unit: '%'
     unit_conversions: []
     input_units: {production: 1000 t, imports: 1000 t, exports: 1000 t}
-    denominator: {en: "Production plus imports minus exports of the same food-balance group, area, and year (FAOSTAT FBS); stock variation is left out", fr: "Production plus importations moins exportations du même groupe des bilans alimentaires, de la même zone et de la même année (FAOSTAT FBS) ; la variation des stocks n’est pas prise en compte"}
+    denominator: {en: "Production plus imports minus exports of the same food-balance group, area, and year (FAOSTAT FBS); stock variation is left out", fr: "Production plus importations moins exportations du même groupe des bilans alimentaires, de la même zone et de la même année (FAOSTAT FBS) ; la variation des stocks n’est pas prise en compte"}
     validity_checks:
       - every input value is numeric with status observed, provisional, estimated, or imputed
       - production, imports, and exports exist for the same group, area, and period, and none is negative
       - production plus imports minus exports is greater than 0
       - the area is a country, territory, or historical area (never a regional or world aggregate)
     assumptions:
-      - {en: "Food Trade Navigator’s definition. It is not FAOSTAT’s cereal import dependency ratio (food security indicator 21035), which covers all cereals, takes stock variation into account, and is a three-year average; the two are kept apart.", fr: "Définition de Food Trade Navigator. Ce n’est pas le taux de dépendance des importations céréalières de FAOSTAT (indicateur de sécurité alimentaire 21035), qui couvre toutes les céréales, tient compte de la variation des stocks et est une moyenne sur trois ans ; les deux sont tenus séparés."}
-      - {en: "A value above 100 % is kept: it occurs when exports exceed production, for example where imports are re-exported.", fr: "Une valeur supérieure à 100 % est conservée : elle apparaît lorsque les exportations dépassent la production, par exemple lorsque des importations sont réexportées."}
-      - {en: "A food-balance group covers more than one traded item (for example wheat and its products in grain equivalent); the ratio describes the group.", fr: "Un groupe des bilans alimentaires couvre plus d’un produit échangé (par exemple le blé et ses produits en équivalent grain) ; le ratio décrit le groupe."}
-    item_label: {en: 'Import dependency (food balance), {name}', fr: 'Dépendance aux importations (bilan alimentaire) : {name}'}
-    item_definition: {en: 'AgriNexus calculation (Food Trade Navigator’s definition): import quantity of the food-balance group {name} divided by its production plus imports minus exports, for the same area and year, in per cent; all three are FAOSTAT food-balance quantities (FBS). Values above 100 % are kept. This is not FAOSTAT’s cereal import dependency ratio (food security indicator 21035).', fr: 'Calcul d’AgriNexus (définition de Food Trade Navigator) : quantité importée du groupe des bilans alimentaires {name} divisée par sa production plus les importations moins les exportations, pour la même zone et la même année, en pourcentage ; les trois sont des quantités des bilans alimentaires de FAOSTAT (FBS). Les valeurs supérieures à 100 % sont conservées. Ce n’est pas le taux de dépendance des importations céréalières de FAOSTAT (indicateur de sécurité alimentaire 21035).'}
+      - {en: "Food Trade Navigator’s definition. It is not FAOSTAT’s cereal import dependency ratio (food security indicator 21035), which covers all cereals, takes stock variation into account, and is a three-year average; the two are kept apart.", fr: "Définition de Food Trade Navigator. Ce n’est pas le taux de dépendance des importations céréalières de FAOSTAT (indicateur de sécurité alimentaire 21035), qui couvre toutes les céréales, tient compte de la variation des stocks et est une moyenne sur trois ans ; les deux sont tenus séparés."}
+      - {en: "A value above 100 % is kept: it occurs when exports exceed production, for example where imports are re-exported.", fr: "Une valeur supérieure à 100 % est conservée : elle apparaît lorsque les exportations dépassent la production, par exemple lorsque des importations sont réexportées."}
+      - {en: "A food-balance group covers more than one traded item (for example wheat and its products in grain equivalent); the ratio describes the group.", fr: "Un groupe des bilans alimentaires couvre plus d’un produit échangé (par exemple le blé et ses produits en équivalent grain) ; le ratio décrit le groupe."}
+    item_label: {en: 'Import dependency (food balance), {name}', fr: 'Dépendance aux importations (bilan alimentaire) : {name}'}
+    item_definition: {en: 'AgriNexus calculation (Food Trade Navigator’s definition): import quantity of the food-balance group {name} divided by its production plus imports minus exports, for the same area and year, in per cent; all three are FAOSTAT food-balance quantities (FBS). Values above 100 % are kept. This is not FAOSTAT’s cereal import dependency ratio (food security indicator 21035).', fr: 'Calcul d’AgriNexus (définition de Food Trade Navigator) : quantité importée du groupe des bilans alimentaires {name} divisée par sa production plus les importations moins les exportations, pour la même zone et la même année, en pourcentage ; les trois sont des quantités des bilans alimentaires de FAOSTAT (FBS). Les valeurs supérieures à 100 % sont conservées. Ce n’est pas le taux de dépendance des importations céréalières de FAOSTAT (indicateur de sécurité alimentaire 21035).'}
     display_precision: 1
     status: experimental
 
@@ -200,23 +200,23 @@ methods:
     input_domain: fbs
     elements: {production: '5511', imports: '5611', exports: '5911'}
     geo_types: [country, territory, historical]
-    label: {en: "Self-sufficiency: production over production plus imports minus exports", fr: "Autosuffisance : production rapportée à la production plus les importations moins les exportations"}
+    label: {en: "Self-sufficiency: production over production plus imports minus exports", fr: "Autosuffisance : production rapportée à la production plus les importations moins les exportations"}
     formula: self_sufficiency = 100 × production[area, period] / (production + imports − exports)[area, period], all three from the same FBS group, in thousand tonnes
     unit: '%'
     unit_conversions: []
     input_units: {production: 1000 t, imports: 1000 t, exports: 1000 t}
-    denominator: {en: "Production plus imports minus exports of the same food-balance group, area, and year (FAOSTAT FBS); stock variation is left out", fr: "Production plus importations moins exportations du même groupe des bilans alimentaires, de la même zone et de la même année (FAOSTAT FBS) ; la variation des stocks n’est pas prise en compte"}
+    denominator: {en: "Production plus imports minus exports of the same food-balance group, area, and year (FAOSTAT FBS); stock variation is left out", fr: "Production plus importations moins exportations du même groupe des bilans alimentaires, de la même zone et de la même année (FAOSTAT FBS) ; la variation des stocks n’est pas prise en compte"}
     validity_checks:
       - every input value is numeric with status observed, provisional, estimated, or imputed
       - production, imports, and exports exist for the same group, area, and period, and none is negative
       - production plus imports minus exports is greater than 0
       - the area is a country, territory, or historical area (never a regional or world aggregate)
     assumptions:
-      - {en: "Food Trade Navigator’s definition; stock variation is left out of the denominator.", fr: "Définition de Food Trade Navigator ; la variation des stocks n’est pas prise en compte au dénominateur."}
-      - {en: "A value above 100 % is kept: it occurs when exports exceed imports (a net exporter).", fr: "Une valeur supérieure à 100 % est conservée : elle apparaît lorsque les exportations dépassent les importations (exportateur net)."}
-      - {en: "A food-balance group covers more than one traded item; the ratio describes the group.", fr: "Un groupe des bilans alimentaires couvre plus d’un produit échangé ; le ratio décrit le groupe."}
-    item_label: {en: 'Self-sufficiency (food balance), {name}', fr: 'Autosuffisance (bilan alimentaire) : {name}'}
-    item_definition: {en: 'AgriNexus calculation (Food Trade Navigator’s definition): production of the food-balance group {name} divided by its production plus imports minus exports, for the same area and year, in per cent; all three are FAOSTAT food-balance quantities (FBS). Values above 100 % are kept.', fr: 'Calcul d’AgriNexus (définition de Food Trade Navigator) : production du groupe des bilans alimentaires {name} divisée par sa production plus les importations moins les exportations, pour la même zone et la même année, en pourcentage ; les trois sont des quantités des bilans alimentaires de FAOSTAT (FBS). Les valeurs supérieures à 100 % sont conservées.'}
+      - {en: "Food Trade Navigator’s definition; stock variation is left out of the denominator.", fr: "Définition de Food Trade Navigator ; la variation des stocks n’est pas prise en compte au dénominateur."}
+      - {en: "A value above 100 % is kept: it occurs when exports exceed imports (a net exporter).", fr: "Une valeur supérieure à 100 % est conservée : elle apparaît lorsque les exportations dépassent les importations (exportateur net)."}
+      - {en: "A food-balance group covers more than one traded item; the ratio describes the group.", fr: "Un groupe des bilans alimentaires couvre plus d’un produit échangé ; le ratio décrit le groupe."}
+    item_label: {en: 'Self-sufficiency (food balance), {name}', fr: 'Autosuffisance (bilan alimentaire) : {name}'}
+    item_definition: {en: 'AgriNexus calculation (Food Trade Navigator’s definition): production of the food-balance group {name} divided by its production plus imports minus exports, for the same area and year, in per cent; all three are FAOSTAT food-balance quantities (FBS). Values above 100 % are kept.', fr: 'Calcul d’AgriNexus (définition de Food Trade Navigator) : production du groupe des bilans alimentaires {name} divisée par sa production plus les importations moins les exportations, pour la même zone et la même année, en pourcentage ; les trois sont des quantités des bilans alimentaires de FAOSTAT (FBS). Les valeurs supérieures à 100 % sont conservées.'}
     display_precision: 1
     status: experimental
 
@@ -293,7 +293,7 @@ series:
   annual_mean_of_months:
     - series: faostat.cp.23013.6125
       label: {en: 'Food consumer price index (2015 = 100), annual mean', fr: 'Indice des prix à la consommation des produits alimentaires (2015 = 100), moyenne annuelle'}
-      definition: {en: 'AgriNexus calculation: the unweighted mean of FAOSTAT’s 12 published monthly values of the food consumer price index (2015 = 100) for the year. A year with any month missing has no value. The monthly series stays published.', fr: 'Calcul d’AgriNexus : moyenne non pondérée des 12 valeurs mensuelles de l’indice des prix à la consommation des produits alimentaires (2015 = 100) publiées par FAOSTAT pour l’année. Une année où un mois manque n’a pas de valeur. La série mensuelle reste publiée.'}
+      definition: {en: 'AgriNexus calculation: the unweighted mean of FAOSTAT’s 12 published monthly values of the food consumer price index (2015 = 100) for the year. A year with any month missing has no value. The monthly series stays published.', fr: 'Calcul d’AgriNexus : moyenne non pondérée des 12 valeurs mensuelles de l’indice des prix à la consommation des produits alimentaires (2015 = 100) publiées par FAOSTAT pour l’année. Une année où un mois manque n’a pas de valeur. La série mensuelle reste publiée.'}
   trade_balance:
   # Food Trade Navigator's eleven items (TCL). The item aggregates 1882 and 1944 are left out: a unit value
   # or balance over many products mixes them. Names are the item part of the TCL register labels.
