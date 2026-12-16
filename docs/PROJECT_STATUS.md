@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 15 December 2026, M6-02 security controls. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 16 December 2026, M6-03 rights and notices. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M6 — Release candidate (M6-01 and M6-02 done; M6-03 next).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
+**M6 — Release candidate (M6-01 to M6-03 done; M6-04 next).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 17 remain open.
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,57 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M6-03 Published-data rights and notices (done)
+
+Requirements `R-DATA-04`, `R-REL-05`, `R-BRAND-02` to `R-BRAND-04`, and D-07; decision D-135. This task read and recorded. It cleared nothing, excluded nothing that `-18` holds, and closed no owner action.
+
+- **Rights review:** `docs/LICENCE_REGISTER.md`, "M6-03 publication review", with what was read, when, and what was not.
+
+| Dataset in `-18` | Verdict |
+|---|---|
+| FAOSTAT core (L-01) | Publish with recorded caveat (action 18) |
+| Annual population, OA (L-03) | Publish with recorded caveat; **licence label to correct before launch** (action 19) |
+| Cost and affordability of a healthy diet (L-05) | Publish with recorded caveat (actions 1 and 18) |
+| Land cover, MODIS (L-06) | Publish with recorded caveat (action 1) |
+| Child malnutrition estimates (L-07) | Publish with recorded caveat; **owner to judge UNICEF's website notice** (action 10) |
+| Natural Earth (L-12) | Publish |
+| UN M49 (L-13) | Publish with recorded caveat (action 1) |
+| TM (L-02), L-08 to L-11 | Exclude; absent from `-18` |
+
+- **Third-party code:** the build writes `dist/THIRD_PARTY_NOTICES.txt` for 37 production packages and the bundler; all are under MIT, ISC, BSD, Apache-2.0, or 0BSD. No copyleft or unknown licence. `NOTICE` gained the partly ported files it did not name.
+- **Disclaimer and citations:** `tests/e2e/attribution.spec.ts` checks one series of every domain in EN and FR: catalogue detail, metadata download, and the exported map image. The existing tests cover every module's footer and the Build hub. Citation text itself is English in both languages. `dist/` with `-18` holds no image file, so no logo.
+- **Found, not changed:** for the monthly consumer price index series, which no map shows, the catalogue's "Open in" link opens another indicator.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck`, `lint`, `schemas:check` | pass |
+| `npm test` | 802 passed, 1 skipped |
+| `npm run recipes:test` | pass; R skipped (not installed) |
+| `pytest pipeline/tests` | 770 passed, 13 skipped |
+| `ruff check` and `format --check` (pipeline) | pass |
+| `build`, `size`, `check:dist` | pass; initial shell 173.4 KiB gzip; 61 files |
+| `check:dist` (with the notice check) on `dist/` with `-18` staged | pass, 2,601 files |
+| Secret and private-data scan | tracked files 0, `dist/` 0, `dist/` with `-18` staged 0 |
+| `npm run e2e -- --workers=2` | 304 passed, 110 skipped |
+| `attribution.spec.ts` on `-18` | 70 passed |
+| `npm audit`, `pip-audit` | no vulnerabilities |
+
+### For the M6-08 launch checklist
+
+Each needs the owner to accept it, or act, before launch.
+
+1. UNICEF's data portal terms are unread (403). unicef.org/legal restricts reuse of UNICEF web material without written permission (action 10).
+2. WHO's data terms limit use to public health purposes; whether they cover JME is not established (action 10).
+3. FAO flags third-party restrictions for CP, FS, GT, QCL, RFN, RP, and CAHD; those third parties' terms are largely unread (action 18).
+4. OA is labelled CC BY 4.0; FAO's OA metadata says CC BY 3.0 IGO (action 19).
+5. CAHD's citation does not name the World Bank, and the ICP data terms are unread (action 1).
+6. MODIS terms on NASA's pages are unread (403); FAO states the producers distribute under CC BY 4.0, while the app still says "not yet verified" (action 1).
+7. WUP 2018 terms are unread; the UN site reserves rights over its web materials, including the M49 pages (action 1).
+8. FAO's per-dataset catalogue pages are still unread (action 1).
+9. Image captions do not carry the full citation.
+
+**Not run here:** the R recipe (R is not installed; the CI `recipes` job runs it), the M6-04 manual accessibility pass, the M6-05 performance runs, a rebuild of `-18`, and deployment.
 
 ## M6-02 Security controls (done)
 
@@ -2005,7 +2056,7 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 
 ## Owner actions (open)
 
-1. **Evidence follow-up (non-blocking):** rows L-03 to L-11 and L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset. L-12 (Natural Earth) evidence was recorded in M1-09, and L-02 (TM) in M3-03 (see action 12). M4-01 recorded FAO's bulk catalogue entries for ET, GT, SDGB (L-01), and LC (L-06); FAO's per-dataset catalogue pages for them, and the terms of LC's third-party land cover products, are still to read.
+1. **Evidence follow-up (non-blocking):** rows L-03 to L-11 and L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset. L-12 (Natural Earth) evidence was recorded in M1-09, and L-02 (TM) in M3-03 (see action 12). M4-01 recorded FAO's bulk catalogue entries for ET, GT, SDGB (L-01), and LC (L-06); FAO's per-dataset catalogue pages for them, and the terms of LC's third-party land cover products, are still to read. **M6-03 (16 December 2026):** FAOSTAT's metadata pages were read for every domain in `-18`. For LC, FAO states that the four source datasets are distributed under CC BY 4.0 by their producers; NASA's pages refuse automated reads (403). The World Bank's default data licence (CC BY 4.0) and WPP 2024 (CC BY 3.0 IGO) were read; the ICP data terms and WUP 2018 were not.
 2. **IPC/CH:** supply an IPC API token as a GitHub Actions secret if IPC data is wanted (P1).
 3. **Later hosts:** `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when climate rainfall work starts (M7; the M4 plan does not need them).
 4. **Flag F and manual refreshes.** Confirm the flag F proposal for emissions (D-09, D-111). Where forecasts are admitted, keep the value, flag, and status in tables and exclude the row from rankings and change maps by default. The current enteric period limit stays at 2024. Manual-only data refreshes (D-14) also remain proposed.
@@ -2014,18 +2065,20 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 7. **Local real release (if you built one in M1-09):** delete `releases/2026-12-qcl-cereals-1` and rebuild it with `agrinexus release --config config/releases/2026-12-qcl-cereals-1.yaml`. The builder refuses different content under an existing id, and the boundaries are now TopoJSON (contracts 1.3.0). Nothing was published, so no public URL changes.
 8. **OEA projection start year (non-blocking):** ilostat.ilo.org blocks automated reads (bot challenge), so the year ILOSTAT's modelled employment estimates (ILOEST) turn into projections could not be verified. Either supply that year with its source (a page or PDF from ILO), or approve leaving OEA out until a later task. OEA is otherwise ready: its sex and source dimensions are carried.
 9. **FIES confidence level (non-blocking, D-42):** FAO's FIES bounds are published with `level: null` because no FAO page read in this session states the level. If you know of FAO documentation that does (for example the FAOSTAT FS metadata or a SOFI annex), send the link; the register's `bounds.level` then carries it.
-10. **UNICEF terms of use (non-blocking, D-47, L-07):** data.unicef.org blocks automated reads (bot challenge), so the JME terms could not be read. JME is published under your OD-01 permission, named "UNICEF terms of use not yet verified". If you can send the terms page (or a saved copy), its licence and link replace that wording.
+10. **UNICEF terms of use (non-blocking, D-47, L-07):** data.unicef.org blocks automated reads (bot challenge), so the JME terms could not be read. JME is published under your OD-01 permission, named "UNICEF terms of use not yet verified". If you can send the terms page (or a saved copy), its licence and link replace that wording. **M6-03 (16 December 2026):** data.unicef.org still answers 403, so the data terms remain unread; saving the page by hand would settle it. The general notice at https://www.unicef.org/legal **was** read: it prohibits use of "UNICEF Internet material for any purpose" without prior written permission. Whether it covers data from the SDMX API is not established. WHO's data terms (public health purposes) were also read. Decide whether JME stays in the first release.
 
 11. **GPU measurement (non-blocking, ADR 0005):** M3-11 measured the interactive map on this Windows 11 laptop's Intel Graphics GPU (`ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)`, Chrome `159.0.8154.58`, `docs/perf/2026-12-12-m3-11-gpu.json`): desktop unthrottled filter response is **p50 31 ms, p95 80 ms** (simple SVG p50 30 ms, p95 90 ms; Egypt trade-flows cold p50 1,331 ms; Belgium trade-dense cold p50 1,321 ms). Under 4× CDP CPU throttling in full Chrome `--headless=new` on Windows, both maps hit periodic frame-pacing stalls (interactive p95 976 ms, simple SVG p95 776 ms), whereas Playwright's `chromium_headless_shell` passes at 187 ms interactive / 107 ms simple. Left open for the owner to review and close.
-12. **TM third-party terms (before any public release carries bilateral flows; L-02, D-15, D-123):** FAO's TM page (read 2026-12-11) licenses TM under CC BY 4.0 but says data from UNSD and Eurostat "might be subject to additional restrictions" and points to https://comtrade.un.org/licenseagreement.html and https://ec.europa.eu/eurostat/help/copyright-notice. Those hosts are not allowed in this environment, so they were not read. Either confirm that OD-01 covers TM with this caveat, or allow those two hosts so the terms can be read and recorded. Bilateral flows, regional shares, and partner CSVs stay in local releases only until resolved, enforced by `scripts/check-dist.mjs` and `config/publish-allowlist.json` (M5-01, D-123).
+12. **TM third-party terms (before any public release carries bilateral flows; L-02, D-15, D-123):** FAO's TM page (read 2026-12-11) licenses TM under CC BY 4.0 but says data from UNSD and Eurostat "might be subject to additional restrictions" and points to https://comtrade.un.org/licenseagreement.html and https://ec.europa.eu/eurostat/help/copyright-notice. Those hosts are not allowed in this environment, so they were not read. Either confirm that OD-01 covers TM with this caveat, or allow those two hosts so the terms can be read and recorded. Bilateral flows, regional shares, and partner CSVs stay in local releases only until resolved, enforced by `scripts/check-dist.mjs` and `config/publish-allowlist.json` (M5-01, D-123). **M6-03 (16 December 2026), evidence only, TM not cleared:** UN Comtrade's licence (now https://comtradeplus.un.org/LicenseAgreement) and re-dissemination policy say the data are for internal use and may not be re-disseminated without UNSD's permission, with exceptions. Eurostat (https://ec.europa.eu/eurostat/help/copyright-notice) authorises reuse with acknowledgement, with exceptions that bar commercial reuse of some data.
 13. **"Build with FAOSTAT" hub and recipe naming (non-blocking until M6 public release; R-BRAND-01, R-BRAND-03, D-12, D-122):** confirm that descriptive use of "FAOSTAT" in the "Build with FAOSTAT" hub name, navigation label, and recipe titles (with explicit non-endorsement wording) is acceptable, or specify an alternative title before public release.
 14. **Preset 5 default: 25 % reduction or full loss (100 %) of one supplier (non-blocking, M5-05/M5-06, D-127):** confirm whether Story preset 5 (`trade-exposure`) should default to a 25 % hypothetical supplier reduction (current default) or a full 100 % loss of one supplier.
 15. **Manual accessibility pass (M6-04, before public release):** with the candidate build, follow the short script in the M6 plan using NVDA with Firefox on the map/table alternative, period slider, Compare chart, and profile; use VoiceOver on iOS or Mac if available. Check a physical phone at 360 px with 200 % text. Record device, browser, assistive technology, reading order, focus, labels, and failures; an agent records automated zoom, reduced-motion, forced-colours, keyboard, and axe results separately. Do not mark the Accessibility gate passed without the manual evidence or an explicit owner-accepted exception.
 16. **Pages setup and deployment approval (M6-09/M6-10, before public release):** after the deployment dry run, complete the numbered Pages setup in `docs/IMPLEMENTATION_PLAN.md` (GitHub Actions source, protected `github-pages` environment with owner review, branch checks, approved asset and checksum), then approve the exact deployment and rollback demonstration. No Pages setting, environment, secret, public deployment, or old-site redirect has been changed in this planning PR.
-17. **Git history holds a local path (non-blocking until the repository is promoted publicly; M6-02).** Past versions of two documentation files hold one Windows home path, with this machine's account name, in 4 added lines. The current files are clean and no secret was found. To see the files, run `python scripts/security_scan.py --history --locations`. Either accept it, or ask for a history rewrite, which changes every later commit hash and needs a force push; nothing has been rewritten. Commit metadata also carries 2 author or committer addresses, as usual for Git.
+17. **Git history holds a local path (owner decision; the repository is already public; M6-02).** Past versions of two documentation files hold one Windows home path, with this machine's account name, in 4 added lines. The current files are clean and no secret was found. To see the files, run `python scripts/security_scan.py --history --locations`. The repository is already public on GitHub, so those old commits are already visible. Either accept that, or ask for a history rewrite, which changes every later commit hash and needs a force push; a rewrite would not remove copies already in forks, clones, or caches. Nothing has been rewritten. Commit metadata also carries 2 author or committer addresses, as usual for Git.
+18. **Third-party caveats on other FAOSTAT domains (before public release; L-01, L-05; M6-03).** FAO's metadata for CP, FS, GT, QCL, RFN, RP, and CAHD says third-party data "might be subject to additional restrictions", the same form of words that holds TM back under action 12. `-18` carries these domains, and no citation mentions it. Decide whether they publish as they are, with an added note, or wait for the third parties' terms to be read.
+19. **OA licence label (before public release; L-03; M6-03).** The app and exports say CC BY 4.0; FAO's OA metadata, read 16 December 2026, says CC BY 3.0 IGO (as does the UN's WPP 2024). Approve correcting `config/licences.yaml`, which needs a rebuild.
 
 ## Next
 
-**M6-03 — Published-data rights and notices.** Review every candidate dataset against `docs/LICENCE_REGISTER.md`, verify `NOTICE` and the shipped third-party notices, and check the bilingual no-endorsement disclaimer, as set out in `docs/IMPLEMENTATION_PLAN.md`.
+**M6-04 — Accessibility review.** Re-run axe and keyboard flows on the candidate, find the cause of the intermittent simple-map keyboard test, and give the owner the manual script, as set out in `docs/IMPLEMENTATION_PLAN.md`.
 
-Owner actions 1, 4, 6, and 8 to 17 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.
+Owner actions 1, 4, 6, and 8 to 19 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.

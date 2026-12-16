@@ -64,6 +64,35 @@ Ported in part:
   frontend/src/state/presets.ts (MIT) at the same commit. Changed: canonical release
   series, native reporting periods, EN/FR notes, and the Africa scope (M4-06).
 
+Further files that reuse upstream code, rules, wording, or test vectors. Commits are those above:
+AgriWorld ee36c4a (MIT), Zero Hunger Explorer 57f67c3 (Apache-2.0), Food Trade Navigator bc39137
+(Apache-2.0), and AgriClimate Explorer 91c7983 (MIT). Upstream paths and changes are in each header.
+
+- AgriWorld and AgriClimate Explorer (ee36c4a, 91c7983): pipeline/src/agrinexus/archive.py,
+  pipeline/src/agrinexus/faostat.py, pipeline/src/agrinexus/net.py, pipeline/tests/test_archive.py,
+  pipeline/tests/test_faostat.py, config/geography.yaml, src/geo/projection.ts.
+- AgriWorld (ee36c4a): pipeline/src/agrinexus/geography.py, pipeline/src/agrinexus/remote_zip.py,
+  pipeline/tests/test_geography.py, pipeline/tests/test_remote_zip.py, pipeline/tests/test_series.py,
+  src/core/statistics/symbols.ts, tests/unit/core/symbols.test.ts.
+- AgriWorld and Zero Hunger Explorer (ee36c4a, 57f67c3): pipeline/src/agrinexus/harmonise.py,
+  pipeline/src/agrinexus/parse.py, pipeline/tests/test_net.py, src/core/playback/index.ts,
+  src/features/compare/CompareModule.tsx, src/features/overview/headlines.ts,
+  src/features/profile/model.ts, src/geo/MapLibreMap.tsx.
+- Zero Hunger Explorer (57f67c3): pipeline/tests/test_parse.py, src/features/food-security/acute.ts,
+  src/features/food-security/sdg.ts, src/geo/webgl.ts, tests/unit/features/food-security.test.tsx,
+  tests/unit/features/sdg-tracker.test.ts.
+- AgriClimate Explorer (91c7983): src/core/statistics/change.ts, src/data/shards.ts,
+  tests/unit/core/change.test.ts.
+- AgriWorld, AgriClimate Explorer, and Zero Hunger Explorer (ee36c4a, 91c7983, 57f67c3):
+  pipeline/tests/test_derive.py.
+- Food Trade Navigator (bc39137): config/series/faostat-fbs.yaml, pipeline/tests/test_derive_trade.py,
+  tests/unit/core/trade-regions.test.ts.
+
+Third-party packages
+--------------------
+The built site carries THIRD_PARTY_NOTICES.txt, generated from package-lock.json: each production
+dependency and the bundler whose runtime helpers are in the output, with its licence text (D-135).
+
 Data
 ----
 Data licences and attribution are recorded in docs/LICENCE_REGISTER.md. FAOSTAT data:

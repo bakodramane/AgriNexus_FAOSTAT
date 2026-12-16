@@ -74,7 +74,7 @@ Each row maps one `BUILD_BRIEF` section 12 "Integrated workflows" or "FAOSTAT sh
 
 ## 5. Security and licensing (`BUILD_BRIEF` §12, M6-02)
 
-The licence and attribution review belongs to M6-03 and is not assessed here. Evidence and limits: `docs/SECURITY.md`. `-18` is the M6 candidate, run locally.
+The licence and attribution review is M6-03's (`G-SEC-08`). Evidence and limits: `docs/SECURITY.md` and `docs/LICENCE_REGISTER.md`. `-18` is the M6 candidate, run locally.
 
 | Gate ID | Gate item | Stable test ID | Proving test(s) or command | Release | Status | Notes |
 |---|---|---|---|---|---|---|
@@ -83,6 +83,6 @@ The licence and attribution review belongs to M6-03 and is not assessed here. Ev
 | `G-SEC-03` | No external runtime requests | `T-SEC-03` | `tests/e2e/security.spec.ts` | both (`-18`) | pass | |
 | `G-SEC-04` | No raw-HTML sink in application code | `T-SEC-04` | `tests/unit/raw-html.test.ts` | n/a | pass | |
 | `G-SEC-05` | Dependency audit | — | `npm audit --audit-level=moderate`, `pip-audit --skip-editable` (CI) | n/a | pass | 15 December 2026 |
-| `G-SEC-06` | Production allowlist; no fixtures or blocked data in `dist/` | — | `npm run check:dist` | `-18` staged | pass | 2,600 files |
+| `G-SEC-06` | Production allowlist; no fixtures or blocked data in `dist/` | — | `npm run check:dist` | `-18` staged | pass | 2,601 files with `-18` staged (M6-03) |
 | `G-SEC-07` | Workflow pins, permissions, and fork safety | — | `pipeline/tests/test_workflows.py` | n/a | pass | |
-| `G-SEC-08` | Licence and attribution review | — | M6-03 | — | blocked | Not yet done |
+| `G-SEC-08` | Licence and attribution review | — | `docs/LICENCE_REGISTER.md` (M6-03 review); `tests/unit/third-party-notices.test.ts`; `tests/e2e/attribution.spec.ts`; `pipeline/tests/test_notice.py` | both (`-18`) | reviewed, **open for the owner** | Every source has a verdict and none in `-18` is excluded; owner actions 10, 18, and 19 should be settled before launch |
