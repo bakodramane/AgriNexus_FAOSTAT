@@ -133,3 +133,7 @@ No `dangerouslySetInnerHTML`, `innerHTML`, `insertAdjacentHTML`, `document.write
 Fonts are the system's and every asset is local: the CSS names no web font or outside `url()`, and the policy and request test would catch one.
 
 **Pipeline archives.** `pipeline/src/agrinexus/archive.py` checks member names and limits sizes. `pipeline/tests/test_archive.py` covers path traversal, unsafe names, compression-ratio bombs, symbolic links, unexpected types, duplicates, member counts, size limits, corrupt files, and members that inflate past their declared size; `pipeline/tests/test_remote_zip.py` covers transfer and member caps and checksums for range reads.
+
+## Data rights and third-party notices
+
+The per-dataset review of the M6 candidate is in `docs/LICENCE_REGISTER.md`, "M6-03 publication review". The built site's code notices are `dist/THIRD_PARTY_NOTICES.txt` (D-135).
