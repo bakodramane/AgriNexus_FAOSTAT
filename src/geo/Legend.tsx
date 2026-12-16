@@ -44,11 +44,14 @@ function Swatch({
   const palette = PALETTES[scheme];
   const hcId = forcedColors && classIndex !== undefined && fill ? `${patternId ?? 'hc'}-c${classIndex}` : undefined;
   const variant = classIndex !== undefined ? classIndex % 5 : -1;
+  // Only the two states without a value pass an angle. A class swatch passes `patternId` as the base
+  // of its forced-colours pattern id, and otherwise fills with its map colour.
+  const hatchId = angle !== undefined ? patternId : undefined;
   return (
     <svg className="geo-legend__swatch" width="20" height="14" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
-      {patternId && !hcId && (
+      {hatchId && (
         <defs>
-          <pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform={`rotate(${angle ?? 45})`}>
+          <pattern id={hatchId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform={`rotate(${angle})`}>
             <rect width="6" height="6" fill={palette.noData} />
             <line x1="0" y1="0" x2="0" y2="6" stroke={forcedColors ? 'CanvasText' : palette.hatch} strokeWidth="1.5" />
           </pattern>
@@ -82,7 +85,7 @@ function Swatch({
         width="19"
         height="13"
         rx="2"
-        fill={hcId ? `url(#${hcId})` : patternId ? `url(#${patternId})` : fill}
+        fill={hcId ? `url(#${hcId})` : hatchId ? `url(#${hatchId})` : fill}
         stroke={forcedColors ? 'CanvasText' : palette.hatch}
         strokeWidth={forcedColors ? '1.2' : '0.5'}
       />

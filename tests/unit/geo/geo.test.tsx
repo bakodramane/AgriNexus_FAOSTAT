@@ -177,6 +177,44 @@ describe('Legend', () => {
     expect(screen.queryByTestId('legend-notes')).toBeNull();
   });
 
+  const swatchFills = () =>
+    screen.getAllByRole('listitem').map((li) => li.querySelector('.geo-legend__swatch > rect')?.getAttribute('fill'));
+  const twoLegends = (
+    <>
+      {['a', 'b'].map((key) => (
+        <Legend key={key} title={key} classes={[{ colour: '#9dc8f7', label: 'Low' }, { colour: '#0e3d7e', label: 'High' }]} scheme="light" noData="No data" reported="Reported" disputed="Disputed" />
+      ))}
+    </>
+  );
+
+  it('fills each class swatch with its map colour and hatches only reported and disputed (R-STAT-05)', () => {
+    render(twoLegends);
+    const one = [
+      '#9dc8f7',
+      '#0e3d7e',
+      PALETTES.light.noData,
+      expect.stringMatching(/^url\(#agrinexus-hatch-reported-/),
+      expect.stringMatching(/^url\(#agrinexus-hatch-disputed-/),
+    ];
+    expect(swatchFills()).toEqual([...one, ...one]);
+  });
+
+  it('patterns class swatches over their colour in forced colours, with a unique id per swatch', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(forced-colors: active)', addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      const { container } = render(twoLegends);
+      const ids = [...container.querySelectorAll('pattern')].map((p) => p.id);
+      expect(ids).toHaveLength(8); // two classes, reported and disputed, in each of two legends
+      expect(new Set(ids).size).toBe(ids.length);
+      const colours = swatchFills()
+        .slice(0, 2)
+        .map((fill) => container.querySelector(`[id="${fill?.slice(5, -1)}"] rect`)?.getAttribute('fill'));
+      expect(colours).toEqual(['#9dc8f7', '#0e3d7e']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows reference circles and the swatch of areas with a value under symbols (P-SH-05)', () => {
     render(<Legend title="tonnes" classes={[]} scheme="light" noData="No data" sizes={[{ label: '400', radius: 20 }, { label: '100', radius: 10 }]} base="Area with a value" />);
     const sizes = screen.getByTestId('legend-sizes');
