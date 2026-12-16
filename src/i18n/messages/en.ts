@@ -1172,6 +1172,7 @@ export const en = {
       validityChecks: 'Validity checks',
       assumptions: 'Assumptions',
       viewsHeading: 'Open this indicator in AgriNexus',
+      annualNote: 'The map views do not show monthly values. These links open the annual means of this series.',
       notFound: 'The requested indicator is not published in this release.',
     },
     links: {

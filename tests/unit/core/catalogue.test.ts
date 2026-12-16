@@ -15,6 +15,7 @@ import {
   type ReleaseManifest,
   searchCatalogue,
   type Series,
+  seriesShownInViews,
   seriesViewLinks,
   type SourceRelease,
 } from '@/core';
@@ -355,6 +356,22 @@ describe('Data Catalogue filtering across all 9 R-EXP-01 facets (M5-06)', () => 
     expect(byTheme[0]?.id).toBe('agriculture.production');
     expect(seriesViewLinks(lcModis).map((l) => l.module)).toEqual(['climate', 'compare', 'profile']);
     expect(seriesViewLinks(tradeOnly).map((l) => l.module)).toEqual(['trade', 'compare', 'profile']);
+  });
+
+  it('points a monthly series at its annual means for the map views, or at nothing', () => {
+    const monthly = makeSeries({ series_id: 'faostat.cp.23013.6125', period_frequency: 'monthly', map_eligible: false });
+    const annual = makeSeries({ series_id: 'derived.annual_mean_of_months.cp.23013.6125' });
+    const byId = new Map([monthly, annual].map((s) => [s.series_id, s]));
+    const mean: DerivedIndicator = {
+      ...derivedRec,
+      output_series_id: annual.series_id,
+      method_id: 'annual_mean_of_months',
+      inputs: [{ ...derivedRec.inputs[0], series_id: monthly.series_id }] as DerivedIndicator['inputs'],
+    };
+    expect(seriesShownInViews(annual, byId, [mean])).toBe(annual);
+    expect(seriesShownInViews(monthly, byId, [mean])).toBe(annual);
+    expect(seriesShownInViews(monthly, byId, [{ ...mean, method_id: 'share_of_world' }])).toBeNull();
+    expect(seriesShownInViews(monthly, byId, [])).toBeNull();
   });
 
   it('reports exact domain counts and filters all three availability states with reasons', () => {

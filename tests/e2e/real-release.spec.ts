@@ -72,6 +72,19 @@ test.describe('Food Security on a real release', () => {
     await expectNoAxeViolations(page);
   });
 
+  test('a monthly series links to its annual means, not to another indicator', async ({ page }) => {
+    const monthly = 'faostat.cp.23013.6125';
+    const annual = 'derived.annual_mean_of_months.cp.23013.6125';
+    const manifest = JSON.parse(readFileSync(resolve(RELEASE ?? '', 'manifest.json'), 'utf8')) as { coverage: { series_id: string }[] };
+    test.skip(!manifest.coverage.some((c) => c.series_id === monthly), 'this release has no monthly food price index');
+    await page.goto(`./#/catalogue/${monthly}?v=1`);
+    const detail = page.getByTestId('catalogue-series-detail');
+    await expect(detail.getByTestId('detail-annual-note')).toContainText('annual means', { timeout: 30_000 });
+    await detail.getByTestId('detail-open-food-security').click();
+    await expect(page.getByTestId('series-select')).toHaveValue(annual);
+    await expect(page.getByTestId('indicator-replaced')).toHaveCount(0);
+  });
+
   test('FIES: a confidence interval with no stated level, and a trend band', async ({ page }) => {
     await page.goto(`./#/food-security?v=1&i=${FIES}`);
     const table = page.getByTestId('values-table');

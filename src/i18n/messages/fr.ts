@@ -1172,6 +1172,7 @@ export const fr: Messages = {
       validityChecks: 'Contrôles de validité',
       assumptions: 'Hypothèses',
       viewsHeading: 'Ouvrir cet indicateur dans AgriNexus',
+      annualNote: 'Les vues cartographiques n’affichent pas les valeurs mensuelles. Ces liens ouvrent les moyennes annuelles de cette série.',
       notFound: 'L’indicateur demandé n’est pas publié dans cette édition.',
     },
     links: {

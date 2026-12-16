@@ -37,7 +37,7 @@ Requirements `R-DATA-04`, `R-REL-05`, `R-BRAND-02` to `R-BRAND-04`, and D-07; de
 
 - **Third-party code:** the build writes `dist/THIRD_PARTY_NOTICES.txt` for 37 production packages and the bundler; all are under MIT, ISC, BSD, Apache-2.0, or 0BSD. No copyleft or unknown licence. `NOTICE` gained the partly ported files it did not name.
 - **Disclaimer and citations:** `tests/e2e/attribution.spec.ts` checks one series of every domain in EN and FR: catalogue detail, metadata download, and the exported map image. The existing tests cover every module's footer and the Build hub. Citation text itself is English in both languages. `dist/` with `-18` holds no image file, so no logo.
-- **Found, not changed:** for the monthly consumer price index series, which no map shows, the catalogue's "Open in" link opens another indicator.
+- **Found, not changed here:** for the monthly consumer price index series, which no map shows, the catalogue's "Open in" link opened another indicator. Fixed separately (see the next section).
 
 | Check | Result |
 |---|---|
@@ -68,6 +68,10 @@ Each needs the owner to accept it, or act, before launch.
 9. Image captions do not carry the full citation.
 
 **Not run here:** the R recipe (R is not installed; the CI `recipes` job runs it), the M6-04 manual accessibility pass, the M6-05 performance runs, a rebuild of `-18`, and deployment.
+
+## Fix: catalogue links for the monthly food price index (16 December 2026)
+
+The catalogue entry for the monthly food consumer price index linked to Food security and Compare, which cannot show a monthly series and opened with another indicator. The links now open the annual means derived from it, and the entry says so in English and French. Checked: typecheck, lint, unit tests, `e2e -- catalogue` on fixtures, and the new `real-release` test on `-18` (the fixture release has no monthly series).
 
 ## M6-02 Security controls (done)
 
