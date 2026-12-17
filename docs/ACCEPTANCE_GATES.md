@@ -92,3 +92,22 @@ The licence and attribution review is M6-03's (`G-SEC-08`). Evidence and limits:
 | Gate | Requirement | Evidence | Status |
 |---|---|---|---|
 | Accessibility | Keyboard, focus, EN/FR parity, screen-reader tables, contrast, reduced motion, 360 px mobile, axe clean, manual review recorded | `tests/e2e/a11y-m6.spec.ts`; `docs/ACCESSIBILITY_REVIEW.md` (M6-04) | automated: pass; manual: pending owner action 15 |
+
+## 7. M6-08: what each gate waits on
+
+Written 17 December 2026. This section records what each `BUILD_BRIEF` section 12 gate waits on. It changes no status recorded above. The items are in `docs/LAUNCH_CHECKLIST.md` (owner actions by number; N-1, F-1, and F-2 are that checklist's labels). Gates without a row in the sections above give the document that records them. Nothing here says a gate is passed.
+
+| Gate (section 12) | Status as recorded | Waits on |
+|---|---|---|
+| Source audit | Recorded in `docs/UPSTREAM_AUDIT.md` and `docs/LICENCE_REGISTER.md`; no row in this matrix | Entries 1 and 12 (evidence still unread; TM terms) |
+| Uniqueness | No row in this matrix; recorded in the milestone reports and the release's validation record | Nothing open |
+| Reconciliation | No row in this matrix; 0 mismatches in 1,610 sampled rows on the M6-06 local dry run over `-18`'s inputs (`PROJECT_STATUS.md`) | Entry 20: the first data-release run builds from inputs fetched that day and is not shown to match `-18` byte for byte |
+| Statistical integrity | No row in this matrix; recorded in the milestone reports | Entries F-1 (citation year) and F-2 (meaning of "experimental") are for the owner to rule on; neither is recorded as a defect |
+| Integrated workflows (`G-IW-01` to `G-IW-06`) | pass (fixtures and `-17`) | Nothing open. `-18` has no bilateral TM, so the trade steps degrade as entry 12 describes |
+| Parity | No row in this matrix; M5 exit review in `docs/FEATURE_PARITY.md` | Entries 4 (flag F, P-CL-02) and 12 (bilateral rows) |
+| Accessibility | automated: pass; manual: pending (section 6) | Entry 15: the manual pass or an owner-accepted exception; M6-11 |
+| Performance | No row in this matrix; all four budgets pass on `-18` (D-137, `docs/PERFORMANCE.md`) | Nothing recorded. Entry 11 (GPU review) is open and not recorded as blocking |
+| Security and licensing (`G-SEC-01` to `G-SEC-08`) | `G-SEC-01` to `G-SEC-07` pass; `G-SEC-08` reviewed, open for the owner | Entries 19, 10, 18, and 1 (rights evidence and labels); 12 for any release with TM; 17 (history, `G-SEC-01` note) |
+| FAOSTAT showcase (`G-FS-01a` to `G-FS-05`) | pass (fixtures and `-17`); `G-FS-05` passed with owner action 13 open | Entries 13 and N-1 (names); entry 14 only for a release with TM |
+| Deployment | Not started: no `deploy.yml`, no deployment, no rollback demonstration | M6-09 (workflow and dry run), entry 16 (Pages setup and approval), entry 20 (an approved release asset), M6-10 (deploy and rollback), or a documented owner-accepted exception |
+
