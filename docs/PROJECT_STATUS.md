@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 16 December 2026, M6-07 user documentation. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 17 December 2026, M6-08 pre-launch owner checklist. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
-**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 done: all four budgets pass on the candidate; M6-06 done: the manual data-release workflow, not yet run; M6-07 done: user documentation and screenshots).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 20 remain open.
+**M6 — Release candidate (M6-01 to M6-03 done; M6-04 automated part done, manual pending; M6-05 done: all four budgets pass on the candidate; M6-06 done: the manual data-release workflow, not yet run; M6-07 done: user documentation and screenshots; M6-08 done: the pre-launch owner checklist is written and awaiting the owner's responses).** M1 to M5 are closed and merged to `main` (M5-12: PR 61, merge `2e393f5`). The M6 task plan is in `docs/IMPLEMENTATION_PLAN.md`. M6-01 selects `2026-12-agri-fs-climate-18` as the local candidate without bilateral TM, regional shares, partner CSVs, or held OEA; it has not been approved for publication. M5's local `2026-12-agri-fs-climate-17` remains its release of record and is not publishable under D-123. Nothing is deployed; Pages, owner decisions, manual accessibility evidence, and live deployment remain open. Owner actions 1, 4, 6, and 8 to 21 remain open; they are collected in `docs/LAUNCH_CHECKLIST.md`.
 
 **M4 — Climate and resources (closed, merged).** M4-01 to M4-08 are merged to `main` (PRs 41 to 48). M4-08 (quarantine, budgets, and M4 exit) closed M4: `scripts/check-dist.mjs` and `config/publish-allowlist.json` enforce per-series licence clearance, bilingual experimental labels and `rank_eligible: false` on experimental series, and quarantine of M7 climate and IPC inputs (CHIRPS, Crop Calendar, CROPGRIDS, and IPC), verified with 16/16 unit tests and against the full staged `2026-12-agri-fs-climate-14` release (6,317 files, 0 problems); Netherlands Antilles (former) (28 LC rows after 2010) is kept as published with a documented note (D-119); `scripts/perf.mjs` measures Climate & Resources and synchronised comparison split maps, and all four BUILD_BRIEF 9.1 budgets pass over ten mid-tier runs on both Agriculture and Climate & Resources with no budget changes (`docs/PERFORMANCE.md`, `docs/perf/2026-12-13-m4-08-*.json`, D-121); the AgriClimate Explorer parity exit review is recorded in `docs/FEATURE_PARITY.md`; and the M4 report is in `docs/reports/M4.md`.
 
@@ -17,6 +17,24 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## M6-08 Pre-launch owner checklist (done; awaiting owner responses)
+
+Requirements R-BRAND, R-DATA-04, R-CI, R-GATE. **STOP: nothing is decided here; the owner answers in `docs/LAUNCH_CHECKLIST.md`.**
+
+**Done**
+
+- `docs/LAUNCH_CHECKLIST.md`: one entry for every open owner action (1, 4, 6, 8 to 21), the product and repository naming question (label N-1) and the two M6-07 findings (F-1, F-2). Each entry has the question, what the candidate does today, the options with their effect (files, rebuild or new release id, tests to rerun), evidence, what it blocks, and a blank owner response. A summary table sits at the top.
+- **Nine launch blockers**, by wording already recorded: 19, 10, 18, 1, N-1, 13, 15, 16, 20. Action 12 does not block `-18` (no TM) but gates any release with bilateral flows. Actions 8, 9, and 11 are listed as open, with what closes them; none was closed or downgraded.
+- **SDGB "FAO. 2027":** not a code fault. FAO's catalogue dates the edition `2027-02-28`, read live on 17 December 2026; the code copies it (`pipeline/src/agrinexus/inputs.py:92, 99`). Options are in F-1.
+- **"Experimental":** 326 of 334 series; it does not control rankings (`rank_eligible` does); the image caption keys on it and says "not rank-eligible". Options are in F-2.
+- `docs/ACCEPTANCE_GATES.md` section 7: what each gate waits on. No gate status changed.
+
+**Not changed:** no app code, config, release data, or licence wording; no owner action closed or renumbered; no new owner action (N-1, F-1, and F-2 are labels).
+
+**Not run:** the manual accessibility pass, any deployment or workflow, a rebuild of `-18` (present locally; not opened), and any read of a source page other than FAO's live catalogue (17 December 2026).
+
+**Next:** the owner's responses in the checklist. Acting on them is follow-up work, retested and, where the entry says so, rebuilt under a new release id.
 
 ## M6-07 User documentation, citation, and screenshots
 
@@ -2158,6 +2176,8 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 
 ## Owner actions (open)
 
+Each is collected, with its evidence and the effect of each answer, in `docs/LAUNCH_CHECKLIST.md` (M6-08). The owner's responses go there.
+
 1. **Evidence follow-up (non-blocking):** rows L-03 to L-11 and L-13 in the licence register are cleared by owner decision; their evidence pages will be read and recorded before the release that first publishes each dataset. L-12 (Natural Earth) evidence was recorded in M1-09, and L-02 (TM) in M3-03 (see action 12). M4-01 recorded FAO's bulk catalogue entries for ET, GT, SDGB (L-01), and LC (L-06); FAO's per-dataset catalogue pages for them, and the terms of LC's third-party land cover products, are still to read. **M6-03 (16 December 2026):** FAOSTAT's metadata pages were read for every domain in `-18`. For LC, FAO states that the four source datasets are distributed under CC BY 4.0 by their producers; NASA's pages refuse automated reads (403). The World Bank's default data licence (CC BY 4.0) and WPP 2024 (CC BY 3.0 IGO) were read; the ICP data terms and WUP 2018 were not.
 2. **IPC/CH:** supply an IPC API token as a GitHub Actions secret if IPC data is wanted (P1).
 3. **Later hosts:** `data.chc.ucsb.edu`, `api.figshare.com`, `ndownloader.figshare.com`, `s3-eu-west-1.amazonaws.com`, `api-cropcalendar.apps.fao.org` when climate rainfall work starts (M7; the M4 plan does not need them).
@@ -2184,6 +2204,6 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 
 ## Next
 
-**M6-08 — Pre-launch owner checklist**.
+**Owner responses to `docs/LAUNCH_CHECKLIST.md`** (M6-08 is written and awaiting them). Then M6-09, with its own STOP before Pages.
 
-Owner actions 1, 4, 6, and 8 to 21 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.
+Owner actions 1, 4, 6, and 8 to 21 remain open. M6-10 requires separate owner-approved Pages setup and deployment.
