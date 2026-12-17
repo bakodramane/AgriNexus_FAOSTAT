@@ -2,7 +2,7 @@
 
 How the site is deployed to GitHub Pages, checked, and rolled back (BUILD_BRIEF 10.1 and 10.2; R-HOST; R-SEC-03, R-SEC-04; ADR 0002 and 0003; D-139). Every step that changes anything on GitHub is taken by the owner, by hand.
 
-**Nothing is deployed.** `.github/workflows/deploy.yml` has never been dispatched; GitHub cannot run it until it is on the default branch. Pages is not enabled, the `github-pages` environment does not exist, no `data-*` release is published, and no rollback has been demonstrated (M6-10). What exists is the workflow, the script it runs, the live smoke test, and a local dry run (below).
+**Nothing is deployed.** `.github/workflows/deploy.yml` has never been dispatched; GitHub cannot run it until it is on the default branch. On 17 December 2026 the owner set the Pages source to GitHub Actions and created the protected `github-pages` environment (steps 2 and 3 below; owner's report), and `main` requires the four CI checks (step 4). No `data-*` release is published, and no rollback has been demonstrated (M6-10). What exists is the workflow, the script it runs, the live smoke test, and a local dry run (below).
 
 ## What the `deploy` workflow does
 
@@ -117,7 +117,7 @@ That is a local preview, not a live site. The figures from the M6-09 dry run are
 ## Not done
 
 - No deployment, and no workflow run on GitHub (dry or real).
-- No Pages setting, environment, or secret; owner action 16 stays open.
+- The Pages setup is done (owner's report, 17 December 2026); no secret exists. Owner action 16 stays open for the deployment approval.
 - The live smoke test has run only against a local preview of the staged build.
 - No rollback has been demonstrated (M6-10).
 - Whether a skipped job creates an environment is unknown.
