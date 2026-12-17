@@ -30,6 +30,7 @@
   "include": [
     "vite.config.ts",
     "playwright.config.ts",
+    "playwright.live.config.ts",
     "tests/e2e",
     "tests/unit/module-boundaries.test.ts",
     "tests/unit/contracts.test.ts",

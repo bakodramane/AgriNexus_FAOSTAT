@@ -192,7 +192,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Question.** After the deploy workflow's dry run (M6-09), will the owner complete the Pages setup and approve one exact deployment, and then the rollback exercise?
 
-**What the candidate does today.** Nothing is configured. No `deploy.yml` or `docs/DEPLOYMENT.md` exists yet (M6-09 is not started). `docs/IMPLEMENTATION_PLAN.md`, "Owner Pages setup", lists the steps: review this checklist, the rights register, the candidate checksum, the `check:dist` result, and the open gates, and approve the exact release asset; set the GitHub Actions source; create the protected `github-pages` environment with a named reviewer; confirm the path `/AgriNexus_FAOSTAT/`, the asset id and checksum, and the rollback asset; then approve one `workflow_dispatch` deployment.
+**What the candidate does today.** Nothing is configured on GitHub. `.github/workflows/deploy.yml` and `docs/DEPLOYMENT.md` exist (M6-09) and have never been run there. `docs/IMPLEMENTATION_PLAN.md`, "Owner Pages setup", lists the steps: review this checklist, the rights register, the candidate checksum, the `check:dist` result, and the open gates, and approve the exact release asset; set the GitHub Actions source; create the protected `github-pages` environment with a named reviewer; confirm the path `/AgriNexus_FAOSTAT/`, the asset id and checksum, and the rollback asset; then approve one `workflow_dispatch` deployment.
 
 **Options.**
 - **Do the setup after M6-09 passes**, as planned. M6-10 then deploys, runs the live smoke checks, and demonstrates rollback.
