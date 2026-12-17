@@ -161,6 +161,13 @@ Each needs the owner to accept it, or act, before launch.
 
 **Not run here:** the R recipe (R is not installed; the CI `recipes` job runs it), the M6-04 manual accessibility pass, the M6-05 performance runs, a rebuild of `-18`, and deployment.
 
+## Fix: map legend class swatches drawn hatched (17 December 2026)
+
+- **Fault (found while capturing the M6-07 screenshots):** `Legend` passed a `patternId` to each class swatch for its forced-colours pattern, and outside forced colours `Swatch` took that id to mean a hatch, so every class was drawn hatched grey instead of in its map colour (R-STAT-05). On-screen legend only; image export draws its own.
+- **Fix (`src/geo/Legend.tsx`):** a swatch is hatched only when it passes an angle (reported and disputed). Class swatches fill with their colour; forced-colours patterns keep one id per class and legend.
+- **Verified:** the new legend-colour unit test and Playwright check failed before the fix and pass after it. `npm test` 811 passed, 1 skipped; typecheck and lint clean; agriculture, climate, compare, split-maps, food-security, theme-playback-globe, a11y-m6 and share-reproduce-export specs 222 passed, 2 skipped; build and size budget pass (174.1 KiB). Real-release specs not run; `-18` not rebuilt.
+- **After PR 71 (M6-07) merges:** rerun `npm run screenshots -- --release <dir>` on `2026-12-agri-fs-climate-18` and remove the legend-fault notes from `README.md`, `README.fr.md`, `docs/user/GUIDE.md`, `docs/user/GUIDE.fr.md` and this file.
+
 ## Fix: catalogue links for the monthly food price index (16 December 2026)
 
 The catalogue entry for the monthly food consumer price index linked to Food security and Compare, which cannot show a monthly series and opened with another indicator. The links now open the annual means derived from it, and the entry says so in English and French. Checked: typecheck, lint, unit tests, `e2e -- catalogue` on fixtures, and the new `real-release` test on `-18` (the fixture release has no monthly series).
