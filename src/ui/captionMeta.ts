@@ -23,6 +23,7 @@ export function captionLabels(t: TFunction): ImageCaptionLabels {
     accessed: t('exportImage.caption.accessed'),
     boundaries: t('exportImage.caption.boundaries'),
     experimental: t('exportImage.caption.experimental'),
+    notRankEligible: t('exportImage.caption.notRankEligible'),
     derived: (method) => t('exportImage.caption.derived', { method }),
     synthetic: t('exportImage.caption.synthetic'),
   };
@@ -105,6 +106,7 @@ export function buildSeriesCaptionLines(input: BuildSeriesCaptionInput): string[
     boundaryAttribution: kind === 'map' ? (geometry?.record.attribution[lang] ?? null) : null,
     boundaryDisclaimer: kind === 'map' ? (geometry?.record.disclaimer[lang] ?? null) : null,
     experimental: seriesList.some((s) => s.status === 'experimental'),
+    notRankEligible: seriesList.some((s) => s.rank_eligible === false),
     derivedMethod: derivedText,
     bilateralThirdPartyNote: bilateral ? t('exportImage.caption.bilateralThirdParty') : null,
     extraNotes,

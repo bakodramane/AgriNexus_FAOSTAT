@@ -26,7 +26,10 @@ export interface ImageCaptionSpec {
   boundaryAttribution?: string | null;
   /** Maps only (R-STAT-05). */
   boundaryDisclaimer?: string | null;
+  /** Register status "experimental" (F-2). Says nothing about ranking. */
   experimental?: boolean;
+  /** True only when a series in the image has rank_eligible: false; never inferred from status. */
+  notRankEligible?: boolean;
   /** Derived series method description (R-BRAND-06). */
   derivedMethod?: string | null;
   /** FAOSTAT TM bilateral third-party note (L-02). */
@@ -43,6 +46,7 @@ export interface ImageCaptionLabels {
   accessed: string;
   boundaries: string;
   experimental: string;
+  notRankEligible: string;
   derived: (method: string) => string;
   synthetic: string;
 }
@@ -162,6 +166,9 @@ export function buildImageCaptionLines(spec: ImageCaptionSpec, labels: ImageCapt
   }
   if (spec.experimental) {
     lines.push(labels.experimental);
+  }
+  if (spec.notRankEligible) {
+    lines.push(labels.notRankEligible);
   }
   if (spec.bilateralThirdPartyNote) {
     lines.push(spec.bilateralThirdPartyNote);

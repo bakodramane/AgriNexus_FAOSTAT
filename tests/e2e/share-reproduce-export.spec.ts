@@ -99,6 +99,9 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Agriculture, Foo
   expect(mapSvgText).toContain('data-export-section="legend"');
   expect(mapSvgText).toContain('data-export-section="caption"');
   expect(mapSvgText).toContain('No data');
+  // QCL is experimental by register status but rank-eligible: the caption must not say it is not ranked.
+  expect(mapSvgText).toContain('Experimental product: interpret with caution.');
+  expect(mapSvgText).not.toContain('rank-eligible');
 
   const [mapPngDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-png').click()]);
   expect(mapPngDl.suggestedFilename()).toContain('_SYNTHETIC.png');
@@ -135,7 +138,10 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Agriculture, Foo
   await page.getByTestId('reproduce-toggle').click();
   await expect(page.getByTestId('reproduce-exp-faostat.lc.6974.5007')).toBeVisible();
   const [lcSvgDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
-  expect((await readDownloadBuffer(lcSvgDl)).toString('utf8')).toContain('Experimental product');
+  const lcSvgText = (await readDownloadBuffer(lcSvgDl)).toString('utf8');
+  // LC is both experimental (status) and rank_eligible: false, so both facts appear, as separate lines.
+  expect(lcSvgText).toContain('Experimental product: interpret with caution.');
+  expect(lcSvgText).toContain('Not rank-eligible: excluded from rankings in AgriNexus.');
   await expectNoAxeViolations(page);
 
   // French view: Share, Reproduce panel, and French SVG caption pass axe.
@@ -147,6 +153,8 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Agriculture, Foo
   const frSvgText = (await readDownloadBuffer(frSvgDl)).toString('utf8');
   expect(frSvgText).toContain('Édition AgriNexus');
   expect(frSvgText).toContain('Frontières');
+  expect(frSvgText).toContain('Produit expérimental : à interpréter avec prudence.'); // SVG text normalises U+202F to a plain space
+  expect(frSvgText).not.toContain('non classable');
   await expectNoAxeViolations(page);
 
   expect(errors).toEqual([]);

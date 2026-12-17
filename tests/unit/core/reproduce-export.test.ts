@@ -30,6 +30,7 @@ const labelsFrom = (dict: typeof en.exportImage.caption | typeof fr.exportImage.
   accessed: dict.accessed,
   boundaries: dict.boundaries,
   experimental: dict.experimental,
+  notRankEligible: dict.notRankEligible,
   derived: (method) => dict.derived.replace('{{method}}', method),
   synthetic: dict.synthetic,
 });

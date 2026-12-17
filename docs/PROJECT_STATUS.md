@@ -178,6 +178,14 @@ Each needs the owner to accept it, or act, before launch.
 
 **Not run here:** the R recipe (R is not installed; the CI `recipes` job runs it), the M6-04 manual accessibility pass, the M6-05 performance runs, a rebuild of `-18`, and deployment.
 
+## Fix: export captions called rank-eligible series not rank-eligible (17 December 2026)
+
+- **Fault (found by the M6-08 checklist session, entry F-2):** the image caption keyed one line on `status` alone: "Experimental product (not rank-eligible; …)". On `-18`, 326 of 334 series are `experimental` but only 9 have `rank_eligible: false`, so exports of 317 series (for example QCL wheat production) said "not rank-eligible" although the app ranks them.
+- **Fix:** two independent caption facts. `exportImage.caption.experimental` follows `status` and no longer mentions ranking ("Experimental product: interpret with caution." / « Produit expérimental : à interpréter avec prudence. »). New `exportImage.caption.notRankEligible` ("Not rank-eligible: excluded from rankings in AgriNexus." / « Non classable : exclue des classements dans AgriNexus. ») is set from `rank_eligible === false` through a new `notRankEligible` field of the caption spec (`captionMeta.ts`, `core/export/image.ts`).
+- **Other ranking claims audited:** none found that depend on `status`. The climate and story copy that MODIS land cover is experimental and excluded from rankings is true (LC has `rank_eligible: false`) and is unchanged. Badges, suffixes, notices, filters, and the `status` field are unchanged; what "experimental" should mean stays open (F-2).
+- **Verified:** the new `tests/unit/ui/caption-meta.test.ts` (four status and ranking combinations, EN and FR) failed 6 of 8 before the fix and passes after it. E2E checks updated in `share-reproduce-export` (QCL and French exports have the experimental line and no ranking claim; LC has both) and `real-release` (QCL export on `-18` has no "rank-eligible" text). `npm test` 819 passed, 1 skipped; typecheck and lint clean; `share-reproduce-export` 8 passed; full `npm run e2e` at default workers 448 passed, 114 skipped; `real-release` on `-18` 80 passed, 8 skipped with `--workers=2` (at default workers 4 gallery tests timed out at 30 s inside axe, the known load effect, and passed with fewer workers); build and size budget pass (174.1 KiB); `check:dist` and the security scan clean.
+- **Not run:** a rebuild of `-18` (no data change); other real-release behaviour beyond the spec.
+
 ## Fix: map legend class swatches drawn hatched (17 December 2026)
 
 - **Fault (found while capturing the M6-07 screenshots):** `Legend` passed a `patternId` to each class swatch for its forced-colours pattern, and outside forced colours `Swatch` took that id to mean a hatch, so every class was drawn hatched grey instead of in its map colour (R-STAT-05). On-screen legend only; image export draws its own.
