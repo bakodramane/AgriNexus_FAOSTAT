@@ -44,6 +44,19 @@ test('the map tells a reported zero apart from no data, with no axe violations',
   await expect(page.getByTestId('no-values')).toContainText('no values for any country');
 });
 
+test('legend class swatches show the colours the map uses (R-STAT-05)', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2024');
+  const map = await simpleMap(page);
+  const swatches = page.getByTestId('map-legend').locator('.geo-legend__swatch > rect');
+  await expect(swatches.first()).toBeVisible();
+  const legendFills = await swatches.evaluateAll((rects) => rects.map((r) => r.getAttribute('fill')));
+  for (const feature of ['ne:BFA', 'ne:CIV']) {
+    const fill = await map.locator(`[data-feature="${feature}"]`).getAttribute('fill');
+    expect(fill).toMatch(/^#[0-9a-f]{6}$/);
+    expect(legendFills).toContain(fill);
+  }
+});
+
 test('imputed values are mapped and labelled, largest first', async ({ page }) => {
   await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2024');
   const map = await simpleMap(page);
