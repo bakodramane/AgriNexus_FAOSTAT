@@ -22,18 +22,19 @@ const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 360, height: 740 };
 
 // `at` names the element the capture starts from (top of page without it); `above` keeps that many
-// pixels of the page before it in view.
+// pixels of the page before it in view. `through` instead scrolls until that element's bottom edge is in
+// view, so the map and its legend are captured together; the capture fails if the legend is cut off.
 const SHOTS = [
   { name: 'overview', route: '#/overview?v=1',
     alt: 'Overview: the navigation, the search box, and the first World headline cards, each with its period, unit, status, and source' },
-  { name: 'agriculture', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', at: '.geo-frame', above: 200,
-    alt: 'Agriculture: world map of wheat production in 2024, shaded by value class, under its heading and coverage counts' },
-  { name: 'food-security', route: '#/food-security?v=1&i=faostat.fs.210041.6121', at: '.geo-frame', above: 200,
-    alt: 'Food security: world map of the prevalence of undernourishment, with hatching for values published below a threshold' },
+  { name: 'agriculture', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', through: '[data-testid="map-legend"]',
+    alt: 'Agriculture: world map of wheat production in 2024, shaded by value class, with its legend: one coloured swatch for each class' },
+  { name: 'food-security', route: '#/food-security?v=1&i=faostat.fs.210041.6121', through: '[data-testid="map-legend"]',
+    alt: 'Food security: world map of the prevalence of undernourishment, with hatching for values published below a threshold, and its legend with a coloured swatch for each class' },
   { name: 'trade', route: '#/trade/m49:818?v=1&i=faostat.tcl.15.5610', at: 'role=heading[name="Trading partners of Egypt"]', above: 540,
     alt: 'Trade: the end of the table of national wheat import totals, the downloads, and the notice that bilateral partner data are withheld (owner action 12)' },
-  { name: 'climate', route: '#/climate?v=1&i=faostat.et.7020.7271', at: '.geo-frame', above: 200,
-    alt: 'Climate and Resources: world map of temperature change on land in the 2025 meteorological year, shaded by value class' },
+  { name: 'climate', route: '#/climate?v=1&i=faostat.et.7020.7271', through: '[data-testid="map-legend"]',
+    alt: 'Climate and Resources: world map of temperature change on land in the 2025 meteorological year, with its legend: one coloured swatch for each class' },
   { name: 'compare', route: '#/compare?v=1&cmp=m49:384,m49:288,m49:566&i=faostat.qcl.661.5510', at: '[data-testid="compare-chart"]', above: 90,
     alt: 'Compare: line chart of cocoa bean production in Côte d’Ivoire, Ghana, and Nigeria from 1961 to 2024' },
   { name: 'profile', route: '#/profile/m49:854?v=1',
@@ -42,12 +43,12 @@ const SHOTS = [
     alt: 'Data catalogue: counts of integrated FAOSTAT domains, the search box, and the filters' },
   { name: 'build', route: '#/build?v=1',
     alt: 'Build with FAOSTAT: the independent-project notice and the verified bulk-download steps' },
-  { name: 'food-security-fr', route: '#/food-security?v=1&lang=fr&i=faostat.fs.210041.6121', lang: 'fr', at: '.geo-frame', above: 200,
-    alt: 'French interface: Food security map of the prevalence of undernourishment' },
-  { name: 'agriculture-dark', route: '#/agriculture?v=1&i=faostat.qcl.56.5510', theme: 'dark', at: '.geo-frame', above: 200,
-    alt: 'Dark theme: Agriculture map of maize production' },
-  { name: 'phone-agriculture', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', phone: true, at: '.geo-frame', above: 230,
-    alt: 'Phone, 360 px wide: the wheat production map under its coverage counts' },
+  { name: 'food-security-fr', route: '#/food-security?v=1&lang=fr&i=faostat.fs.210041.6121', lang: 'fr', through: '[data-testid="map-legend"]',
+    alt: 'French interface: Food security map of the prevalence of undernourishment, with its legend and a coloured swatch for each class' },
+  { name: 'agriculture-dark', route: '#/agriculture?v=1&i=faostat.qcl.56.5510', theme: 'dark', through: '[data-testid="map-legend"]',
+    alt: 'Dark theme: Agriculture map of maize production, with its legend and a coloured swatch for each class' },
+  { name: 'phone-agriculture', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', phone: true, through: '[data-testid="map-legend"]',
+    alt: 'Phone, 360 px wide: the end of the wheat production map and its legend, with a coloured swatch for each class' },
   { name: 'phone-food-security', route: '#/food-security?v=1&i=faostat.fs.210041.6121', phone: true,
     alt: 'Phone, 360 px wide: the header, navigation, and Food security introduction' },
   { name: 'phone-profile', route: '#/profile/m49:854?v=1', phone: true, at: '[data-testid="profile-area"]', above: 60,
@@ -131,6 +132,21 @@ async function capture(browser, origin, shot) {
     await target.evaluate((element, above) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - above), shot.above ?? 0);
     await page.waitForLoadState('networkidle');
     await settled();
+  }
+  if (shot.through) {
+    const legend = page.locator(shot.through).first();
+    await legend.waitFor();
+    await legend.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 16));
+    await page.waitForLoadState('networkidle');
+    await settled();
+    // The legend must be whole in the picture, and every class swatch drawn in its own colour, not hatched.
+    const visible = await legend.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= window.innerHeight;
+    });
+    if (!visible) throw new Error(`${shot.name}: the legend is cut off`);
+    const fills = await legend.locator('li:not(:has(.geo-legend__sizes)) .geo-legend__swatch > rect').evaluateAll((rects) => rects.map((rect) => rect.getAttribute('fill')));
+    if (!fills.some((fill) => /^#[0-9a-f]{6}$/i.test(fill ?? ''))) throw new Error(`${shot.name}: no class swatch is drawn in its colour`);
   }
   const text = await page.locator('body').innerText();
   const personal = [userInfo().username, hostname(), 'localhost', '127.0.0.1'].filter((word) => text.includes(word));
