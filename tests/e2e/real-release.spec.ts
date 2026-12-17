@@ -1197,6 +1197,19 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     expect(climSvg).toContain('data-export-section="caption"');
     await expectNoAxeViolations(page);
 
+    // Agriculture, QCL: experimental by register status but rank-eligible, so the caption says the first and never the second.
+    await page.goto('./#/agriculture/m49:818?v=1&i=faostat.qcl.15.5510&p=2024');
+    await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 30_000 });
+    const [qclSvgDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
+    const qclStream = await qclSvgDl.createReadStream();
+    const qclChunks: Buffer[] = [];
+    if (qclStream) {
+      for await (const chunk of qclStream) qclChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    const qclSvg = Buffer.concat(qclChunks).toString('utf8');
+    expect(qclSvg).toContain('Experimental product: interpret with caution.');
+    expect(qclSvg).not.toContain('rank-eligible');
+
     expect(errors).toEqual([]);
   });
 
