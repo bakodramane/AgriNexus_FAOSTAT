@@ -27,7 +27,7 @@ A failed step stops the run. The workflow never edits, deletes, publishes, or re
 
 Use a new id for each build, with its own config: copy the last one to `config/releases/<new id>.yaml`, change `release_id` and the comment, and merge it through a pull request. The local `2026-12-agri-fs-climate-18` is a different build from anything the runner makes: the runner fetches the files the publishers serve that day.
 
-**The first run** uses `config/releases/2026-12-agri-fs-climate-19.yaml`: the `-18` config with only `release_id` and the comment changed (a test holds them equal). So it is run with `release_id=2026-12-agri-fs-climate-19` and `config=config/releases/2026-12-agri-fs-climate-19.yaml`.
+**The first run** uses `config/releases/2026-12-agri-fs-climate-19.yaml`: the `-18` config with only `release_id` and the comment changed (a test holds them equal). So it is run with `release_id=2026-12-agri-fs-climate-19` and `config=config/releases/2026-12-agri-fs-climate-19.yaml`. **The second run** uses `config/releases/2026-12-agri-fs-climate-20.yaml`, the same config under the next id: the owner chose to demonstrate rollback between two published releases (M6-10, Path A). Run it only after `-19` is published.
 
 ## 1. Dry run
 

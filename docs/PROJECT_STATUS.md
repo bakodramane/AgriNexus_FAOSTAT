@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 17 December 2026, config for the first data-release run (`-19`). Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 17 December 2026, config for the second data-release run (`-20`); M6-10 rollback Path A. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
@@ -17,6 +17,10 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## Config for the second data-release run and the rollback path (17 December 2026)
+
+The owner chose **Path A** for M6-10: rollback is demonstrated between two published releases (deploy `-19`, deploy `-20`, roll back to `-19`, restore `-20`). `config/releases/2026-12-agri-fs-climate-20.yaml` is the `-18` config under the next id; the same test covers `-19` and `-20`. Nothing was built, fetched, or dispatched. Both runs and both publications are owner steps (action 20 and M6-10).
 
 ## Config for the first data-release run (17 December 2026)
 
