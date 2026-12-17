@@ -234,12 +234,14 @@ def test_a_manifest_alone_compares_counts_but_not_revisions(fixture_release: Pat
     assert "Revisions: not compared" in (tmp_path / "changelog.md").read_text(encoding="utf-8")
 
 
-def test_the_first_workflow_config_is_the_candidate_under_a_new_id():
-    # Owner action 20: the data-release workflow builds -19, the same config as -18 with a new id.
-    first = REPO / "config" / "releases" / "2026-12-agri-fs-climate-19.yaml"
-    assert data_release.config_problems(first, "2026-12-agri-fs-climate-19") == []
-    ours = yaml.safe_load(first.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("release_id", ["2026-12-agri-fs-climate-19", "2026-12-agri-fs-climate-20"])
+def test_the_workflow_configs_are_the_candidate_under_new_ids(release_id: str):
+    # Owner action 20 builds -19 with the data-release workflow; M6-10 (Path A) adds -20, so that a
+    # rollback can be shown between two published releases. Both are the -18 config with a new id.
+    path = REPO / "config" / "releases" / f"{release_id}.yaml"
+    assert data_release.config_problems(path, release_id) == []
+    ours = yaml.safe_load(path.read_text(encoding="utf-8"))
     candidate = yaml.safe_load(CANDIDATE.read_text(encoding="utf-8"))
-    assert ours.pop("release_id") == "2026-12-agri-fs-climate-19"
+    assert ours.pop("release_id") == release_id
     candidate.pop("release_id")
     assert ours == candidate
