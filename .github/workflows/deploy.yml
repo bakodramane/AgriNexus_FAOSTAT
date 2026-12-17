@@ -1,0 +1,183 @@
+# Deployment to GitHub Pages (BUILD_BRIEF 10.1 and 10.2, R-HOST, ADR 0002 and 0003, D-139). Started by hand only:
+# there is no push, pull request, schedule, or workflow_run trigger. `dry_run` (the default) builds and
+# checks everything and deploys nothing. The release deployed is a PUBLISHED data-<id> GitHub Release: the
+# owner publishing it is the approval, and the owner also gives its SHA-256, which the package must match
+# (and must match the release's own .sha256 asset). Rolling back is running this workflow again with an
+# earlier release (docs/DEPLOYMENT.md). Inputs reach scripts through the environment, never by being written
+# into them. pipeline/tests/test_workflows.py holds these rules.
+#
+# Owner steps before the first run (docs/DEPLOYMENT.md): Settings > Pages > Source: GitHub Actions; create and
+# protect the `github-pages` environment (required reviewer, `main` only). This workflow creates nothing.
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Published data release to deploy, e.g. data-2026-12-agri-fs-climate-18"
+        type: string
+        required: true
+      expected_sha256:
+        description: "SHA-256 of data-<id>.tar.zst that the owner approved (64 lower-case hex digits)"
+        type: string
+        required: true
+      dry_run:
+        description: "Dry run: build and check, but upload and deploy nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One deployment at a time. A running deployment is never cancelled halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.11.32"
+  RELEASE_TAG: ${{ inputs.release_tag }}
+  EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+  DRY_RUN: ${{ inputs.dry_run }}
+
+jobs:
+  build:
+    name: build and check (read-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      dist_sha256: ${{ steps.result.outputs.dist_sha256 }}
+    steps:
+      - name: Check the inputs
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^data-[0-9]{4}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "release_tag is not of the form data-YYYY-MM-name"; exit 1; }
+          [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "expected_sha256 is not 64 lower-case hexadecimal digits"; exit 1; }
+          if [ "$DRY_RUN" != "true" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "A deployment runs only from main; run a dry run from other branches"
+            exit 1
+          fi
+      # A deployment needs a published release: the owner publishing the draft is the approval. A draft, a
+      # pre-release, and a missing tag are all refused. (A read-only token cannot see drafts at all; the
+      # explicit test is for the day it can.)
+      - name: Refuse anything but a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == env.RELEASE_TAG) | "\(.draft) \(.prerelease)"')
+          if [ "$found" != "false false" ]; then
+            echo "$RELEASE_TAG is not a published, non-draft, non-pre-release GitHub Release (found: '${found:-nothing}'). Publish it first."
+            exit 1
+          fi
+      - name: Download the package and its checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$RELEASE_TAG.tar.zst" --pattern "$RELEASE_TAG.tar.zst.sha256" --dir "$RUNNER_TEMP/package"
+          ls -l "$RUNNER_TEMP/package"
+          test -f "$RUNNER_TEMP/package/$RELEASE_TAG.tar.zst" && test -f "$RUNNER_TEMP/package/$RELEASE_TAG.tar.zst.sha256"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - run: npm ci
+      - run: uv sync --locked --project pipeline
+      # scripts/deploy_build.py never uploads or deploys: it checks both checksums, unpacks, writes
+      # current.json, builds twice for the Pages base path, runs every gate, and records the dist/ checksum.
+      - name: Build and run the gates
+        id: result
+        run: |
+          set -euo pipefail
+          uv run --project pipeline python scripts/deploy_build.py \
+            --package "$RUNNER_TEMP/package/$RELEASE_TAG.tar.zst" \
+            --sha256 "$EXPECTED_SHA256" \
+            --sha256-file "$RUNNER_TEMP/package/$RELEASE_TAG.tar.zst.sha256" \
+            --builds 2 \
+            --work "$RUNNER_TEMP/unpacked" \
+            --result "$RUNNER_TEMP/deploy-build.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+          echo "dist_sha256=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["dist"]["sha256"])' "$RUNNER_TEMP/deploy-build.json")" >> "$GITHUB_OUTPUT"
+      - name: Say what a dry run did not do
+        if: ${{ inputs.dry_run }}
+        run: |
+          echo "Dry run: nothing was uploaded or deployed." >> "$GITHUB_STEP_SUMMARY"
+      # The only upload. The artefact is exactly dist/, which the gates above checked.
+      - name: Upload the site
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+          retention-days: 1
+
+  # The only job with write scopes. It checks out nothing and runs no code of this repository: it hands the
+  # artefact the build job made to the Pages action. The environment is where the owner's approval happens.
+  deploy:
+    name: deploy to GitHub Pages
+    needs: build
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  smoke:
+    name: live smoke test (read-only)
+    needs: [build, deploy]
+    if: ${{ !inputs.dry_run && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PW_USE_BUNDLED: "1"
+      AGRINEXUS_LIVE_URL: ${{ needs.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: Live smoke test
+        run: |
+          set -euo pipefail
+          export AGRINEXUS_EXPECT_RELEASE="${RELEASE_TAG#data-}"
+          npm run e2e:live
+      - name: Report a failed smoke test, with the rollback
+        if: ${{ failure() }}
+        run: |
+          {
+            echo "## Live smoke test FAILED"
+            echo
+            echo "The site at $AGRINEXUS_LIVE_URL was deployed from $RELEASE_TAG and did not pass its smoke test."
+            echo "To go back, run this workflow again with the previous approved release and its checksum:"
+            echo
+            echo '```'
+            echo 'gh workflow run deploy.yml --ref main -f release_tag=<previous tag> -f expected_sha256=<previous checksum> -f dry_run=false'
+            echo '```'
+            echo
+            echo "See docs/DEPLOYMENT.md, Rollback. The failed deployment stays live until then."
+          } >> "$GITHUB_STEP_SUMMARY"

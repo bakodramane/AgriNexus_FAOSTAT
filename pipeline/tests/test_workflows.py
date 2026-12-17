@@ -27,18 +27,25 @@ WORKFLOWS = sorted(p for p in (REPO / ".github" / "workflows").rglob("*") if p.s
 ACTIONS = sorted((REPO / ".github" / "actions").rglob("action.y*ml"))
 CI = REPO / ".github" / "workflows" / "ci.yml"
 DATA_RELEASE = REPO / ".github" / "workflows" / "data-release.yml"
+DEPLOY = REPO / ".github" / "workflows" / "deploy.yml"
 
 USES = re.compile(r"^\s*-?\s*uses:\s*(\S+)(.*)$", re.MULTILINE)
 PINNED = re.compile(r"^[\w.-]+/[\w.-]+(/[\w./-]+)?@[0-9a-f]{40}$")
 VERSION_COMMENT = re.compile(r"\s*#\s*v\d+(\.\d+){2}\s*$")
 SECRETS = re.compile(r"\bsecrets\s*(?:\.|\[|:\s*inherit)|\(\s*secrets\s*\)")
 
-# Job-level write scopes, as (workflow file, job, scope), each with its reason in a comment. The deployment
-# workflow (M6-09) adds its own here when it is written.
+# Job-level write scopes, as (workflow file, job, scope), each with its reason in a comment.
 WRITE_SCOPES: set[tuple[str, str, str]] = {
     # M6-06: creating a draft GitHub Release with its assets needs contents: write (ADR 0002). The job is
     # started by hand, skipped in a dry run, checks out nothing, and runs no repository code.
     ("data-release.yml", "draft", "contents"),
+    # M6-09: the Pages action publishes the artefact the build job made. `pages: write` is what it needs to
+    # create the deployment; `id-token: write` lets it prove, with GitHub's OIDC token, that the deployment
+    # comes from this workflow. The job is started by hand, skipped in a dry run, runs only on main, waits
+    # for the owner's approval of the `github-pages` environment, checks out nothing, and runs no repository
+    # code.
+    ("deploy.yml", "deploy", "pages"),
+    ("deploy.yml", "deploy", "id-token"),
 }
 INPUT_IN_SCRIPT = re.compile(r"\$\{\{[^}]*\b(inputs|github\.event)\b")
 
@@ -402,3 +409,160 @@ def test_the_draft_job_refuses(tmp_path, case, releases, tags, tamper, creates):
     assert ("release create" in log) is creates, case
     assert (done.returncode == 0) is creates, case
     assert "release delete" not in log and "release edit" not in log
+
+
+# -- deploy.yml (M6-09) ------------------------------------------------------------------------------
+
+
+def build_step(name: str) -> dict:
+    return next(s for s in load(DEPLOY)["jobs"]["build"]["steps"] if s.get("name", "").startswith(name))
+
+
+def test_deploy_is_started_by_hand_only_and_dry_by_default():
+    doc = load(DEPLOY)
+    assert list(doc["on"]) == ["workflow_dispatch"]
+    inputs = doc["on"]["workflow_dispatch"]["inputs"]
+    assert set(inputs) == {"release_tag", "expected_sha256", "dry_run"}
+    assert inputs["dry_run"] == {**inputs["dry_run"], "type": "boolean", "default": True}
+    assert inputs["release_tag"]["required"] and inputs["expected_sha256"]["required"]
+    assert doc["permissions"] == {"contents": "read"}
+    assert doc["concurrency"] == {"group": "deploy", "cancel-in-progress": False}
+
+
+def test_deploy_has_one_write_job_that_runs_no_repository_code():
+    jobs = load(DEPLOY)["jobs"]
+    assert list(jobs) == ["build", "deploy", "smoke"]
+    assert [name for name, job in jobs.items() if "permissions" in job] == ["deploy"]
+    deploy = jobs["deploy"]
+    assert deploy["permissions"] == {"pages": "write", "id-token": "write"}
+    assert deploy["needs"] == "build"
+    assert deploy["if"] == "${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}"
+    assert deploy["environment"]["name"] == "github-pages"
+    assert [s["uses"].split("@")[0] for s in deploy["steps"]] == ["actions/deploy-pages"]
+    assert not any("run" in s or "with" in s for s in deploy["steps"])
+    assert not any("environment" in jobs[j] for j in ("build", "smoke"))
+
+
+def test_deploy_uploads_one_site_and_only_when_it_will_deploy():
+    steps_ = load(DEPLOY)["jobs"]["build"]["steps"]
+    uploads = [s for s in steps_ if str(s.get("uses", "")).startswith("actions/upload-")]
+    assert len(uploads) == 1
+    assert uploads[0]["uses"].startswith("actions/upload-pages-artifact@")
+    assert uploads[0]["if"] == "${{ !inputs.dry_run }}"
+    assert uploads[0]["with"]["path"] == "dist"
+    assert "include-hidden-files" not in uploads[0]["with"]
+
+
+def test_deploy_smoke_runs_after_the_deployment_and_reads_only():
+    smoke = load(DEPLOY)["jobs"]["smoke"]
+    assert set(smoke["needs"]) == {"build", "deploy"}
+    assert smoke["if"] == "${{ !inputs.dry_run && needs.deploy.result == 'success' }}"
+    assert "permissions" not in smoke
+    assert smoke["env"]["AGRINEXUS_LIVE_URL"] == "${{ needs.deploy.outputs.page_url }}"
+    lines = "\n".join(str(s.get("run", "")) for s in smoke["steps"])
+    assert "npm run e2e:live" in lines
+    assert "gh workflow run deploy.yml" in lines  # a failure reports the rollback command
+
+
+def test_deploy_checks_both_checksums_and_builds_with_the_script():
+    run = str(build_step("Build and run")["run"])
+    assert "scripts/deploy_build.py" in run
+    assert '--sha256 "$EXPECTED_SHA256"' in run
+    assert '--sha256-file "$RUNNER_TEMP/package/$RELEASE_TAG.tar.zst.sha256"' in run
+    assert "--builds 2" in run
+    assert "--summary" in run
+
+
+def test_deploy_never_writes_a_release():
+    lines = "\n".join(run_lines(load(DEPLOY)))
+    assert set(re.findall(r"gh release (\w+)", lines)) == {"download"}
+    for command in re.sub(r"'[^']*'", "Q", lines).split("\n"):
+        for part in re.split(r"[|;]|\$\(", command):
+            if "gh api" in part:
+                assert not re.search(r"\s(-X|-f|-F|--method|--field|--raw-field|--input)\b", part), command
+    assert not re.search(
+        r"gh (release (create|edit|delete|upload)|workflow run|api -X)",
+        lines.replace("gh workflow run deploy.yml --ref main", ""),
+    )
+
+
+def test_deploy_script_is_listed_and_matches_the_toolchain_pins():
+    doc = load(DEPLOY)
+    assert doc["env"]["UV_VERSION"] == load(CI)["env"]["UV_VERSION"]
+    commands = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "scripts/deploy_build.py" in commands and "npm run e2e:live" in commands
+    assert "AGRINEXUS_LIVE_URL" in commands
+
+
+GOOD_TAG = "data-2026-12-x"
+GOOD_SHA = "a" * 64
+
+
+def bash():
+    found = shutil.which("bash")
+    if os.name != "posix" or not found:
+        pytest.skip("needs bash")
+    return found
+
+
+@pytest.mark.parametrize(
+    ("tag", "sha", "dry", "ref", "ok"),
+    [
+        (GOOD_TAG, GOOD_SHA, "true", "refs/heads/feature", True),
+        (GOOD_TAG, GOOD_SHA, "false", "refs/heads/main", True),
+        (GOOD_TAG, GOOD_SHA, "false", "refs/heads/feature", False),
+        ("2026-12-x", GOOD_SHA, "true", "refs/heads/main", False),
+        ("data-2026-12-X", GOOD_SHA, "true", "refs/heads/main", False),
+        ("data-2026-12-x; rm -rf", GOOD_SHA, "true", "refs/heads/main", False),
+        (GOOD_TAG, "A" * 64, "true", "refs/heads/main", False),
+        (GOOD_TAG, "a" * 63, "true", "refs/heads/main", False),
+    ],
+)
+def test_the_deploy_input_check(tag, sha, dry, ref, ok):
+    env = {
+        "RELEASE_TAG": tag,
+        "EXPECTED_SHA256": sha,
+        "DRY_RUN": dry,
+        "GITHUB_REF": ref,
+        "PATH": os.environ["PATH"],
+    }
+    done = subprocess.run(  # noqa: S603 - the workflow's own script
+        [bash(), "-c", build_step("Check the inputs")["run"]], env=env, capture_output=True, check=False
+    )
+    assert (done.returncode == 0) is ok
+
+
+@pytest.mark.parametrize(
+    ("listing", "ok"),
+    [
+        ("false false", True),
+        ("true false", False),  # a draft is not approved
+        ("false true", False),  # nor is a pre-release
+        ("", False),  # no such release (or only a tag)
+        ("false false\nfalse false", False),  # ambiguous
+        ("fail", False),  # the listing itself fails
+    ],
+)
+def test_the_deploy_job_refuses_anything_but_a_published_release(tmp_path, listing, ok):
+    fake = tmp_path / "bin" / "gh"
+    fake.parent.mkdir()
+    fake.write_text(
+        '#!/usr/bin/env bash\necho "$*" >> "$GH_LOG"\n'
+        'if [ "$FAKE_LISTING" = fail ]; then exit 1; fi\nprintf \'%b\' "$FAKE_LISTING"\n',
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    env = {
+        "PATH": f"{fake.parent}{os.pathsep}{os.environ['PATH']}",
+        "GH_LOG": str(tmp_path / "gh.log"),
+        "FAKE_LISTING": listing,
+        "RELEASE_TAG": GOOD_TAG,
+        "GITHUB_REPOSITORY": "owner/repo",
+    }
+    done = subprocess.run(  # noqa: S603 - the workflow's own script
+        [bash(), "-c", build_step("Refuse anything but")["run"]], env=env, capture_output=True, check=False
+    )
+    assert (done.returncode == 0) is ok
+    log = (tmp_path / "gh.log").read_text(encoding="utf-8")
+    assert log.startswith("api --paginate repos/owner/repo/releases")
+    assert "release create" not in log
