@@ -232,3 +232,14 @@ def test_a_manifest_alone_compares_counts_but_not_revisions(fixture_release: Pat
     found = json.loads((tmp_path / "changelog.json").read_text(encoding="utf-8"))
     assert found["compared"] and found["revisions"]["compared"] is False
     assert "Revisions: not compared" in (tmp_path / "changelog.md").read_text(encoding="utf-8")
+
+
+def test_the_first_workflow_config_is_the_candidate_under_a_new_id():
+    # Owner action 20: the data-release workflow builds -19, the same config as -18 with a new id.
+    first = REPO / "config" / "releases" / "2026-12-agri-fs-climate-19.yaml"
+    assert data_release.config_problems(first, "2026-12-agri-fs-climate-19") == []
+    ours = yaml.safe_load(first.read_text(encoding="utf-8"))
+    candidate = yaml.safe_load(CANDIDATE.read_text(encoding="utf-8"))
+    assert ours.pop("release_id") == "2026-12-agri-fs-climate-19"
+    candidate.pop("release_id")
+    assert ours == candidate
