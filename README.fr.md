@@ -53,13 +53,13 @@ La dernière valeur mondiale publiée de cinq indicateurs, chacune avec sa péri
 
 Cultures, élevage, utilisation des terres, intrants et structure des exploitations par pays : carte, classement, évolution et téléchargements.
 
-![Carte mondiale de la production de blé en 2024, colorée par classes de valeurs, sous son titre et son décompte de couverture](docs/screenshots/agriculture--2026-12-agri-fs-climate-18.png)
+![Carte mondiale de la production de blé en 2024, colorée par classes de valeurs, avec sa légende : une pastille colorée par classe](docs/screenshots/agriculture--2026-12-agri-fs-climate-18.png)
 
 ### Sécurité alimentaire
 
 Sous-alimentation, expérience de l’insécurité alimentaire, coût d’une alimentation saine, nutrition et prix des aliments. Des mesures de nature différente ne sont jamais combinées.
 
-![Carte mondiale de la prévalence de la sous-alimentation, 2023–2025, avec des hachures pour les valeurs publiées sous un seuil](docs/screenshots/food-security--2026-12-agri-fs-climate-18.png)
+![Carte mondiale de la prévalence de la sous-alimentation, 2023–2025, avec des hachures pour les valeurs publiées sous un seuil, et sa légende avec une pastille colorée par classe](docs/screenshots/food-security--2026-12-agri-fs-climate-18.png)
 
 ### Commerce
 
@@ -71,7 +71,7 @@ Les importations et exportations de chaque zone telles qu’elle les déclare, l
 
 Variation de la température des terres, émissions par périmètre, eau, irrigation et couverture des sols. Chaque série conserve sa période de référence, son périmètre et sa période.
 
-![Carte mondiale de la variation de la température des terres pour l’année météorologique 2025, colorée par classes de valeurs](docs/screenshots/climate--2026-12-agri-fs-climate-18.png)
+![Carte mondiale de la variation de la température des terres pour l’année météorologique 2025, avec sa légende : une pastille colorée par classe](docs/screenshots/climate--2026-12-agri-fs-climate-18.png)
 
 ### Comparer
 
@@ -101,11 +101,11 @@ Une boîte à outils pour les développeurs et les analystes : la procédure d
 
 | Interface en français | Thème sombre |
 |---|---|
-| ![Interface en français : carte de la prévalence de la sous-alimentation](docs/screenshots/food-security-fr--2026-12-agri-fs-climate-18.png) | ![Thème sombre : carte de la production de maïs](docs/screenshots/agriculture-dark--2026-12-agri-fs-climate-18.png) |
+| ![Interface en français : carte de la prévalence de la sous-alimentation, avec sa légende](docs/screenshots/food-security-fr--2026-12-agri-fs-climate-18.png) | ![Thème sombre : carte de la production de maïs, avec sa légende](docs/screenshots/agriculture-dark--2026-12-agri-fs-climate-18.png) |
 
 | Téléphone : carte | Téléphone : navigation | Téléphone : profil | Téléphone : avis sur le commerce |
 |---|---|---|---|
-| ![Téléphone, 360 px de large : carte de la production de blé](docs/screenshots/phone-agriculture--2026-12-agri-fs-climate-18.png) | ![Téléphone, 360 px de large : en-tête, navigation et introduction du module de sécurité alimentaire](docs/screenshots/phone-food-security--2026-12-agri-fs-climate-18.png) | ![Téléphone, 360 px de large : profil du Burkina Faso, une fiche par ligne](docs/screenshots/phone-profile--2026-12-agri-fs-climate-18.png) | ![Téléphone, 360 px de large : avis indiquant que les données bilatérales sont retenues](docs/screenshots/phone-trade--2026-12-agri-fs-climate-18.png) |
+| ![Téléphone, 360 px de large : carte de la production de blé et sa légende](docs/screenshots/phone-agriculture--2026-12-agri-fs-climate-18.png) | ![Téléphone, 360 px de large : en-tête, navigation et introduction du module de sécurité alimentaire](docs/screenshots/phone-food-security--2026-12-agri-fs-climate-18.png) | ![Téléphone, 360 px de large : profil du Burkina Faso, une fiche par ligne](docs/screenshots/phone-profile--2026-12-agri-fs-climate-18.png) | ![Téléphone, 360 px de large : avis indiquant que les données bilatérales sont retenues](docs/screenshots/phone-trade--2026-12-agri-fs-climate-18.png) |
 
 La provenance des images est décrite dans [docs/screenshots](docs/screenshots/README.md). Pour des consignes pas à pas, lisez le [guide d’utilisation](docs/user/GUIDE.fr.md).
 
@@ -118,7 +118,6 @@ La provenance des images est décrite dans [docs/screenshots](docs/screenshots/R
 
 ## Limites connues de cette édition
 
-- **Couleurs de la légende :** dans les légendes des cartes, les pastilles de classes sont hachurées au lieu de reprendre la couleur de la carte. Les intervalles sont listés du plus petit au plus grand, et le tableau sous chaque carte donne toutes les valeurs. Ce défaut est à corriger avant publication.
 - **Mention « expérimental » :** l’application attribue à 326 des 334 séries le statut « experimental » de son registre des séries. Seules les séries de température, d’émissions et d’eau ne le portent pas.
 - **Classement :** neuf séries ne sont pas classées : les deux séries MODIS de couverture des sols, l’indice mensuel des prix alimentaires et les six séries des recensements agricoles. Les autres séries dites expérimentales sont classées.
 

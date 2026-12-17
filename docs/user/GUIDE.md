@@ -24,9 +24,7 @@ Or open a module and choose a **Theme**, then an **Indicator**.
 4. A hatched area on the map has no number to colour, for example a value published as `<2.5`. It is not zero.
 5. Read exact values in **Values by area** below the map. Select a country name to see its trend.
 
-The class swatches in the legend are currently drawn hatched instead of coloured (see [Limits](#limits)).
-
-![Map of the prevalence of undernourishment with hatched areas where the value is published below a threshold](../screenshots/food-security--2026-12-agri-fs-climate-18.png)
+![Map of the prevalence of undernourishment with hatched areas where the value is published below a threshold, and its legend with a coloured swatch for each class](../screenshots/food-security--2026-12-agri-fs-climate-18.png)
 
 Use **Previous period** and **Next period** to move through time, **Change between two periods** to map a difference, and **Simple map** if the interactive map is slow.
 
@@ -89,7 +87,6 @@ The theme is not part of the link.
 ## Limits
 
 - **No partner flows** in this release: no flow maps, partner tables, regional shares, or partner CSVs.
-- **Legend colours:** class swatches are drawn hatched instead of coloured. Use the order of the ranges and the values table.
 - **"Experimental":** most series (326 of 334) carry this status. The MODIS land-cover series also say so in their names.
 - **No rank** for the MODIS land-cover series, the monthly food price index, or the agricultural census series. Regions and groups are never ranked.
 - **Derived values** are AgriNexus calculations, not FAOSTAT statistics.

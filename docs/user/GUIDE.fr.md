@@ -24,9 +24,7 @@ Vous pouvez aussi ouvrir un module, puis choisir un **Thème** et un **Indicateu
 4. Une zone hachurée sur la carte n’a pas de nombre à colorer, par exemple une valeur publiée sous la forme `<2,5`. Ce n’est pas un zéro.
 5. Les valeurs exactes figurent dans **Valeurs par zone**, sous la carte. Sélectionnez un nom de pays pour voir son évolution.
 
-Les pastilles de classes de la légende sont actuellement hachurées au lieu d’être colorées (voir [Limites](#limites)).
-
-![Carte de la prévalence de la sous-alimentation, en anglais, avec des zones hachurées là où la valeur est publiée sous un seuil](../screenshots/food-security--2026-12-agri-fs-climate-18.png)
+![Carte de la prévalence de la sous-alimentation, en anglais, avec des zones hachurées là où la valeur est publiée sous un seuil, et sa légende avec une pastille colorée par classe](../screenshots/food-security--2026-12-agri-fs-climate-18.png)
 
 Les boutons **Période précédente** et **Période suivante** font défiler le temps, **Évolution entre deux périodes** cartographie un écart, et **Carte simple** convient si la carte interactive est lente.
 
@@ -89,7 +87,6 @@ Le thème ne fait pas partie du lien.
 ## Limites
 
 - **Pas de flux par partenaire** dans cette édition : ni cartes de flux, ni tableaux de partenaires, ni parts régionales, ni CSV par partenaire.
-- **Couleurs de la légende :** les pastilles de classes sont hachurées au lieu d’être colorées. Fiez-vous à l’ordre des intervalles et au tableau des valeurs.
 - **« Expérimental » :** la plupart des séries (326 sur 334) portent ce statut. Les séries MODIS de couverture des sols le précisent aussi dans leur nom.
 - **Pas de classement** pour les séries MODIS de couverture des sols, l’indice mensuel des prix alimentaires ni les séries des recensements agricoles. Les régions et les groupes ne sont jamais classés.
 - **Les valeurs calculées** sont des calculs d’AgriNexus et non des statistiques FAOSTAT.

@@ -49,13 +49,13 @@ The latest published World value of five indicators, each with its own period, u
 
 Crops, livestock, land use, inputs, and farm structure by country: a map, a ranked table, a trend, and downloads.
 
-![World map of wheat production in 2024, shaded by value class, under its heading and coverage counts](docs/screenshots/agriculture--2026-12-agri-fs-climate-18.png)
+![World map of wheat production in 2024, shaded by value class, with its legend: a coloured swatch for each class](docs/screenshots/agriculture--2026-12-agri-fs-climate-18.png)
 
 ### Food security
 
 Undernourishment, food insecurity experience, the cost of a healthy diet, nutrition, and food prices. Measures that mean different things are never combined.
 
-![World map of the prevalence of undernourishment, 2023–2025, with hatching for values published below a threshold](docs/screenshots/food-security--2026-12-agri-fs-climate-18.png)
+![World map of the prevalence of undernourishment, 2023–2025, with hatching for values published below a threshold, and its legend with a coloured swatch for each class](docs/screenshots/food-security--2026-12-agri-fs-climate-18.png)
 
 ### Trade
 
@@ -67,7 +67,7 @@ Each area's imports and exports as it reports them, balances, unit values, and f
 
 Temperature change on land, emissions by scope, water, irrigation, and land cover. Each keeps its baseline, scope, and period.
 
-![World map of temperature change on land in the 2025 meteorological year, shaded by value class](docs/screenshots/climate--2026-12-agri-fs-climate-18.png)
+![World map of temperature change on land in the 2025 meteorological year, with its legend: a coloured swatch for each class](docs/screenshots/climate--2026-12-agri-fs-climate-18.png)
 
 ### Compare
 
@@ -97,11 +97,11 @@ A toolkit for developers and analysts: the FAOSTAT bulk-download workflow and st
 
 | French interface | Dark theme |
 |---|---|
-| ![French interface: map of the prevalence of undernourishment](docs/screenshots/food-security-fr--2026-12-agri-fs-climate-18.png) | ![Dark theme: map of maize production](docs/screenshots/agriculture-dark--2026-12-agri-fs-climate-18.png) |
+| ![French interface: map of the prevalence of undernourishment, with its legend](docs/screenshots/food-security-fr--2026-12-agri-fs-climate-18.png) | ![Dark theme: map of maize production, with its legend](docs/screenshots/agriculture-dark--2026-12-agri-fs-climate-18.png) |
 
 | Phone: map | Phone: navigation | Phone: profile | Phone: trade notice |
 |---|---|---|---|
-| ![Phone, 360 px wide: wheat production map](docs/screenshots/phone-agriculture--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: header, navigation, and Food security introduction](docs/screenshots/phone-food-security--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: Burkina Faso profile with one card per row](docs/screenshots/phone-profile--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: notice that bilateral partner data are withheld](docs/screenshots/phone-trade--2026-12-agri-fs-climate-18.png) |
+| ![Phone, 360 px wide: wheat production map and its legend](docs/screenshots/phone-agriculture--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: header, navigation, and Food security introduction](docs/screenshots/phone-food-security--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: Burkina Faso profile with one card per row](docs/screenshots/phone-profile--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: notice that bilateral partner data are withheld](docs/screenshots/phone-trade--2026-12-agri-fs-climate-18.png) |
 
 How the images were made: [docs/screenshots](docs/screenshots/README.md). For step-by-step tasks, read the [user guide](docs/user/GUIDE.md).
 
@@ -114,7 +114,6 @@ How the images were made: [docs/screenshots](docs/screenshots/README.md). For st
 
 ## Known limits of this release
 
-- **Map legend colours:** the class swatches in map legends are drawn hatched instead of in their map colour. The ranges are listed from lowest to highest, and the table below each map gives every value. This is a fault to fix before release.
 - **"Experimental" label:** the app marks 326 of the 334 series with the status "experimental" from its series register. Only the temperature, emissions, and water series are not marked.
 - **Ranking:** nine series are not ranked: the two MODIS land-cover series, the monthly food price index, and the six agricultural census series. Other series marked experimental are ranked.
 

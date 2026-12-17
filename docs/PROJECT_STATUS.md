@@ -25,7 +25,7 @@ Requirements R-BRAND-01 to R-BRAND-07, R-UX-07, and the "FAOSTAT showcase" gate 
 **Done**
 
 - `README.md` and `README.fr.md`; `docs/user/GUIDE.md` and `GUIDE.fr.md`; `CITATION.cff` (no DOI, no version).
-- 15 PNG screenshots, 1.49 MiB, in `docs/screenshots/`, with an index giving route, viewport, language, theme, release, app commit, and date. Repeat with `npm run screenshots -- --release <dir>` (`scripts/screenshots.mjs`).
+- 15 PNG screenshots, 1.42 MiB, in `docs/screenshots/`, with an index giving route, viewport, language, theme, release, app commit, and date. Repeat with `npm run screenshots -- --release <dir>` (`scripts/screenshots.mjs`).
 
 **Evidence**
 
@@ -37,13 +37,12 @@ Requirements R-BRAND-01 to R-BRAND-07, R-UX-07, and the "FAOSTAT showcase" gate 
 
 **Found, not fixed (app behaviour was out of scope)**
 
-1. **Map legend swatches are hatched, not coloured,** on every class and at every width outside forced-colours mode: `src/geo/Legend.tsx` passes `patternId` to class swatches, so they take the hatch pattern. A reader cannot match a map colour to its range. Fix before release, then run `npm run screenshots` again (the map images leave the legend out of frame).
-2. 326 of 334 series have the register status "experimental", so the app shows that label widely; nine series are unranked. Check that this is the intended meaning.
-3. The SDGB citation reads "FAO. 2027", from a source edition dated 2027-02-28, after the retrieval date.
+1. 326 of 334 series have the register status "experimental", so the app shows that label widely; nine series are unranked. Check that this is the intended meaning.
+2. The SDGB citation reads "FAO. 2027", from a source edition dated 2027-02-28, after the retrieval date.
 
 **Not run:** a live deployment (none exists); the manual accessibility pass (action 15); a check of the Markdown rendering on GitHub before the PR was opened.
 
-**Next:** fix the legend swatches, then M6-08.
+**Next:** M6-08.
 
 ## M6-06 Manual data-release workflow (built; never dispatched)
 
@@ -166,7 +165,7 @@ Each needs the owner to accept it, or act, before launch.
 - **Fault (found while capturing the M6-07 screenshots):** `Legend` passed a `patternId` to each class swatch for its forced-colours pattern, and outside forced colours `Swatch` took that id to mean a hatch, so every class was drawn hatched grey instead of in its map colour (R-STAT-05). On-screen legend only; image export draws its own.
 - **Fix (`src/geo/Legend.tsx`):** a swatch is hatched only when it passes an angle (reported and disputed). Class swatches fill with their colour; forced-colours patterns keep one id per class and legend.
 - **Verified:** the new legend-colour unit test and Playwright check failed before the fix and pass after it. `npm test` 811 passed, 1 skipped; typecheck and lint clean; agriculture, climate, compare, split-maps, food-security, theme-playback-globe, a11y-m6 and share-reproduce-export specs 222 passed, 2 skipped; build and size budget pass (174.1 KiB). Real-release specs not run; `-18` not rebuilt.
-- **After PR 71 (M6-07) merges:** rerun `npm run screenshots -- --release <dir>` on `2026-12-agri-fs-climate-18` and remove the legend-fault notes from `README.md`, `README.fr.md`, `docs/user/GUIDE.md`, `docs/user/GUIDE.fr.md` and this file.
+- **Docs and screenshots:** PR 71 (M6-07) retook the screenshots with the legend in frame and removed the legend-fault notes (commit 4ff6a7c).
 
 ## Fix: catalogue links for the monthly food price index (16 December 2026)
 
@@ -2185,6 +2184,6 @@ Nothing blocks M6-03. Owner actions 1, 4, 6, and 8 to 17 remain open before M6 r
 
 ## Next
 
-Fix the map legend swatches (found in M6-07), then **M6-08 — Pre-launch owner checklist**.
+**M6-08 — Pre-launch owner checklist**.
 
 Owner actions 1, 4, 6, and 8 to 21 remain open. M6-08 gathers pre-launch decisions; M6-10 requires separate owner-approved Pages setup and deployment.
