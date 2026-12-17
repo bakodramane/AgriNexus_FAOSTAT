@@ -2,7 +2,7 @@
 
 Compiled 17 December 2026 for the local candidate `2026-12-agri-fs-climate-18` (`-18`). **This checklist collects decisions; it makes none.** It closes no owner action, changes no licence label, renames nothing, and changes no app behaviour. The owner answers in the "Owner response" lines (or in the pull request). Acting on an answer is follow-up work, retested and, where it says so, rebuilt.
 
-**State today.** `-18` is a local candidate with no bilateral TM. It has not been approved for publication. Nothing is deployed, no GitHub Release exists, and no workflow has been dispatched. Owner actions 1, 4, 6, and 8 to 21 are open (`PROJECT_STATUS.md`, "Owner actions (open)").
+**State today.** `-18` is a local candidate with no bilateral TM. It has not been approved for publication. Nothing is deployed, no GitHub Release exists, and no workflow has been dispatched. On 17 December 2026 the owner completed the Pages setup (entry 16, setup part) and branch protection (entry 6). Owner actions 1, 4, and 8 to 21 are open (`PROJECT_STATUS.md`, "Owner actions (open)").
 
 **How to read the "Blocks launch" column.** It follows the wording already recorded in the plan, the status file, the register, or the build brief, and the entry quotes it. It is not a new ruling. Where nothing records a blocker, it says "No", and the owner may rule otherwise.
 
@@ -23,13 +23,13 @@ Compiled 17 December 2026 for the local candidate `2026-12-agri-fs-climate-18` (
 | N-1 | Product and repository name: "FAOSTAT" beyond the descriptive subtitle | Yes | awaiting owner |
 | 13 | "Build with FAOSTAT" hub and recipe naming | Yes | awaiting owner |
 | 15 | Manual accessibility pass (screen reader, phone) | Yes | awaiting owner |
-| 16 | Pages setup and deployment approval | Yes | awaiting owner |
+| 16 | Pages setup and deployment approval | Yes | setup done 17 December 2026; deployment approval awaiting owner |
 | 20 | First data-release run (dry run, then a draft) | Yes | awaiting owner |
 | 12 | TM third-party terms; whether bilateral trade can ship | No for `-18`; yes for any release with bilateral flows | awaiting owner |
 | F-1 | SDGB citation reads "FAO. 2027" (M6-07 finding) | No | awaiting owner |
 | F-2 | Register status "experimental" on 326 of 334 series (M6-07 finding) | No | awaiting owner |
 | 4 | Flag F policy (D-09, D-111) and manual-only refreshes (D-14) | No | awaiting owner |
-| 6 | Branch protection on `main` | No | awaiting owner |
+| 6 | Branch protection on `main` | No | done 17 December 2026 |
 | 8 | OEA projection start year | No | awaiting owner |
 | 9 | FIES confidence level | No | awaiting owner |
 | 14 | Preset 5 default: 25 % or 100 % | No | awaiting owner |
@@ -206,7 +206,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Blocks.** Launch: yes. M6-10 and the Deployment gate. Not M6-09's dry run.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** setup done: Pages source GitHub Actions; `github-pages` environment with the owner as required reviewer, `main` only, no administrator bypass, no secrets (owner's report; not readable by an agent). The deployment approval and rollback remain open.  Date: 17 December 2026
 
 ## 20. First data-release run
 
@@ -335,7 +335,7 @@ A run builds from inputs fetched that day. Its output is not shown to be byte-id
 
 **Blocks.** Nothing recorded.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** require all four jobs, through ruleset `agrinexus` (verified through the API: `web`, `pipeline`, `e2e`, `recipes`, not strict).  Date: 17 December 2026
 
 ## 8. OEA projection start year
 
