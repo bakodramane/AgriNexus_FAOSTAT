@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 17 December 2026, config for the second data-release run (`-20`); M6-10 rollback Path A. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 18 December 2026, first `data-release` dry run on GitHub (`-19`, owner action 20). Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
@@ -17,6 +17,18 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## First data-release dry run on GitHub (17 December 2026; nothing published)
+
+The owner dispatched `data-release` as a dry run: run 50174758089 (https://github.com/bakodramane/AgriNexus_FAOSTAT/actions/runs/50174758089), `main` at `e733976`, `release_id=2026-12-agri-fs-climate-19`, `config=config/releases/2026-12-agri-fs-climate-19.yaml`. Read through the GitHub API (job and step results) and from the `review-2026-12-agri-fs-climate-19` artefact files the owner supplied (change log in Markdown and JSON, source lock, `.sha256`); this session cannot download artefacts itself.
+
+- **Result:** every step of `build` passed; the draft job and the hand-over of the package were skipped, as a dry run requires. 40 min 42 s in all: fetch 4 min 34 s, register checks 19 s, build with QA and reconciliation 35 min 9 s, app build 8 s, `check:dist` on the staged site 7 s, package and change log 6 s.
+- **The publishers serve the runner:** all 15 FAOSTAT bulk archives and their French code lists from `bulks-faostat.fao.org`, the FAOSTAT catalogue, the UNICEF SDMX query and structure from `sdmx.data.unicef.org`, and Natural Earth v5.1.2 from `raw.githubusercontent.com`. Each file's URL, size, SHA-256, and retrieval time is in the source lock.
+- **Same content as the local `-18` by every count recorded:** 334 series, 2,823,210 observations, with the same counts per domain; QA 0 errors and 1,628 warnings of the five expected kinds, with the counts recorded for `-18`; source reconciliation 0 mismatches in 1,610 sampled rows; derived check 0 mismatches in 927,211 values. No bilateral trade. Source editions: QCL 2025-12-31, FBS and FS 2026-11-23, GT 2026-11-06, CP 2026-10-20, RL 2026-10-02, and the others as in the change log; SDGB carries FAO's date 2027-02-28 (finding F-1); UNICEF states no edition, so the retrieval date 2026-12-17 stands for it.
+- **Lock and package:** the lock records commit `e733976` and the config's SHA-256 `ddc5d603…1b15`, which matches the file on `main` (checked). Package `data-2026-12-agri-fs-climate-19.tar.zst`: 32,101,203 bytes, 2,540 files, SHA-256 `afa4645d4bd32dd65b76344eecbfeae83544579c4aef25f0ac5fc9fdc8d86f1e`; the `.sha256` file, the change log, and the lock agree. The change log compares with nothing, since no `data-*` release is published.
+- **Not the approval checksum.** The real run fetches again, so its package can differ (at least the UNICEF retrieval date). The owner approves the checksum of the draft that the real run creates.
+- **Small finding (labels only):** the lock names the Natural Earth source `natural_earth:ne-admin0-50m-v5-1-2` for both files, while the change log lists `natural_earth:admin0-countries:v5.1.2` and `natural_earth:admin0-disputed:v5.1.2`. Same files and checksums; no data is affected. Left for a later fix.
+- **Still open for action 20:** the real run (a draft), after decisions 19, 10, and 1 and acceptance of the one-day artefact visibility (D-138); then review and publication of the draft.
 
 ## Config for the second data-release run and the rollback path (17 December 2026)
 
@@ -2248,7 +2260,7 @@ Each is collected, with its evidence and the effect of each answer, in `docs/LAU
 17. **Git history holds a local path (owner decision; the repository is already public; M6-02).** Past versions of two documentation files hold one Windows home path, with this machine's account name, in 4 added lines. The current files are clean and no secret was found. To see the files, run `python scripts/security_scan.py --history --locations`. The repository is already public on GitHub, so those old commits are already visible. Either accept that, or ask for a history rewrite, which changes every later commit hash and needs a force push; a rewrite would not remove copies already in forks, clones, or caches. Nothing has been rewritten. Commit metadata also carries 2 author or committer addresses, as usual for Git.
 18. **Third-party caveats on other FAOSTAT domains (before public release; L-01, L-05; M6-03).** FAO's metadata for CP, FS, GT, QCL, RFN, RP, and CAHD says third-party data "might be subject to additional restrictions", the same form of words that holds TM back under action 12. `-18` carries these domains, and no citation mentions it. Decide whether they publish as they are, with an added note, or wait for the third parties' terms to be read.
 19. **OA licence label (before public release; L-03; M6-03).** The app and exports say CC BY 4.0; FAO's OA metadata, read 16 December 2026, says CC BY 3.0 IGO (as does the UN's WPP 2024). Approve correcting `config/licences.yaml`, which needs a rebuild.
-20. **First data-release run (M6-06; `docs/RELEASING.md`).** After merging, run `data-release` once as a dry run. Approve the first real run (which creates a draft release) only after that. Before approving, accept that the repository is public, so any signed-in GitHub user can download the data package from the run for up to one day.
+20. **First data-release run (M6-06; `docs/RELEASING.md`).** **Dry run done 17 December 2026** (run 50174758089, `-19`: all steps passed; see "First data-release dry run on GitHub" above). Open: the real run and publication. After merging, run `data-release` once as a dry run. Approve the first real run (which creates a draft release) only after that. Before approving, accept that the repository is public, so any signed-in GitHub user can download the data package from the run for up to one day.
 
 21. **Repository "About" text (M6-07; R-BRAND-05).** In the repository settings, paste: "An independent open-source analytical atlas showcasing the potential of FAOSTAT data through interactive maps, integrated statistics and reproducible analytical tools."
 

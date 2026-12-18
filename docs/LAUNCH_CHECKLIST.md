@@ -24,7 +24,7 @@ Compiled 17 December 2026 for the local candidate `2026-12-agri-fs-climate-18` (
 | 13 | "Build with FAOSTAT" hub and recipe naming | Yes | awaiting owner |
 | 15 | Manual accessibility pass (screen reader, phone) | Yes | awaiting owner |
 | 16 | Pages setup and deployment approval | Yes | setup done 17 December 2026; deployment approval awaiting owner |
-| 20 | First data-release run (dry run, then a draft) | Yes | awaiting owner |
+| 20 | First data-release run (dry run, then a draft) | Yes | dry run done 17 December 2026; real run and publication awaiting owner |
 | 12 | TM third-party terms; whether bilateral trade can ship | No for `-18`; yes for any release with bilateral flows | awaiting owner |
 | F-1 | SDGB citation reads "FAO. 2027" (M6-07 finding) | No | awaiting owner |
 | F-2 | Register status "experimental" on 326 of 334 series (M6-07 finding) | No | awaiting owner |
@@ -227,7 +227,7 @@ A run builds from inputs fetched that day. Its output is not shown to be byte-id
 
 **Blocks.** Launch: yes (no approved asset otherwise). M6-09 live use and M6-10. Not the M6-09 dry run.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** dry run dispatched on `main` for `-19` (run 50174758089): every step passed; 334 series and 2,823,210 observations, as `-18`; package SHA-256 `afa4645d…6f1e` (`PROJECT_STATUS.md`, "First data-release dry run on GitHub"). The real run and publication remain open.  Date: 17 December 2026
 
 ---
 
