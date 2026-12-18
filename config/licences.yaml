@@ -14,8 +14,10 @@ licences:
     licence: CC BY 4.0 (FAO); UNSD and Eurostat terms not yet verified
     citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0. Includes data that FAO obtained from UNSD (UN Comtrade) and Eurostat."
   L-03:
-    licence: CC BY 4.0
-    citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 4.0. Estimates from United Nations, Department of Economic and Social Affairs, Population Division: World Population Prospects 2024 and World Urbanization Prospects 2018."
+    # OA: FAO's OA metadata (read 2026-12-16, register E2) and UN DESA's WPP 2024 downloads page (E6) both give
+    # CC BY 3.0 IGO. Corrected from CC BY 4.0 by owner decision (owner action 19, 2026-12-18; D-140).
+    licence: CC BY 3.0 IGO
+    citation: "FAO. {year}. FAOSTAT: {dataset}. Accessed on {accessed}. {url}. Licence: CC BY 3.0 IGO. Estimates from United Nations, Department of Economic and Social Affairs, Population Division: World Population Prospects 2024 and World Urbanization Prospects 2018."
   L-07:
     # The licence UNICEF applies to this data could not be read: data.unicef.org answers automated reads
     # with a bot challenge (2026-12-10). Publication rests on the owner's decision (OD-01); the name says so

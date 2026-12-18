@@ -23,6 +23,9 @@ def test_every_named_licence_is_in_the_register() -> None:
     assert "UNSD (UN Comtrade) and Eurostat" in loaded["L-02"].citation
     assert "not yet verified" in loaded["L-02"].licence  # owner action 12
     assert loaded["L-01"].licence == "CC BY 4.0"
+    # Owner action 19 (D-140): OA carries the licence FAO's metadata and UN DESA give, CC BY 3.0 IGO.
+    assert loaded["L-03"].licence == "CC BY 3.0 IGO"
+    assert "Licence: CC BY 3.0 IGO." in loaded["L-03"].citation and "CC BY 4.0" not in loaded["L-03"].citation
     assert "MODIS" in loaded["L-06"].citation and "not yet verified" in loaded["L-06"].licence
     assert loaded["L-14"].citation == "Synthetic test data — not real statistics."
 
