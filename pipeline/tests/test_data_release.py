@@ -245,3 +245,49 @@ def test_the_workflow_configs_are_the_candidate_under_new_ids(release_id: str):
     assert ours.pop("release_id") == release_id
     candidate.pop("release_id")
     assert ours == candidate
+
+
+def test_the_lock_and_the_change_log_name_each_boundary_file_by_the_same_source_id(
+    fixture_release: Path, tmp_path: Path
+):
+    """The manifest's id for each Natural Earth file is the one id: lock and change log agree.
+
+    The fixture release has no boundary source, so the fixture's manifest gets the two entries that
+    ``inputs.boundary_sources`` writes for a real build, from a receipt and files saved the way
+    ``agrinexus fetch boundaries`` saves them.
+    """
+    cfg = data_release.geography.load_config()
+    data_dir = tmp_path / "data"
+    folder = data_release.boundaries.boundary_dir(data_dir, cfg)
+    folder.mkdir(parents=True)
+    files = {}
+    for name in ("countries", "disputed"):
+        body = f'{{"type":"FeatureCollection","features":[],"name":"{name}"}}'.encode()
+        (folder / f"{name}.geojson").write_bytes(body)
+        files[name] = {
+            "url": f"https://example.org/ne_{name}.geojson",
+            "file": f"{name}.geojson",
+            "sha256": data_release.sha256_of(folder / f"{name}.geojson"),
+            "bytes": len(body),
+            "etag": None,
+        }
+    receipt = data_release.boundaries.BoundaryReceipt(
+        geometry_id=cfg.geometry_id,
+        vintage=str(cfg.boundary["vintage"]),
+        licence_id=str(cfg.boundary["licence_id"]),
+        retrieved_at_utc="2026-12-17T00:00:00Z",
+        files=files,
+    )
+    receipt.write(folder / "receipt.json")
+    licence = data_release.licences.Licence("L-12", "Public domain", "Natural Earth", "cleared", False)
+    sources = inputs.boundary_sources(receipt, "fixture-0001", licence)
+    manifest = json.loads((fixture_release / "manifest.json").read_text(encoding="utf-8"))
+    manifest["sources"] = sources
+    release = tmp_path / "release"
+    shutil.copytree(fixture_release, release)
+    (release / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    locked = {e["source_release_id"] for e in data_release.lock_sources(manifest, data_dir)}
+    logged = {s["source_release_id"] for s in release_diff.diff(release)["sources"]}
+    assert locked == logged == {s["source_release_id"] for s in sources}
+    assert locked == {"natural_earth:admin0-countries:v5.1.2", "natural_earth:admin0-disputed:v5.1.2"}
