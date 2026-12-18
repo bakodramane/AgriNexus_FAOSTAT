@@ -195,22 +195,29 @@ def lock_sources(manifest: Mapping[str, Any], data_dir: Path) -> list[dict[str, 
     """One entry per file the build read, from the fetch receipts of the versions the manifest names."""
     out: list[dict[str, Any]] = []
     geo_cfg = geography.load_config()
-    boundary_done = False
+    boundary: tuple[boundaries.BoundaryReceipt, Path] | None = None
     for source in manifest["sources"]:
         rid = str(source["source_release_id"])
         kind, code, version = rid.split(":", 2)
         if kind == "faostat":
             out += _faostat_entries(rid, code, version, data_dir)
         elif kind == "natural_earth":
-            if boundary_done:
-                continue
-            boundary_done = True
-            receipt, folder = boundaries.load(geo_cfg, data_dir)
-            out += [
-                _entry(f"natural_earth:{receipt.geometry_id}", "boundary", str(f["url"]), receipt.vintage,
-                       receipt.retrieved_at_utc, folder / str(f["file"]), str(f["sha256"]))
-                for f in receipt.files.values()
-            ]  # fmt: skip
+            # The manifest's id for each file (inputs.boundary_sources) is the one id; the lock repeats it.
+            if boundary is None:
+                boundary = boundaries.load(geo_cfg, data_dir)
+            receipt, folder = boundary
+            files = [f for f in receipt.files.values() if str(f["url"]) == str(source["source_url"])]
+            if len(files) != 1:
+                raise Refused(f"{rid}: the boundary file the release was built from is not the cached one")
+            f = files[0]
+            if str(f["sha256"]) != str(source["checksum"]["value"]):
+                raise Refused(
+                    f"{rid}: the cached boundary file differs from the one the release was built from"
+                )
+            out.append(
+                _entry(rid, "boundary", str(f["url"]), receipt.vintage, receipt.retrieved_at_utc,
+                       folder / str(f["file"]), str(f["sha256"]))
+            )  # fmt: skip
         else:
             found = unicef.latest(data_dir, registry.sdmx(source_id=kind))
             if found is None or found[0].version != version:
