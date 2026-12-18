@@ -30,7 +30,7 @@ Compiled 17 December 2026 for the local candidate `2026-12-agri-fs-climate-18` (
 | F-2 | Register status "experimental" on 326 of 334 series (M6-07 finding) | No | awaiting owner |
 | 4 | Flag F policy (D-09, D-111) and manual-only refreshes (D-14) | No | awaiting owner |
 | 6 | Branch protection on `main` | No | done 17 December 2026 |
-| 8 | OEA projection start year | No | awaiting owner |
+| 8 | OEA projection start year | No | decided 18 December 2026: leave OEA out until a later task |
 | 9 | FIES confidence level | No | awaiting owner |
 | 14 | Preset 5 default: 25 % or 100 % | No | awaiting owner |
 | 17 | Local path in git history | No | awaiting owner |
@@ -229,6 +229,8 @@ A run builds from inputs fetched that day. Its output is not shown to be byte-id
 
 **Owner response:** dry run dispatched on `main` for `-19` (run 50174758089): every step passed; 334 series and 2,823,210 observations, as `-18`; package SHA-256 `afa4645d…6f1e` (`PROJECT_STATUS.md`, "First data-release dry run on GitHub"). The real run and publication remain open.  Date: 17 December 2026
 
+**Owner response (D-138 visibility):** accepted: the package may be downloadable by signed-in GitHub users for up to one day during a real run (D-141).  Date: 18 December 2026
+
 ---
 
 # Part B. Pre-launch items that do not block
@@ -353,7 +355,7 @@ A run builds from inputs fetched that day. Its output is not shown to be byte-id
 
 **Blocks.** Nothing for `-18`.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** b. Leave OEA out until a later task (D-141). OEA is not in `-19` or `-20`.  Date: 18 December 2026
 
 ## 9. FIES confidence level
 

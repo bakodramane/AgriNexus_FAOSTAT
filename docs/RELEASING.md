@@ -45,8 +45,8 @@ Only after a dry run of the same config succeeded, and after deciding the points
 
 ### Before the first real run
 
-- **The package can be read by signed-in GitHub users for up to one day.** This repository is public, and the package passes from the build job to the draft job as a workflow artefact (kept one day). Every dataset in it is `cleared`, but the release is not yet approved at that moment. If that is not acceptable, do not run; the alternative is to give the build job the write scope, which this design avoids.
-- Owner actions about the data (8, 10, 12, 18, 19) are still open. A draft publishes nothing, but publishing it does.
+- **The package can be read by signed-in GitHub users for up to one day.** This repository is public, and the package passes from the build job to the draft job as a workflow artefact (kept one day). Every dataset in it is `cleared`, but the release is not yet approved at that moment. If that is not acceptable, do not run; the alternative is to give the build job the write scope, which this design avoids. **Accepted by the owner on 18 December 2026 (D-141).**
+- Owner actions about the data: 8 (OEA left out, D-141), 10, 18, and 19 (D-140) are decided. 12 (TM third-party terms) stays open; it affects only a release with bilateral trade, and `-19` and `-20` have none. A draft publishes nothing, but publishing it does.
 
 ## 3. Review the draft
 
