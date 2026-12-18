@@ -6,7 +6,7 @@ Compiled 17 December 2026 for the local candidate `2026-12-agri-fs-climate-18` (
 
 **How to read the "Blocks launch" column.** It follows the wording already recorded in the plan, the status file, the register, or the build brief, and the entry quotes it. It is not a new ruling. Where nothing records a blocker, it says "No", and the owner may rule otherwise.
 
-**Legal questions.** Entries 19, 10, 18, 1, and 12 are the rights questions. The owner has said they will return to them later. They are presented with their evidence and left awaiting the owner; nothing here asks for an answer now.
+**Legal questions.** Entries 19, 10, 18, 1, and 12 are the rights questions. On 18 December 2026 the owner decided 19, 10, 18, and 1 (D-140); 12 stays open and blocks only a release with bilateral trade.
 
 **Rebuild rule.** The release builder refuses different content under an existing release id (owner action 7). So any answer that changes data, series, citations, licence labels, or catalogue wording needs a **new release id**, not an edit of `-18`. An answer that changes only application copy or code needs a new `dist/` build, and `-18`'s data stays as it is. Every answer that changes anything also needs the checks it names, rerun.
 
@@ -16,13 +16,13 @@ Compiled 17 December 2026 for the local candidate `2026-12-agri-fs-climate-18` (
 
 | # | Item | Blocks launch | Status |
 |---|---|---|---|
-| 19 | OA licence label: CC BY 4.0 in the app, CC BY 3.0 IGO in FAO's metadata | Yes | awaiting owner |
-| 10 | UNICEF and WHO terms for JME (child malnutrition) | Yes | awaiting owner |
-| 18 | Third-party caveats on FAOSTAT domains CP, FS, GT, QCL, RFN, RP, CAHD | Yes | awaiting owner |
-| 1 | Evidence still unread for cleared datasets (and image captions) | Yes | awaiting owner |
-| N-1 | Product and repository name: "FAOSTAT" beyond the descriptive subtitle | Yes | awaiting owner |
-| 13 | "Build with FAOSTAT" hub and recipe naming | Yes | awaiting owner |
-| 15 | Manual accessibility pass (screen reader, phone) | Yes | awaiting owner |
+| 19 | OA licence label: CC BY 4.0 in the app, CC BY 3.0 IGO in FAO's metadata | Yes | decided 18 December 2026: correct (done from `-19`) |
+| 10 | UNICEF and WHO terms for JME (child malnutrition) | Yes | decided 18 December 2026: keep as is |
+| 18 | Third-party caveats on FAOSTAT domains CP, FS, GT, QCL, RFN, RP, CAHD | Yes | decided 18 December 2026: publish as is |
+| 1 | Evidence still unread for cleared datasets (and image captions) | Yes | decided 18 December 2026: accept as recorded |
+| N-1 | Product and repository name: "FAOSTAT" beyond the descriptive subtitle | Yes | decided 18 December 2026: keep as is (D-12) |
+| 13 | "Build with FAOSTAT" hub and recipe naming | Yes | decided 18 December 2026: confirm as is |
+| 15 | Manual accessibility pass (screen reader, phone) | Yes | decided 18 December 2026: the owner runs it with the script; results awaited |
 | 16 | Pages setup and deployment approval | Yes | setup done 17 December 2026; deployment approval awaiting owner |
 | 20 | First data-release run (dry run, then a draft) | Yes | dry run done 17 December 2026; real run and publication awaiting owner |
 | 12 | TM third-party terms; whether bilateral trade can ship | No for `-18`; yes for any release with bilateral flows | awaiting owner |
@@ -66,7 +66,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Blocks.** Launch: yes. Action 19 reads "before public release". Gate: `G-SEC-08` (reviewed, open for the owner). Also M6-10.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** a. Correct the label. Done in `config/licences.yaml` (L-03: CC BY 3.0 IGO) for releases from `-19` on; `-18` is unchanged (D-140).  Date: 18 December 2026
 
 ## 10. UNICEF and WHO terms for JME
 
@@ -85,7 +85,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Blocks.** Launch: yes (the register's M6-03 review says "owner to judge E8 before launch"). Gate `G-SEC-08`.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** a. Keep JME as it is (D-140).  Date: 18 December 2026
 
 ## 18. Third-party caveats on FAOSTAT domains
 
@@ -104,7 +104,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Blocks.** Launch: yes ("before public release"). Gate `G-SEC-08`.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** a. Publish as they are (D-140).  Date: 18 December 2026
 
 ## 1. Evidence still unread for cleared datasets
 
@@ -131,7 +131,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Blocks.** Launch: yes, by that wording, since `-18` would be the first release to publish them. Gate `G-SEC-08`.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** a. Accept as recorded (D-140).  Date: 18 December 2026
 
 ## N-1. Product and repository name
 
@@ -150,7 +150,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Blocks.** Launch: yes. R-BRAND-04 asks for the check and its record "before the first public release", and D-12 says "for now". Gate `G-FS-05` (branding review recorded; passed with this open).
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** a. Keep as is (D-12) (D-140).  Date: 18 December 2026
 
 ## 13. "Build with FAOSTAT" hub and recipe names
 
@@ -168,7 +168,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Blocks.** Launch: yes, by "non-blocking until M6 public release". Gate `G-FS-05`.
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** a. Confirm as is (D-140).  Date: 18 December 2026
 
 ## 15. Manual accessibility pass
 
@@ -186,7 +186,7 @@ Tasks that wait on these: M6-09 (deploy workflow and runbook) depends on M6-08 i
 
 **Blocks.** Launch: yes ("before public release"). Gate: Accessibility. M6-11 (it asks the owner to accept any gate exception).
 
-**Owner response:** ______________________  Date: ____________
+**Owner response:** a. Run it with the script (`docs/a11y/MANUAL_REVIEW_SCRIPT.md`); results to be recorded in `ACCESSIBILITY_REVIEW.md` (D-140).  Date: 18 December 2026
 
 ## 16. Pages setup and deployment approval
 
