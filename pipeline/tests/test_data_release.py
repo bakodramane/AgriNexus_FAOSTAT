@@ -12,6 +12,7 @@ import yaml
 
 from agrinexus import data_release, inputs, release_diff
 from agrinexus.cli import main as cli_main
+from agrinexus.release import build_release
 
 REPO = Path(__file__).resolve().parents[2]
 CANDIDATE = REPO / "config" / "releases" / "2026-12-agri-fs-climate-18.yaml"
@@ -247,15 +248,8 @@ def test_the_workflow_configs_are_the_candidate_under_new_ids(release_id: str):
     assert ours == candidate
 
 
-def test_the_lock_and_the_change_log_name_each_boundary_file_by_the_same_source_id(
-    fixture_release: Path, tmp_path: Path
-):
-    """The manifest's id for each Natural Earth file is the one id: lock and change log agree.
-
-    The fixture release has no boundary source, so the fixture's manifest gets the two entries that
-    ``inputs.boundary_sources`` writes for a real build, from a receipt and files saved the way
-    ``agrinexus fetch boundaries`` saves them.
-    """
+def test_the_lock_and_the_change_log_name_each_boundary_file_by_the_same_source_id(tmp_path: Path):
+    """Package metadata reads the builder's manifest summaries, not the full source records."""
     cfg = data_release.geography.load_config()
     data_dir = tmp_path / "data"
     folder = data_release.boundaries.boundary_dir(data_dir, cfg)
@@ -279,15 +273,39 @@ def test_the_lock_and_the_change_log_name_each_boundary_file_by_the_same_source_
         files=files,
     )
     receipt.write(folder / "receipt.json")
-    licence = data_release.licences.Licence("L-12", "Public domain", "Natural Earth", "cleared", False)
+    licence = data_release.licences.load()["L-14"]
     sources = inputs.boundary_sources(receipt, "fixture-0001", licence)
-    manifest = json.loads((fixture_release / "manifest.json").read_text(encoding="utf-8"))
-    manifest["sources"] = sources
-    release = tmp_path / "release"
-    shutil.copytree(fixture_release, release)
-    (release / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    result = build_release(
+        release_id="fixture-0001",
+        synthetic=True,
+        title={"en": "Boundary fixture", "fr": "Jeu de test des frontières"},
+        built_at=receipt.retrieved_at_utc,
+        source_date_epoch=0,
+        repository_commit=None,
+        sources=[],
+        extra_sources=sources,
+        series={},
+        geographies={},
+        upstreams=[],
+        licences={licence.licence_id: licence},
+        out_dir=tmp_path / "releases",
+    )
+    assert result.ok, result.report
+    release = tmp_path / "releases" / "fixture-0001"
+    manifest = json.loads((release / "manifest.json").read_text(encoding="utf-8"))
+    entries = data_release.lock_sources(manifest, data_dir)
+    locked = {e["source_release_id"]: (e["url"], e["sha256"]) for e in entries}
+    assert set(locked) == {s["source_release_id"] for s in release_diff.diff(release)["sources"]}
+    assert locked == {
+        "natural_earth:admin0-countries:v5.1.2": (files["countries"]["url"], files["countries"]["sha256"]),
+        "natural_earth:admin0-disputed:v5.1.2": (files["disputed"]["url"], files["disputed"]["sha256"]),
+    }
 
-    locked = {e["source_release_id"] for e in data_release.lock_sources(manifest, data_dir)}
-    logged = {s["source_release_id"] for s in release_diff.diff(release)["sources"]}
-    assert locked == logged == {s["source_release_id"] for s in sources}
-    assert locked == {"natural_earth:admin0-countries:v5.1.2", "natural_earth:admin0-disputed:v5.1.2"}
+    # A new download can match its receipt but still differ from the input used by this build.
+    changed = folder / "countries.geojson"
+    changed.write_bytes(changed.read_bytes() + b"\n")
+    files["countries"]["sha256"] = data_release.sha256_of(changed)
+    files["countries"]["bytes"] = changed.stat().st_size
+    receipt.write(folder / "receipt.json")
+    with pytest.raises(data_release.Refused, match="cached boundary file differs"):
+        data_release.lock_sources(manifest, data_dir)
