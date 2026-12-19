@@ -24,7 +24,7 @@ Compiled 17 December 2026 for the local candidate `2026-12-agri-fs-climate-18` (
 | 13 | "Build with FAOSTAT" hub and recipe naming | Yes | decided 18 December 2026: confirm as is |
 | 15 | Manual accessibility pass (screen reader, phone) | Yes | decided 18 December 2026: the owner runs it with the script; results awaited |
 | 16 | Pages setup and deployment approval | Yes | setup done 17 December 2026; deployment approval awaiting owner |
-| 20 | First data-release run (dry run, then a draft) | Yes | dry run done 17 December 2026; draft `-19` created and checked 19 December 2026; publication awaiting owner |
+| 20 | First data-release run (dry run, then a draft) | Yes | dry run done 17 December 2026; drafts `-19` and `-20` created and checked 19 December 2026; publication awaiting owner |
 | 12 | TM third-party terms; whether bilateral trade can ship | No for `-18`; yes for any release with bilateral flows | awaiting owner |
 | F-1 | SDGB citation reads "FAO. 2027" (M6-07 finding) | No | awaiting owner |
 | F-2 | Register status "experimental" on 326 of 334 series (M6-07 finding) | No | awaiting owner |
@@ -231,7 +231,7 @@ A run builds from inputs fetched that day. Its output is not shown to be byte-id
 
 **Owner response (D-138 visibility):** accepted: the package may be downloadable by signed-in GitHub users for up to one day during a real run (D-141).  Date: 18 December 2026
 
-**Owner response (real run):** dispatched on `main` for `-19`; run 50498929158 created the draft `data-2026-12-agri-fs-climate-19`, package SHA-256 `2078730143fec078f3c4b401bc73e1eca7bd85e7f6809d47e6a7d18172c86ca4` (`PROJECT_STATUS.md`, "First real data-release run"). Two earlier attempts created nothing (an input typo; a packaging bug fixed by PR 84). Publication of the draft and the `-20` run remain open.  Date: 19 December 2026
+**Owner response (real run):** dispatched on `main` for `-19`; run 50498929158 created the draft `data-2026-12-agri-fs-climate-19`, package SHA-256 `2078730143fec078f3c4b401bc73e1eca7bd85e7f6809d47e6a7d18172c86ca4` (`PROJECT_STATUS.md`, "First real data-release run"). Two earlier attempts created nothing (an input typo; a packaging bug fixed by PR 84). Run 50506131007 created the draft `data-2026-12-agri-fs-climate-20`, package SHA-256 `a1dd97bb816e450503d0daa41dffbc5a5c8b2ef423cf2cdd2da5e631f31e08d3`, with the same data as `-19`. Publication of both drafts (`-19` first) remains open.  Date: 19 December 2026
 
 ---
 

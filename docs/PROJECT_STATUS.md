@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 19 December 2026, first real data-release run: draft `data-2026-12-agri-fs-climate-19` created and checked, not yet published. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 19 December 2026, first real data-release runs: drafts `data-2026-12-agri-fs-climate-19` and `-20` created and checked, neither yet published. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
@@ -34,7 +34,7 @@ The owner answered seven `LAUNCH_CHECKLIST.md` entries; their words are recorded
 
 `G-SEC-08` (licence and attribution review) now has the owner's answers to 19, 10, 18, and 1; it can be marked passed only after a release carrying the corrected label is built and its attribution tests pass (the `-19` real run). Entry 12 (TM) stays open and blocks only a release with bilateral trade.
 
-**Launch blockers left:** 15 (the owner's manual pass), 16 (deployment approvals, M6-10), and 20 (publication of the `-19` draft, then the `-20` run and its publication).
+**Launch blockers left:** 15 (the owner's manual pass), 16 (deployment approvals, M6-10), and 20 (publication of the `-19` draft, then of the `-20` draft).
 
 ## First data-release dry run on GitHub (17 December 2026; nothing published)
 
@@ -65,7 +65,13 @@ The owner dispatched `data-release` on `main` with `release_id=2026-12-agri-fs-c
 - **Change log:** compares with nothing, as no `data-*` release is published yet.
 - **Real-release e2e on the downloaded package:** `AGRINEXUS_E2E_RELEASE=<unpacked -19> npm run e2e -- attribution real-release security`: 212 passed, 8 skipped, desktop and 360 px. The 8 skipped are four tests on two viewports that need bilateral trade (the Egypt wheat flow map, FTN's regional goldens, the dense-flow stress pass, and the Story preset TM goldens), which `-19` does not carry by design (D-123). A second run of `attribution` and `real-release` alone gave 150 passed and the same 8 skipped.
 
-**Still open for action 20:** the owner reviews and publishes the draft; then the `-20` run (`config/releases/2026-12-agri-fs-climate-20.yaml`) and its publication, for M6-10's Path A.
+**Second draft, `-20`** (run 50506131007, https://github.com/bakodramane/AgriNexus_FAOSTAT/actions/runs/50506131007, `main` at `d16cb2c`, `config/releases/2026-12-agri-fs-climate-20.yaml`): every step passed in 73 min. Draft `data-2026-12-agri-fs-climate-20`, checked the same way:
+
+- **Package:** 32,100,836 bytes, 2,540 files, SHA-256 `a1dd97bb816e450503d0daa41dffbc5a5c8b2ef423cf2cdd2da5e631f31e08d3`; the download, the `.sha256` asset, the lock, and GitHub's digest agree. Lock: commit `d16cb2c`, config SHA-256 `a9a5a842…4a61`, which matches `main`.
+- **Same data as `-19`:** 334 series, 2,823,210 observations, 18 cleared sources with the same ids and checksums (the publishers' files had not changed between the runs), QA 0 errors and the same 1,628 warnings, reconciliation 0 of 1,610, derived check 0 of 927,211, L-03 CC BY 3.0 IGO. All 1,846 shard files are byte-identical to `-19`'s once the release id is replaced; the 338 files that differ are the manifest, the entry, and indexes that carry the id or the shards' checksums.
+- **Change log:** the run compared with nothing, because `-19` was still a draft when it ran (the workflow compares with the latest published `data-*` release). Run locally, `agrinexus release-diff <-20> --previous <-19>` reports 0 series added, removed, or changed and 0 values revised in 334 shared series.
+
+**Still open for action 20:** the owner publishes `-19` first, then `-20`, so that `-20` is the later published release; the deploy for M6-10 starts from `-19` (Path A).
 
 ## First `-19` draft run stopped in packaging (19 December 2026)
 
