@@ -457,17 +457,16 @@ def iso3_to_m49(countries_geojson: Mapping[str, Any]) -> dict[str, str]:
 def boundary_sources(
     receipt: boundaries.BoundaryReceipt, release_id: str, licence: Licence
 ) -> list[dict[str, Any]]:
-    edition = receipt.vintage.removeprefix("Natural Earth ").strip()
     out = []
     for name, f in sorted(receipt.files.items()):
         out.append(
             {
-                "source_release_id": f"natural_earth:admin0-{name}:{edition}",
+                "source_release_id": receipt.source_release_id(name),
                 "source_id": "natural_earth",
                 "publisher": "Natural Earth",
                 "domain": None,
                 "source_url": str(f["url"]),
-                "edition": edition,
+                "edition": receipt.edition,
                 "retrieval_utc": receipt.retrieved_at_utc,
                 "checksum": {"algorithm": "sha256", "value": str(f["sha256"])},
                 "bytes": int(str(f["bytes"])),

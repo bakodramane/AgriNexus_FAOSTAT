@@ -28,6 +28,13 @@ class BoundaryReceipt:
     files: dict[str, dict[str, object]]  # name -> {url, file, sha256, bytes, etag}
     pipeline_version: str = __version__
 
+    @property
+    def edition(self) -> str:
+        return self.vintage.removeprefix("Natural Earth ").strip()
+
+    def source_release_id(self, name: str) -> str:
+        return f"natural_earth:admin0-{name}:{self.edition}"
+
     def write(self, path: Path) -> None:
         path.write_text(json.dumps(asdict(self), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 

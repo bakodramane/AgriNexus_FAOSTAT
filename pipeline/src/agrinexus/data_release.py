@@ -202,15 +202,14 @@ def lock_sources(manifest: Mapping[str, Any], data_dir: Path) -> list[dict[str, 
         if kind == "faostat":
             out += _faostat_entries(rid, code, version, data_dir)
         elif kind == "natural_earth":
-            # The manifest's id for each file (inputs.boundary_sources) is the one id; the lock repeats it.
+            # The manifest summarises each source with its id and digest. The receipt supplies the URL.
             if boundary is None:
                 boundary = boundaries.load(geo_cfg, data_dir)
             receipt, folder = boundary
-            files = [f for f in receipt.files.values() if str(f["url"]) == str(source["source_url"])]
-            if len(files) != 1:
+            f = next((f for name, f in receipt.files.items() if receipt.source_release_id(name) == rid), None)
+            if f is None:
                 raise Refused(f"{rid}: the boundary file the release was built from is not the cached one")
-            f = files[0]
-            if str(f["sha256"]) != str(source["checksum"]["value"]):
+            if f["sha256"] != source["checksum"]:
                 raise Refused(
                     f"{rid}: the cached boundary file differs from the one the release was built from"
                 )
