@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 18 December 2026, owner decisions on the launch blockers (D-140) and the OA licence label corrected; OEA left out and the one-day artefact visibility accepted (D-141). Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 19 December 2026, first real data-release run: draft `data-2026-12-agri-fs-climate-19` created and checked, not yet published. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
@@ -34,7 +34,7 @@ The owner answered seven `LAUNCH_CHECKLIST.md` entries; their words are recorded
 
 `G-SEC-08` (licence and attribution review) now has the owner's answers to 19, 10, 18, and 1; it can be marked passed only after a release carrying the corrected label is built and its attribution tests pass (the `-19` real run). Entry 12 (TM) stays open and blocks only a release with bilateral trade.
 
-**Launch blockers left:** 15 (the owner's manual pass), 16 (deployment approvals, M6-10), and 20 (the real `-19` run and its publication, then `-20`).
+**Launch blockers left:** 15 (the owner's manual pass), 16 (deployment approvals, M6-10), and 20 (publication of the `-19` draft, then the `-20` run and its publication).
 
 ## First data-release dry run on GitHub (17 December 2026; nothing published)
 
@@ -47,6 +47,25 @@ The owner dispatched `data-release` as a dry run: run 50174758089 (https://githu
 - **Not the approval checksum.** The real run fetches again, so its package can differ (at least the UNICEF retrieval date). The owner approves the checksum of the draft that the real run creates.
 - **Small finding (labels only):** the lock names the Natural Earth source `natural_earth:ne-admin0-50m-v5-1-2` for both files, while the change log lists `natural_earth:admin0-countries:v5.1.2` and `natural_earth:admin0-disputed:v5.1.2`. Same files and checksums; no data is affected. **Fixed 18 December 2026** (see "Boundary source id in the lock" below).
 - **Still open for action 20:** the real run (a draft); then review and publication of the draft. Decisions 19, 10, and 1 were taken (D-140), and the one-day artefact visibility (D-138) was accepted on 18 December 2026 (D-141).
+
+## First real data-release run: draft `-19` (19 December 2026; not yet published)
+
+The owner dispatched `data-release` on `main` with `release_id=2026-12-agri-fs-climate-19`, `config=config/releases/2026-12-agri-fs-climate-19.yaml`, and dry run off. Three attempts:
+
+- **Run 50405950145** (`main` at `ffde4ba`): stopped at "Check the inputs" after 6 s. The `config` input lacked the slash after `releases` (`config/releases2026-…`), and the check refused it as designed. Nothing was fetched or created.
+- **Run 50406752634** (`ffde4ba`): fetch, build, QA, reconciliation, app build, and `check:dist` passed; "Package, source lock, and change log" stopped with `KeyError: 'source_url'`. PR 81's boundary lock read a field the manifest does not carry (the manifest records each source's id and bare SHA-256 only; `schemas/release-manifest.schema.json`). Its test used a synthetic manifest with the field, so CI did not catch it. No draft was created. PR 84 (merge `d16cb2c`) matches each boundary file by its source id and compares the bare digests; see the section below.
+- **Run 50498929158** (https://github.com/bakodramane/AgriNexus_FAOSTAT/actions/runs/50498929158, `main` at `d16cb2c`): every step passed in 47 min (fetch 4 min 33 s; build with QA and reconciliation 41 min 12 s). The draft job created the draft release `data-2026-12-agri-fs-climate-19` (target `d16cb2c`, not marked latest) with five assets: the package, its `.sha256`, the source lock, and the change log in Markdown and JSON.
+
+**Checked by an agent** (read through the GitHub API, the run's job logs, and every draft asset, the package included, downloaded and unpacked outside the repository):
+
+- **Package:** `data-2026-12-agri-fs-climate-19.tar.zst`, 32,100,868 bytes, 2,540 files, SHA-256 `2078730143fec078f3c4b401bc73e1eca7bd85e7f6809d47e6a7d18172c86ca4`. The download, the `.sha256` asset, the source lock, and GitHub's asset digest agree. **This is the checksum the owner approves** when publishing and when deploying (M6-10).
+- **Content:** `synthetic: false`; 334 series, 2,823,210 observations, as the dry run and `-18`; 18 sources, all `cleared`; no bilateral trade, no OEA. QA 0 errors and 1,628 warnings of the five expected kinds with the dry run's counts (yield_identity 1,426, label_from_data_file 119, area_label_differs 37, historical_area_after_last_year 28, yield_outlier 18). Source reconciliation 0 mismatches in 1,610 sampled rows; derived check 0 mismatches in 927,211 values. `check:dist` on the staged site: 2,601 files, all on the allowlist.
+- **OA licence (D-140, entry 19):** the manifest's L-03 reads `CC BY 3.0 IGO`. 23 citations carry "Licence: CC BY 3.0 IGO." (the OA series and the 20 per-capita series); no citation naming the UN DESA estimates lacks it. The CC BY 4.0 citations are the L-01 FAOSTAT domains, as registered.
+- **Source lock:** commit `d16cb2c`; config SHA-256 `ddc5d603…1b15`, which matches the file on `main`; 79 entries; the boundary files carry the manifest's ids (`natural_earth:admin0-countries:v5.1.2`, `natural_earth:admin0-disputed:v5.1.2`), the same as the change log. FAOSTAT editions as in the dry run; UNICEF retrieved 2026-12-19 (the API states no edition).
+- **Change log:** compares with nothing, as no `data-*` release is published yet.
+- **Real-release e2e on the downloaded package:** `AGRINEXUS_E2E_RELEASE=<unpacked -19> npm run e2e -- attribution real-release security`: 212 passed, 8 skipped, desktop and 360 px. The 8 skipped are four tests on two viewports that need bilateral trade (the Egypt wheat flow map, FTN's regional goldens, the dense-flow stress pass, and the Story preset TM goldens), which `-19` does not carry by design (D-123). A second run of `attribution` and `real-release` alone gave 150 passed and the same 8 skipped.
+
+**Still open for action 20:** the owner reviews and publishes the draft; then the `-20` run (`config/releases/2026-12-agri-fs-climate-20.yaml`) and its publication, for M6-10's Path A.
 
 ## First `-19` draft run stopped in packaging (19 December 2026)
 
@@ -2286,7 +2305,7 @@ Each is collected, with its evidence and the effect of each answer, in `docs/LAU
 17. **Git history holds a local path (owner decision; the repository is already public; M6-02).** Past versions of two documentation files hold one Windows home path, with this machine's account name, in 4 added lines. The current files are clean and no secret was found. To see the files, run `python scripts/security_scan.py --history --locations`. The repository is already public on GitHub, so those old commits are already visible. Either accept that, or ask for a history rewrite, which changes every later commit hash and needs a force push; a rewrite would not remove copies already in forks, clones, or caches. Nothing has been rewritten. Commit metadata also carries 2 author or committer addresses, as usual for Git.
 18. **Decided 18 December 2026: publish as they are (D-140).** **Third-party caveats on other FAOSTAT domains (before public release; L-01, L-05; M6-03).** FAO's metadata for CP, FS, GT, QCL, RFN, RP, and CAHD says third-party data "might be subject to additional restrictions", the same form of words that holds TM back under action 12. `-18` carries these domains, and no citation mentions it. Decide whether they publish as they are, with an added note, or wait for the third parties' terms to be read.
 19. **OA licence label (before public release; L-03; M6-03).** **Decided and done 18 December 2026: corrected to CC BY 3.0 IGO for releases from `-19` (D-140).** The app and exports say CC BY 4.0; FAO's OA metadata, read 16 December 2026, says CC BY 3.0 IGO (as does the UN's WPP 2024). Approve correcting `config/licences.yaml`, which needs a rebuild.
-20. **First data-release run (M6-06; `docs/RELEASING.md`).** **Dry run done 17 December 2026** (run 50174758089, `-19`: all steps passed; see "First data-release dry run on GitHub" above). Open: the real run and publication. After merging, run `data-release` once as a dry run. Approve the first real run (which creates a draft release) only after that. Before approving, accept that the repository is public, so any signed-in GitHub user can download the data package from the run for up to one day (**accepted 18 December 2026, D-141**).
+20. **First data-release run (M6-06; `docs/RELEASING.md`).** **Dry run done 17 December 2026** (run 50174758089, `-19`: all steps passed; see "First data-release dry run on GitHub" above). **Draft `-19` created 19 December 2026** (run 50498929158; package SHA-256 `20787301…6ca4`; see "First real data-release run" above). Open: publication of the draft, then `-20`. After merging, run `data-release` once as a dry run. Approve the first real run (which creates a draft release) only after that. Before approving, accept that the repository is public, so any signed-in GitHub user can download the data package from the run for up to one day (**accepted 18 December 2026, D-141**).
 
 21. **Repository "About" text (M6-07; R-BRAND-05).** In the repository settings, paste: "An independent open-source analytical atlas showcasing the potential of FAOSTAT data through interactive maps, integrated statistics and reproducible analytical tools."
 
