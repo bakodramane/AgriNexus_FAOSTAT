@@ -47,9 +47,17 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 - `agrinexus release --fixtures`, `npm run build`, `npm run size` (initial shell 174.3 KiB gzip, budget 500), `npm run check:dist` (app-only build: 61 files), `security_scan.py --dist dist` (0 findings): passed. `scripts/data_release.py --dry-run --fixtures` stopped at `check:dist` on the synthetic release, as it must.
 - `npm run e2e` (all specs, fixture release, desktop and 360 px, axe included): 448 passed, 0 failed, 146 skipped (live smoke needs a site address; real-release specs need `AGRINEXUS_E2E_RELEASE`), run before D-144; after D-144 the `food-security`, `smoke`, `profile`, and `catalogue` specs: 38 passed, 32 skipped.
 
-**Not run, and why**
+**Real local build of `-21` (21 December 2026; nothing published or uploaded)**
 
-- A real `-21` build and `AGRINEXUS_E2E_RELEASE=<dir> npm run e2e -- attribution real-release security`, and `release-diff` against `-20`: a real build downloads 15 FAOSTAT archives and takes 35 to 75 minutes. The real-release assertions for the FAOSTAT stunting card and the profile nutrition card are written but unverified against real data.
+- `agrinexus release --config config/releases/2026-12-faostat-ne-21.yaml` from freshly fetched bulk inputs (15 FAOSTAT archives, FR code lists, catalogue of 69 datasets, Natural Earth v5.1.2; about 65 minutes): **334 series** (223 FAOSTAT, 111 derived), 369 geographies, 612 periods, **2,825,374 observations**; QA **0 errors**, 1,628 warnings of the five expected kinds (yield_identity 1,426, label_from_data_file 119, area_label_differs 37, historical_area_after_last_year 28, yield_outlier 18). Source reconciliation: **0 mismatches** in 1,392 sampled rows (58 strata; population 1,898,379). Derived check: 111 series, 926,995 values, 0 mismatches. Sources in the manifest: FAOSTAT and Natural Earth only.
+- `release-diff` against `-20` (package downloaded through the REST asset API; SHA-256 `a1dd97bb…08d3` equals its `.sha256` asset and the checksum recorded above): **removed** the three `unicef_jme.*` series and the source `unicef_jme:NUTRITION:2026-12-19`; **added** `faostat.fs.21025.6121`, `faostat.fs.21041.6121`, `faostat.fs.21026.6121`. **One other difference, explained:** FAOSTAT republished FBS on 2026-12-21 (`-20` used 2026-11-23), so FBS values changed (110 values, 148 keys removed) and the FBS-derived ratios lose a few observations (for example `derived.import_dependency.fbs.2511`: 1,888 to 1,813 observations, 141 to 131 geographies). No other domain changed.
+- A Pages build (`AGRINEXUS_BASE=/AgriNexus_FAOSTAT/`) with the release: `npm run check:dist` 2,599 files, all on the allowlist; `security_scan.py --dist`: 0 findings. The only file that names the UNICEF feed is `catalogue/domains.json` (the "not included in this release" entry); no `unicef_jme.` id and no `sdmx.data.unicef.org` URL elsewhere.
+- `AGRINEXUS_E2E_RELEASE=releases/2026-12-faostat-ne-21 npm run e2e -- attribution real-release security`: **202 passed, 18 skipped, 0 failed** (desktop and 360 px; the skips are the bilateral-trade tests, which this release does not carry by design). This includes the FAOSTAT stunting card, SDG 2.2.1 and 2.2.2 changes (-3.2 pp, +0.2 pp), and the profile nutrition card.
+- **Found by the real build and fixed:** the Food security intro and the README still named the UNICEF estimates as a source; both now say FAOSTAT only, and `tests/unit/i18n/faostat-only.test.ts` holds it. The e2e above ran before that text fix; the unit tests after it pass (825 plus the new test), and no spec asserts those strings (checked by search).
+
+**Not run**
+
+- Nothing from the brief's list remains unrun for PR 1 except a rerun of the e2e after the two text edits.
 
 **Owner actions added**
 
