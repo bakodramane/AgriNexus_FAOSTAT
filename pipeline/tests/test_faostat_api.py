@@ -704,3 +704,35 @@ def test_edition_skew_skips_the_domain_with_both_dates():
         len(result.skipped) == 1 and "2026-12-20" in result.skipped[0] and "2025-12-31" in result.skipped[0]
     )
     assert len(result.errors) == 1 and "RL" in result.errors[0]  # the other domain is still compared
+
+
+def test_an_unknown_api_edition_still_compares_and_says_so_beside_the_bulk_edition():
+    from agrinexus.api_gate import gate
+
+    result = gate([_sample()], verified={"QCL": frozenset({"5312"})}, bulk_dates={"QCL": "2025-12-31"})
+    assert not result.ok and not result.skipped and len(result.errors) == 1
+    assert "API edition unknown" in result.errors[0] and "bulk edition 2025-12-31" in result.errors[0]
+    known = gate(
+        [_sample()],
+        verified={"QCL": frozenset({"5312"})},
+        api_dates={"QCL": "2025-12-31"},
+        bulk_dates={"QCL": "2025-12-31"},
+    )
+    assert "API edition unknown" not in known.errors[0]
+
+
+def test_the_api_edition_date_is_read_from_the_saved_domain_catalogue(tmp_path):
+    import importlib.util
+    import json
+
+    spec = importlib.util.spec_from_file_location(
+        "api_vs_bulk", Path(__file__).resolve().parents[2] / "scripts" / "api_vs_bulk.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    (tmp_path / "groupsanddomains_en.json").write_text(
+        json.dumps({"data": [{"domain_code": "QCL", "date_update": "2025-12-31"}, {"domain_code": "XX"}]}),
+        encoding="utf-8",
+    )
+    api, _bulk = mod.edition_dates(tmp_path)
+    assert api == {"QCL": "2025-12-31"}

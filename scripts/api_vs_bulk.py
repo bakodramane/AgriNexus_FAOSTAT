@@ -201,7 +201,9 @@ def main(argv: list[str] | None = None) -> int:
 def edition_dates(probe: Path) -> tuple[dict[str, str], dict[str, str]]:
     """API edition dates (from a probe domain list that states them) and bulk dates (archive receipts)."""
     api: dict[str, str] = {}
-    for path in probe.glob("probe_domains*.json"):
+    # The API's domain catalogue, saved on every fetch-api run, states each domain's `date_update` (read from
+    # the 21 December 2026 artefact: QCL 2025-12-31, as its bulk archive).
+    for path in probe.glob("groupsanddomains_en.json"):
         body = json.loads(path.read_text(encoding="utf-8"))
         for d in body.get("data", []) if isinstance(body, dict) else []:
             code, date = d.get("domain_code"), d.get("date_update")

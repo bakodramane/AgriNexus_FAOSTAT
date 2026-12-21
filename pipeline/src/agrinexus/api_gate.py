@@ -10,7 +10,9 @@ row by row, and each sample's outcome depends on what has been declared about it
 3. With the API **unavailable** (sign-in failed, timeout, or no artefact) no comparison runs. That is recorded
    as ``api_status: unavailable`` with its reason and is not an error.
 4. With the two **editions** of a domain differing (API catalogue date against bulk archive date), that
-   domain's comparison is **skipped**, with both dates, and is neither an error nor a warning.
+   domain's comparison is **skipped**, with both dates, and is neither an error nor a warning. When the API's
+   edition date cannot be determined, nothing is skipped: the comparison runs, and a mismatch message says
+   "API edition unknown" beside the bulk edition, so a possible timing difference can be told from a fault.
 
 Messages carry the series, area, item, element, period, both values, and the API endpoint: never a credential.
 """
@@ -73,6 +75,9 @@ def gate(
             continue
         elements = {str(c[2]) for c in sample.get("codes_returned", [])}
         is_verified = bool(elements) and elements <= set(verified.get(domain, frozenset()))
+        suffix = ""
+        if not a:
+            suffix = f" [API edition unknown; bulk edition {b[:10] if b else 'unknown'}]"
         problems = [_describe({**sample, "domain": domain}, m) for m in sample.get("mismatches", [])]
         extra = int(sample.get("mismatch_count", len(problems))) - len(problems)
         if extra > 0:
@@ -84,5 +89,5 @@ def gate(
             problems.append(
                 f"{domain}: API periods absent from the bulk archive {sample['api_periods_absent_from_bulk']}"
             )
-        (errors if is_verified else warnings).extend(problems)
+        (errors if is_verified else warnings).extend(p + suffix for p in problems)
     return GateResult("compared", errors=errors, warnings=warnings, skipped=skipped)
