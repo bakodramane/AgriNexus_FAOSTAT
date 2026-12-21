@@ -49,7 +49,18 @@ MAX_WAIT = 120.0
 TIMEOUT = httpx.Timeout(connect=20.0, read=120.0, write=30.0, pool=20.0)
 # The sign-in response's field names are not documented in the material read. These names are tried, in order;
 # when none is a string, the error names the keys that were present (never their values).
-TOKEN_KEYS = ("access_token", "accessToken", "AccessToken", "token", "id_token")
+# The community Python library `faostat` 2.0.1 (faostat/faostat.py, `set_requests_args`) reads
+# `AuthenticationResult.AccessToken`; that nested path is tried first (ADR 0007: community code, not FAO
+# documentation). The flat names follow it.
+TOKEN_PATHS = (
+    ("AuthenticationResult", "AccessToken"),
+    ("access_token",),
+    ("accessToken",),
+    ("AccessToken",),
+    ("token",),
+    ("id_token",),
+)
+TOKEN_KEYS = tuple(path[-1] for path in TOKEN_PATHS if len(path) == 1)
 
 log = logging.getLogger(__name__)
 
@@ -125,6 +136,7 @@ class Client:
             headers={"User-Agent": f"AgriNexus-pipeline/{__version__} (independent open-source project)"},
         )
         self.logins = 0
+        self.login_keys: list[str] = []
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, **kwargs: Any) -> Client:
@@ -165,6 +177,7 @@ class Client:
             raise ApiError(f"sign-in failed: {type(exc).__name__}") from None
         if response.status_code != 200:
             raise ApiError(f"sign-in was refused (HTTP {response.status_code}); check the credentials")
+        self.login_keys = _safe_keys(response)
         self._token = _extract_token(response)
         self._expires_at = self._clock() + TOKEN_LIFETIME_SECONDS - REFRESH_MARGIN_SECONDS
         self.logins += 1
@@ -240,17 +253,39 @@ def _backoff(attempt: int, retry_after: str | None) -> float:
     return min(MAX_WAIT, 2.0**attempt)
 
 
+def _safe_keys(response: httpx.Response) -> list[str]:
+    try:
+        return key_names(response.json())
+    except ValueError:
+        return []
+
+
+def key_names(body: object) -> list[str]:
+    """The key names of a sign-in response, one level of nesting (``Parent.child``): never a value."""
+    if not isinstance(body, dict):
+        return []
+    names: list[str] = []
+    for key in sorted(map(str, body)):
+        names.append(key)
+        child = body[key]
+        if isinstance(child, dict):
+            names.extend(f"{key}.{sub}" for sub in sorted(map(str, child)))
+    return names
+
+
 def _extract_token(response: httpx.Response) -> str:
     try:
         body = response.json()
     except ValueError:
         raise ApiError("the sign-in response is not JSON") from None
     if isinstance(body, dict):
-        for key in TOKEN_KEYS:
-            value = body.get(key)
+        for path in TOKEN_PATHS:
+            value: object = body
+            for key in path:
+                value = value.get(key) if isinstance(value, dict) else None
             if isinstance(value, str) and value:
                 return value
-        raise ApiError(f"the sign-in response has no access token; its keys are {sorted(map(str, body))}")
+        raise ApiError(f"the sign-in response has no access token; its keys are {key_names(body)}")
     raise ApiError("the sign-in response is not a JSON object")
 
 
@@ -293,6 +328,37 @@ def read_receipts(data_dir: Path) -> list[ApiReceipt]:
     if not path.is_file():
         return []
     return [ApiReceipt(**json.loads(line)) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+STATUS_FILE = "status.json"
+
+
+def write_status(data_dir: Path, state: str, reason: str = "") -> None:
+    """Record whether the API inputs are available. ``reason`` is an error summary, never a secret."""
+    if state not in ("available", "unavailable"):
+        raise ValueError(state)
+    folder = cache_dir(data_dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / STATUS_FILE).write_text(
+        json.dumps({"state": state, "reason": reason}, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def read_status(data_dir: Path) -> dict[str, str]:
+    """The recorded outcome; with nothing recorded and no receipts, the API inputs are unavailable."""
+    path = cache_dir(data_dir) / STATUS_FILE
+    if path.is_file():
+        try:
+            body = json.loads(path.read_text(encoding="utf-8"))
+            state, reason = str(body["state"]), str(body.get("reason", ""))
+            if state in ("available", "unavailable"):
+                return {"state": state, "reason": reason}
+        except (ValueError, KeyError, TypeError):
+            pass
+        return {"state": "unavailable", "reason": "the API status file is unreadable"}
+    if read_receipts(data_dir):
+        return {"state": "available", "reason": ""}
+    return {"state": "unavailable", "reason": "the fetch-api job left no files for the build"}
 
 
 # -- the element-code mapping ----------------------------------------------------------------------------
@@ -338,6 +404,60 @@ class CodeMapping:
 # -- command line ----------------------------------------------------------------------------------------
 
 
+def probe(client: Client, domains: list[str], data_dir: Path, out: Callable[[dict[str, Any]], None]) -> None:
+    """Evidence for config/faostat_api.yaml: the sign-in response's key names (never values), and the
+    code lists of each domain in English and French, saved as files. The endpoints are those the community
+    Python library ``faostat`` 2.0.1 calls (ADR 0007). No credential or token is stored."""
+    client.login()
+    out({"source": "faostat", "route": "api", "probe": "sign-in response keys", "keys": client.login_keys})
+    for lang in LANGS:
+        body = client.get(f"{lang}/groups").content
+        r = store(data_dir, f"probe_groups_{lang}.json", f"{lang}/groups", {}, body)
+        out({"source": "faostat", "route": "api", "probe": f"groups {lang}", "bytes": r.bytes})
+        for domain in domains:
+            if not domain.isalnum():
+                raise ApiError("a domain code is letters and digits")
+            body = client.get(f"{lang}/dimensions/{domain}").content
+            r = store(
+                data_dir, f"probe_dimensions_{domain}_{lang}.json", f"{lang}/dimensions/{domain}", {}, body
+            )
+            out(
+                {
+                    "source": "faostat",
+                    "route": "api",
+                    "probe": f"dimensions {domain} {lang}",
+                    "bytes": r.bytes,
+                }
+            )
+            for par in _dimension_ids(body):
+                code_list = client.get(f"{lang}/codes/{par}/{domain}").content
+                r = store(
+                    data_dir,
+                    f"probe_codes_{domain}_{par}_{lang}.json",
+                    f"{lang}/codes/{par}/{domain}",
+                    {},
+                    code_list,
+                )
+                out(
+                    {
+                        "source": "faostat",
+                        "route": "api",
+                        "probe": f"codes {domain} {par} {lang}",
+                        "bytes": r.bytes,
+                    }
+                )
+
+
+def _dimension_ids(body: bytes) -> list[str]:
+    """The dimension ids of a ``dimensions/{domain}`` response (``data[].id``), as the library reads them."""
+    try:
+        rows = json.loads(body)["data"]
+        ids = [str(row["id"]) for row in rows]
+    except (ValueError, KeyError, TypeError):
+        raise ApiError("the dimensions response has no data[].id list") from None
+    return [i for i in ids if i.replace("_", "").isalnum()]
+
+
 def run_cli(
     *,
     ping: bool,
@@ -345,15 +465,20 @@ def run_cli(
     domains: list[str] | None,
     series_ids: list[str] | None,
     data_dir: Path,
+    probe_domains: list[str] | None = None,
     client_factory: Callable[[], Client] = Client.from_env,
     mapping: CodeMapping | None = None,
 ) -> int:
-    """``agrinexus fetch faostat --api``. One JSON line per step: statuses and counts, never a secret."""
+    """``agrinexus fetch faostat --api``. One JSON line per step: statuses and counts, never a secret.
+
+    The outcome goes to ``raw/faostat_api/status.json`` (available, or unavailable with the reason), so the
+    build records it in the source lock even when this step failed."""
     out: Callable[[dict[str, Any]], None] = lambda d: print(json.dumps(d, ensure_ascii=False))  # noqa: E731
     try:
         client = client_factory()
     except MissingCredentials as exc:
         out({"source": "faostat", "route": "api", "status": "skipped", "reason": str(exc)})
+        write_status(data_dir, "unavailable", str(exc))
         return 3
     with client:
         try:
@@ -372,12 +497,16 @@ def run_cli(
                             "sha256": r.sha256,
                         }
                     )
+            if probe_domains:
+                probe(client, probe_domains, data_dir, out)
             for domain in domains or []:
                 mapping = mapping or CodeMapping.load()
                 _fetch_domain(client, domain, series_ids, data_dir, mapping, out)
         except ApiError as exc:
             out({"source": "faostat", "route": "api", "status": "error", "reason": str(exc)})
+            write_status(data_dir, "unavailable", str(exc))
             return 3
+    write_status(data_dir, "available")
     return 0
 
 

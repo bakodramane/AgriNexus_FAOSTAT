@@ -251,9 +251,13 @@ def _api_inputs(data_dir: Path) -> dict[str, Any]:
     """The files fetched through the FAOSTAT API, each re-hashed: endpoint, query, time, size, SHA-256."""
     from agrinexus import faostat_api
 
+    status = faostat_api.read_status(data_dir)
     receipts = faostat_api.read_receipts(data_dir)
     if not receipts:
-        return {}
+        # A visible absence, never a silent fallback: the lock says the API inputs are unavailable, and why.
+        return {
+            "api_status": {"state": "unavailable", "reason": status["reason"] or "no API input was fetched"}
+        }
     entries = []
     for r in receipts:
         path = faostat_api.cache_dir(data_dir) / r.file
@@ -270,7 +274,7 @@ def _api_inputs(data_dir: Path) -> dict[str, Any]:
                 "file": r.file,
             }
         )
-    return {"api_inputs": entries}
+    return {"api_inputs": entries, "api_status": status}
 
 
 def write_lock(

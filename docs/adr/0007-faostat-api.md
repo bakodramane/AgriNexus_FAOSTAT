@@ -31,6 +31,20 @@ The Developer Portal's **API documentation** tab has not been exported (owner ac
 - the shape of `groupsanddomains` and `data` responses, paging, page-size limits, output formats, and any rate limit (the client backs off on 408, 425, 429, 5xx, and honours `Retry-After`; no request interval is assumed);
 - the documented error codes and the code-list or dimension endpoints.
 
+### What public community code shows (read 21 December 2026)
+
+These are **community code, not FAO documentation**. The Python package `faostat` 2.0.1 (PyPI source distribution, file `faostat/faostat.py`) calls, under `https://faostatservices.fao.org/api/v1/`:
+
+- `POST auth/login` with form fields `username` and `password`, and reads the token at `AuthenticationResult.AccessToken` (function `set_requests_args`). The client therefore tries that nested path first, then the flat names above.
+- `GET {lang}/groups`, `GET {lang}/domains/{group}`, `GET {lang}/dimensions/{domain}` (response `data[].id`, each with `subdimensions[]` carrying `id`, `label`, `coding_systems`), and `GET {lang}/codes/{dimension}/{domain}` (response `data[]` with `code`, `label`, `aggregate_type`).
+- `GET {lang}/data/{domain}` with the dimension filters plus `show_codes`, `show_unit`, `show_flags`, `show_notes`, `null_values`, `limit`, `offset`, `output_type=objects` (response `metadata.dsd` and `data`).
+
+The R package `FAOSTAT` (CRAN) was not read: `cran.r-project.org` is outside this environment's network policy. Neither package is evidence for the element-code mapping; the mapping stays `unverified`.
+
+### The probe
+
+`agrinexus fetch faostat --api --probe config/releases/<id>.yaml` (run by `fetch-api` after the ping and the catalogue) signs in, prints the **key names** of the sign-in response (never values), and saves `groups`, `dimensions/{domain}`, and every `codes/{dimension}/{domain}` response, English and French, for each domain in the release config, as `probe_*.json` in the artefact. The owner's first dry run therefore delivers the evidence for `config/faostat_api.yaml`; `--domain` keeps refusing until that mapping is verified from those files.
+
 TODO for the owner's export: record here the endpoints, parameters, paging, formats, rate limits, error codes, and the code-list endpoints, with the read date.
 
 ## Element, area, and item codes
@@ -43,7 +57,7 @@ The portal's example uses element **2510** for wheat production where the bulk a
 2. **Commands:** `agrinexus fetch faostat --api --ping | --catalogue | --domain D [--series ID]`. Without the credentials the command exits 3 with a message; the bulk path is unchanged and CI needs no secrets.
 3. **Provenance:** every API file gets a receipt (`method: api`, endpoint, query, retrieval time, size, SHA-256; never a credential or token). The source lock lists them under `api_inputs`; each bulk entry carries `retrieval: bulk`.
 4. **Reconciliation:** `reconcile.reconcile_api` compares a seeded, element-stratified sample of bulk rows with the API's rows: raw value strings (so `<2.5` must match exactly), flags, units, and periods. Missing stays missing. Every mismatch is listed as a QA error for the owner and none is resolved silently. It is **not yet wired into the release build**, because the API's response rows cannot be turned into `SourceRow` until the response shape is known.
-5. **Workflow:** the `data-release` job `fetch-api` ("Fetch FAOSTAT inputs (API)") runs in the `faostat-api` environment (deployments from `main` only, no reviewer, no other secrets; created by the owner), with `contents: read`. The secrets reach only its one fetch step, through `env:`. It runs the ping and the domain catalogue in English and French, and hands the files to `build` as the one-day artefact `faostat-api-inputs`; `build` needs it. `deploy.yml` and `github-pages` hold no reference to `faostat-api` or the secrets. `pipeline/tests/test_workflows.py` fails on any breach. GitHub lists each run as a deployment to `faostat-api`.
+5. **Workflow:** the `data-release` job `fetch-api` ("Fetch FAOSTAT inputs (API)") runs in the `faostat-api` environment (deployments from `main` only, no reviewer, no other secrets; created by the owner), with `contents: read`. The secrets reach only its one fetch step, through `env:`. It runs the ping and the domain catalogue in English and French, and hands the files to `build` as the seven-day artefact `faostat-api-inputs`. **A failure of this job never blocks a release:** `build` runs with `if: ${{ !cancelled() }}`, the artefact download may find nothing, and the bulk archives remain the reference input. The absence is never silent: the fetch records `status.json` (unavailable, and why, never a secret), the source lock carries `api_status` (`available` or `unavailable` with the reason; required by the lock schema), and the build job's summary says so. The job also refuses a `config` that is not `config/releases/*.yaml` before any credential is used. `deploy.yml` and `github-pages` hold no reference to `faostat-api` or the secrets. `pipeline/tests/test_workflows.py` fails on any breach. GitHub lists each run as a deployment to `faostat-api`.
 6. **Scan:** `scripts/security_scan.py` also finds a literal value after `FAOSTAT_USERNAME` or `FAOSTAT_PASSWORD`, JSON web tokens, and `Authorization: Bearer` values, in tracked files, logs, and `dist/`.
 
 ## Consequences

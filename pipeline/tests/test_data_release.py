@@ -144,6 +144,7 @@ LOCK = {
     "git_commit": None,
     "config": {"path": "config/releases/2026-12-x.yaml", "sha256": "0" * 64},
     "catalogue": None,
+    "api_status": {"state": "unavailable", "reason": "not fetched"},
     "sources": [
         {
             "source_release_id": "unicef_jme:NUTRITION:v",
