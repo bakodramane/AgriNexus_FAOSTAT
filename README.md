@@ -14,11 +14,11 @@ For official statistics, visit [FAOSTAT](https://www.fao.org/faostat/en/).
 
 ## What the atlas covers
 
-These counts come from the manifest of `2026-12-agri-fs-climate-18`:
+These counts come from the manifest of the locally built `2026-12-faostat-ne-21` (FAOSTAT and Natural Earth only; not yet published):
 
-- **334 series**: 220 published in FAOSTAT, 111 derived by AgriNexus, and 3 from a supplementary source.
+- **334 series**: 223 published in FAOSTAT and 111 derived by AgriNexus.
 - **369 geographies** (countries, territories, historical areas, regions, and groups).
-- **2,823,210 observations.**
+- **2,825,374 observations.**
 
 | Content | Sources in this release |
 |---|---|
@@ -26,7 +26,6 @@ These counts come from the manifest of `2026-12-agri-fs-climate-18`:
 | Food security, diets, and prices | FAOSTAT FS, CAHD, CP |
 | Trade totals and food balances | FAOSTAT TCL, FBS |
 | Climate and resources | FAOSTAT ET, GT, SDGB, LC |
-| Child nutrition (supplementary) | UNICEF, WHO, and World Bank Joint Child Malnutrition Estimates |
 | Map boundaries (supplementary) | Natural Earth |
 
 This is 15 of the 69 FAOSTAT domains in FAO's bulk catalogue of 14 December 2026. The Data catalogue in the app lists the others and links to FAO.
@@ -34,6 +33,7 @@ This is 15 of the 69 FAOSTAT domains in FAO's bulk catalogue of 14 December 2026
 **Not in this release:**
 
 - **Bilateral partner flows** (FAOSTAT detailed trade matrix): flow maps, partner tables, regional shares, and partner CSV files. Third-party terms are under review (owner action 12). Trade shows national totals only.
+- **UNICEF, WHO, and World Bank Joint Child Malnutrition Estimates (JME)** are held until redistribution terms are confirmed. FAOSTAT's own child stunting, wasting, and overweight series are included and cite FAOSTAT.
 - **Employment in agriculture** (FAOSTAT OEA) is held back.
 - **Acute food insecurity** (IPC and Cadre Harmonisé) data. No phase is shown or inferred.
 

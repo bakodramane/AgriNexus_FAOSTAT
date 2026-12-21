@@ -778,7 +778,7 @@ export const fr: Messages = {
     },
   },
   foodSecurity: {
-    intro: 'Indicateurs de sécurité alimentaire et de nutrition par pays, d’après FAOSTAT et les estimations conjointes de la malnutrition de l’UNICEF, de l’OMS et de la Banque mondiale. Choisissez un thème, puis un indicateur.',
+    intro: 'Indicateurs de sécurité alimentaire et de nutrition par pays, d’après FAOSTAT. Choisissez un thème, puis un indicateur.',
     noSeries: 'Cette version ne contient aucune série sur la sécurité alimentaire.',
     measures: 'Ces indicateurs mesurent des choses différentes et ne sont jamais combinés\u202f: la sous-alimentation (PoU) est une faim chronique modélisée, l’insécurité alimentaire (FIES) vient de l’expérience des personnes dans des enquêtes, et l’insécurité alimentaire aiguë (IPC et Cadre Harmonisé, ci-dessous) est une phase fixée par des analystes pour une crise.',
     sdg: {
@@ -1215,7 +1215,7 @@ export const fr: Messages = {
         observed: 'Observation numérique officielle ou déclarée (un vrai 0 porte le statut observed avec numeric_value 0).',
         estimated: 'Valeur numérique estimée par l’éditeur.',
         imputed: 'Valeur numérique imputée.',
-        modelled: 'Estimation numérique modélisée (telle que les estimations JME de malnutrition).',
+        modelled: 'Estimation numérique modélisée (telle que les estimations modélisées du retard de croissance de l’enfant).',
         provisional: 'Valeur numérique provisoire susceptible de révision.',
         censored: 'Chaîne de seuil telle que <2,5\u202f; conservée telle quelle avec comparateur et borne, jamais convertie en nombre.',
         suppressed: 'Retirée pour confidentialité ou fiabilité\u202f; valeur numérique nulle.',
