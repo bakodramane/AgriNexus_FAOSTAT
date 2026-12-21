@@ -65,6 +65,7 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 23. **`faostat-api` environment** (for PR 2): reported done by the owner; this session cannot read environments, so it is not verified.
 24. **Allow `faostatservices.fao.org`** in the agent's network policy: **done** (approved on the session's card, 21 December 2026, together with `bakodramane.github.io`).
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
+26. **Do not dispatch `data-release` for `-21` before PR 90 merges.** Until then `build` needs `fetch-api`, so a failed API sign-in fails the whole data release. PR 90 makes the build run anyway and records `api_status: unavailable` with the reason in the source lock and the job summary.
 
 ## FAOSTAT API adapter (21 December 2026; PR 2 of 3)
 
