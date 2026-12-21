@@ -46,6 +46,60 @@ The R package `FAOSTAT` (CRAN) was not read: `cran.r-project.org` is outside thi
 - **Code lists:** `GET {lang}/dimensions/{domain}` lists each domain's own dimensions (`area`, `element`, `item`, `year`, and for some domains `year3`, `month`, `source`, `release`, `yearwca`, `censusyear`; ET has no `item`), and `GET {lang}/codes/{dimension}/{domain}` returns `data[]` with `code`, `label`, and `aggregate_type`. The 164 saved files are the evidence behind `config/faostat_api.yaml`.
 - **Codes:** area codes are FAO's own and equal the bulk codes in every domain (labels differ only for Nauru, "Naoero" in the API, and WCAD's API list has no regional aggregates). Item codes are equal in most domains; FS, CAHD, and SDGB differ. **Element codes differ for the same measure** (bulk 5312, 5412 against API 2312, 2413), and several bulk elements share one label that the API lists once (bulk FS 6121, 6123, 6128, and 6132 are all "Value" against the API's 6120; QCL 5111 and 5112 are both "Stocks" against 2111), so a label cannot tell them apart. `scripts/api_code_mapping.py` maps an element only on a unique label match (and QCL 5510 on the Developer Portal's own example), and lists every other one under `unmapped_elements` with its reason. **The mapping stays `unverified`:** it becomes `verified` only when the API's values equal the bulk values for a sample, which needs the data route. The probe now saves up to two data samples per domain (`probe_data_*.json`) so that the next dry run shows the data route's shape.
 
+### What a disagreement means (the comparison rule)
+
+`agrinexus.api_gate.gate` classifies the comparison (`scripts/api_vs_bulk.py --gate`, the build's step "Apply the API comparison rule"). The bulk archives are the reference input.
+
+1. **Verified entry, mismatch:** a QA **error** that fails the build. A mismatch in the value string (censored strings included), flag, unit, or period means that the mapping or a source is wrong, and the owner must see it before publishing. The message lists the domain, area, item, element, period, both values, and the API endpoint; never a credential.
+2. **Candidate (unverified) entry, mismatch:** a QA **warning**. The entry stays unverified, the change log lists it, and the release is not blocked.
+3. **API unavailable** (sign-in failed, timeout, or no artefact): no comparison runs, and `api_status: unavailable` with the reason is recorded (PR 90). That is not an error.
+4. **Edition skew:** when the API catalogue's date for a domain differs from the bulk archive's `catalogue_date_update`, that domain's comparison is **skipped** with both dates, and is neither an error nor a warning. The API's date is the `date_update` field of each domain in `groupsanddomains_en.json`, the domain catalogue `fetch-api` saves on every run (read from the 21 December 2026 artefact: QCL `date_update` 2025-12-31, as its bulk archive). No new request is needed. Where a domain has no such date, nothing is skipped: the comparison runs, and a mismatch message says "API edition unknown" beside the bulk edition, so the owner can tell a possible timing difference from a real fault.
+
+Tests: `pipeline/tests/test_faostat_api.py` (one per case) and `pipeline/tests/test_workflows.py` (the step's place in the build).
+
+### Edition dates, API against bulk (21 December 2026)
+
+The API's `date_update` per domain (`groupsanddomains_en.json`, run 50891609593) against the bulk archive's catalogue date, for the 15 domains of `-21` (`docs/registry/2026-12-21-edition-dates.json`):
+
+| Domain | API `date_update` | Bulk archive date | State |
+|---|---|---|---|
+| QCL | 2025-12-31 | 2025-12-31 | equal |
+| RL | 2026-10-02 | 2026-10-02 | equal |
+| RFN | 2026-07-30 | 2026-07-30 | equal |
+| RP | 2026-07-30 | 2026-07-30 | equal |
+| FS | 2026-11-23 | 2026-11-23 | equal |
+| CAHD | 2026-07-21 | 2026-07-21 | equal |
+| OA | 2026-03-09 | 2026-03-09 | equal |
+| WCAD | 2026-04-27 | 2026-04-27 | equal |
+| CP | 2026-10-20 | 2026-10-20 | equal |
+| TCL | 2026-07-24 | 2026-07-24 | equal |
+| FBS | 2026-12-21 | 2026-12-21 | equal |
+| ET | 2026-04-01 | 2026-04-01 | equal |
+| GT | 2026-11-06 | 2026-11-06 | equal |
+| SDGB | 2026-12-09 | 2027-02-28 | skewed |
+| LC | 2026-07-17 | 2026-07-17 | equal |
+
+**14 domains carry the same edition in both sources; SDGB is skewed** (API 2026-12-09, bulk 2027-02-28), so the gate skips its comparison with both dates. No SDGB entry is `verified` (its elements are unmapped and the probe took no SDGB sample), so no entry needed downgrading. Every one of the 17 verified elements (ET 1; FBS 2; GT 1; LC 1; OA 2; QCL 2; RFN 1; RL 1; RP 2; TCL 2; WCAD 2) therefore rests on a sample from a domain whose two editions are equal. No item entry is marked `verified`. The bulk dates are those of the archives fetched locally for the `-21` build (their receipts); the `-21` source lock was not read here.
+
+**Scope of each verification.** Each verified element rests on **one area (Italy, 106) in one sample** per element. That confirms the code mapping (the API element and item codes, the units, and the row shape) for that element; it does not show that every area, period, or flag agrees. The bulk dates in the table above were checked against the published `-21` source lock (`vintage` of the 15 `kind: data` entries) by the orchestrator session on 21 December 2026: all 15 are identical.
+
+### Data samples compared with the bulk archives (probe of 21 December 2026)
+
+The second `faostat-api-inputs` artefact held 21 `probe_data_*.json` samples (Italy, area 106, one candidate series per sample, up to two per domain). `scripts/api_vs_bulk.py` compared every row of each sample with the same series in the fetched bulk archive: value, flag, unit, and period (month, census round, or source where the domain has one). **Result: 2,103 rows in 21 samples across QCL, TCL, FBS, RL, RP, RFN, GT, LC, OA, ET, and WCAD, 0 mismatches** (`docs/registry/2026-12-21-api-vs-bulk.json`).
+
+What the samples showed:
+- The data route is `GET {lang}/data/{domain}?area=&item=&element=`; the response is `{metadata: {processing_time, datasource, dsd}, data: [...]}`, where `dsd` lists each column's `key`, `type`, and `dimension_id`. Rows hold `Domain Code`, `Area Code`, `Element Code`, `Item Code` (not for ET), the period columns, `Unit`, `Value`, `Flag`, `Flag Description`, and `Note` (WCAD, ...), all strings.
+- **The rows carry the bulk element codes, not the query's.** A query for element 2510 returns rows with `Element Code` 5510. The element-code difference exists in the query and the code lists only.
+- Values are strings. The bulk files write fixed decimals (`13933400.000000`) where the API drops trailing zeros (`13933400`). `reconcile.same_value` therefore compares plain numbers by value and every other string (censored values such as `<2.5`, empty values) exactly.
+- ET has no `item` dimension: the query's `item` was accepted and ignored. WCAD's period dimensions come as labels (`WCA Round`, `Census Year`), not codes.
+- The API returned the full history for the area (for example 64 QCL years), so in these samples a query without `year` was complete.
+
+**Why there are no samples for FS, CAHD, CP, and SDGB.** `probe_data_samples` queries only mapped elements, and the elements of these four domains are unmapped (shared labels, differing codes, or no unique label match), so the probe skips them rather than guess a query. Checked against the 21 sample files: they cover ET, FBS, GT, LC, OA, QCL, RFN, RL, RP, TCL, and WCAD only. These domains stay unmapped until the API documentation tab or a verified sample settles their codes.
+
+**Probe-only runs.** The data-release workflow has a `probe_only` input (default false). It runs the `fetch-api` job alone and skips `build` and `draft`, so a probe needs no new release id and no tag check.
+
+**Status of the mapping.** 17 of the 27 element candidates (ET 7271; FBS 5611, 5911; GT 723113; LC 5007; OA 511, 551; QCL 5312, 5510; RFN 5159; RL 5110; RP 5157, 5159; TCL 5610, 5622; WCAD 5017, 60850) and the items that were sampled are marked `verified` in `config/faostat_api.yaml`, each with its sample file, SHA-256, and row count. `fetch faostat --api --domain D` queries only verified entries; it refuses the other 10 candidates and the 15 unmapped elements. The file status is `partial`.
+
 ### The probe
 
 `agrinexus fetch faostat --api --probe config/releases/<id>.yaml` (run by `fetch-api` after the ping and the catalogue) signs in, prints the **key names** of the sign-in response (never values), and saves `groups`, `dimensions/{domain}`, and every `codes/{dimension}/{domain}` response, English and French, for each domain in the release config, as `probe_*.json` in the artefact. The owner's first dry run therefore delivers the evidence for `config/faostat_api.yaml`; `--domain` keeps refusing until that mapping is verified from those files.

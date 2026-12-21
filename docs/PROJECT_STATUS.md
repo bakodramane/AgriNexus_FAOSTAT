@@ -75,10 +75,30 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 
 **Reported by the orchestrator session from the run logs (not re-run here).** `check:dist` 2,600 files, initial shell 175.5 KiB gzip, site 481.59 MB, security scan 0 findings, both builds with `dist/` SHA-256 `e423a8f9…9052`.
 
+**Source-lock check.** The bulk dates of the 15 domains in `docs/registry/2026-12-21-edition-dates.json` were checked against the `vintage` of the 15 `kind: data` entries in the published `-21` source lock (`source-lock-2026-12-faostat-ne-21.json`, release 491698941) by the orchestrator session on 21 December 2026: all 15 are identical, SDGB 2027-02-28 included. This session did not read the lock.
+
 **Still open**
 - **Rollback demonstration (M6-10).** It needs a second FAOSTAT-only release; `-19` and `-20` carry UNICEF JME data and stay drafts (D-143). The Deployment gate stays open until one is deployed and rolled back to `-21`, or the owner accepts a documented exception.
 - **Owner action 15:** the manual screen-reader and phone accessibility pass on the live site.
-- The API code mapping stays `unverified` (owner action 27).
+- The API code mapping is `partial` (17 of 27 element candidates verified; owner action 27 for the rest).
+
+## FAOSTAT API data samples compared with the bulk archives (21 December 2026; follow-up to PR 92)
+
+**Input.** The second `faostat-api-inputs` artefact (185 files, supplied by the owner; checked for tokens before use) holds 21 data samples: Italy, one candidate series each, up to two per domain.
+
+**Result.** `scripts/api_vs_bulk.py` compared every row of every sample with the same series in the fetched bulk archives (value, flag, unit, and period, including month, census round, and source where a domain has one): **2,103 API rows in 21 samples across QCL, TCL, FBS, RL, RP, RFN, GT, LC, OA, ET, and WCAD, 0 mismatches** (`docs/registry/2026-12-21-api-vs-bulk.json`). Bulk archives used: the versions cached in this environment, which for FBS is the 2026-12-21 edition the release uses.
+
+**Findings that change the code**
+- The API's rows carry the *bulk* element codes (a query for element 2510 returns rows labelled 5510); only the query and the code lists use the API's own codes.
+- The bulk files write fixed decimals (`13933400.000000`); the API drops trailing zeros (`13933400`). `reconcile.same_value` now compares plain numbers by value and any other string, such as a censored `<2.5` or an empty value, exactly. Without it every row looked like a mismatch.
+
+**Mapping status.** `config/faostat_api.yaml` is now `partial`: 17 of 27 element candidates and the sampled items are marked `verified` with their sample file, SHA-256, and row count; `fetch faostat --api --domain D` queries only verified entries. Still candidates: 10 elements (for example QCL 5412 and TCL 5910, 5922). Still unmapped: 15 elements (shared labels such as FS "Value", FBS 5511, WCAD 62020) and 7 items. They need a different probe (for example the `year3` dimension of FS) and the API documentation tab (owner action 25).
+
+**Wired in.** The `data-release` build now runs `scripts/api_vs_bulk.py` after the bulk fetch and writes the result to the job summary. It is report-only: a mismatch is listed for the owner as a QA error and stops nothing (`pipeline/tests/test_workflows.py`).
+
+**Not done.** The API is not yet the source of any release value: the build still reads the bulk archives only. Verifying the remaining 10 candidates needs more samples in the next artefact; the probe takes up to two series per domain, in register order, so extending `SAMPLES_PER_DOMAIN` or choosing series per unverified element is the next step.
+
+**Checks run.** `uv run --project pipeline pytest` 921 passed and 12 skipped (with `GITHUB_ACTIONS=true`); ruff check and format clean on `pipeline` and the two scripts; security scan below.
 
 ## FAOSTAT API code mapping and the `-21` dry run (21 December 2026; follow-up to PR 2)
 
@@ -2451,3 +2471,32 @@ Each is collected, with its evidence and the effect of each answer, in `docs/LAU
 **Owner responses to `docs/LAUNCH_CHECKLIST.md`** (M6-08 is written and awaiting them). Then the owner's Pages setup (`docs/DEPLOYMENT.md`), then M6-10, which has its own STOP.
 
 Owner actions 1, 4, 6, and 8 to 21 remain open. M6-10 requires separate owner-approved Pages setup and deployment.
+
+### API comparison rule in the build (PR 94, 21 December 2026)
+
+`agrinexus.api_gate` and `scripts/api_vs_bulk.py --gate` apply the rule of ADR 0007: a mismatch in a verified mapping entry fails the build, a candidate mismatch warns, an unavailable API runs no comparison (`api_status: unavailable`), and a domain with differing API and bulk editions is skipped with both dates. The workflow has the step "Apply the API comparison rule" and the `probe_only` input. Verified here: pytest 927 passed, ruff clean, security scan 0 findings. Not run: a live gate run in Actions (needs a dispatch, which the owner decides); the API edition date is the `date_update` of each domain in the saved `groupsanddomains_en.json`; with none, the comparison runs and its messages say "API edition unknown".
+
+#### Edition dates, API against bulk (21 December 2026)
+
+The API's `date_update` per domain (`groupsanddomains_en.json`, run 50891609593) against the bulk archive's catalogue date, for the 15 domains of `-21` (`docs/registry/2026-12-21-edition-dates.json`):
+
+| Domain | API `date_update` | Bulk archive date | State |
+|---|---|---|---|
+| QCL | 2025-12-31 | 2025-12-31 | equal |
+| RL | 2026-10-02 | 2026-10-02 | equal |
+| RFN | 2026-07-30 | 2026-07-30 | equal |
+| RP | 2026-07-30 | 2026-07-30 | equal |
+| FS | 2026-11-23 | 2026-11-23 | equal |
+| CAHD | 2026-07-21 | 2026-07-21 | equal |
+| OA | 2026-03-09 | 2026-03-09 | equal |
+| WCAD | 2026-04-27 | 2026-04-27 | equal |
+| CP | 2026-10-20 | 2026-10-20 | equal |
+| TCL | 2026-07-24 | 2026-07-24 | equal |
+| FBS | 2026-12-21 | 2026-12-21 | equal |
+| ET | 2026-04-01 | 2026-04-01 | equal |
+| GT | 2026-11-06 | 2026-11-06 | equal |
+| SDGB | 2026-12-09 | 2027-02-28 | skewed |
+| LC | 2026-07-17 | 2026-07-17 | equal |
+
+**14 domains carry the same edition in both sources; SDGB is skewed** (API 2026-12-09, bulk 2027-02-28), so the gate skips its comparison with both dates. No SDGB entry is `verified` (its elements are unmapped and the probe took no SDGB sample), so no entry needed downgrading. Every one of the 17 verified elements (ET 1; FBS 2; GT 1; LC 1; OA 2; QCL 2; RFN 1; RL 1; RP 2; TCL 2; WCAD 2) therefore rests on a sample from a domain whose two editions are equal. No item entry is marked `verified`. The bulk dates are those of the archives fetched locally for the `-21` build (their receipts); the `-21` source lock was not read here.
+

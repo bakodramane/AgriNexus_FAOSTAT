@@ -1,0 +1,425 @@
+{
+ "files": [
+  {
+   "file": "probe_data_ET_7020_7271.json",
+   "domain": "ET",
+   "query": "area=106&item=7020&element=7271",
+   "sha256": "60fcd130ff0043c9edb4cbc7593acd86df54c47f4bb9792419c452b4191661fe",
+   "codes_returned": [
+    [
+     "106",
+     "",
+     "7271"
+    ]
+   ],
+   "api_rows": 1105,
+   "bulk_rows": 1105,
+   "checked": 1105,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_FBS_2511_5611.json",
+   "domain": "FBS",
+   "query": "area=106&item=2511&element=2610",
+   "sha256": "cda56349187b3d9ed19779a7af0f164e53cd9ea7ce3b4254fef4144ab7c307bd",
+   "codes_returned": [
+    [
+     "106",
+     "2511",
+     "5611"
+    ]
+   ],
+   "api_rows": 15,
+   "bulk_rows": 15,
+   "checked": 15,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_FBS_2511_5911.json",
+   "domain": "FBS",
+   "query": "area=106&item=2511&element=2910",
+   "sha256": "3f36745992fc792b24ffba75377ee5b9986c3f37dd489f285bb4c85999913ddf",
+   "codes_returned": [
+    [
+     "106",
+     "2511",
+     "5911"
+    ]
+   ],
+   "api_rows": 15,
+   "bulk_rows": 15,
+   "checked": 15,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_GT_6518_723113.json",
+   "domain": "GT",
+   "query": "area=106&item=6518&element=723113",
+   "sha256": "8497564898dc66bd0fdf6f435b46095d738b4068e482fe7ed1ab81d50a93df56",
+   "codes_returned": [
+    [
+     "106",
+     "6518",
+     "723113"
+    ]
+   ],
+   "api_rows": 35,
+   "bulk_rows": 35,
+   "checked": 35,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_GT_6996_723113.json",
+   "domain": "GT",
+   "query": "area=106&item=6996&element=723113",
+   "sha256": "c24332111a5286951fdb984bf21bbadf1d3e4ea106c8303ff74603b30cb8e3b2",
+   "codes_returned": [
+    [
+     "106",
+     "6996",
+     "723113"
+    ]
+   ],
+   "api_rows": 35,
+   "bulk_rows": 35,
+   "checked": 35,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_LC_6971_5007.json",
+   "domain": "LC",
+   "query": "area=106&item=6971&element=5007",
+   "sha256": "3179cdb6e3b9d03b88f21d0e08bcb9cf4c41d97696b72fc4b3ab3a605c805afa",
+   "codes_returned": [
+    [
+     "106",
+     "6971",
+     "5007"
+    ]
+   ],
+   "api_rows": 24,
+   "bulk_rows": 24,
+   "checked": 24,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_LC_6974_5007.json",
+   "domain": "LC",
+   "query": "area=106&item=6974&element=5007",
+   "sha256": "67a282fcbbec9862c46498d4cfc71a48d51f507c40adda67f53f05f8ded0116f",
+   "codes_returned": [
+    [
+     "106",
+     "6974",
+     "5007"
+    ]
+   ],
+   "api_rows": 24,
+   "bulk_rows": 24,
+   "checked": 24,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_OA_3010_511.json",
+   "domain": "OA",
+   "query": "area=106&item=3010&element=511",
+   "sha256": "9ca812228f358f783ae3b4f80a61fe9fd8a413c14baeafdc57288a84e6e7a5cf",
+   "codes_returned": [
+    [
+     "106",
+     "3010",
+     "511"
+    ]
+   ],
+   "api_rows": 151,
+   "bulk_rows": 151,
+   "checked": 151,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_OA_3010_551.json",
+   "domain": "OA",
+   "query": "area=106&item=3010&element=551",
+   "sha256": "d3d8c8ff3fdfd1ef2373498742717d14d073bebd0da1fad80c49c2245d6d098b",
+   "codes_returned": [
+    [
+     "106",
+     "3010",
+     "551"
+    ]
+   ],
+   "api_rows": 101,
+   "bulk_rows": 101,
+   "checked": 101,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_QCL_1717_5312.json",
+   "domain": "QCL",
+   "query": "area=106&item=1717&element=2312",
+   "sha256": "0bb53550689a49faa2b95c1c7410d58430b0c5415811707347f1ad015c7ed916",
+   "codes_returned": [
+    [
+     "106",
+     "1717",
+     "5312"
+    ]
+   ],
+   "api_rows": 64,
+   "bulk_rows": 64,
+   "checked": 64,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_QCL_1717_5510.json",
+   "domain": "QCL",
+   "query": "area=106&item=1717&element=2510",
+   "sha256": "c46ac5ef7e2bc1fa3370fb4a7b476286431b36619944adf30b77ba7d34f66cac",
+   "codes_returned": [
+    [
+     "106",
+     "1717",
+     "5510"
+    ]
+   ],
+   "api_rows": 64,
+   "bulk_rows": 64,
+   "checked": 64,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_RFN_3102_5159.json",
+   "domain": "RFN",
+   "query": "area=106&item=3102&element=5159",
+   "sha256": "62297658a3750b1d50bc66f2f0f1760269ab04111babb4ba5d8f96d7a5069c5a",
+   "codes_returned": [
+    [
+     "106",
+     "3102",
+     "5159"
+    ]
+   ],
+   "api_rows": 64,
+   "bulk_rows": 64,
+   "checked": 64,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_RFN_3103_5159.json",
+   "domain": "RFN",
+   "query": "area=106&item=3103&element=5159",
+   "sha256": "62d3621b05d66815106c9104e645364de9bd60b4d9c5b13cb5d5822cc8f414fa",
+   "codes_returned": [
+    [
+     "106",
+     "3103",
+     "5159"
+    ]
+   ],
+   "api_rows": 64,
+   "bulk_rows": 64,
+   "checked": 64,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_RL_6601_5110.json",
+   "domain": "RL",
+   "query": "area=106&item=6601&element=5110",
+   "sha256": "c29dcd1794f6ae04938d1017797393ec9f8ea4066632cff00dab6941dbf0f9a7",
+   "codes_returned": [
+    [
+     "106",
+     "6601",
+     "5110"
+    ]
+   ],
+   "api_rows": 64,
+   "bulk_rows": 64,
+   "checked": 64,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_RL_6610_5110.json",
+   "domain": "RL",
+   "query": "area=106&item=6610&element=5110",
+   "sha256": "c1451cdeda3d4c98a38a9cc24d16d1ce4ad3517de61e787b23ae3097015996e5",
+   "codes_returned": [
+    [
+     "106",
+     "6610",
+     "5110"
+    ]
+   ],
+   "api_rows": 64,
+   "bulk_rows": 64,
+   "checked": 64,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_RP_1357_5157.json",
+   "domain": "RP",
+   "query": "area=106&item=1357&element=2515",
+   "sha256": "4753ad54884a0d52955ac9de9e833d5a73b5789cc4b87fa93b7431ceebc86d7b",
+   "codes_returned": [
+    [
+     "106",
+     "1357",
+     "5157"
+    ]
+   ],
+   "api_rows": 35,
+   "bulk_rows": 35,
+   "checked": 35,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_RP_1357_5159.json",
+   "domain": "RP",
+   "query": "area=106&item=1357&element=5159",
+   "sha256": "b28fdfd6f161eb1d811cd1f1f7aa716b72317eca571ccd1b15253081f4e73774",
+   "codes_returned": [
+    [
+     "106",
+     "1357",
+     "5159"
+    ]
+   ],
+   "api_rows": 35,
+   "bulk_rows": 35,
+   "checked": 35,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_TCL_15_5610.json",
+   "domain": "TCL",
+   "query": "area=106&item=15&element=2610",
+   "sha256": "d3920fb8ec7bd34a7d46dc47a07b8e3e3c53c01fbaf4a71afe646cbe0a99c41c",
+   "codes_returned": [
+    [
+     "106",
+     "15",
+     "5610"
+    ]
+   ],
+   "api_rows": 64,
+   "bulk_rows": 64,
+   "checked": 64,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_TCL_15_5622.json",
+   "domain": "TCL",
+   "query": "area=106&item=15&element=2620",
+   "sha256": "608c3e05ab5443c250f54cacf23ee74b69440212044fd0ba63660b15e0224659",
+   "codes_returned": [
+    [
+     "106",
+     "15",
+     "5622"
+    ]
+   ],
+   "api_rows": 64,
+   "bulk_rows": 64,
+   "checked": 64,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_WCAD_27002_5017.json",
+   "domain": "WCAD",
+   "query": "area=106&item=27002&element=5017",
+   "sha256": "74abe5bbfcce327be7a445a0d248f7a47ef0ba1843d02a35901d90d2010d4622",
+   "codes_returned": [
+    [
+     "106",
+     "27002",
+     "5017"
+    ]
+   ],
+   "api_rows": 8,
+   "bulk_rows": 8,
+   "checked": 8,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  },
+  {
+   "file": "probe_data_WCAD_27002_60850.json",
+   "domain": "WCAD",
+   "query": "area=106&item=27002&element=6085",
+   "sha256": "5e3c24f674c6073569c5b914aa4daf3f9baaa23fcf9244c8e90d75b5cc2c945e",
+   "codes_returned": [
+    [
+     "106",
+     "27002",
+     "60850"
+    ]
+   ],
+   "api_rows": 8,
+   "bulk_rows": 8,
+   "checked": 8,
+   "mismatches": [],
+   "mismatch_count": 0,
+   "api_periods_absent_from_bulk": [],
+   "ok": true
+  }
+ ],
+ "all_ok": true
+}
