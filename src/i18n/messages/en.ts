@@ -778,7 +778,7 @@ export const en = {
     },
   },
   foodSecurity: {
-    intro: 'Food security and nutrition indicators by country, from FAOSTAT and the UNICEF, WHO, and World Bank Joint Malnutrition Estimates. Choose a theme, then an indicator.',
+    intro: 'Food security and nutrition indicators by country, from FAOSTAT. Choose a theme, then an indicator.',
     noSeries: 'This release has no food security series.',
     measures: 'These indicators measure different things and are never combined: undernourishment (PoU) is modelled chronic hunger, food insecurity (FIES) comes from people’s own experience in surveys, and acute food insecurity (IPC and Cadre Harmonisé, below) is a phase set by analysts for a crisis.',
     sdg: {
@@ -1215,7 +1215,7 @@ export const en = {
         observed: 'Published official or reported numeric observation (a true 0 has status observed and numeric_value 0).',
         estimated: 'Publisher-estimated numeric value.',
         imputed: 'Imputed numeric value.',
-        modelled: 'Modelled numeric estimate (such as JME malnutrition estimates).',
+        modelled: 'Modelled numeric estimate (such as the modelled child stunting estimates).',
         provisional: 'Provisional numeric value subject to revision.',
         censored: 'Threshold string such as <2.5; kept verbatim with comparator and bound, never converted into a number.',
         suppressed: 'Withheld for confidentiality or reliability; numeric value is null.',

@@ -226,10 +226,16 @@ def build_domain_inventory(
     for raw_sup in cfg.get("supplementary_sources") or []:
         sid = str(raw_sup["source_id"])
         cfg_avail = str(raw_sup["availability"])
+        reason_cfg = raw_sup["reason"]
         if cfg_avail == "restricted_or_pending":
             sup_avail = "restricted_or_pending"
         elif sid in source_ids_present:
             sup_avail = "in_agrinexus"
+        elif raw_sup.get("if_absent"):
+            # A source this release leaves out (D-142): its own availability and reason apply.
+            absent = raw_sup["if_absent"]
+            sup_avail = str(absent["availability"])
+            reason_cfg = absent["reason"]
         else:
             sup_avail = "at_source_not_integrated"
         supplementary_sources.append(
@@ -240,8 +246,8 @@ def build_domain_inventory(
                 "licence_id": str(raw_sup["licence_id"]),
                 "official_url": str(raw_sup["official_url"]),
                 "reason": {
-                    "en": str(raw_sup["reason"]["en"]).strip(),
-                    "fr": str(raw_sup["reason"]["fr"]).strip(),
+                    "en": str(reason_cfg["en"]).strip(),
+                    "fr": str(reason_cfg["fr"]).strip(),
                 },
                 "owner_actions": sorted({int(x) for x in raw_sup.get("owner_actions") or []}),
                 "decisions": sorted({str(x) for x in raw_sup.get("decisions") or []}),

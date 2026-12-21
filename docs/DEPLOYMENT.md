@@ -2,7 +2,9 @@
 
 How the site is deployed to GitHub Pages, checked, and rolled back (BUILD_BRIEF 10.1 and 10.2; R-HOST; R-SEC-03, R-SEC-04; ADR 0002 and 0003; D-139). Every step that changes anything on GitHub is taken by the owner, by hand.
 
-**Nothing is deployed.** `.github/workflows/deploy.yml` has never been dispatched; GitHub cannot run it until it is on the default branch. On 17 December 2026 the owner set the Pages source to GitHub Actions and created the protected `github-pages` environment (steps 2 and 3 below; owner's report), and `main` requires the four CI checks (step 4). No `data-*` release is published, and no rollback has been demonstrated (M6-10). What exists is the workflow, the script it runs, the live smoke test, and a local dry run (below).
+**Update, 21 December 2026 (D-143).** The owner deployed `-19` and `-20` to Pages after the paragraph below was written, then took the site offline because those packages carry UNICEF JME data whose redistribution UNICEF has not confirmed (L-07). The site is unpublished (404) and both releases are drafts, each read back through `gh api` on 21 December 2026. **The Path A rollback demonstration (`-19` ↔ `-20`) is suspended.** The next deployment starts from `2026-12-faostat-ne-21` (FAOSTAT and Natural Earth only, D-142), and a rollback demonstration needs a second FAOSTAT-only release. The `github-pages` environment and the Pages source are unchanged and hold no secrets.
+
+**Nothing is deployed** (as first written, 17 December 2026). `.github/workflows/deploy.yml` has never been dispatched; GitHub cannot run it until it is on the default branch. On 17 December 2026 the owner set the Pages source to GitHub Actions and created the protected `github-pages` environment (steps 2 and 3 below; owner's report), and `main` requires the four CI checks (step 4). No `data-*` release is published, and no rollback has been demonstrated (M6-10). What exists is the workflow, the script it runs, the live smoke test, and a local dry run (below).
 
 ## What the `deploy` workflow does
 
@@ -89,7 +91,7 @@ It goes through the same checks, the same approval prompt, and the same smoke te
 - **Browser caches.** Visitors' browsers may keep the old page and files for a while (how long was not measured). Shared links keep working because the address does not change, but a shared link that names a release (`r=<id>` in the address) shows its "different release" notice until the data of that release are served again.
 - **Anything linked or copied elsewhere:** exports downloaded from the faulty release, citations, and archived copies.
 
-**Not demonstrated.** No rollback has been run. M6-10 deploys the approved candidate, rolls back to an earlier release once, and restores the intended one. If there is no earlier published release, M6-10 records that limit and the Deployment gate stays open unless the owner accepts a documented exception.
+**Not demonstrated.** No rollback has been run, and the `-19`/`-20` demonstration is suspended (D-143): `-19` and `-20` are not to be deployed again while they hold UNICEF data. M6-10 deploys the approved candidate, rolls back to an earlier release once, and restores the intended one. If there is no earlier published release, M6-10 records that limit and the Deployment gate stays open unless the owner accepts a documented exception.
 
 ## Limits, and what to do if they are exceeded
 

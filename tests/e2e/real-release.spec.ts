@@ -22,6 +22,12 @@ const FIES = 'faostat.fs.210091.6121';
 const STUNTING = 'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT';
 const WASTING = 'unicef_jme.nutrition.NT_ANT_WHZ_NE2.PCNT';
 
+// Releases -19 and -20 carry the UNICEF JME series; -21 and later are FAOSTAT and Natural Earth only (D-142).
+// Each test below that needs them says so and is skipped on a release without them.
+const HAS_JME =
+  RELEASE !== null &&
+  (JSON.parse(readFileSync(resolve(RELEASE, 'catalogue/series.json'), 'utf8')) as { series_id: string }[]).some((x) => x.series_id === STUNTING);
+
 const hasEntry = (): boolean => RELEASE !== null && existsSync(resolve(RELEASE, 'entry.json'));
 
 // The pointer names the release's entry when it has one (contracts 1.9.0, ADR 0006), as the pipeline's
@@ -98,6 +104,7 @@ test.describe('Food Security on a real release', () => {
   });
 
   test('JME stunting: modelled values with model bounds, never called a confidence interval', async ({ page }) => {
+    test.skip(!HAS_JME, 'this release has no UNICEF JME series (FAOSTAT and Natural Earth only, D-142)');
     await page.goto(`./#/food-security?v=1&i=${STUNTING}`);
     const table = page.getByTestId('values-table');
     await expect(table.getByRole('columnheader', { name: 'Bounds (model bounds)' })).toBeVisible({ timeout: 30_000 });
@@ -108,6 +115,7 @@ test.describe('Food Security on a real release', () => {
   });
 
   test('JME wasting: each area its latest survey, periods named, mixed periods said', async ({ page }) => {
+    test.skip(!HAS_JME, 'this release has no UNICEF JME series (FAOSTAT and Natural Earth only, D-142)');
     await page.goto(`./#/food-security?v=1&i=${WASTING}`);
     await expect(page.getByTestId('latest-per-area')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('period-slider')).toHaveCount(0);
@@ -117,6 +125,7 @@ test.describe('Food Security on a real release', () => {
   });
 
   test('French: coverage, bounds, and the acute section', async ({ page }) => {
+    test.skip(!HAS_JME, 'this release has no UNICEF JME series (FAOSTAT and Natural Earth only, D-142)');
     await page.goto(`./#/food-security?v=1&lang=fr&i=${STUNTING}`);
     await expect(page.getByTestId('values-table').getByRole('columnheader', { name: 'Bornes (bornes du modèle)' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('coverage')).toContainText('Couverture : un nombre pour');
@@ -131,6 +140,8 @@ test.describe('Food Security on a real release', () => {
     // overweight 5.2997 to 5.4692, anaemia 27.6 to 30.7. A rebuilt release may differ: check against it.
     await expect(row('i211').getByTestId('sdg-change')).toHaveText('+0.4\u00a0pp', { timeout: 30_000 });
     await expect(row('i212').getByTestId('sdg-change')).toHaveText('+5.2\u00a0pp');
+    // SDG 2.2.1 and 2.2.2 read FAOSTAT's own FS 21025 and 21041 (D-144). FS bulk archive 2026-11-23, World:
+    // stunting 26.4 (2012) to 23.2 (2024), overweight 5.3 to 5.5, both flag X.
     await expect(row('i221').getByTestId('sdg-change')).toHaveText('-3.2\u00a0pp');
     await expect(row('i222').getByTestId('sdg-change')).toHaveText('+0.2\u00a0pp');
     await expect(row('i223').getByTestId('sdg-change')).toHaveText('+3.1\u00a0pp');
@@ -155,7 +166,9 @@ test.describe('Food Security on a real release', () => {
     await expect(card('pou').getByTestId('card-source')).toHaveText('FAO FS, edition 2026-11-23');
     await expect(card('fies').getByTestId('card-value')).toHaveText('26.8%');
     await expect(card('diet').getByTestId('card-period')).toHaveText('2025');
-    await expect(card('stunting').getByTestId('card-flag')).toHaveText('Modelled');
+    // The stunting card shows FAOSTAT's own prevalence (FS 21025), under FAOSTAT's label.
+    await expect(card('stunting').getByRole('heading', { level: 3 })).toHaveText('Stunting among children under 5 (modelled estimates)');
+    await expect(card('stunting').getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
     await expect(card('cereals').getByTestId('card-period')).toHaveText('2024');
     await expect(card('cereals').getByTestId('card-value')).toContainText('3,133,222,74');
     await expectNoAxeViolations(page);
@@ -177,7 +190,8 @@ test.describe('Food Security on a real release', () => {
     const pou = page.getByTestId('profile-section-foodSecurity').getByTestId('card-faostat.fs.210041.6121');
     await expect(pou.getByTestId('card-period')).toHaveText(/^\d{4}–\d{4}$/);
     await expect(pou.getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
-    await expect(page.getByTestId('profile-section-nutrition').getByTestId('card-unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT').getByTestId('card-flag')).toHaveText('Modelled');
+    await expect(page.getByTestId('profile-section-nutrition').getByTestId('card-faostat.fs.21025.6121').getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
+    await expect(page.getByTestId('profile-section-nutrition').getByTestId(`card-${STUNTING}`)).toHaveCount(0);
     await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile/, { timeout: 30_000 });
     await expectNoAxeViolations(page);
   });

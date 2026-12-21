@@ -20,18 +20,28 @@ export interface SdgItem {
   /** Key of the item's code and target text in the i18n messages (`foodSecurity.sdg.items.<key>`). */
   key: 'i211' | 'i212' | 'i221' | 'i222' | 'i223';
   code: string;
-  seriesId: string;
+  /** FAOSTAT series that carry this indicator, first match in the release wins; none present means the row says so. */
+  seriesIds: readonly string[];
   /** Exact baseline period id; never replaced by another period. */
   baseline: string;
 }
 
 export const SDG_ITEMS: readonly SdgItem[] = [
-  { key: 'i211', code: 'SDG 2.1.1', seriesId: 'faostat.fs.210041.6121', baseline: '2014-2016' },
-  { key: 'i212', code: 'SDG 2.1.2', seriesId: 'faostat.fs.210091.6121', baseline: '2014-2016' },
-  { key: 'i221', code: 'SDG 2.2.1', seriesId: 'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT', baseline: '2012' },
-  { key: 'i222', code: 'SDG 2.2.2', seriesId: 'unicef_jme.nutrition.NT_ANT_WHZ_PO2_MOD.PCNT', baseline: '2012' },
-  { key: 'i223', code: 'SDG 2.2.3', seriesId: 'faostat.fs.21043.6121', baseline: '2012' },
+  { key: 'i211', code: 'SDG 2.1.1', seriesIds: ['faostat.fs.210041.6121'], baseline: '2014-2016' },
+  { key: 'i212', code: 'SDG 2.1.2', seriesIds: ['faostat.fs.210091.6121'], baseline: '2014-2016' },
+  { key: 'i221', code: 'SDG 2.2.1', seriesIds: ['faostat.fs.21025.6121'], baseline: '2012' },
+  { key: 'i222', code: 'SDG 2.2.2', seriesIds: ['faostat.fs.21041.6121'], baseline: '2012' },
+  { key: 'i223', code: 'SDG 2.2.3', seriesIds: ['faostat.fs.21043.6121'], baseline: '2012' },
 ];
+
+/** The item's series in this release, read from its own series list; null when the release carries none. */
+export function sdgSeries(item: SdgItem, releaseSeries: ReadonlyMap<string, Series>): Series | null {
+  for (const id of item.seriesIds) {
+    const found = releaseSeries.get(id);
+    if (found) return found;
+  }
+  return null;
+}
 
 /** The World aggregate: shared with the headline cards (src/ui/world.ts). */
 export { WORLD_GEO_IDS, worldGeoId } from '@/ui';

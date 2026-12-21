@@ -239,10 +239,13 @@ for (const target of TARGETS) {
 
       // 3. Supplementary non-FAOSTAT source: UNICEF JME stunting series on real release, and Supplementary section on Catalogue.
       if (target.isReal) {
-        await page.goto('./#/food-security?v=1&i=unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT');
-        await expect(page.getByTestId('series-provenance')).toContainText(/supplementary source, not FAOSTAT/i, {
+        // The FAOSTAT-only edition (D-142) carries no supplementary series; the catalogue lists the UNICEF feed as
+        // a known source that this release does not include.
+        await page.goto('./#/catalogue?v=1&cv=domains');
+        await expect(page.getByTestId('catalogue-module')).toContainText('Supplementary non-FAOSTAT sources', {
           timeout: 25_000,
         });
+        await expect(page.getByTestId('catalogue-module')).toContainText('Not included in this release');
         await expectNoAxeViolations(page);
       } else {
         await page.goto('./#/catalogue?v=1&cv=domains');

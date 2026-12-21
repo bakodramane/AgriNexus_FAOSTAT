@@ -23,9 +23,12 @@ const FIXED: Record<Exclude<SectionKey, 'crops' | 'livestock'>, string[]> = {
   foodSecurity: ['faostat.fs.210041.6121', 'faostat.fs.210011.6132', 'faostat.fs.210091.6121', 'faostat.fs.21010.6121', 'faostat.fs.22000.6128'],
   diet: ['faostat.cahd.70040.6226', 'faostat.cahd.7005.6121'],
   nutrition: [
-    'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT',
-    'unicef_jme.nutrition.NT_ANT_WHZ_NE2.PCNT',
-    'unicef_jme.nutrition.NT_ANT_WHZ_PO2_MOD.PCNT',
+    // FAOSTAT's own series only (D-142, D-144). The UNICEF feed's series are not in this edition; rows whose
+    // series the release lacks are left out, and a section with none says so.
+    'faostat.fs.21025.6121',
+    'faostat.fs.21041.6121',
+    'faostat.fs.21026.6121',
+    'faostat.fs.210250.6132',
     'faostat.fs.21043.6121',
   ],
 };
@@ -206,7 +209,7 @@ export const REGIONAL_COMPARISON_IDS = [
   'faostat.fs.210041.6121',
   'faostat.fs.210091.6121',
   'faostat.cahd.7005.6121',
-  'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT',
+  'faostat.fs.21025.6121',
   'faostat.et.7020.7271',
   'faostat.gt.6996.723113.source-3050',
   'faostat.gt.6518.723113.source-3050',

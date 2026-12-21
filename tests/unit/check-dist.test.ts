@@ -468,6 +468,82 @@ describe('check:dist', () => {
     expect(r.err).toContain('domain TM cannot be listed as in_agrinexus while owner action 12 is open');
   });
 
+  describe('source scope: FAOSTAT and Natural Earth only (D-142)', () => {
+    const faostatSeries = {
+      series_id: 'faostat.fs.210250.6132',
+      source_id: 'faostat',
+      domain: 'FS',
+      licence_id: 'L-01',
+      status: 'stable',
+      rank_eligible: true,
+      themes: [{ id: 'food_security.undernourishment' }],
+      label: { en: 'Stunted children under 5 (number)', fr: 'Enfants de moins de 5 ans souffrant de retard de croissance (nombre)' },
+    };
+    const unicefSeries = {
+      ...faostatSeries,
+      series_id: 'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT',
+      source_id: 'unicef_jme',
+      domain: 'NUTRITION',
+      licence_id: 'L-07',
+      status: 'experimental',
+    };
+    const derivedSeries = { ...faostatSeries, series_id: 'derived.per_capita.qcl.1717.5510', source_id: null, provenance_class: 'derived', domain: 'QCL' };
+    const faostatSources = [
+      { source_release_id: 'faostat:FS:2026-11-23', source_id: 'faostat', domain: 'FS', licence_id: 'L-01' },
+      { source_release_id: 'natural_earth:admin0:v5.1.2', source_id: 'natural_earth:admin0-countries:v5.1.2', licence_id: 'L-12' },
+    ];
+
+    it('accepts a release of FAOSTAT and Natural Earth sources, with a derived series that has no source of its own', () => {
+      release('2026-12-faostat-ne-21', { series: [faostatSeries, derivedSeries], sources: faostatSources });
+      put('index.html', '<html></html>');
+      put('THIRD_PARTY_NOTICES.txt', NOTICES);
+      expect(run().err).not.toMatch(/source scope|excluded source/);
+    });
+
+    it('fails when a unicef_jme shard is planted in dist/ (shard directory and content)', () => {
+      release('2026-12-faostat-ne-21', { series: [faostatSeries], sources: faostatSources });
+      put('data/2026-12-faostat-ne-21/shards/unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT/2020-2029.json', JSON.stringify({ rows: [] }));
+      const r = run();
+      expect(r.status).toBe(1);
+      expect(r.err).toMatch(/excluded source|file of an excluded source/);
+    });
+
+    it('fails when the catalogue lists a unicef_jme series or source, whatever its licence status', () => {
+      release('2026-12-faostat-ne-21', { series: [faostatSeries, unicefSeries], sources: [...faostatSources, { source_release_id: 'unicef_jme:NUTRITION:2026-12-19', source_id: 'unicef_jme', licence_id: 'L-07' }] });
+      const r = run();
+      expect(r.status).toBe(1);
+      expect(r.err).toMatch(/series unicef_jme\.nutrition\.NT_ANT_HAZ_NE2_MOD\.PCNT belongs to an excluded source/);
+      expect(r.err).toMatch(/source unicef_jme is outside this edition's source scope/);
+    });
+
+    it('fails on a UNICEF SDMX URL or series id inside a bundle, but not on FAOSTAT text that names JME as FAO\'s source', () => {
+      release('2026-12-faostat-ne-21', { series: [faostatSeries], sources: faostatSources });
+      put('index.html', '<html></html>');
+      put('assets/app.js', "fetch('https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/data/UNICEF,NUTRITION,1.0/')");
+      let r = run();
+      expect(r.status).toBe(1);
+      expect(r.err).toMatch(/excluded source "sdmx\.data\.unicef\.org" in assets\/app\.js/);
+      put('assets/app.js', "const id = 'unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT';");
+      r = run();
+      expect(r.err).toMatch(/excluded source "unicef_jme\." in assets\/app\.js/);
+      put('assets/app.js', "const note = 'FAO compiles these estimates from the Joint Malnutrition Estimates (JME).';");
+      r = run();
+      expect(r.err).not.toMatch(/excluded source/);
+    });
+
+    it('lets only the catalogue inventory name the UNICEF feed, as a source not included in the release', () => {
+      const domains = {
+        domains: [],
+        supplementary_sources: [{ source_id: 'unicef_jme', availability: 'restricted_or_pending', official_url: 'https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/dataflow/UNICEF/NUTRITION/1.0' }],
+      };
+      release('2026-12-faostat-ne-21', { series: [faostatSeries], sources: faostatSources, domains });
+      expect(run().err).not.toMatch(/excluded source|source scope/);
+      // The same text in a shard is refused.
+      release('2026-12-faostat-ne-21', { series: [faostatSeries], sources: faostatSources, shard: JSON.stringify({ rows: [], url: 'https://sdmx.data.unicef.org/' }) });
+      expect(run().err).toMatch(/excluded source "sdmx\.data\.unicef\.org"/);
+    });
+  });
+
   it('exits 2 without a build', () => {
     rmSync(join(dist, 'index.html'));
     expect(run().status).toBe(2);

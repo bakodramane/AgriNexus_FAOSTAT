@@ -12,6 +12,8 @@
 // experimental status, non-ranking flag, and bilingual experimental labels, or whose files do not match
 // their recorded SHA-256 and size; a current.json that points anywhere else; a missing third-party notices
 // file, or one that does not cover every production package with a permissive licence and its text (D-135).
+// A source scope (D-142) limits a build to FAOSTAT and Natural Earth: any other source id, a `unicef_jme.` series,
+// or text or a path naming the UNICEF feed is refused, except the catalogue entry that lists it as not included.
 // Hiding data in the UI does not make it publishable.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -76,6 +78,8 @@ export function checkDist(dist, allowlist, register) {
   const problems = [];
   const patterns = allowlist.files.map(globToRegExp);
   const localOnlyPatterns = (allowlist.local_only_paths ?? []).map(globToRegExp);
+  const scope = allowlist.source_scope ?? {};
+  const scopeExempt = (scope.excluded_text_exempt_paths ?? []).map(globToRegExp);
   const files = walk(dist).map((p) => relative(dist, p).split(sep).join('/'));
   const json = new Map();
 
@@ -88,8 +92,18 @@ export function checkDist(dist, allowlist, register) {
     for (const word of allowlist.forbidden_segments) {
       if (segments.some((s) => s.includes(word))) problems.push(`fixture or synthetic path: ${rel}`);
     }
+    for (const word of scope.excluded_segments ?? []) {
+      if (segments.some((s) => s === word || s.startsWith(`${word}.`) || s.startsWith(`${word}-`) || s.startsWith(`${word}_`))) {
+        problems.push(`file of an excluded source (${word}): ${rel}`);
+      }
+    }
     if (!TEXT.test(rel)) continue;
     const text = readFileSync(join(dist, rel), 'utf8');
+    if (!scopeExempt.some((re) => re.test(rel))) {
+      for (const marker of scope.excluded_text ?? []) {
+        if (text.includes(marker)) problems.push(`excluded source "${marker}" in ${rel}`);
+      }
+    }
     for (const marker of allowlist.forbidden_text) {
       if (text.includes(marker)) problems.push(`fixture marker "${marker}" in ${rel}`);
     }
@@ -134,9 +148,18 @@ export function checkDist(dist, allowlist, register) {
       problems.push(`${where}: licence ${licenceId} is not cleared for publication in the register`);
     }
   };
-  const checkSource = (where, sourceId) => {
+  const permittedSources = scope.permitted_source_ids ? new Set(scope.permitted_source_ids.map((x) => String(x).toLowerCase())) : null;
+  const excludedPrefixes = (scope.excluded_series_prefixes ?? []).map((x) => String(x).toLowerCase());
+  const checkSeriesId = (where, sid) => {
+    const norm = String(sid ?? '').toLowerCase();
+    if (excludedPrefixes.some((p) => norm.startsWith(p))) problems.push(`${where}: series ${sid} belongs to an excluded source`);
+  };
+  const checkSource = (where, sourceId, scoped = true) => {
     if (!sourceId) return;
     const norm = String(sourceId).toLowerCase();
+    if (scoped && permittedSources && !permittedSources.has(norm.split(/[:.]/)[0])) {
+      problems.push(`${where}: source ${sourceId} is outside this edition's source scope (${[...permittedSources].join(', ')})`);
+    }
     for (const q of quarantinedSources) {
       if (norm === q || norm.startsWith(`${q}:`) || norm.startsWith(`${q}.`) || norm.includes(`_${q}`) || norm.includes(`${q}_`)) {
         problems.push(`${where}: source ${sourceId} is quarantined and may not enter a release`);
@@ -218,8 +241,11 @@ export function checkDist(dist, allowlist, register) {
       const sid = String(s.series_id ?? 'unknown');
       const where = `${dir}catalogue/series.json (${sid})`;
       checkLicence(where, s.licence_id);
-      checkSource(where, s.source_id);
-      checkSource(where, sid);
+      // A derived series has no publisher of its own (source_id null); it is checked through its id and inputs.
+      if (s.source_id !== null && s.source_id !== undefined) checkSource(where, s.source_id);
+      else if (permittedSources && s.provenance_class !== 'derived') problems.push(`${where}: series has no source id`);
+      checkSeriesId(where, sid);
+      checkSource(where, sid, false);
       checkDomain(where, s.domain, sid);
       if (s.status !== 'stable' && s.status !== 'experimental') {
         problems.push(`${where}: series status must be "stable" or "experimental"`);

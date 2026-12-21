@@ -5,7 +5,7 @@
 import type { Observation, Series, ViewState } from '@/core';
 import { type LoadedRelease, useSeries } from '@/data';
 import { formatNumber, formatObservationValue, formatPercentagePoints, useLang } from '@/i18n';
-import { SDG_ITEMS, type SdgItem, type SdgRow, sdgRow, sdgRule, worldGeoId } from './sdg';
+import { SDG_ITEMS, type SdgItem, type SdgRow, sdgRow, sdgRule, sdgSeries, worldGeoId } from './sdg';
 
 export interface SdgTrackerProps {
   release: LoadedRelease;
@@ -23,7 +23,7 @@ export function SdgTracker({ release, view, update }: SdgTrackerProps) {
       <p>{t('foodSecurity.sdg.intro')}</p>
       <p data-testid="sdg-no-claims">{t('foodSecurity.sdg.noClaims')}</p>
       {SDG_ITEMS.map((item) => {
-        const series = release.seriesById.get(item.seriesId);
+        const series = sdgSeries(item, release.seriesById);
         return series ? (
           <SdgCard key={item.key} item={item} series={series} release={release} geoIds={geoIds} update={update} />
         ) : (

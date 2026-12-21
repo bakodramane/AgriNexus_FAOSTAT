@@ -1,0 +1,285 @@
+{
+ "archives": {
+  "FS": {
+   "version": "2026-11-23_dc5b604debef",
+   "catalogue_date_update": "2026-11-23T00:00:00",
+   "sha256": "dc5b604debef710317979d563028b13daf2b8a0e1d5b6a9d2761c1001e114a9b",
+   "rows": 286185
+  }
+ },
+ "series": [
+  {
+   "series_id": "faostat.fs.210041.6121",
+   "item_label": "Prevalence of undernourishment (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 5904,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2023-2025",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.210011.6132",
+   "item_label": "Number of people undernourished (million) (3-year average)",
+   "element_label": "Value",
+   "rows": 5904,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2023-2025",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.210091.6121",
+   "item_label": "Prevalence of moderate or severe food insecurity in the total population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210081.6132",
+   "item_label": "Number of moderately or severely food insecure people (million) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210401.6121",
+   "item_label": "Prevalence of severe food insecurity in the total population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210071.6132",
+   "item_label": "Number of severely food insecure people (million) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210091F.6121",
+   "item_label": "Prevalence of moderate or severe food insecurity in the female adult population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210091M.6121",
+   "item_label": "Prevalence of moderate or severe food insecurity in the male adult population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210401F.6121",
+   "item_label": "Prevalence of severe food insecurity in the female adult population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.210401M.6121",
+   "item_label": "Prevalence of severe food insecurity in the male adult population (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 2460,
+   "units": [
+    "%"
+   ],
+   "first_period": "2014-2016",
+   "last_period": "2023-2025",
+   "distinct_periods": 10,
+   "bound_rows": {
+    "lower": 2460,
+    "upper": 2460
+   }
+  },
+  {
+   "series_id": "faostat.fs.21010.6121",
+   "item_label": "Average dietary energy supply adequacy (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 4806,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2023-2025",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.22000.6128",
+   "item_label": "Dietary energy supply used in the estimation of the prevalence of undernourishment (kcal/cap/day) (3-year average)",
+   "element_label": "Value",
+   "rows": 4806,
+   "units": [
+    "kcal/cap/d"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2023-2025",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.21013.6123",
+   "item_label": "Average protein supply (g/cap/day) (3-year average)",
+   "element_label": "Value",
+   "rows": 4703,
+   "units": [
+    "g/cap/d"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2021-2023",
+   "distinct_periods": 22
+  },
+  {
+   "series_id": "faostat.fs.21061.6123",
+   "item_label": "Average fat supply (g/cap/day) (3-year average)",
+   "element_label": "Value",
+   "rows": 4703,
+   "units": [
+    "g/cap/d"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2021-2023",
+   "distinct_periods": 22
+  },
+  {
+   "series_id": "faostat.fs.21035.6121",
+   "item_label": "Cereal import dependency ratio (percent) (3-year average)",
+   "element_label": "Value",
+   "rows": 3872,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000-2002",
+   "last_period": "2022-2024",
+   "distinct_periods": 23
+  },
+  {
+   "series_id": "faostat.fs.21043.6121",
+   "item_label": "Prevalence of anemia among women of reproductive age (15-49 years) (percent)",
+   "element_label": "Value",
+   "rows": 5616,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000",
+   "last_period": "2023",
+   "distinct_periods": 24
+  },
+  {
+   "series_id": "faostat.fs.210250.6132",
+   "item_label": "Number of children under 5 years of age who are stunted (modeled estimates) (million)",
+   "element_label": "Value",
+   "rows": 5075,
+   "units": [
+    "million No"
+   ],
+   "first_period": "2000",
+   "last_period": "2024",
+   "distinct_periods": 25
+  },
+  {
+   "series_id": "faostat.fs.21025.6121",
+   "item_label": "Percentage of children under 5 years of age who are stunted (modelled estimates) (percent)",
+   "element_label": "Value",
+   "rows": 5075,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000",
+   "last_period": "2024",
+   "distinct_periods": 25
+  },
+  {
+   "series_id": "faostat.fs.21041.6121",
+   "item_label": "Percentage of children under 5 years of age who are overweight (modelled estimates) (percent)",
+   "element_label": "Value",
+   "rows": 5100,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000",
+   "last_period": "2024",
+   "distinct_periods": 25
+  },
+  {
+   "series_id": "faostat.fs.21026.6121",
+   "item_label": "Percentage of children under 5 years affected by wasting (percent)",
+   "element_label": "Value",
+   "rows": 1650,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000",
+   "last_period": "2024",
+   "distinct_periods": 25
+  }
+ ],
+ "problems": []
+}
