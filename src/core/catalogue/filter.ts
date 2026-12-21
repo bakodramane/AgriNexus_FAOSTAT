@@ -322,7 +322,7 @@ export function seriesViewLinks(series: Series): SeriesViewTarget[] {
   if (themes.some((t) => t.startsWith('agriculture.')) || dom === 'QCL' || dom === 'RFN' || dom === 'RP' || dom === 'WCAD') {
     add({ module: 'agriculture', labelKey: 'catalogue.links.openAgriculture', indicator: series.series_id });
   }
-  if (themes.some((t) => t.startsWith('food_security.')) || dom === 'FS' || dom === 'CAHD' || dom === 'CP' || series.source_id === 'unicef_jme') {
+  if (themes.some((t) => t.startsWith('food_security.')) || dom === 'FS' || dom === 'CAHD' || dom === 'CP') {
     add({ module: 'food-security', labelKey: 'catalogue.links.openFoodSecurity', indicator: series.series_id });
   }
   if (themes.some((t) => t.startsWith('trade.')) || dom === 'TCL' || dom === 'FBS' || dom === 'TM') {

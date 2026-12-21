@@ -111,3 +111,36 @@ def test_domain_group_extracts_prefix_from_dataset_name() -> None:
         == "Climate Change"
     )
     assert catalogue.domain_group("Land Use (synthetic fixture)") == "Land Use"
+
+
+def test_a_source_the_release_leaves_out_is_marked_not_included_in_this_release(tmp_path: Path) -> None:
+    """D-142: the UNICEF feed stays a known source, marked not included, when none of its series is in."""
+    snapshot = catalogue.snapshot_from_file(
+        registry.REPO_ROOT / "fixtures" / "faostat" / "catalogue.json",
+        catalogue_date="2026-12-14",
+        catalogue_url="https://bulks-faostat.fao.org/production/datasets_E.json",
+        allowed_hosts=registry.faostat().allowed_hosts,
+    )
+    faostat_only = [{"source_id": "faostat", "domain": "QCL", "series_id": "faostat.qcl.1.1"}]
+    inv = catalogue.build_domain_inventory(
+        release_id="2026-12-faostat-ne-21",
+        synthetic=False,
+        snapshot=snapshot,
+        series_records=[],
+        source_records=faostat_only,
+    )
+    assert contracts.errors("domain-inventory", inv) == []
+    sup = {s["source_id"]: s for s in inv["supplementary_sources"]}
+    assert sup["unicef_jme"]["availability"] == "restricted_or_pending"
+    assert sup["unicef_jme"]["reason"]["en"].startswith("Not included in this release")
+    assert sup["unicef_jme"]["reason"]["fr"].startswith("Absent de cette version")
+    present = catalogue.build_domain_inventory(
+        release_id="2026-12-agri-fs-climate-20",
+        synthetic=False,
+        snapshot=snapshot,
+        series_records=[],
+        source_records=[*faostat_only, {"source_id": "unicef_jme"}],
+    )
+    sup = {s["source_id"]: s for s in present["supplementary_sources"]}
+    assert sup["unicef_jme"]["availability"] == "in_agrinexus"
+    assert not sup["unicef_jme"]["reason"]["en"].startswith("Not included")

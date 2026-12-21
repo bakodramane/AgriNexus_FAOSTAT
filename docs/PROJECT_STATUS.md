@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 19 December 2026, first real data-release runs: drafts `data-2026-12-agri-fs-climate-19` and `-20` created and checked, neither yet published. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 21 December 2026, FAOSTAT and Natural Earth–only edition under way (PR 1: release scope `2026-12-faostat-ne-21`, D-142 and D-143). Before that, 19 December 2026: first real data-release runs, drafts `-19` and `-20` created and checked. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
@@ -17,6 +17,46 @@ M3 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M3.md`. Every P0 Fo
 M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriWorld and Zero Hunger Explorer parity row is done or listed with its user impact and target milestone (`docs/FEATURE_PARITY.md`, "M2 exit review"). Reconciliation counts are published in the release and shown to readers. Budgets are measured: two mid-tier budgets miss by small margins and are kept, by ADR 0005. The manual accessibility review is recorded in `docs/ACCESSIBILITY_REVIEW.md`.
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
+
+## FAOSTAT and Natural Earth–only edition (21 December 2026; PR 1 of 3)
+
+Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed that the JME estimates may be redistributed (L-07), so the next release holds FAOSTAT and Natural Earth only. Nothing is deployed, published, or dispatched by this work.
+
+**Live state read through `gh api` on 21 December 2026**
+
+- `repos/bakodramane/AgriNexus_FAOSTAT/pages` and `…/environments`: refused by the proxy (HTTP 403, "Access to this GitHub API path is not permitted"). Not guessed.
+- Releases: `data-2026-12-agri-fs-climate-19` and `-20` both list `draft: false`, `prerelease: true`, five assets each, updated 2026-12-21 10:25 UTC. **This disagrees with the owner's report that both are back to draft** (a list read can lag, or the edit may not have applied). The owner should check Releases and the Pages setting.
+- The site address and `faostatservices.fao.org` are blocked by this session's network policy, so the site's 404 and the API's `ping` could not be checked.
+- The attached PDF is the Developer Portal's **Welcome** tab (captured 21 April 2026), not the "API documentation" tab. It shows an access token and the owner's e-mail: neither is copied into any file.
+
+**Done in PR 1 (`claude/faostat-ne-21-scope`)**
+
+- `config/releases/2026-12-faostat-ne-21.yaml`: `-20`'s config without `sdmx_sources` and the three `unicef_jme.*` series; the new EN/FR title. Test: `test_release_21_is_the_20_config_without_the_unicef_feed` (domains and every other series identical; every FS series kept).
+- App: `headlines.ts`, `sdg.ts` (item series lists, resolved against the release's own series), `profile/model.ts`, `catalogue/filter.ts`, EN/FR `foodSecurity.sdg.heldBack`. No `unicef_jme` id remains in `src/`. Mappings are in D-142.
+- Catalogue: `config/catalogue.yaml` `if_absent`, read by `catalogue.py`: the UNICEF feed is "Not included in this release" (restricted or pending) when no series of it is in the release. Test: `test_a_source_the_release_leaves_out_is_marked_not_included_in_this_release`.
+- Gate: `source_scope` in `config/publish-allowlist.json` and `scripts/check-dist.mjs`; five new tests in `tests/unit/check-dist.test.ts`, including a planted `unicef_jme` shard.
+- e2e: the fixture `food-security` spec expects the held-back reason; `real-release.spec.ts` skips its JME tests on a release without the series and checks the FAOSTAT count; `faostat-showcase.spec.ts` checks the catalogue's "Not included" entry on a real release.
+- Docs: D-142, D-143, `docs/DEPLOYMENT.md` (rollback demonstration suspended), `docs/LICENCE_REGISTER.md` change log, `docs/release-notes/2026-12-faostat-ne-21.md`.
+
+**Verified (commands run in this session)**
+
+- `npm run typecheck`, `npm run lint`: clean. `npm test`: 823 passed, 2 skipped.
+- `npx vitest run tests/unit/check-dist.test.ts`: 26 passed.
+- `uv run --project pipeline pytest`: 849 passed, 20 skipped. `ruff check` and `ruff format --check` on `pipeline`: clean. `npm run schemas:check`: up to date.
+- `agrinexus release --fixtures`, `npm run build`, `npm run size` (initial shell 174.3 KiB gzip, budget 500), `npm run check:dist` (app-only build: 61 files), `security_scan.py --dist dist` (0 findings): passed. `scripts/data_release.py --dry-run --fixtures` stopped at `check:dist` on the synthetic release, as it must.
+- `npm run e2e -- food-security smoke compare` (fixture release, desktop and 360 px): 30 passed, 32 skipped (live smoke, which needs a site address).
+
+**Not run, and why**
+
+- A real `-21` build and `AGRINEXUS_E2E_RELEASE=<dir> npm run e2e -- attribution real-release security`, and `release-diff` against `-20`: a real build downloads 15 FAOSTAT archives and takes 35 to 75 minutes. The real-release assertions for the FAOSTAT stunting card and the profile nutrition card are written but unverified against real data.
+
+**Owner actions added**
+
+22. **Part 0 confirmation.** The API shows `-19` and `-20` as non-draft; confirm both are drafts and Pages is unpublished (D-143).
+23. **`faostat-api` environment** (for PR 2): reported done by the owner; this session cannot read environments, so it is not verified.
+24. **Allow `faostatservices.fao.org`** in the agent's network policy: not yet done.
+25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
+26. **FAOSTAT SDG 2.2.1 and 2.2.2 items:** decide whether to add them to the series register if the FS bulk archive carries them (D-142).
 
 ## Owner decisions on the launch blockers (18 December 2026)
 

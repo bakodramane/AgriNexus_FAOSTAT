@@ -248,6 +248,33 @@ def test_the_workflow_configs_are_the_candidate_under_new_ids(release_id: str):
     assert ours == candidate
 
 
+FAOSTAT_NE_21 = REPO / "config" / "releases" / "2026-12-faostat-ne-21.yaml"
+
+
+def test_release_21_is_the_20_config_without_the_unicef_feed():
+    """D-142: -21 holds FAOSTAT and Natural Earth only. Every other series and domain of -20 stays."""
+    assert data_release.config_problems(FAOSTAT_NE_21, "2026-12-faostat-ne-21") == []
+    ours = yaml.safe_load(FAOSTAT_NE_21.read_text(encoding="utf-8"))
+    prev_path = REPO / "config" / "releases" / "2026-12-agri-fs-climate-20.yaml"
+    prev = yaml.safe_load(prev_path.read_text(encoding="utf-8"))
+    assert "sdmx_sources" not in ours
+    assert ours["domains"] == prev["domains"]
+    assert not [s for s in ours["series"] if s.startswith("unicef_jme.")]
+    assert ours["series"] == [s for s in prev["series"] if not s.startswith("unicef_jme.")]
+    # Every FAOSTAT FS series of -20 stays, including the ones FAO compiles from JME (D-142).
+    assert [s for s in ours["series"] if s.startswith("faostat.fs.")] == [
+        s for s in prev["series"] if s.startswith("faostat.fs.")
+    ]
+    assert "faostat.fs.210250.6132" in ours["series"]
+    assert "unicef" not in json.dumps(ours["title"]).lower()
+    en = "FAOSTAT, agriculture, food security, trade totals, and climate and resources"
+    fr = "FAOSTAT\u202f: agriculture, sécurité alimentaire, totaux du commerce, climat et ressources"
+    assert ours["title"] == {"en": en, "fr": fr}
+    # No derived series takes a UNICEF series as an input.
+    derived = (REPO / "config" / "derived.yaml").read_text(encoding="utf-8")
+    assert "unicef_jme" not in derived
+
+
 def test_the_lock_and_the_change_log_name_each_boundary_file_by_the_same_source_id(tmp_path: Path):
     """Package metadata reads the builder's manifest summaries, not the full source records."""
     cfg = data_release.geography.load_config()

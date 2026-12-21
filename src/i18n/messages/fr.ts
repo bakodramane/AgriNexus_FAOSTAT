@@ -798,6 +798,7 @@ export const fr: Messages = {
       },
       none: 'Non publiée',
       notInRelease: 'Cet indicateur ne figure pas dans cette édition.',
+      heldBack: 'Absent de cette version. Cet indicateur provient des estimations de la malnutrition infantile de l’UNICEF, de l’OMS et de la Banque mondiale, tenues en réserve jusqu’à confirmation de leurs conditions de redistribution. FAOSTAT ne le propose pas comme série dans cette version, et aucune autre série ne le remplace.',
       loading: 'Chargement des valeurs…',
       error: 'Les valeurs n’ont pas pu être chargées.',
       open: 'Afficher l’évolution sur la carte',

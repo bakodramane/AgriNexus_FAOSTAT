@@ -98,7 +98,19 @@ supplementary_sources:
     # answers automated reads with a bot challenge, so no report page could be verified (owner action 10).
     official_url: https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/dataflow/UNICEF/NUTRITION/1.0
     owner_actions: [10]
-    decisions: [D-47]
+    decisions: [D-47, D-142]
+    # Used when the release carries no series from this source (D-142): the feed stays a known source,
+    # marked "not included in this release", with a neutral reason.
+    if_absent:
+      availability: restricted_or_pending
+      reason:
+        en: >-
+          Not included in this release: held until redistribution terms are confirmed (L-07, D-142). FAOSTAT's own
+          food-security series, some compiled by FAO from these estimates, are included and cite FAOSTAT.
+        fr: >-
+          Absent de cette version : tenu en réserve jusqu’à confirmation des conditions de redistribution (L-07, D-142).
+          Les séries de sécurité alimentaire de FAOSTAT, dont certaines sont compilées par la FAO à partir de ces
+          estimations, sont incluses et citent FAOSTAT.
     reason:
       en: >-
         Integrated for SDG 2.2 child stunting, overweight, and wasting via the UNICEF SDMX API; confirmation of redistribution

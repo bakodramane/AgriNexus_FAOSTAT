@@ -1,5 +1,5 @@
 {
-  "$comment": "Production allowlist (R-REL-05). scripts/check-dist.mjs refuses any file in dist/ that no pattern matches, any synthetic or fixture artefact, any release whose licences are not cleared in docs/LICENCE_REGISTER.md, and any local-only bilateral trade artefact while owner action 12 is open. '*' matches within one path segment; '**' matches any number of segments. Once owner action 12 is resolved by the owner, the single reversible change to admit bilateral trade to public releases is: (1) re-add 'data/*/index/trade/*.json' and 'data/*/trade/*/*/*.json' to 'files', and (2) clear 'local_only_licences', 'local_only_domains', and the JSON patterns in 'local_only_paths' (client-downloaded partner CSVs never belong in dist/).",
+  "$comment": "Production allowlist (R-REL-05). scripts/check-dist.mjs refuses any file in dist/ that no pattern matches, any synthetic or fixture artefact, any release whose licences are not cleared in docs/LICENCE_REGISTER.md, and any local-only bilateral trade artefact while owner action 12 is open. '*' matches within one path segment; '**' matches any number of segments. Once owner action 12 is resolved by the owner, the single reversible change to admit bilateral trade to public releases is: (1) re-add 'data/*/index/trade/*.json' and 'data/*/trade/*/*/*.json' to 'files', and (2) clear 'local_only_licences', 'local_only_domains', and the JSON patterns in 'local_only_paths' (client-downloaded partner CSVs never belong in dist/). Source scope (D-142): 'source_scope' limits a build to the listed publishers. check-dist refuses any source id, series, text, or file naming another publisher, except the catalogue entry that lists a held-back source as not included. Re-admitting a source (for example the UNICEF feed) is one reversible change: add it to 'permitted_source_ids' and remove its 'excluded_*' entries, after the licence register clears it.",
   "files": [
     "index.html",
     "THIRD_PARTY_NOTICES.txt",
@@ -66,5 +66,26 @@
   "experimental_licences": [
     "L-06"
   ],
-  "licence_register": "docs/LICENCE_REGISTER.md"
+  "licence_register": "docs/LICENCE_REGISTER.md",
+  "source_scope": {
+    "permitted_source_ids": [
+      "faostat",
+      "natural_earth"
+    ],
+    "excluded_series_prefixes": [
+      "unicef_jme."
+    ],
+    "excluded_text": [
+      "unicef_jme.",
+      "sdmx.data.unicef.org"
+    ],
+    "excluded_segments": [
+      "unicef",
+      "unicef_jme",
+      "jme"
+    ],
+    "excluded_text_exempt_paths": [
+      "data/*/catalogue/domains.json"
+    ]
+  }
 }

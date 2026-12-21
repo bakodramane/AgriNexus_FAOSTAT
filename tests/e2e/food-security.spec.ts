@@ -96,9 +96,13 @@ test('SDG 2 tracker: refuses a baseline the release does not carry, makes no cla
   const pou = page.getByTestId('sdg-i211');
   await expect(pou.getByTestId('sdg-change')).toHaveText(['']);
   await expect(pou.getByTestId('sdg-reason')).toContainText('no 2014-2016 period');
-  // The other four are not in the fixture release.
-  for (const key of ['i212', 'i221', 'i222', 'i223']) {
+  // The other four are not in the fixture release. SDG 2.2.1 and 2.2.2 come from the UNICEF feed, which the
+  // FAOSTAT-only edition leaves out, so they carry the held-back reason (D-142).
+  for (const key of ['i212', 'i223']) {
     await expect(page.getByTestId(`sdg-${key}`).getByTestId('sdg-status')).toHaveText('This indicator is not in this release.');
+  }
+  for (const key of ['i221', 'i222']) {
+    await expect(page.getByTestId(`sdg-${key}`).getByTestId('sdg-status')).toContainText('Not in this release. This indicator comes from the UNICEF, WHO, and World Bank child malnutrition estimates');
   }
   await expectNoAxeViolations(page);
 });

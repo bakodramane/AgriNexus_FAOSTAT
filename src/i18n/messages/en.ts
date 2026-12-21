@@ -798,6 +798,7 @@ export const en = {
       },
       none: 'Not published',
       notInRelease: 'This indicator is not in this release.',
+      heldBack: 'Not in this release. This indicator comes from the UNICEF, WHO, and World Bank child malnutrition estimates, which are held until their redistribution terms are confirmed. FAOSTAT does not carry it as a series in this release, and no other series stands in for it.',
       loading: 'Loading values…',
       error: 'The values could not be loaded.',
       open: 'Show the change on the map',
