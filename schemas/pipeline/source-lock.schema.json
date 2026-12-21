@@ -13,6 +13,7 @@
     "config",
     "catalogue",
     "sources",
+    "api_status",
     "manifest_sha256",
     "package"
   ],
@@ -172,6 +173,26 @@
         },
         "sha256": {
           "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "api_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "reason"
+      ],
+      "description": "Whether the FAOSTAT API inputs reached the build. 'unavailable' means the release was built from the bulk archives alone, and why. Never a credential.",
+      "properties": {
+        "state": {
+          "enum": [
+            "available",
+            "unavailable"
+          ]
+        },
+        "reason": {
+          "type": "string"
         }
       }
     },

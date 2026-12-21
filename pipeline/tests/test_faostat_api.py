@@ -268,7 +268,9 @@ def test_the_domain_fetch_stores_each_series_when_the_mapping_is_verified(
 def test_the_lock_lists_api_inputs_by_method_endpoint_and_query_but_no_secret(tmp_path: Path):
     from agrinexus import data_release
 
-    assert data_release._api_inputs(tmp_path) == {}
+    assert data_release._api_inputs(tmp_path) == {
+        "api_status": {"state": "unavailable", "reason": "the fetch-api job left no files for the build"}
+    }
     api.store(tmp_path, "groupsanddomains_en.json", "en/groupsanddomains", {}, b'{"synthetic": true}')
     lock = data_release._api_inputs(tmp_path)
     (entry,) = lock["api_inputs"]
@@ -278,6 +280,7 @@ def test_the_lock_lists_api_inputs_by_method_endpoint_and_query_but_no_secret(tm
         and len(entry["sha256"]) == 64
     )
     assert set(entry) == {"retrieval", "endpoint", "query", "retrieved_at_utc", "bytes", "sha256", "file"}
+    assert lock["api_status"] == {"state": "available", "reason": ""}
     schema = json.loads((data_release.LOCK_SCHEMA).read_text(encoding="utf-8"))
     from jsonschema import Draft202012Validator
 
@@ -334,3 +337,139 @@ def test_reconcile_api_is_seeded_and_stratified_by_element():
     a = reconcile.reconcile_api(bulk, bulk, seed=1, per_stratum=5)
     b = reconcile.reconcile_api(bulk, bulk, seed=1, per_stratum=5)
     assert a == b and a["checked"] == 10 and set(a["strata"]) == {"element:5510", "element:5312"}  # type: ignore[arg-type]
+
+
+# -- the outcome, the probe, and the sign-in shape read from the community library --------------------------
+
+
+def test_the_token_is_read_from_the_nested_sign_in_shape_the_community_library_uses():
+    """faostat 2.0.1 (faostat/faostat.py) reads AuthenticationResult.AccessToken."""
+    body = {"AuthenticationResult": {"AccessToken": TOKENS[0], "ExpiresIn": 3600}}
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, json=body))
+    c = api.Client(USER, PASSWORD, transport=transport)
+    c.login()
+    assert c._token == TOKENS[0]
+    assert c.login_keys == [
+        "AuthenticationResult",
+        "AuthenticationResult.AccessToken",
+        "AuthenticationResult.ExpiresIn",
+    ]
+
+
+def test_a_missing_token_lists_nested_key_names_and_never_their_values():
+    body = {"Outer": {"inner": "value-that-must-not-appear"}}
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, json=body))
+    with pytest.raises(api.ApiError) as err:
+        api.Client(USER, PASSWORD, transport=transport).login()
+    assert "Outer.inner" in str(err.value) and "value-that-must-not-appear" not in str(err.value)
+
+
+def test_a_failed_fetch_records_unavailable_with_its_reason_and_a_success_records_available(
+    capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    down = Fake({"en/groupsanddomains": [(503, {}, {})] * 9})
+    rc = api.run_cli(
+        ping=False,
+        catalogue=True,
+        domains=None,
+        series_ids=None,
+        data_dir=tmp_path,
+        client_factory=lambda: client(down, max_retries=1),
+    )
+    assert rc == 3
+    status = api.read_status(tmp_path)
+    assert status["state"] == "unavailable" and "HTTP 503" in status["reason"]
+    assert PASSWORD not in json.dumps(status) and TOKENS[0] not in json.dumps(status)
+    rc = api.run_cli(
+        ping=False,
+        catalogue=True,
+        domains=None,
+        series_ids=None,
+        data_dir=tmp_path,
+        client_factory=lambda: client(Fake()),
+    )
+    assert rc == 0 and api.read_status(tmp_path) == {"state": "available", "reason": ""}
+    capsys.readouterr()
+
+
+def test_missing_credentials_are_recorded_as_unavailable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+):
+    monkeypatch.delenv(api.USERNAME_VAR, raising=False)
+    monkeypatch.delenv(api.PASSWORD_VAR, raising=False)
+    assert main(["fetch", "faostat", "--api", "--ping", "--data-dir", str(tmp_path)]) == 3
+    assert api.read_status(tmp_path)["state"] == "unavailable"
+    capsys.readouterr()
+
+
+def test_the_lock_says_unavailable_and_why_when_the_fetch_failed(tmp_path: Path):
+    from agrinexus import data_release
+
+    api.write_status(tmp_path, "unavailable", "sign-in was refused (HTTP 401); check the credentials")
+    lock = data_release._api_inputs(tmp_path)
+    assert lock == {
+        "api_status": {
+            "state": "unavailable",
+            "reason": "sign-in was refused (HTTP 401); check the credentials",
+        }
+    }
+    schema = json.loads(data_release.LOCK_SCHEMA.read_text(encoding="utf-8"))
+    from jsonschema import Draft202012Validator
+
+    sub = {"$schema": schema["$schema"], **schema["properties"]["api_status"]}
+    assert list(Draft202012Validator(sub).iter_errors(lock["api_status"])) == []
+    assert "api_status" in schema["required"]  # an absence is always visible in the lock
+
+
+def test_the_probe_saves_code_lists_in_both_languages_and_logs_key_names_only(
+    capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    dims = {"data": [{"id": "area", "subdimensions": []}, {"id": "item", "subdimensions": []}]}
+    plan = {f"{lang}/dimensions/QCL": [(200, dims, {})] for lang in ("en", "fr")}
+    fake = Fake(plan)
+    probe_cfg = ["QCL"]
+    rc = api.run_cli(
+        ping=False,
+        catalogue=False,
+        domains=None,
+        series_ids=None,
+        data_dir=tmp_path,
+        probe_domains=probe_cfg,
+        client_factory=lambda: client(fake),
+    )
+    assert rc == 0
+    out = capsys.readouterr().out
+    first = json.loads(out.splitlines()[0])
+    assert first["probe"] == "sign-in response keys" and first["keys"] == ["access_token"]
+    assert TOKENS[0] not in out and PASSWORD not in out
+    folder = api.cache_dir(tmp_path)
+    for lang in ("en", "fr"):
+        assert (folder / f"probe_groups_{lang}.json").is_file()
+        assert (folder / f"probe_dimensions_QCL_{lang}.json").is_file()
+        for par in ("area", "item"):
+            assert (folder / f"probe_codes_QCL_{par}_{lang}.json").is_file()
+    assert "access_token" not in "".join(p.read_text() for p in folder.glob("probe_*.json"))
+    assert sorted({r.url.path.removeprefix("/api/v1/") for r in fake.requests if "codes" in r.url.path}) == [
+        "en/codes/area/QCL",
+        "en/codes/item/QCL",
+        "fr/codes/area/QCL",
+        "fr/codes/item/QCL",
+    ]
+
+
+def test_the_probe_reads_the_domains_from_a_release_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    cfg = tmp_path / "cfg.yaml"
+    cfg.write_text("domains: [QCL, FS]\n", encoding="utf-8")
+    seen: list[list[str] | None] = []
+    monkeypatch.setattr(api, "run_cli", lambda **kw: seen.append(kw["probe_domains"]) or 0)
+    assert main(["fetch", "faostat", "--api", "--probe", str(cfg), "--data-dir", str(tmp_path)]) == 0
+    assert seen == [["QCL", "FS"]]
+    capsys.readouterr()
+
+
+def test_the_domain_fetch_still_refuses_while_the_mapping_is_unverified_after_the_probe_exists():
+    assert api.CodeMapping.load().status != "verified"
