@@ -705,14 +705,20 @@ def test_a_breach_of_the_credential_rules_is_caught(name: str, old: str, new: st
     assert any(problem in p for p in credential_problems(name, text.replace(old, new, 1)))
 
 
-def test_the_api_samples_are_compared_with_the_bulk_archives_after_the_fetch_and_report_only():
+def test_the_api_samples_are_compared_with_the_bulk_archives_after_the_fetch_and_then_gated():
     steps = [s.get("name") for s in load(DATA_RELEASE)["jobs"]["build"]["steps"]]
     name = "Compare the API samples with the bulk archives"
     assert steps.index("Fetch") < steps.index(name) < steps.index("Build, QA, and reconciliation")
     step = next(s for s in load(DATA_RELEASE)["jobs"]["build"]["steps"] if s.get("name") == name)
     assert "scripts/api_vs_bulk.py" in step["run"] and "$GITHUB_STEP_SUMMARY" in step["run"]
-    assert "continue-on-error" not in step and "secrets." not in step["run"]  # it cannot fail on a mismatch
+    assert "continue-on-error" not in step and "secrets." not in step["run"]
+    gate_name = "Apply the API comparison rule"
+    assert steps.index(name) < steps.index(gate_name) < steps.index("Build, QA, and reconciliation")
+    gate_step = next(s for s in load(DATA_RELEASE)["jobs"]["build"]["steps"] if s.get("name") == gate_name)
+    assert "--gate" in gate_step["run"] and "continue-on-error" not in gate_step  # a verified mismatch fails
 
+
+def test_a_probe_only_run_stops_after_the_api_job_and_needs_no_new_release_id():
     """`probe_only` runs fetch-api alone: no build or draft, so a probe can follow a release."""
     doc = load(DATA_RELEASE)
     inputs = (

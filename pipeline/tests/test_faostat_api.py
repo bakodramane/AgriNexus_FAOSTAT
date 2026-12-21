@@ -635,3 +635,72 @@ def test_the_api_vs_bulk_script_summarises_matches_and_lists_mismatches_without_
     }
     text = mod.summary([ok, bad])
     assert "**1 mismatches**" in text and "b.json" in text and "none is resolved here" in text
+
+
+# -- the comparison rule (ADR 0007): a verified mismatch fails, a candidate warns, absence or skew skips --
+
+
+def _sample(domain="QCL", element="5312", mismatches=1, **extra):
+    m = [{"key": ("2", "15", element, "2020"), "field": "value", "bulk": "1", "api": "2"}] * mismatches
+    return {
+        "file": f"probe_data_{domain}_15_2312.json",
+        "domain": domain,
+        "query": f"data/{domain}?area=2&item=15&element=2312",
+        "codes_returned": [("2", "15", element)],
+        "mismatches": m,
+        "mismatch_count": len(m),
+        "ok": not m,
+        **extra,
+    }
+
+
+def test_a_mismatch_in_a_verified_entry_is_an_error_naming_the_row_and_endpoint():
+    from agrinexus.api_gate import gate
+
+    result = gate([_sample()], verified={"QCL": frozenset({"5312"})})
+    assert not result.ok and result.state == "compared" and len(result.errors) == 1
+    text = result.errors[0]
+    for part in ("QCL", "area 2", "item 15", "element 5312", "period 2020", "'1'", "'2'", "data/QCL?area=2"):
+        assert part in text
+
+
+def test_a_mismatch_in_a_candidate_entry_is_only_a_warning():
+    from agrinexus.api_gate import gate
+
+    result = gate([_sample(element="5412")], verified={"QCL": frozenset({"5312"})})
+    assert result.ok and not result.errors and len(result.warnings) == 1
+
+
+def test_an_agreeing_sample_raises_nothing():
+    from agrinexus.api_gate import gate
+
+    result = gate([_sample(mismatches=0)], verified={"QCL": frozenset({"5312"})})
+    assert result.ok and not result.warnings and not result.skipped
+
+
+def test_an_unavailable_api_runs_no_comparison_and_is_not_an_error():
+    from agrinexus.api_gate import gate
+
+    for samples, state in (([_sample()], "unavailable"), ([], "available")):
+        result = gate(
+            samples, verified={"QCL": frozenset({"5312"})}, api_state=state, api_reason="sign-in failed"
+        )
+        assert result.state == "unavailable" and result.ok and not result.errors and not result.warnings
+    assert (
+        "sign-in failed" in gate([], verified={}, api_state="unavailable", api_reason="sign-in failed").reason
+    )
+
+
+def test_edition_skew_skips_the_domain_with_both_dates():
+    from agrinexus.api_gate import gate
+
+    result = gate(
+        [_sample(), _sample(domain="RL", element="5110")],
+        verified={"QCL": frozenset({"5312"}), "RL": frozenset({"5110"})},
+        api_dates={"QCL": "2026-12-20"},
+        bulk_dates={"QCL": "2025-12-31"},
+    )
+    assert (
+        len(result.skipped) == 1 and "2026-12-20" in result.skipped[0] and "2025-12-31" in result.skipped[0]
+    )
+    assert len(result.errors) == 1 and "RL" in result.errors[0]  # the other domain is still compared

@@ -2456,3 +2456,7 @@ Each is collected, with its evidence and the effect of each answer, in `docs/LAU
 **Owner responses to `docs/LAUNCH_CHECKLIST.md`** (M6-08 is written and awaiting them). Then the owner's Pages setup (`docs/DEPLOYMENT.md`), then M6-10, which has its own STOP.
 
 Owner actions 1, 4, 6, and 8 to 21 remain open. M6-10 requires separate owner-approved Pages setup and deployment.
+
+### API comparison rule in the build (PR 94, 21 December 2026)
+
+`agrinexus.api_gate` and `scripts/api_vs_bulk.py --gate` apply the rule of ADR 0007: a mismatch in a verified mapping entry fails the build, a candidate mismatch warns, an unavailable API runs no comparison (`api_status: unavailable`), and a domain with differing API and bulk editions is skipped with both dates. The workflow has the step "Apply the API comparison rule" and the `probe_only` input. Verified here: pytest 927 passed, ruff clean, security scan 0 findings. Not run: a live gate run in Actions (needs a dispatch, which the owner decides); the API edition date is read only when a probe file states it, which the current probe does not save, so skew is not yet detectable live.

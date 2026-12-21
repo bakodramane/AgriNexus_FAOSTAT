@@ -23,6 +23,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "pipeline" / "src"))
 
+from agrinexus.api_gate import gate
+from agrinexus.faostat_api import CodeMapping
 from agrinexus.reconcile import SourceRow, reconcile_api
 
 DATA = REPO / "data" / "raw" / "faostat"
@@ -129,6 +131,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="print a short Markdown summary (job summary)",
     )
+    ap.add_argument(
+        "--gate",
+        action="store_true",
+        help="apply the ADR 0007 rule: exit 1 on a mismatch in a verified entry (warning for a candidate)",
+    )
     args = ap.parse_args(argv)
     report = []
     queries: dict[str, str] = {}
@@ -186,7 +193,56 @@ def main(argv: list[str] | None = None) -> int:
         print(text)
     if args.out:
         args.out.write_text(text + "\n", encoding="utf-8")
-    return 0
+    if not args.gate:
+        return 0
+    return apply_gate(report, args.probe)
+
+
+def edition_dates(probe: Path) -> tuple[dict[str, str], dict[str, str]]:
+    """API edition dates (from a probe domain list that states them) and bulk dates (archive receipts)."""
+    api: dict[str, str] = {}
+    for path in probe.glob("probe_domains*.json"):
+        body = json.loads(path.read_text(encoding="utf-8"))
+        for d in body.get("data", []) if isinstance(body, dict) else []:
+            code, date = d.get("domain_code"), d.get("date_update")
+            if code and date:
+                api[str(code)] = str(date)
+    bulk: dict[str, str] = {}
+    for receipt in DATA.glob("*/*/receipt.json"):
+        r = json.loads(receipt.read_text(encoding="utf-8"))
+        if r.get("catalogue_date_update"):
+            bulk[receipt.parent.parent.name] = str(r["catalogue_date_update"])
+    return api, bulk
+
+
+def apply_gate(report: list[dict[str, object]], probe: Path) -> int:
+    status_file = probe / "status.json"
+    status = (
+        json.loads(status_file.read_text(encoding="utf-8"))
+        if status_file.is_file()
+        else {}
+    )
+    api_dates, bulk_dates = edition_dates(probe)
+    result = gate(
+        report,
+        verified=CodeMapping.load().verified_elements,
+        api_state=status.get("state", "available"),
+        api_reason=status.get("reason", ""),
+        api_dates=api_dates,
+        bulk_dates=bulk_dates,
+    )
+    if result.state == "unavailable":
+        print(
+            f"api_status: unavailable ({result.reason}); no comparison ran",
+            file=sys.stderr,
+        )
+    for line in result.skipped:
+        print(f"SKIPPED: {line}", file=sys.stderr)
+    for line in result.warnings:
+        print(f"WARNING: {line}", file=sys.stderr)
+    for line in result.errors:
+        print(f"ERROR: {line}", file=sys.stderr)
+    return 0 if result.ok else 1
 
 
 if __name__ == "__main__":

@@ -46,6 +46,17 @@ The R package `FAOSTAT` (CRAN) was not read: `cran.r-project.org` is outside thi
 - **Code lists:** `GET {lang}/dimensions/{domain}` lists each domain's own dimensions (`area`, `element`, `item`, `year`, and for some domains `year3`, `month`, `source`, `release`, `yearwca`, `censusyear`; ET has no `item`), and `GET {lang}/codes/{dimension}/{domain}` returns `data[]` with `code`, `label`, and `aggregate_type`. The 164 saved files are the evidence behind `config/faostat_api.yaml`.
 - **Codes:** area codes are FAO's own and equal the bulk codes in every domain (labels differ only for Nauru, "Naoero" in the API, and WCAD's API list has no regional aggregates). Item codes are equal in most domains; FS, CAHD, and SDGB differ. **Element codes differ for the same measure** (bulk 5312, 5412 against API 2312, 2413), and several bulk elements share one label that the API lists once (bulk FS 6121, 6123, 6128, and 6132 are all "Value" against the API's 6120; QCL 5111 and 5112 are both "Stocks" against 2111), so a label cannot tell them apart. `scripts/api_code_mapping.py` maps an element only on a unique label match (and QCL 5510 on the Developer Portal's own example), and lists every other one under `unmapped_elements` with its reason. **The mapping stays `unverified`:** it becomes `verified` only when the API's values equal the bulk values for a sample, which needs the data route. The probe now saves up to two data samples per domain (`probe_data_*.json`) so that the next dry run shows the data route's shape.
 
+### What a disagreement means (the comparison rule)
+
+`agrinexus.api_gate.gate` classifies the comparison (`scripts/api_vs_bulk.py --gate`, the build's step "Apply the API comparison rule"). The bulk archives are the reference input.
+
+1. **Verified entry, mismatch:** a QA **error** that fails the build. A mismatch in the value string (censored strings included), flag, unit, or period means that the mapping or a source is wrong, and the owner must see it before publishing. The message lists the domain, area, item, element, period, both values, and the API endpoint; never a credential.
+2. **Candidate (unverified) entry, mismatch:** a QA **warning**. The entry stays unverified, the change log lists it, and the release is not blocked.
+3. **API unavailable** (sign-in failed, timeout, or no artefact): no comparison runs, and `api_status: unavailable` with the reason is recorded (PR 90). That is not an error.
+4. **Edition skew:** when the API catalogue's date for a domain differs from the bulk archive's `catalogue_date_update`, that domain's comparison is **skipped** with both dates, and is neither an error nor a warning. The API's date is read from a `probe_domains*.json` file when the probe saves one with `date_update`; where it states none, no skew can be seen and the comparison runs.
+
+Tests: `pipeline/tests/test_faostat_api.py` (one per case) and `pipeline/tests/test_workflows.py` (the step's place in the build).
+
 ### Data samples compared with the bulk archives (probe of 21 December 2026)
 
 The second `faostat-api-inputs` artefact held 21 `probe_data_*.json` samples (Italy, area 106, one candidate series per sample, up to two per domain). `scripts/api_vs_bulk.py` compared every row of each sample with the same series in the fetched bulk archive: value, flag, unit, and period (month, census round, or source where the domain has one). **Result: 2,103 rows in 21 samples across QCL, TCL, FBS, RL, RP, RFN, GT, LC, OA, ET, and WCAD, 0 mismatches** (`docs/registry/2026-12-21-api-vs-bulk.json`).
