@@ -61,7 +61,7 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 
 **Owner actions added**
 
-22. **Part 0 is not finished.** Pages is unpublished (404, verified), but the owner marked `-19` and `-20` as **pre-releases**, not drafts: `gh api` lists both as `draft: false, prerelease: true`, so their assets, which carry UNICEF JME data, are still public. Fix: Releases, Edit release, untick pre-release, choose "Save draft" (or `gh api -X PATCH repos/bakodramane/AgriNexus_FAOSTAT/releases/<id> -F draft=true`). Keep this open until a re-read shows `draft: true` (D-143).
+22. **Part 0 is complete (D-143).** Pages is unpublished (404, verified). Releases `-19` (id 489190891) and `-20` (id 489266187) are both `draft: true` with five assets each, read through `gh api` on 21 December 2026 after the owner ran the change from their own machine (GitHub's web form cannot return a published release to draft; sessions are refused with 403). A stray empty draft was deleted by the owner. Nothing remains open.
 23. **`faostat-api` environment** (for PR 2): reported done by the owner; this session cannot read environments, so it is not verified.
 24. **Allow `faostatservices.fao.org`** in the agent's network policy: **done** (approved on the session's card, 21 December 2026, together with `bakodramane.github.io`).
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
