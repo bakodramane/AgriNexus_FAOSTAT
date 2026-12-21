@@ -602,7 +602,7 @@ export const fr: Messages = {
       exampleIntro: 'Connectez-vous, puis demandez la production de blé de l’Italie en 2022\u202f: domaine QCL, zone 106, produit 15, élément 2510 comme dans l’exemple du portail. Les codes d’élément de l’API peuvent différer de ceux des fichiers en masse\u202f: vérifiez-les dans le constructeur de requêtes.',
       stepSignIn: 'Connectez-vous avec l’adresse e-mail et le mot de passe de votre compte développeur\u202f:',
       signInLabel: 'Requête de connexion',
-      stepData: 'Demandez les données avec le jeton d’accès renvoyé par la connexion\u202f:',
+      stepData: 'Demandez les données avec le jeton d’accès renvoyé par la connexion, dans le champ de réponse AuthenticationResult.AccessToken\u202f:',
       dataLabel: 'Requête de données',
       tokenNote: 'Un jeton d’accès dure 60 minutes. Remplacez chaque marque entre chevrons par votre propre valeur et gardez votre jeton confidentiel.',
       librariesHeading: 'Bibliothèques communautaires',

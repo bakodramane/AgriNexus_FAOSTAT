@@ -67,6 +67,23 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
 26. **Closed:** PR 90 (the API-resilience change) merged, so `-21` can be dispatched as a dry run without a failed API sign-in stopping the build.
 
+## FAOSTAT API code mapping and the `-21` dry run (21 December 2026; follow-up to PR 2)
+
+**Dry run `data-release`, run 50812255617** (`main` at `1b3485e`, `DRY_RUN` true, nothing published): the jobs "Fetch FAOSTAT inputs (API)" and "build and check (read-only)" completed with success and "create the draft release" was skipped, as a dry run requires (read through `gh api` on 21 December 2026). Figures below are the orchestrator session's reading of the run and match my local `-21` build: 334 series, 2,825,374 observations, QA 0 errors and 1,628 warnings, `check:dist` 2,599 files, package `data-2026-12-faostat-ne-21.tar.zst` (31,980,674 bytes, SHA-256 `86ac5092…2574`, `compared: false` because no data release is published). The build took the API artefact and its digest matched. The first live sign-in worked, `ping` returned 200, and the catalogue and probe came back; the orchestrator found no token, Bearer value, or e-mail address in either job log. The real run (50862497855) was still building when I last looked, and its draft is for the owner to review.
+
+**Done in this PR**
+- The adapter reads `AuthenticationResult.AccessToken` explicitly and takes the refresh time from `AuthenticationResult.ExpiresIn` (ADR 0007, "Read live").
+- `scripts/api_code_mapping.py` compares the 164 probe files (artefact `faostat-api-inputs`, supplied by the owner; checked for tokens and e-mail addresses before use: only FAO's public FAOSTAT contact address, inside the domain catalogue, appears) with the bulk code lists and writes `config/faostat_api.yaml` (version 2, per domain, each entry with its basis and both labels).
+- Result for the `-21` config: 27 element codes mapped as candidates and 15 left unmapped with a reason (shared labels such as FS "Value"; FBS 5511 and WCAD 62020 have no unique match); 13 item codes mapped where the API's code differs (CAHD, FS) and 7 unmapped (FS 210091F/M and 210401F/M; SDGB 24027-_T, 24028-A, 24028-_T); areas equal in every domain except the label for Nauru (148, "Naoero") and WCAD's missing aggregates.
+- The probe also saves up to two data samples per domain (`probe_data_*.json`, area 106) for candidate series, so the next dry run shows the data route's shape; a refused sample is reported and does not stop the job.
+- README, README.fr, and the Overview example now say where the token is in the sign-in reply.
+
+**Not done, and why**
+- **The mapping is still `unverified`**, and `fetch faostat --api --domain D` still refuses. Equal labels are not equal values; verification needs the data route, which has not been read. Not done: `reconcile_api` is not wired into the build, because its input (the data response shape) is unknown until the samples above are in an artefact. Nothing here was inferred from code offsets.
+- The API documentation tab has not been exported (owner action 25), so paging and rate limits remain unknown.
+
+**Owner action 27.** After the next dry run (or the real run's artefact), attach the new `faostat-api-inputs` artefact so the data samples can be read and the mapping verified against the bulk values.
+
 ## FAOSTAT API section on the landing page and in the README (21 December 2026; PR 3 of 3)
 
 Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`, Part C. Branch `claude/faostat-api-landing`.

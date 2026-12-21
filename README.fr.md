@@ -127,7 +127,7 @@ curl "https://faostatservices.fao.org/api/v1/en/data/QCL?area=106&item=15&elemen
   -H "Authorization: Bearer <YOUR_ACCESS_TOKEN>"
 ```
 
-Un jeton d’accès dure 60 minutes. Remplacez chaque marque entre chevrons par votre propre valeur et gardez votre jeton confidentiel. La FAO signale trois bibliothèques développées par la communauté pour l’API : le paquet Python [faostat](https://pypi.org/project/faostat/), le paquet R [FAOSTAT](https://cran.r-project.org/package=FAOSTAT) et [faostat-mcp](https://github.com/berba-q/faostat-mcp). Ce sont des projets communautaires : AgriNexus ne les maintient pas et ne les recommande pas.
+La réponse de connexion renvoie le jeton d’accès dans le champ `AuthenticationResult.AccessToken` ; il dure 60 minutes. Remplacez chaque marque entre chevrons par votre propre valeur et gardez votre jeton confidentiel. La FAO signale trois bibliothèques développées par la communauté pour l’API : le paquet Python [faostat](https://pypi.org/project/faostat/), le paquet R [FAOSTAT](https://cran.r-project.org/package=FAOSTAT) et [faostat-mcp](https://github.com/berba-q/faostat-mcp). Ce sont des projets communautaires : AgriNexus ne les maintient pas et ne les recommande pas.
 
 > AgriNexus est un projet indépendant et open source de Dramane Bako. Ce n’est pas un produit officiel de l’Organisation des Nations Unies pour l’alimentation et l’agriculture (FAO) ni des Nations Unies, et il n’est pas approuvé par elles.
 

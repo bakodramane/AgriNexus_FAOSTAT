@@ -79,6 +79,7 @@ uv run --project pipeline agrinexus fetch faostat --catalogue   # fetch and cach
 uv run --project pipeline agrinexus fetch faostat --api --ping   # FAOSTAT API health check (no credentials); --api needs FAOSTAT_USERNAME and FAOSTAT_PASSWORD for the rest
 uv run --project pipeline agrinexus fetch faostat --api --catalogue   # domain list in EN and FR through the API (developer credentials; ADR 0007)
 uv run --project pipeline agrinexus fetch faostat --api --probe config/releases/<id>.yaml   # sign-in key names and each domain's code lists, EN and FR, as probe_*.json (developer credentials; ADR 0007)
+uv run --project pipeline python scripts/api_code_mapping.py --probe <probe dir> --config config/releases/<id>.yaml --read-on YYYY-MM-DD [--write]   # compare the API code lists (probe_*.json) with the bulk archives; --write regenerates config/faostat_api.yaml (candidates only)
 uv run --project pipeline agrinexus fetch faostat --api --domain QCL [--series ID]   # per-series API queries; refuses until config/faostat_api.yaml is verified
 uv run --project pipeline agrinexus fetch boundaries      # Natural Earth files named in config/geography.yaml
 uv run --project pipeline agrinexus fetch unicef_jme [--input DIR]   # UNICEF SDMX JME query and structure (config/sources.yaml)

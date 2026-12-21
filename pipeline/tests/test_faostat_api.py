@@ -21,6 +21,20 @@ PASSWORD = "fake-pass" + "word-for-tests"
 TOKENS = [f"fake-access-token-{i}" for i in range(1, 8)]
 
 
+def signin_body(token: str, expires_in: int = 3600) -> dict[str, object]:
+    """The sign-in shape read live on 21 December 2026 (key names only): AuthenticationResult.{...}."""
+    return {
+        "ChallengeParameters": {},
+        "AuthenticationResult": {
+            "AccessToken": token,
+            "ExpiresIn": expires_in,
+            "IdToken": "fake-id-" + "value",
+            "RefreshToken": "fake-refresh-" + "value",
+            "TokenType": "Bearer",
+        },
+    }
+
+
 class Fake:
     """A scripted server. ``plan`` maps a request key to a list of (status, body, headers) answers."""
 
@@ -40,7 +54,7 @@ class Fake:
             token = TOKENS[self.logins]
             self.logins += 1
             self.valid.add(token)
-            return httpx.Response(200, json={"access_token": token})
+            return httpx.Response(200, json=signin_body(token))
         queue = self.plan.get(path)
         if queue:
             status, body, headers = queue.pop(0)
@@ -201,13 +215,47 @@ def test_a_response_is_cached_with_a_receipt_that_holds_no_secret(tmp_path: Path
 
 def test_the_mapping_refuses_an_element_it_has_not_verified():
     shipped = api.CodeMapping.load()
-    assert shipped.status == "unverified"
+    assert shipped.status == "unverified"  # candidates only, until values are compared
     with pytest.raises(api.ApiError, match="no verified API code"):
-        shipped.api_element("5510")
-    verified = api.CodeMapping("verified", {"5510": "2510"}, {}, {})
-    assert verified.api_element("5510") == "2510" and verified.api_area("106") == "106"
+        shipped.api_element("QCL", "5510")
+    with pytest.raises(api.ApiError, match="no verified API code"):
+        shipped.api_item("QCL", "15")
+    verified = api.CodeMapping("verified", {"QCL": {"5510": "2510"}}, {"CAHD": {"70040": "7004"}})
+    assert verified.api_element("QCL", "5510") == "2510"
+    assert verified.api_item("CAHD", "70040") == "7004" and verified.api_item("QCL", "15") == "15"
     with pytest.raises(api.ApiError):
-        verified.api_element("5312")  # no fixed offset is assumed
+        verified.api_element("QCL", "5312")  # no fixed offset is assumed
+    with pytest.raises(api.ApiError):
+        verified.api_element("FBS", "5510")  # the mapping is per domain
+
+
+def test_the_shipped_candidates_come_from_the_probe_and_leave_shared_labels_unmapped():
+    """config/faostat_api.yaml (21 Dec 2026): equal labels map, ambiguous ones do not, nothing is offset."""
+    m = api.CodeMapping.load()
+    assert m.candidate_element("QCL", "5312") == "2312" and m.candidate_element("QCL", "5412") == "2413"
+    assert m.candidate_element("QCL", "5510") == "2510"  # the portal's own example, not a label match
+    assert m.candidate_element("TCL", "5610") == "2610" and m.candidate_element("ET", "7271") == "7271"
+    for domain, code in (("FS", "6121"), ("FS", "6132"), ("QCL", "5111"), ("QCL", "5112"), ("FBS", "5511")):
+        assert m.candidate_element(domain, code) is None, (domain, code)
+        assert code in m.unmapped_elements[domain]
+    assert m.candidate_item("CAHD", "70040") == "7004" and m.candidate_item("FS", "210041") == "21004"
+    assert m.candidate_item("QCL", "15") == "15"  # compared, same code and label
+    assert m.candidate_item("SDGB", "24027-_T") is None and m.candidate_item("FS", "210091F") is None
+
+
+def test_every_element_of_the_21_release_is_mapped_or_listed_unmapped_with_a_reason():
+    import yaml
+
+    from agrinexus.registry import REPO_ROOT
+
+    cfg = yaml.safe_load((REPO_ROOT / "config" / "releases" / "2026-12-faostat-ne-21.yaml").read_text())
+    m = api.CodeMapping.load()
+    for sid in cfg["series"]:
+        parts = sid.split(".")
+        if parts[0] != "faostat":
+            continue
+        domain, element = parts[1].upper(), parts[3]
+        assert (element in m.element.get(domain, {})) != (element in m.unmapped_elements.get(domain, {})), sid
 
 
 def test_cli_without_credentials_exits_with_a_clear_message_and_the_bulk_path_is_untouched(
@@ -245,7 +293,7 @@ def test_the_domain_fetch_stores_each_series_when_the_mapping_is_verified(
         "GITHUB_ACTIONS", raising=False
     )  # the runner's mask line is not part of the JSON output
     fake = Fake()
-    mapping = api.CodeMapping("verified", {"5510": "2510"}, {}, {})
+    mapping = api.CodeMapping("verified", {"QCL": {"5510": "2510"}}, {})
     rc = api.run_cli(
         ping=True,
         catalogue=True,
@@ -343,7 +391,7 @@ def test_reconcile_api_is_seeded_and_stratified_by_element():
 
 
 def test_the_token_is_read_from_the_nested_sign_in_shape_the_community_library_uses():
-    """faostat 2.0.1 (faostat/faostat.py) reads AuthenticationResult.AccessToken."""
+    """Read live on 21 December 2026 (key names) and by the community library faostat 2.0.1."""
     body = {"AuthenticationResult": {"AccessToken": TOKENS[0], "ExpiresIn": 3600}}
     transport = httpx.MockTransport(lambda r: httpx.Response(200, json=body))
     c = api.Client(USER, PASSWORD, transport=transport)
@@ -442,7 +490,15 @@ def test_the_probe_saves_code_lists_in_both_languages_and_logs_key_names_only(
     assert rc == 0
     out = capsys.readouterr().out
     first = json.loads(out.splitlines()[0])
-    assert first["probe"] == "sign-in response keys" and first["keys"] == ["access_token"]
+    assert first["probe"] == "sign-in response keys" and first["keys"] == [
+        "AuthenticationResult",
+        "AuthenticationResult.AccessToken",
+        "AuthenticationResult.ExpiresIn",
+        "AuthenticationResult.IdToken",
+        "AuthenticationResult.RefreshToken",
+        "AuthenticationResult.TokenType",
+        "ChallengeParameters",
+    ]
     assert TOKENS[0] not in out and PASSWORD not in out
     folder = api.cache_dir(tmp_path)
     for lang in ("en", "fr"):
@@ -450,7 +506,7 @@ def test_the_probe_saves_code_lists_in_both_languages_and_logs_key_names_only(
         assert (folder / f"probe_dimensions_QCL_{lang}.json").is_file()
         for par in ("area", "item"):
             assert (folder / f"probe_codes_QCL_{par}_{lang}.json").is_file()
-    assert "access_token" not in "".join(p.read_text() for p in folder.glob("probe_*.json"))
+    assert "AccessToken" not in "".join(p.read_text() for p in folder.glob("probe_*.json"))
     assert sorted({r.url.path.removeprefix("/api/v1/") for r in fake.requests if "codes" in r.url.path}) == [
         "en/codes/area/QCL",
         "en/codes/item/QCL",
@@ -473,3 +529,50 @@ def test_the_probe_reads_the_domains_from_a_release_config(
 
 def test_the_domain_fetch_still_refuses_while_the_mapping_is_unverified_after_the_probe_exists():
     assert api.CodeMapping.load().status != "verified"
+
+
+def test_a_flat_token_field_is_no_longer_accepted_and_the_error_lists_key_names():
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, json={"access_token": "must-not-appear"}))
+    with pytest.raises(api.ApiError) as err:
+        api.Client(USER, PASSWORD, transport=transport).login()
+    assert "access_token" in str(err.value) and "must-not-appear" not in str(err.value)
+
+
+def test_expires_in_from_the_sign_in_reply_sets_the_refresh_time():
+    clock = Clock()
+    body = signin_body(TOKENS[0], expires_in=600)
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, json=body))
+    c = api.Client(USER, PASSWORD, transport=transport, clock=clock, sleep=clock.sleep)  # type: ignore[arg-type]
+    c.login()
+    assert c._expires_at == 600 - api.REFRESH_MARGIN_SECONDS  # 5 minutes before the 10 it was given
+    body["AuthenticationResult"]["ExpiresIn"] = "soon"  # type: ignore[index]
+    clock.now = 0.0
+    c.login()
+    assert c._expires_at == api.TOKEN_LIFETIME_SECONDS - api.REFRESH_MARGIN_SECONDS  # the 60 minutes stated
+
+
+def test_the_probe_also_saves_data_samples_for_candidate_series_and_survives_a_refused_one(
+    capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    dims = {"data": [{"id": "area"}, {"id": "item"}, {"id": "element"}]}
+    plan = {f"{lang}/dimensions/QCL": [(200, dims, {})] for lang in ("en", "fr")}
+    fake = Fake(
+        {**plan, "en/data/QCL": [(500, {}, {})] * 9}
+    )  # the first sample is refused, later ones answer
+    rc = api.run_cli(
+        ping=False,
+        catalogue=False,
+        domains=None,
+        series_ids=None,
+        data_dir=tmp_path,
+        probe_domains=["QCL"],
+        client_factory=lambda: client(fake, max_retries=0),
+    )
+    assert rc == 0  # a refused sample proves nothing and stops nothing
+    out = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    samples = [x for x in out if str(x.get("probe", "")).startswith("data QCL")]
+    assert samples and all(x["error"].startswith("GET en/data/QCL returned HTTP 500") for x in samples)
+    asked = [r.url.query.decode() for r in fake.requests if r.url.path.endswith("en/data/QCL")]
+    assert asked and all(q.startswith("area=106&item=") and "&element=2" in q for q in asked)
+    assert len(asked) <= api.SAMPLES_PER_DOMAIN
