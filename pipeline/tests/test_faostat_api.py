@@ -1,0 +1,336 @@
+"""FAOSTAT API client (ADR 0007): sign-in, refresh, retry, back-off, redaction, and the code mapping.
+
+Everything runs against ``httpx.MockTransport`` with fake credentials and a fake token. The response
+shapes are synthetic placeholders: the real ones have not been read.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+import httpx
+import pytest
+
+from agrinexus import faostat_api as api
+from agrinexus.cli import main
+
+USER = "dev.person@example.org"
+PASSWORD = "fake-pass" + "word-for-tests"
+TOKENS = [f"fake-access-token-{i}" for i in range(1, 8)]
+
+
+class Fake:
+    """A scripted server. ``plan`` maps a request key to a list of (status, body, headers) answers."""
+
+    def __init__(self, plan: dict[str, list[tuple[int, object, dict[str, str]]]] | None = None) -> None:
+        self.plan = plan or {}
+        self.requests: list[httpx.Request] = []
+        self.logins = 0
+        self.valid: set[str] = set()
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        path = request.url.path.removeprefix("/api/v1/")
+        if path == "auth/login":
+            form = dict(x.split("=", 1) for x in request.content.decode().split("&"))
+            if form.get("password") != PASSWORD:
+                return httpx.Response(401, json={"message": "no"})
+            token = TOKENS[self.logins]
+            self.logins += 1
+            self.valid.add(token)
+            return httpx.Response(200, json={"access_token": token})
+        queue = self.plan.get(path)
+        if queue:
+            status, body, headers = queue.pop(0)
+            return httpx.Response(status, json=body, headers=headers)
+        if path == "ping":
+            return httpx.Response(200, json={"status": "ok"})
+        auth = request.headers.get("Authorization", "")
+        if auth.removeprefix("Bearer ") not in self.valid:
+            return httpx.Response(401, json={"message": "expired"})
+        return httpx.Response(200, json={"data": [{"synthetic": True, "path": path}]})
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.slept: list[float] = []
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+
+
+def client(fake: Fake, clock: Clock | None = None, **kw: object) -> api.Client:
+    clock = clock or Clock()
+    return api.Client(
+        USER, PASSWORD, transport=httpx.MockTransport(fake), clock=clock, sleep=clock.sleep, **kw
+    )  # type: ignore[arg-type]
+
+
+def test_sign_in_sends_the_password_only_in_the_form_body_and_uses_the_bearer_token():
+    fake = Fake()
+    with client(fake) as c:
+        c.groups_and_domains("en")
+    login, call = fake.requests
+    assert login.method == "POST" and login.headers["content-type"] == "application/x-www-form-urlencoded"
+    assert PASSWORD in login.content.decode() and PASSWORD not in str(login.url)
+    assert call.headers["Authorization"] == f"Bearer {TOKENS[0]}"
+    assert PASSWORD not in "".join(f"{r.url}{dict(r.headers)}" for r in fake.requests[1:])
+
+
+def test_a_refused_sign_in_says_so_without_echoing_anything():
+    fake = Fake()
+    bad = api.Client(USER, "wrong", transport=httpx.MockTransport(fake))
+    with pytest.raises(api.ApiError) as err:
+        bad.groups_and_domains()
+    assert "refused (HTTP 401)" in str(err.value)
+    assert "wrong" not in str(err.value) and USER not in str(err.value)
+
+
+def test_a_sign_in_response_without_a_token_names_its_keys_only():
+    transport = httpx.MockTransport(
+        lambda r: httpx.Response(200, json={"surprise": "value-that-must-not-appear"})
+    )
+    with pytest.raises(api.ApiError) as err:
+        api.Client(USER, PASSWORD, transport=transport).login()
+    assert "surprise" in str(err.value) and "value-that-must-not-appear" not in str(err.value)
+
+
+def test_the_token_is_renewed_before_its_60_minutes_run_out():
+    fake, clock = Fake(), Clock()
+    with client(fake, clock) as c:
+        c.groups_and_domains()
+        clock.now = 54 * 60  # inside the lifetime and outside the 5-minute margin: no new sign-in
+        c.groups_and_domains()
+        assert c.logins == 1
+        clock.now = 56 * 60  # inside the margin: sign in again before the request
+        c.groups_and_domains()
+        assert c.logins == 2
+    assert fake.requests[-1].headers["Authorization"] == f"Bearer {TOKENS[1]}"
+
+
+def test_a_401_signs_in_again_and_retries_the_request_once_only():
+    fake = Fake({"en/groupsanddomains": [(401, {}, {})]})
+    with client(fake) as c:
+        assert c.groups_and_domains()
+        assert c.logins == 2
+    # Two 401s in a row: the second is final, not a loop.
+    fake = Fake({"en/groupsanddomains": [(401, {}, {}), (401, {}, {})]})
+    with client(fake) as c, pytest.raises(api.ApiError, match="HTTP 401"):
+        c.groups_and_domains()
+    assert fake.logins == 2
+
+
+def test_rate_limiting_backs_off_and_honours_retry_after():
+    fake = Fake({"en/data/QCL": [(429, {}, {"Retry-After": "7"}), (503, {}, {}), (200, {"data": []}, {})]})
+    clock = Clock()
+    with client(fake, clock) as c:
+        assert json.loads(c.data("QCL", "en", item=15, element=2510)) == {"data": []}
+    assert clock.slept == [7.0, 4.0]
+
+
+def test_a_persistent_server_error_stops_after_the_retries():
+    fake = Fake({"en/data/QCL": [(500, {}, {})] * 10})
+    clock = Clock()
+    with client(fake, clock, max_retries=2) as c, pytest.raises(api.ApiError, match="HTTP 500"):
+        c.data("QCL", "en")
+    assert len(clock.slept) == 2
+
+
+def test_an_empty_result_is_returned_as_it_is():
+    fake = Fake({"en/data/QCL": [(200, {"data": []}, {})]})
+    with client(fake) as c:
+        assert json.loads(c.data("QCL", "en", item=999999)) == {"data": []}
+
+
+def test_ping_needs_no_credentials_and_no_sign_in():
+    fake = Fake()
+    with client(fake) as c:
+        assert c.ping() == 200
+    assert fake.logins == 0 and "Authorization" not in fake.requests[0].headers
+
+
+def test_errors_and_the_repr_never_carry_a_credential_or_token(caplog: pytest.LogCaptureFixture):
+    caplog.set_level(logging.DEBUG)
+    fake = Fake({"en/data/QCL": [(500, {"detail": TOKENS[0]}, {})] * 6})
+    with client(fake, max_retries=1) as c:
+        with pytest.raises(api.ApiError) as err:
+            c.data("QCL", "en", item=15)
+        shown = f"{err.value!r} {c!r} {caplog.text}"
+    for secret in (PASSWORD, USER, *TOKENS):
+        assert secret not in shown
+    assert logging.getLogger("httpx").level == logging.CRITICAL
+
+
+def test_from_env_reads_the_environment_only_and_says_what_is_missing():
+    with pytest.raises(api.MissingCredentials, match="bulk path works without them"):
+        api.Client.from_env({})
+    assert api.Client.from_env({api.USERNAME_VAR: USER, api.PASSWORD_VAR: PASSWORD})
+
+
+def test_plain_http_and_unknown_languages_are_refused():
+    with pytest.raises(api.ApiError):
+        api.Client(USER, PASSWORD, base_url="http://faostatservices.fao.org/api/v1/")
+    with client(Fake()) as c, pytest.raises(api.ApiError):
+        c.groups_and_domains("de")
+
+
+def test_the_mask_line_for_the_runner_is_printed_in_actions_only(monkeypatch: pytest.MonkeyPatch, capsys):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    with client(Fake()) as c:
+        c.login()
+    assert capsys.readouterr().out.strip() == f"::add-mask::{TOKENS[0]}"
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    with client(Fake()) as c:
+        c.login()
+    assert capsys.readouterr().out == ""
+
+
+def test_a_response_is_cached_with_a_receipt_that_holds_no_secret(tmp_path: Path):
+    r = api.store(tmp_path, "x.json", "en/data/QCL", {"item": "15", "element": "2510"}, b'{"data": []}')
+    assert (r.method, r.endpoint, r.query, r.bytes) == ("api", "en/data/QCL", "item=15&element=2510", 12)
+    assert api.read_receipts(tmp_path) == [r]
+    text = (api.cache_dir(tmp_path) / "receipts.jsonl").read_text()
+    assert "Authorization" not in text and "token" not in text.lower()
+
+
+def test_the_mapping_refuses_an_element_it_has_not_verified():
+    shipped = api.CodeMapping.load()
+    assert shipped.status == "unverified"
+    with pytest.raises(api.ApiError, match="no verified API code"):
+        shipped.api_element("5510")
+    verified = api.CodeMapping("verified", {"5510": "2510"}, {}, {})
+    assert verified.api_element("5510") == "2510" and verified.api_area("106") == "106"
+    with pytest.raises(api.ApiError):
+        verified.api_element("5312")  # no fixed offset is assumed
+
+
+def test_cli_without_credentials_exits_with_a_clear_message_and_the_bulk_path_is_untouched(
+    monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+):
+    monkeypatch.delenv(api.USERNAME_VAR, raising=False)
+    monkeypatch.delenv(api.PASSWORD_VAR, raising=False)
+    assert main(["fetch", "faostat", "--api", "--catalogue", "--data-dir", str(tmp_path)]) == 3
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "skipped" and "FAOSTAT_USERNAME" in out["reason"]
+    assert main(["fetch", "faostat", "--api", "--data-dir", str(tmp_path)]) == 3  # nothing asked for
+
+
+def test_the_domain_fetch_refuses_while_the_mapping_is_unverified(
+    capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    fake = Fake()
+    rc = api.run_cli(
+        ping=False,
+        catalogue=False,
+        domains=["QCL"],
+        series_ids=["faostat.qcl.15.5510"],
+        data_dir=tmp_path,
+        client_factory=lambda: client(fake),
+    )
+    assert rc == 3 and "no verified API code" in capsys.readouterr().out
+    assert [r.url.path for r in fake.requests if "data" in r.url.path] == []
+
+
+def test_the_domain_fetch_stores_each_series_when_the_mapping_is_verified(
+    capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv(
+        "GITHUB_ACTIONS", raising=False
+    )  # the runner's mask line is not part of the JSON output
+    fake = Fake()
+    mapping = api.CodeMapping("verified", {"5510": "2510"}, {}, {})
+    rc = api.run_cli(
+        ping=True,
+        catalogue=True,
+        domains=["QCL"],
+        series_ids=["faostat.qcl.15.5510"],
+        data_dir=tmp_path,
+        client_factory=lambda: client(fake),
+        mapping=mapping,
+    )
+    assert rc == 0
+    lines = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    assert lines[0] == {"source": "faostat", "route": "api", "ping": 200}
+    assert {x.get("catalogue") for x in lines if "catalogue" in x} == {"en", "fr"}
+    assert any(x.get("series") == "faostat.qcl.15.5510" for x in lines)
+    query = [r.url.query.decode() for r in fake.requests if r.url.path.endswith("data/QCL")]
+    assert query == ["item=15&element=2510"]
+    assert len(api.read_receipts(tmp_path)) == 3
+
+
+def test_the_lock_lists_api_inputs_by_method_endpoint_and_query_but_no_secret(tmp_path: Path):
+    from agrinexus import data_release
+
+    assert data_release._api_inputs(tmp_path) == {}
+    api.store(tmp_path, "groupsanddomains_en.json", "en/groupsanddomains", {}, b'{"synthetic": true}')
+    lock = data_release._api_inputs(tmp_path)
+    (entry,) = lock["api_inputs"]
+    assert (
+        entry["retrieval"] == "api"
+        and entry["endpoint"] == "en/groupsanddomains"
+        and len(entry["sha256"]) == 64
+    )
+    assert set(entry) == {"retrieval", "endpoint", "query", "retrieved_at_utc", "bytes", "sha256", "file"}
+    schema = json.loads((data_release.LOCK_SCHEMA).read_text(encoding="utf-8"))
+    from jsonschema import Draft202012Validator
+
+    sub = {"$schema": schema["$schema"], "$defs": schema["$defs"], **schema["properties"]["api_inputs"]}
+    assert list(Draft202012Validator(sub).iter_errors(lock["api_inputs"])) == []
+    (tmp_path / "raw" / "faostat_api" / "groupsanddomains_en.json").write_bytes(b"changed")
+    with pytest.raises(data_release.Refused):
+        data_release._api_inputs(tmp_path)
+
+
+# -- API against bulk (reconcile stratum) -------------------------------------------------------------------
+
+
+def _row(item="15", element="5510", year="2022", value="1.5", flag="A", unit="t", area="106"):
+    from agrinexus.reconcile import SourceRow
+
+    return SourceRow(area, item, element, year, value, flag, unit)
+
+
+def test_reconcile_api_agrees_when_values_flags_units_censored_strings_and_missing_match():
+    from agrinexus import reconcile
+
+    bulk = [_row(), _row(year="2021", value="<2.5", flag="X"), _row(year="2020", value=None, flag="M")]
+    report = reconcile.reconcile_api(bulk, list(bulk), seed=7)
+    assert report["ok"] and report["checked"] == 3 and report["mismatches"] == []
+
+
+def test_reconcile_api_lists_every_mismatch_for_the_owner_and_resolves_none():
+    from agrinexus import reconcile
+
+    bulk = [
+        _row(),
+        _row(year="2021", value="<2.5", flag="X"),
+        _row(year="2019"),
+        _row(year="2018", value=None),
+    ]
+    api_rows = [
+        _row(value="1.6"),  # value differs
+        _row(year="2021", value="2.5", flag="X"),  # censored string lost its comparator
+        _row(year="2018", value="0"),  # missing became zero
+    ]  # 2019 absent from the API
+    report = reconcile.reconcile_api(bulk, api_rows, seed=7)
+    assert not report["ok"]
+    found = {(m["key"][3], m["field"]) for m in report["mismatches"]}  # type: ignore[index]
+    assert found == {("2022", "value"), ("2021", "value"), ("2019", "row"), ("2018", "value")}
+
+
+def test_reconcile_api_is_seeded_and_stratified_by_element():
+    from agrinexus import reconcile
+
+    bulk = [_row(year=str(2000 + i)) for i in range(40)] + [
+        _row(element="5312", year=str(2000 + i)) for i in range(40)
+    ]
+    a = reconcile.reconcile_api(bulk, bulk, seed=1, per_stratum=5)
+    b = reconcile.reconcile_api(bulk, bulk, seed=1, per_stratum=5)
+    assert a == b and a["checked"] == 10 and set(a["strata"]) == {"element:5510", "element:5312"}  # type: ignore[arg-type]

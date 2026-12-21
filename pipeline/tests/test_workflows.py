@@ -12,6 +12,7 @@ runs no repository code, and no release ever edited, deleted, published, or mark
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -32,6 +33,7 @@ DEPLOY = REPO / ".github" / "workflows" / "deploy.yml"
 USES = re.compile(r"^\s*-?\s*uses:\s*(\S+)(.*)$", re.MULTILINE)
 PINNED = re.compile(r"^[\w.-]+/[\w.-]+(/[\w./-]+)?@[0-9a-f]{40}$")
 VERSION_COMMENT = re.compile(r"\s*#\s*v\d+(\.\d+){2}\s*$")
+FAOSTAT_SECRET_REFS = ("secrets.FAOSTAT_USERNAME", "secrets.FAOSTAT_PASSWORD")
 SECRETS = re.compile(r"\bsecrets\s*(?:\.|\[|:\s*inherit)|\(\s*secrets\s*\)")
 
 # Job-level write scopes, as (workflow file, job, scope), each with its reason in a comment.
@@ -98,7 +100,12 @@ def workflow_problems(name: str, text: str) -> list[str]:
     triggers = {on} if isinstance(on, str) else set(on or [])
     found = pin_problems(text) + step_problems(steps(doc))
     found += [f"the {t} trigger is not allowed" for t in triggers & {"pull_request_target", "workflow_run"}]
-    if SECRETS.search(text):
+    # The two FAOSTAT API secrets are read in one step of data-release.yml, held by their own tests.
+    allowed = FAOSTAT_SECRET_REFS if name == "data-release.yml" else ()
+    scrubbed = text
+    for ref in allowed:
+        scrubbed = scrubbed.replace(ref, "")
+    if SECRETS.search(scrubbed):
         found.append("secrets are used")
     if any(INPUT_IN_SCRIPT.search(str(step.get("run", ""))) for step in steps(doc)):
         found.append("an input is written into a script (pass it through env)")
@@ -307,13 +314,14 @@ def test_data_release_is_started_by_hand_only_and_dry_by_default():
     assert set(inputs) == {"release_id", "config", "dry_run"}
     assert inputs["dry_run"] == {**inputs["dry_run"], "type": "boolean", "default": True}
     assert doc["permissions"] == {"contents": "read"}
-    assert not any("environment" in job for job in doc["jobs"].values())
+    assert [n for n, job in doc["jobs"].items() if "environment" in job] == ["fetch-api"]
     assert doc["concurrency"]["cancel-in-progress"] is False
 
 
 def test_data_release_has_one_write_job_that_runs_no_repository_code():
     jobs = load(DATA_RELEASE)["jobs"]
-    assert [name for name, job in jobs.items() if "permissions" in job] == ["draft"]
+    writers = [n for n, job in jobs.items() if any(v == "write" for v in job.get("permissions", {}).values())]
+    assert writers == ["draft"]
     draft = jobs["draft"]
     assert draft["permissions"] == {"contents": "write"}
     assert draft["needs"] == "build"
@@ -566,3 +574,107 @@ def test_the_deploy_job_refuses_anything_but_a_published_release(tmp_path, listi
     log = (tmp_path / "gh.log").read_text(encoding="utf-8")
     assert log.startswith("api --paginate repos/owner/repo/releases")
     assert "release create" not in log
+
+
+# -- the FAOSTAT API credentials (docs/SECURITY.md, ADR 0007) ------------------------------------------------
+
+API_FETCH_STEP = "Fetch through the FAOSTAT API"
+SECRET_NAMES = ("FAOSTAT_USERNAME", "FAOSTAT_PASSWORD")
+EXPECTED_STEP_ENV = {
+    "FAOSTAT_USERNAME": "${{ secrets.FAOSTAT_USERNAME }}",
+    "FAOSTAT_PASSWORD": "${{ secrets.FAOSTAT_PASSWORD }}",
+    "AGRINEXUS_DATA_DIR": "${{ runner.temp }}/api-data",
+}
+
+
+def credential_problems(name: str, text: str) -> list[str]:
+    """Where a workflow breaks the credential rules: names in one step only, one environment, one job each."""
+    found: list[str] = []
+    doc = parse(text)
+    uncommented = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    mentions = [n for n in SECRET_NAMES if n in uncommented]
+    if mentions and name != "data-release.yml":
+        found.append(f"{name} names {mentions}")
+    if name == "data-release.yml":
+        carriers = [
+            (job_name, step.get("name"))
+            for job_name, job in doc["jobs"].items()
+            for step in job.get("steps", [])
+            if any(n in json.dumps(step) for n in SECRET_NAMES)
+        ]
+        if carriers != [("fetch-api", API_FETCH_STEP)]:
+            found.append(f"the credentials appear in {carriers}, not only in the one fetch step")
+        step = next(
+            (s for s in doc["jobs"].get("fetch-api", {}).get("steps", []) if s.get("name") == API_FETCH_STEP),
+            {},
+        )
+        if step.get("env") != EXPECTED_STEP_ENV:
+            found.append("the fetch step must pass the secrets through env: and nothing else")
+        if any(n in str(step.get("run", "")) for n in SECRET_NAMES):
+            found.append("a secret name appears in the command")
+    for job_name, job in doc["jobs"].items():
+        env = job.get("environment")
+        env_name = env.get("name") if isinstance(env, dict) else env
+        if env_name == "faostat-api" and (name, job_name) != ("data-release.yml", "fetch-api"):
+            found.append(f"{name}: {job_name} uses faostat-api")
+        if env_name == "github-pages" and (name, job_name) != ("deploy.yml", "deploy"):
+            found.append(f"{name}: {job_name} uses github-pages")
+    if name != "data-release.yml" and "faostat-api" in uncommented:
+        found.append(f"{name} refers to faostat-api")
+    if name != "deploy.yml" and "github-pages" in uncommented:
+        found.append(f"{name} refers to github-pages")
+    return found
+
+
+@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
+def test_the_credentials_and_environments_stay_where_they_belong(path: Path):
+    assert credential_problems(path.name, path.read_text(encoding="utf-8")) == []
+
+
+def test_the_fetch_job_reads_only_sets_no_url_and_hands_on_an_artefact_the_build_downloads():
+    jobs = load(DATA_RELEASE)["jobs"]
+    fetch = jobs["fetch-api"]
+    assert fetch["name"] == "Fetch FAOSTAT inputs (API)"
+    assert fetch["environment"] == "faostat-api"  # a plain name: no `url:`
+    assert fetch["permissions"] == {"contents": "read"}
+    assert jobs["build"]["needs"] == "fetch-api"
+    assert "environment" not in jobs["build"] and "environment" not in jobs["draft"]
+    uploads = [s for s in fetch["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+    assert [s["with"]["name"] for s in uploads] == ["faostat-api-inputs"]
+    assert uploads[0]["with"]["retention-days"] == 1
+    downloads = [
+        s for s in jobs["build"]["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")
+    ]
+    assert [s["with"]["name"] for s in downloads] == ["faostat-api-inputs"]
+
+
+@pytest.mark.parametrize(
+    ("name", "old", "new", "problem"),
+    [
+        (
+            "data-release.yml",
+            "      - run: uv sync --locked --project pipeline\n      # Ping",
+            "      - run: echo ${{ secrets.FAOSTAT_PASSWORD }}\n      # Ping",
+            "not only in the one fetch step",
+        ),
+        (
+            "data-release.yml",
+            "          FAOSTAT_PASSWORD: ${{",
+            "          FAOSTAT_PASSWORD_X: ${{",
+            "through env",
+        ),
+        ("data-release.yml", "environment: faostat-api", "environment: github-pages", "uses github-pages"),
+        (
+            "data-release.yml",
+            "uv run --project pipeline agrinexus fetch faostat --api --ping",
+            "uv run --project pipeline agrinexus fetch faostat --api --ping --password $FAOSTAT_PASSWORD",
+            "command",
+        ),
+        ("ci.yml", "jobs:", "env:\n  FAOSTAT_USER" + "NAME: x\njobs:", "names"),
+        ("deploy.yml", "name: github-pages", "name: faostat-api", "uses faostat-api"),
+    ],
+)
+def test_a_breach_of_the_credential_rules_is_caught(name: str, old: str, new: str, problem: str):
+    text = (REPO / ".github" / "workflows" / name).read_text(encoding="utf-8")
+    assert old in text, old
+    assert any(problem in p for p in credential_problems(name, text.replace(old, new, 1)))

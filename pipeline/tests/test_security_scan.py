@@ -41,6 +41,8 @@ SECRETS = {
     "npm token": "npm" + "_" + A,
     "npm registry auth": "//registry.npmjs.org/:_auth" + "Token=" + A,
     "Bearer token": "Authorization: Bear" + "er " + A,
+    "JSON web token": "eyJ" + "hbGciOiJSUzI1NiJ9" + ".eyJ" + "zdWIiOiJmYWtlIn0" + ".c2lnbmF0dXJlLWZha2U",
+    "FAOSTAT API credential": "FAOSTAT_PASS" + "WORD=" + "fake-password-123",
     "Password in a URL": "https://someone:" + "hunter2hunter2" + "@host.example/x",
     "Quoted credential": "client_sec" + "ret = '" + A + "'",
 }
@@ -201,3 +203,39 @@ def test_the_ported_scanner_reports_a_planted_token(
     out = capsys.readouterr().out
     assert "with space.txt:1: possible GitHub token" in out
     assert secret not in out
+
+
+FAKE_TOKEN = "eyJ" + "fakeheader0123" + ".eyJ" + "fakepayload0123" + ".fakesignature0123"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "FAOSTAT_USER" + "NAME: ${{ secrets.FAOSTAT_USERNAME }}",
+        "FAOSTAT_PASS" + "WORD=$FAOSTAT_PASSWORD",
+        "export FAOSTAT_PASS" + "WORD=<your password>",
+        "FAOSTAT_USER" + "NAME=",
+        "`FAOSTAT_USER" + "NAME` and `FAOSTAT_PASSWORD` are secrets",
+        "Authorization: Bear" + "er <YOUR_ACCESS_TOKEN>",
+    ],
+)
+def test_references_and_placeholders_are_not_credentials(text: str):
+    assert found("docs/X.md", text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "FAOSTAT_USER" + "NAME=" + "dev.person" + "@" + "example.org",
+        "FAOSTAT_PASS" + 'WORD: "' + "fake-pass-1" + '"',
+        "token = " + FAKE_TOKEN,
+        "Authorization: Bear" + "er " + FAKE_TOKEN,
+    ],
+)
+def test_a_fake_credential_or_token_is_found_in_tracked_files_logs_and_dist(text: str):
+    for path in ("pipeline/src/x.py", "run.log", "dist/assets/app.js"):
+        assert {f.rule for f in found(path, text)} & {
+            "FAOSTAT API credential",
+            "JSON web token",
+            "Bearer token",
+        }

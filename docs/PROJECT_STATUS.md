@@ -57,7 +57,7 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 
 **Not run**
 
-- Nothing from the brief's list remains unrun for PR 1 except a rerun of the e2e after the two text edits.
+- Nothing from the brief's list remains unrun for PR 1: the real-release e2e was re-run after the text edits (202 passed).
 
 **Owner actions added**
 
@@ -65,6 +65,31 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 23. **`faostat-api` environment** (for PR 2): reported done by the owner; this session cannot read environments, so it is not verified.
 24. **Allow `faostatservices.fao.org`** in the agent's network policy: **done** (approved on the session's card, 21 December 2026, together with `bakodramane.github.io`).
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
+
+## FAOSTAT API adapter (21 December 2026; PR 2 of 3)
+
+Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`, Part B. ADR `docs/adr/0007-faostat-api.md`, D-145.
+
+**Done**
+
+- `pipeline/src/agrinexus/faostat_api.py`: sign-in, in-memory token, re-sign-in 5 minutes before the 60-minute expiry and once on a 401, backoff, redaction, no request logging; `agrinexus fetch faostat --api --ping | --catalogue | --domain D [--series ID]` (`CLAUDE.md` Commands). Without credentials it exits 3 with a message.
+- `config/faostat_api.yaml`: the element-code mapping, **unverified and empty**; the per-series query route refuses until it is verified.
+- `reconcile.reconcile_api`: the API-versus-bulk stratum (seeded, by element; values, flags, units, periods; every mismatch listed). **Not wired into the release build** (the API's response shape is unknown).
+- Source lock: `api_inputs` (endpoint, query, time, size, SHA-256) and `retrieval: bulk` on bulk files (`schemas/pipeline/source-lock.schema.json`).
+- `data-release.yml`: job `fetch-api` ("Fetch FAOSTAT inputs (API)", `faostat-api` environment, `contents: read`, no `url:`), ping and the EN and FR domain catalogue, artefact `faostat-api-inputs` to `build`. `pipeline/tests/test_workflows.py` holds the credential rules.
+- `scripts/security_scan.py`: literal values after the secret names (JWTs and bearer values were already caught; tests added with fake credentials and a fake token).
+- Docs: `SECURITY.md`, `RELEASING.md`, `LICENCE_REGISTER.md` change log, `docs/FAOSTAT_API_EXAMPLE.md` (optional example; `recipes/` stays credential-free).
+
+**Verified**
+
+- `uv run --project pipeline pytest`: see the PR description for the final count; `ruff check` and `ruff format --check`: clean.
+- The API's `ping` returns HTTP 200 without credentials (21 December 2026). Sign-in and data calls were **not** made from this session (no credentials), so the sign-in response, the data responses, paging, and rate limits remain unread.
+
+**Blocked**
+
+- The "API documentation" tab export (owner action 25): needed for the sign-in response fields, data response shape, paging, rate limits, errors, and the code-list endpoints.
+- The element-code mapping (2510 against 5510): must come from the API's code lists; refused until then.
+- The live check: the owner dispatches `data-release` for `-21` as a dry run from `main` after merging; the log must show the ping and the catalogue fetch passing, with no secret. The `faostat-api` environment is reported done by the owner and is unverifiable from this session.
 
 ## Owner decisions on the launch blockers (18 December 2026)
 
