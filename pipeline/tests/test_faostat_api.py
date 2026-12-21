@@ -736,3 +736,16 @@ def test_the_api_edition_date_is_read_from_the_saved_domain_catalogue(tmp_path):
     )
     api, _bulk = mod.edition_dates(tmp_path)
     assert api == {"QCL": "2025-12-31"}
+
+
+def test_no_entry_is_verified_in_a_domain_whose_api_and_bulk_editions_differ():
+    import json
+
+    root = Path(__file__).resolve().parents[2]
+    table = json.loads((root / "docs/registry/2026-12-21-edition-dates.json").read_text(encoding="utf-8"))
+    skewed = {r["domain"] for r in table["domains"] if r["state"] == "skewed"}
+    assert skewed == {"SDGB"}
+    verified = api.CodeMapping.load(root / "config" / "faostat_api.yaml")
+    for domain in skewed:
+        assert not verified.verified_elements.get(domain)
+        assert not verified.verified_items.get(domain)

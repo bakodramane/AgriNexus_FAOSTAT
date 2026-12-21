@@ -2460,3 +2460,28 @@ Owner actions 1, 4, 6, and 8 to 21 remain open. M6-10 requires separate owner-ap
 ### API comparison rule in the build (PR 94, 21 December 2026)
 
 `agrinexus.api_gate` and `scripts/api_vs_bulk.py --gate` apply the rule of ADR 0007: a mismatch in a verified mapping entry fails the build, a candidate mismatch warns, an unavailable API runs no comparison (`api_status: unavailable`), and a domain with differing API and bulk editions is skipped with both dates. The workflow has the step "Apply the API comparison rule" and the `probe_only` input. Verified here: pytest 927 passed, ruff clean, security scan 0 findings. Not run: a live gate run in Actions (needs a dispatch, which the owner decides); the API edition date is the `date_update` of each domain in the saved `groupsanddomains_en.json`; with none, the comparison runs and its messages say "API edition unknown".
+
+#### Edition dates, API against bulk (21 December 2026)
+
+The API's `date_update` per domain (`groupsanddomains_en.json`, run 50891609593) against the bulk archive's catalogue date, for the 15 domains of `-21` (`docs/registry/2026-12-21-edition-dates.json`):
+
+| Domain | API `date_update` | Bulk archive date | State |
+|---|---|---|---|
+| QCL | 2025-12-31 | 2025-12-31 | equal |
+| RL | 2026-10-02 | 2026-10-02 | equal |
+| RFN | 2026-07-30 | 2026-07-30 | equal |
+| RP | 2026-07-30 | 2026-07-30 | equal |
+| FS | 2026-11-23 | 2026-11-23 | equal |
+| CAHD | 2026-07-21 | 2026-07-21 | equal |
+| OA | 2026-03-09 | 2026-03-09 | equal |
+| WCAD | 2026-04-27 | 2026-04-27 | equal |
+| CP | 2026-10-20 | 2026-10-20 | equal |
+| TCL | 2026-07-24 | 2026-07-24 | equal |
+| FBS | 2026-12-21 | 2026-12-21 | equal |
+| ET | 2026-04-01 | 2026-04-01 | equal |
+| GT | 2026-11-06 | 2026-11-06 | equal |
+| SDGB | 2026-12-09 | 2027-02-28 | skewed |
+| LC | 2026-07-17 | 2026-07-17 | equal |
+
+**14 domains carry the same edition in both sources; SDGB is skewed** (API 2026-12-09, bulk 2027-02-28), so the gate skips its comparison with both dates. No SDGB entry is `verified` (its elements are unmapped and the probe took no SDGB sample), so no entry needed downgrading. Every one of the 17 verified elements (ET 1; FBS 2; GT 1; LC 1; OA 2; QCL 2; RFN 1; RL 1; RP 2; TCL 2; WCAD 2) therefore rests on a sample from a domain whose two editions are equal. No item entry is marked `verified`. The bulk dates are those of the archives fetched locally for the `-21` build (their receipts); the `-21` source lock was not read here.
+

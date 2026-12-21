@@ -1,0 +1,97 @@
+{
+ "read_on": "2026-12-21",
+ "api_source": "groupsanddomains_en.json from the faostat-api-inputs artefact of run 50891609593 (field date_update)",
+ "bulk_source": "catalogue_date_update in the fetched bulk archives' receipts (the domains of config/releases/2026-12-faostat-ne-21.yaml)",
+ "domains": [
+  {
+   "domain": "QCL",
+   "api_date_update": "2025-12-31",
+   "bulk_date": "2025-12-31",
+   "state": "equal"
+  },
+  {
+   "domain": "RL",
+   "api_date_update": "2026-10-02",
+   "bulk_date": "2026-10-02",
+   "state": "equal"
+  },
+  {
+   "domain": "RFN",
+   "api_date_update": "2026-07-30",
+   "bulk_date": "2026-07-30",
+   "state": "equal"
+  },
+  {
+   "domain": "RP",
+   "api_date_update": "2026-07-30",
+   "bulk_date": "2026-07-30",
+   "state": "equal"
+  },
+  {
+   "domain": "FS",
+   "api_date_update": "2026-11-23",
+   "bulk_date": "2026-11-23",
+   "state": "equal"
+  },
+  {
+   "domain": "CAHD",
+   "api_date_update": "2026-07-21",
+   "bulk_date": "2026-07-21",
+   "state": "equal"
+  },
+  {
+   "domain": "OA",
+   "api_date_update": "2026-03-09",
+   "bulk_date": "2026-03-09",
+   "state": "equal"
+  },
+  {
+   "domain": "WCAD",
+   "api_date_update": "2026-04-27",
+   "bulk_date": "2026-04-27",
+   "state": "equal"
+  },
+  {
+   "domain": "CP",
+   "api_date_update": "2026-10-20",
+   "bulk_date": "2026-10-20",
+   "state": "equal"
+  },
+  {
+   "domain": "TCL",
+   "api_date_update": "2026-07-24",
+   "bulk_date": "2026-07-24",
+   "state": "equal"
+  },
+  {
+   "domain": "FBS",
+   "api_date_update": "2026-12-21",
+   "bulk_date": "2026-12-21",
+   "state": "equal"
+  },
+  {
+   "domain": "ET",
+   "api_date_update": "2026-04-01",
+   "bulk_date": "2026-04-01",
+   "state": "equal"
+  },
+  {
+   "domain": "GT",
+   "api_date_update": "2026-11-06",
+   "bulk_date": "2026-11-06",
+   "state": "equal"
+  },
+  {
+   "domain": "SDGB",
+   "api_date_update": "2026-12-09",
+   "bulk_date": "2027-02-28",
+   "state": "skewed"
+  },
+  {
+   "domain": "LC",
+   "api_date_update": "2026-07-17",
+   "bulk_date": "2026-07-17",
+   "state": "equal"
+  }
+ ]
+}

@@ -57,6 +57,30 @@ The R package `FAOSTAT` (CRAN) was not read: `cran.r-project.org` is outside thi
 
 Tests: `pipeline/tests/test_faostat_api.py` (one per case) and `pipeline/tests/test_workflows.py` (the step's place in the build).
 
+### Edition dates, API against bulk (21 December 2026)
+
+The API's `date_update` per domain (`groupsanddomains_en.json`, run 50891609593) against the bulk archive's catalogue date, for the 15 domains of `-21` (`docs/registry/2026-12-21-edition-dates.json`):
+
+| Domain | API `date_update` | Bulk archive date | State |
+|---|---|---|---|
+| QCL | 2025-12-31 | 2025-12-31 | equal |
+| RL | 2026-10-02 | 2026-10-02 | equal |
+| RFN | 2026-07-30 | 2026-07-30 | equal |
+| RP | 2026-07-30 | 2026-07-30 | equal |
+| FS | 2026-11-23 | 2026-11-23 | equal |
+| CAHD | 2026-07-21 | 2026-07-21 | equal |
+| OA | 2026-03-09 | 2026-03-09 | equal |
+| WCAD | 2026-04-27 | 2026-04-27 | equal |
+| CP | 2026-10-20 | 2026-10-20 | equal |
+| TCL | 2026-07-24 | 2026-07-24 | equal |
+| FBS | 2026-12-21 | 2026-12-21 | equal |
+| ET | 2026-04-01 | 2026-04-01 | equal |
+| GT | 2026-11-06 | 2026-11-06 | equal |
+| SDGB | 2026-12-09 | 2027-02-28 | skewed |
+| LC | 2026-07-17 | 2026-07-17 | equal |
+
+**14 domains carry the same edition in both sources; SDGB is skewed** (API 2026-12-09, bulk 2027-02-28), so the gate skips its comparison with both dates. No SDGB entry is `verified` (its elements are unmapped and the probe took no SDGB sample), so no entry needed downgrading. Every one of the 17 verified elements (ET 1; FBS 2; GT 1; LC 1; OA 2; QCL 2; RFN 1; RL 1; RP 2; TCL 2; WCAD 2) therefore rests on a sample from a domain whose two editions are equal. No item entry is marked `verified`. The bulk dates are those of the archives fetched locally for the `-21` build (their receipts); the `-21` source lock was not read here.
+
 ### Data samples compared with the bulk archives (probe of 21 December 2026)
 
 The second `faostat-api-inputs` artefact held 21 `probe_data_*.json` samples (Italy, area 106, one candidate series per sample, up to two per domain). `scripts/api_vs_bulk.py` compared every row of each sample with the same series in the fetched bulk archive: value, flag, unit, and period (month, census round, or source where the domain has one). **Result: 2,103 rows in 21 samples across QCL, TCL, FBS, RL, RP, RFN, GT, LC, OA, ET, and WCAD, 0 mismatches** (`docs/registry/2026-12-21-api-vs-bulk.json`).
