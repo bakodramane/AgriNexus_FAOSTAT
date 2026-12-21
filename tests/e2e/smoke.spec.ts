@@ -49,3 +49,18 @@ test('a malformed link is cleaned, explained, and accessible (R-UX-04)', async (
   await notice.getByRole('button', { name: 'Dismiss' }).click();
   await expect(notice).toBeHidden();
 });
+
+test('the FAOSTAT API section on the Overview is accessible in English and French, with its disclaimer beside it', async ({ page }) => {
+  await page.goto('./');
+  const section = page.getByTestId('api-section');
+  await expect(section.getByRole('heading', { level: 2, name: 'Get the data yourself: the FAOSTAT API' })).toBeVisible();
+  await expect(section.getByRole('link', { name: 'FAOSTAT API Developer Portal (fao.org)' })).toHaveAttribute('href', 'https://www.fao.org/faostat/en/#developer-portal');
+  await expect(section.getByTestId('api-disclaimer')).toContainText('independent open-source project');
+  await expect(section.getByTestId('api-example-data')).toContainText('<YOUR_ACCESS_TOKEN>');
+  await expectNoAxeViolations(page);
+  await page.getByRole('button', { name: 'Français' }).click();
+  const fr = page.getByTestId('api-section');
+  await expect(fr.getByRole('heading', { level: 2, name: /Accéder vous-même aux données/ })).toBeVisible();
+  await expect(fr.getByTestId('api-portal-link')).toHaveAttribute('href', 'https://www.fao.org/faostat/fr/#developer-portal');
+  await expectNoAxeViolations(page);
+});

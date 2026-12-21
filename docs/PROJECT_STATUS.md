@@ -65,7 +65,28 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 23. **`faostat-api` environment** (for PR 2): reported done by the owner; this session cannot read environments, so it is not verified.
 24. **Allow `faostatservices.fao.org`** in the agent's network policy: **done** (approved on the session's card, 21 December 2026, together with `bakodramane.github.io`).
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
-26. **Do not dispatch `data-release` for `-21` before PR 90 merges.** Until then `build` needs `fetch-api`, so a failed API sign-in fails the whole data release. PR 90 makes the build run anyway and records `api_status: unavailable` with the reason in the source lock and the job summary.
+26. **Closed:** PR 90 (the API-resilience change) merged, so `-21` can be dispatched as a dry run without a failed API sign-in stopping the build.
+
+## FAOSTAT API section on the landing page and in the README (21 December 2026; PR 3 of 3)
+
+Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`, Part C. Branch `claude/faostat-api-landing`.
+
+**Done**
+- Overview: `src/features/overview/ApiSection.tsx` (with `api-links.ts` and `api-section.css`), keys `overview.api.*` in `src/i18n/messages/{en,fr}.ts`. It links the FAOSTAT API Developer Portal and the FAO statistical database Terms of Use (in the interface language), shows the sign-in and Italy wheat production requests with `<YOUR_ACCOUNT_EMAIL>`, `<YOUR_PASSWORD>`, and `<YOUR_ACCESS_TOKEN>` placeholders and the 60-minute note, names the three community libraries as community-driven, and repeats the independence disclaimer inside the section.
+- `README.md` and `README.fr.md`: a section "Get the data yourself: the FAOSTAT API" / « Accéder vous-même aux données : l’API FAOSTAT », with the same content.
+- `docs/BRANDING_REVIEW.md` section 8 records the R-BRAND-01 to 07 checks on the new copy.
+
+**Wording choice for the owner.** The brief says this release's data were retrieved through the bulk downloads and the API. That is not yet true of values: the element-code mapping is unverified, so no value comes through the API. The copy says that releases are built from the bulk downloads and that the API is also used, with developer credentials, for the domain catalogue and code lists. Revise it when the mapping is verified and `reconcile_api` is wired in.
+
+**Verified**
+- `npm test`: 833 passed (new: `tests/unit/features/api-section.test.tsx`, 5 tests; the dictionary parity and French typography tests cover the new keys).
+- `npm run typecheck`, `npm run lint`, `npm run build`, `npm run size` (initial shell 175.4 KiB gzip, within 500 KiB): pass.
+- `npm run e2e` (fixtures, desktop and 360 px): 450 passed, 146 skipped, 0 failed. `npm run e2e -- smoke`: 10 passed, axe clean in English and French at desktop and 360 px (new test in `tests/e2e/smoke.spec.ts`).
+- Links: English portal page, both Terms of Use pages, and PyPI answer HTTP 200 (21 December 2026).
+
+**Not verified**
+- `github.com/berba-q/faostat-mcp` (HTTP 403 through this environment's proxy) and `cran.r-project.org` (outside the network policy) could not be fetched. Both links are as FAO lists them, per the brief, and are unverified.
+- The French portal URL `https://www.fao.org/faostat/fr/#developer-portal` follows the English pattern; only the English page was fetched.
 
 ## FAOSTAT API adapter (21 December 2026; PR 2 of 3)
 
