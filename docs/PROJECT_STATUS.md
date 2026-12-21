@@ -26,7 +26,8 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 
 - `repos/bakodramane/AgriNexus_FAOSTAT/pages` and `…/environments`: refused by the proxy (HTTP 403, "Access to this GitHub API path is not permitted"). Not guessed.
 - Releases: `data-2026-12-agri-fs-climate-19` and `-20` both list `draft: false`, `prerelease: true`, five assets each, updated 2026-12-21 10:25 UTC. **This disagrees with the owner's report that both are back to draft** (a list read can lag, or the edit may not have applied). The owner should check Releases and the Pages setting.
-- The site address and `faostatservices.fao.org` are blocked by this session's network policy, so the site's 404 and the API's `ping` could not be checked.
+- **Pages is off (verified):** after the owner allowed `bakodramane.github.io` and `faostatservices.fao.org` in this session's network policy, `https://bakodramane.github.io/AgriNexus_FAOSTAT/` and `…/data/current.json` both return HTTP 404. `GET https://faostatservices.fao.org/api/v1/ping` returns HTTP 200 without credentials (status only; no sign-in was attempted).
+- **Releases still list as non-draft** (re-read after the site check, same result).
 - The attached PDF is the Developer Portal's **Welcome** tab (captured 21 April 2026), not the "API documentation" tab. It shows an access token and the owner's e-mail: neither is copied into any file.
 
 **Done in PR 1 (`claude/faostat-ne-21-scope`)**
@@ -44,7 +45,7 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 - `npx vitest run tests/unit/check-dist.test.ts`: 26 passed.
 - `uv run --project pipeline pytest`: 849 passed, 20 skipped. `ruff check` and `ruff format --check` on `pipeline`: clean. `npm run schemas:check`: up to date.
 - `agrinexus release --fixtures`, `npm run build`, `npm run size` (initial shell 174.3 KiB gzip, budget 500), `npm run check:dist` (app-only build: 61 files), `security_scan.py --dist dist` (0 findings): passed. `scripts/data_release.py --dry-run --fixtures` stopped at `check:dist` on the synthetic release, as it must.
-- `npm run e2e -- food-security smoke compare` (fixture release, desktop and 360 px): 30 passed, 32 skipped (live smoke, which needs a site address).
+- `npm run e2e` (all specs, fixture release, desktop and 360 px, axe included): 448 passed, 0 failed, 146 skipped (live smoke needs a site address; real-release specs need `AGRINEXUS_E2E_RELEASE`).
 
 **Not run, and why**
 
@@ -52,9 +53,9 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 
 **Owner actions added**
 
-22. **Part 0 confirmation.** The API shows `-19` and `-20` as non-draft; confirm both are drafts and Pages is unpublished (D-143).
+22. **Part 0 confirmation.** Pages is unpublished (404, verified). The API still shows `-19` and `-20` as non-draft: confirm both are drafts, or set them with `gh api -X PATCH repos/bakodramane/AgriNexus_FAOSTAT/releases/<id> -F draft=true` (D-143).
 23. **`faostat-api` environment** (for PR 2): reported done by the owner; this session cannot read environments, so it is not verified.
-24. **Allow `faostatservices.fao.org`** in the agent's network policy: not yet done.
+24. **Allow `faostatservices.fao.org`** in the agent's network policy: **done** (approved on the session's card, 21 December 2026, together with `bakodramane.github.io`).
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
 26. **FAOSTAT SDG 2.2.1 and 2.2.2 items:** decide whether to add them to the series register if the FS bulk archive carries them (D-142).
 
