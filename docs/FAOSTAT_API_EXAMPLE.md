@@ -1,6 +1,6 @@
 # Optional: the FAOSTAT API with your own credentials
 
-The recipes in `recipes/python`, `recipes/r`, and `recipes/typescript` need no credentials and stay that way. This folder is a separate, optional example for readers who registered for the FAOSTAT API Developer Portal (https://www.fao.org/faostat/en/#developer-portal). It reads **your own** credentials from environment variables, sends the password only in the sign-in form body, and keeps the token in memory. It is **not** part of `npm run recipes:test`, and nothing here runs unless you set both variables. Data are provided under the FAO statistical database Terms of Use (https://www.fao.org/contact-us/terms/db-terms-of-use/en/). AgriNexus is an independent project, not an FAO or UN product.
+The recipes in `recipes/python`, `recipes/r`, and `recipes/typescript` need no credentials and stay that way. This page is a separate, optional example for readers who registered for the FAOSTAT API Developer Portal (https://www.fao.org/faostat/en/#developer-portal). It reads **your own** credentials from environment variables, sends the password only in the sign-in form body, and keeps the token in memory. It is **not** part of `npm run recipes:test`, and nothing here runs unless you set both variables. Data are provided under the FAO statistical database Terms of Use (https://www.fao.org/contact-us/terms/db-terms-of-use/en/). AgriNexus is an independent project, not an FAO or UN product.
 
 ## Python (httpx)
 

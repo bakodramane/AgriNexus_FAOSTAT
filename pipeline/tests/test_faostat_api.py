@@ -221,7 +221,10 @@ def test_cli_without_credentials_exits_with_a_clear_message_and_the_bulk_path_is
     assert main(["fetch", "faostat", "--api", "--data-dir", str(tmp_path)]) == 3  # nothing asked for
 
 
-def test_the_domain_fetch_refuses_while_the_mapping_is_unverified(capsys, tmp_path: Path):
+def test_the_domain_fetch_refuses_while_the_mapping_is_unverified(
+    capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     fake = Fake()
     rc = api.run_cli(
         ping=False,
@@ -235,7 +238,12 @@ def test_the_domain_fetch_refuses_while_the_mapping_is_unverified(capsys, tmp_pa
     assert [r.url.path for r in fake.requests if "data" in r.url.path] == []
 
 
-def test_the_domain_fetch_stores_each_series_when_the_mapping_is_verified(capsys, tmp_path: Path):
+def test_the_domain_fetch_stores_each_series_when_the_mapping_is_verified(
+    capsys, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv(
+        "GITHUB_ACTIONS", raising=False
+    )  # the runner's mask line is not part of the JSON output
     fake = Fake()
     mapping = api.CodeMapping("verified", {"5510": "2510"}, {}, {})
     rc = api.run_cli(

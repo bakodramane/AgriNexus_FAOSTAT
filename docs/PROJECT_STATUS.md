@@ -30,7 +30,7 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`, Part B. ADR `docs/adr/0007-f
 - Source lock: `api_inputs` (endpoint, query, time, size, SHA-256) and `retrieval: bulk` on bulk files (`schemas/pipeline/source-lock.schema.json`).
 - `data-release.yml`: job `fetch-api` ("Fetch FAOSTAT inputs (API)", `faostat-api` environment, `contents: read`, no `url:`), ping and the EN and FR domain catalogue, artefact `faostat-api-inputs` to `build`. `pipeline/tests/test_workflows.py` holds the credential rules.
 - `scripts/security_scan.py`: literal values after the secret names (JWTs and bearer values were already caught; tests added with fake credentials and a fake token).
-- Docs: `SECURITY.md`, `RELEASING.md`, `LICENCE_REGISTER.md` change log, `recipes/api_credentials_example/` (optional, outside `recipes:test`).
+- Docs: `SECURITY.md`, `RELEASING.md`, `LICENCE_REGISTER.md` change log, `docs/FAOSTAT_API_EXAMPLE.md` (optional example; `recipes/` stays credential-free).
 
 **Verified**
 
