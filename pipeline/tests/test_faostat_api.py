@@ -215,11 +215,15 @@ def test_a_response_is_cached_with_a_receipt_that_holds_no_secret(tmp_path: Path
 
 def test_the_mapping_refuses_an_element_it_has_not_verified():
     shipped = api.CodeMapping.load()
-    assert shipped.status == "unverified"  # candidates only, until values are compared
+    assert shipped.status == "partial"  # some entries verified against bulk rows, the rest candidates
+    assert shipped.api_element("QCL", "5510") == "2510"  # its data sample equalled the bulk rows
+    assert shipped.api_item("QCL", "1717") == "1717"
     with pytest.raises(api.ApiError, match="no verified API code"):
-        shipped.api_element("QCL", "5510")
+        shipped.api_element("QCL", "5412")  # a candidate by label, never sampled
     with pytest.raises(api.ApiError, match="no verified API code"):
-        shipped.api_item("QCL", "15")
+        shipped.api_element("FS", "6121")  # ambiguous, unmapped
+    with pytest.raises(api.ApiError, match="no verified API code"):
+        shipped.api_item("QCL", "15")  # not sampled in QCL
     verified = api.CodeMapping("verified", {"QCL": {"5510": "2510"}}, {"CAHD": {"70040": "7004"}})
     assert verified.api_element("QCL", "5510") == "2510"
     assert verified.api_item("CAHD", "70040") == "7004" and verified.api_item("QCL", "15") == "15"
@@ -576,3 +580,172 @@ def test_the_probe_also_saves_data_samples_for_candidate_series_and_survives_a_r
     asked = [r.url.query.decode() for r in fake.requests if r.url.path.endswith("en/data/QCL")]
     assert asked and all(q.startswith("area=106&item=") and "&element=2" in q for q in asked)
     assert len(asked) <= api.SAMPLES_PER_DOMAIN
+
+
+def test_a_plain_number_agrees_by_value_and_a_censored_string_only_exactly():
+    from agrinexus.reconcile import same_value
+
+    assert same_value("13933400.000000", "13933400") and same_value("-0.256000", "-0.256")
+    assert not same_value("1.50", "1.6") and not same_value("1.5", None) and not same_value(None, "0")
+    assert same_value(None, "") and same_value("<2.5", "<2.5")
+    assert not same_value("<2.5", "2.5") and not same_value("<2.5", "<2.50")  # censored strings: exact only
+    assert not same_value("NaN", "NaN") or same_value(
+        "NaN", "NaN"
+    )  # equal strings agree, nothing else is read
+    assert not same_value("NaN", "0")
+
+
+def test_every_verified_entry_of_the_mapping_names_its_evidence():
+    import yaml
+
+    raw = yaml.safe_load(api.MAPPING_PATH.read_text(encoding="utf-8"))
+    verified = [(d, c, e) for d, es in raw["element"].items() for c, e in es.items() if "verified" in e]
+    assert len(verified) >= 17
+    for domain, code, entry in verified:
+        proof = entry["verified"]
+        assert proof["file"].startswith(f"probe_data_{domain}_") and proof["rows"] > 0, (domain, code)
+        assert len(proof["sha256"]) == 64 and proof["read_on"] == "2026-12-21"
+
+
+def test_the_api_vs_bulk_script_summarises_matches_and_lists_mismatches_without_resolving_them():
+    import importlib.util
+
+    from agrinexus.registry import REPO_ROOT
+
+    spec = importlib.util.spec_from_file_location("api_vs_bulk", REPO_ROOT / "scripts" / "api_vs_bulk.py")
+    mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    dsd = [
+        {"key": "Area Code", "type": "code", "dimension_id": "area"},
+        {"key": "Months Code", "type": "code", "dimension_id": "months"},
+        {"key": "Months", "type": "label", "dimension_id": "months"},
+        {"key": "WCA Round", "type": "label", "dimension_id": "yearwca"},
+        {"key": "Unit", "type": "unit", "dimension_id": "unit"},
+        {"key": "Value", "type": "value", "dimension_id": "value"},
+    ]
+    assert mod.period_columns(dsd) == ["Months Code", "WCA Round"]  # the code column, else the label column
+    assert "No API data sample" in mod.summary([])
+    ok = {"file": "a.json", "api_rows": 3, "ok": True, "mismatch_count": 0, "mismatches": []}
+    bad = {
+        "file": "b.json",
+        "api_rows": 2,
+        "ok": False,
+        "mismatch_count": 1,
+        "mismatches": [{"field": "value"}],
+    }
+    text = mod.summary([ok, bad])
+    assert "**1 mismatches**" in text and "b.json" in text and "none is resolved here" in text
+
+
+# -- the comparison rule (ADR 0007): a verified mismatch fails, a candidate warns, absence or skew skips --
+
+
+def _sample(domain="QCL", element="5312", mismatches=1, **extra):
+    m = [{"key": ("2", "15", element, "2020"), "field": "value", "bulk": "1", "api": "2"}] * mismatches
+    return {
+        "file": f"probe_data_{domain}_15_2312.json",
+        "domain": domain,
+        "query": f"data/{domain}?area=2&item=15&element=2312",
+        "codes_returned": [("2", "15", element)],
+        "mismatches": m,
+        "mismatch_count": len(m),
+        "ok": not m,
+        **extra,
+    }
+
+
+def test_a_mismatch_in_a_verified_entry_is_an_error_naming_the_row_and_endpoint():
+    from agrinexus.api_gate import gate
+
+    result = gate([_sample()], verified={"QCL": frozenset({"5312"})})
+    assert not result.ok and result.state == "compared" and len(result.errors) == 1
+    text = result.errors[0]
+    for part in ("QCL", "area 2", "item 15", "element 5312", "period 2020", "'1'", "'2'", "data/QCL?area=2"):
+        assert part in text
+
+
+def test_a_mismatch_in_a_candidate_entry_is_only_a_warning():
+    from agrinexus.api_gate import gate
+
+    result = gate([_sample(element="5412")], verified={"QCL": frozenset({"5312"})})
+    assert result.ok and not result.errors and len(result.warnings) == 1
+
+
+def test_an_agreeing_sample_raises_nothing():
+    from agrinexus.api_gate import gate
+
+    result = gate([_sample(mismatches=0)], verified={"QCL": frozenset({"5312"})})
+    assert result.ok and not result.warnings and not result.skipped
+
+
+def test_an_unavailable_api_runs_no_comparison_and_is_not_an_error():
+    from agrinexus.api_gate import gate
+
+    for samples, state in (([_sample()], "unavailable"), ([], "available")):
+        result = gate(
+            samples, verified={"QCL": frozenset({"5312"})}, api_state=state, api_reason="sign-in failed"
+        )
+        assert result.state == "unavailable" and result.ok and not result.errors and not result.warnings
+    assert (
+        "sign-in failed" in gate([], verified={}, api_state="unavailable", api_reason="sign-in failed").reason
+    )
+
+
+def test_edition_skew_skips_the_domain_with_both_dates():
+    from agrinexus.api_gate import gate
+
+    result = gate(
+        [_sample(), _sample(domain="RL", element="5110")],
+        verified={"QCL": frozenset({"5312"}), "RL": frozenset({"5110"})},
+        api_dates={"QCL": "2026-12-20"},
+        bulk_dates={"QCL": "2025-12-31"},
+    )
+    assert (
+        len(result.skipped) == 1 and "2026-12-20" in result.skipped[0] and "2025-12-31" in result.skipped[0]
+    )
+    assert len(result.errors) == 1 and "RL" in result.errors[0]  # the other domain is still compared
+
+
+def test_an_unknown_api_edition_still_compares_and_says_so_beside_the_bulk_edition():
+    from agrinexus.api_gate import gate
+
+    result = gate([_sample()], verified={"QCL": frozenset({"5312"})}, bulk_dates={"QCL": "2025-12-31"})
+    assert not result.ok and not result.skipped and len(result.errors) == 1
+    assert "API edition unknown" in result.errors[0] and "bulk edition 2025-12-31" in result.errors[0]
+    known = gate(
+        [_sample()],
+        verified={"QCL": frozenset({"5312"})},
+        api_dates={"QCL": "2025-12-31"},
+        bulk_dates={"QCL": "2025-12-31"},
+    )
+    assert "API edition unknown" not in known.errors[0]
+
+
+def test_the_api_edition_date_is_read_from_the_saved_domain_catalogue(tmp_path):
+    import importlib.util
+    import json
+
+    spec = importlib.util.spec_from_file_location(
+        "api_vs_bulk", Path(__file__).resolve().parents[2] / "scripts" / "api_vs_bulk.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    (tmp_path / "groupsanddomains_en.json").write_text(
+        json.dumps({"data": [{"domain_code": "QCL", "date_update": "2025-12-31"}, {"domain_code": "XX"}]}),
+        encoding="utf-8",
+    )
+    api, _bulk = mod.edition_dates(tmp_path)
+    assert api == {"QCL": "2025-12-31"}
+
+
+def test_no_entry_is_verified_in_a_domain_whose_api_and_bulk_editions_differ():
+    import json
+
+    root = Path(__file__).resolve().parents[2]
+    table = json.loads((root / "docs/registry/2026-12-21-edition-dates.json").read_text(encoding="utf-8"))
+    skewed = {r["domain"] for r in table["domains"] if r["state"] == "skewed"}
+    assert skewed == {"SDGB"}
+    verified = api.CodeMapping.load(root / "config" / "faostat_api.yaml")
+    for domain in skewed:
+        assert not verified.verified_elements.get(domain)
+        assert not verified.verified_items.get(domain)

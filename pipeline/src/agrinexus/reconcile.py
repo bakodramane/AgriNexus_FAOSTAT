@@ -37,6 +37,7 @@ import random
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -751,6 +752,23 @@ class SourceRow:
         return (self.area, self.item, self.element, self.period)
 
 
+def same_value(bulk: str | None, api: str | None) -> bool:
+    """Two raw value strings agree when they are equal, or when both are plain numbers of equal value.
+
+    The bulk files write fixed decimals (``13933400.000000``) where the API drops trailing zeros
+    (``13933400``), read from the 21 December 2026 data samples. A censored or other non-numeric string (for
+    example ``<2.5``) must match exactly, and an empty value agrees only with an empty value."""
+    if (bulk or None) == (api or None):
+        return True
+    if not bulk or not api:
+        return False
+    try:
+        a, b = Decimal(bulk), Decimal(api)
+    except InvalidOperation:
+        return False
+    return a.is_finite() and b.is_finite() and a == b
+
+
 def reconcile_api(
     bulk: Iterable[SourceRow],
     api: Iterable[SourceRow],
@@ -760,7 +778,8 @@ def reconcile_api(
 ) -> dict[str, object]:
     """Compare a seeded sample of the bulk rows (stratified by element) with the API's rows for the same keys.
 
-    Values (the raw strings, so a censored ``<2.5`` must match exactly), flags, units, and periods must agree.
+    Values (the raw strings; plain numbers compare by value, so ``1.50`` equals ``1.5``, and a censored
+    ``<2.5`` must match exactly), flags, units, and periods must agree.
     A row the API lacks, or an API row whose value is empty where the bulk's is not, is a mismatch. Missing
     stays missing: an empty value on both sides agrees. Nothing is resolved silently: every mismatch is listed
     for the owner as a QA error.
@@ -780,7 +799,8 @@ def reconcile_api(
             continue
         for field in ("value", "flag", "unit"):
             a, b = getattr(want, field), getattr(got, field)
-            if (a or None) != (b or None):
+            equal = same_value(a, b) if field == "value" else (a or None) == (b or None)
+            if not equal:
                 mismatches.append({"key": want.key, "field": field, "bulk": a, "api": b})
     return {
         "checked": len(sample),

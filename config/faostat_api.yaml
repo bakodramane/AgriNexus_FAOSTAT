@@ -3,10 +3,10 @@
 # the date below by `agrinexus fetch faostat --api --probe` (data-release dry run 50812255617), and compared with
 # the bulk archives' *_Elements.csv, *_ItemCodes.csv, and *_AreaCodes.csv. Do not edit by hand: run the script.
 #
-# STATUS: UNVERIFIED. The entries are candidates that rest on equal labels (or, for QCL 5510, on the Developer
-# Portal's own example). A mapping becomes `verified` only when the API's values equal the bulk values for a
-# sample (`reconcile.reconcile_api`), which needs the data route and has not run. Until then
-# `agrinexus fetch faostat --api --domain D` refuses to query rather than guess.
+# STATUS: UNVERIFIED, or PARTIAL once data samples have been compared. An entry is a candidate that rests on
+# equal labels (or, for QCL 5510, on the Developer Portal's own example) until it carries `verified`: the API
+# rows for one series equalled the bulk rows (`scripts/api_vs_bulk.py`, every row, value, flag, unit, period).
+# `agrinexus fetch faostat --api --domain D` queries only verified entries and refuses the rest.
 #
 # What the code lists showed (21 December 2026):
 # - element: the API's codes differ from the bulk codes for the same measure (bulk 5312, 5412 against API 2312,
@@ -18,7 +18,7 @@
 # - dimensions: each domain's own list, as the API reports it (FS has year3, WCAD has yearwca and censusyear,
 #   GT has source, CP has month, ET has no item).
 version: 2
-status: unverified
+status: partial
 source: GET {lang}/codes/{dimension}/{domain} (saved by `agrinexus fetch faostat --api --probe`), compared with
   each domain's bulk *_Elements.csv, *_ItemCodes.csv, and *_AreaCodes.csv
 read_on: '2026-12-21'
@@ -109,6 +109,11 @@ element:
       basis: same_code
       bulk_label: Temperature change
       api_label: Temperature change
+      verified:
+        file: probe_data_ET_7020_7271.json
+        sha256: 60fcd130ff0043c9edb4cbc7593acd86df54c47f4bb9792419c452b4191661fe
+        rows: 1105
+        read_on: '2026-12-21'
   FBS:
     '5072':
       api: '2071'
@@ -125,40 +130,75 @@ element:
       basis: label_match
       bulk_label: Import quantity
       api_label: Import quantity
+      verified:
+        file: probe_data_FBS_2511_5611.json
+        sha256: cda56349187b3d9ed19779a7af0f164e53cd9ea7ce3b4254fef4144ab7c307bd
+        rows: 15
+        read_on: '2026-12-21'
     '5911':
       api: '2910'
       basis: label_match
       bulk_label: Export quantity
       api_label: Export quantity
+      verified:
+        file: probe_data_FBS_2511_5911.json
+        sha256: 3f36745992fc792b24ffba75377ee5b9986c3f37dd489f285bb4c85999913ddf
+        rows: 15
+        read_on: '2026-12-21'
   GT:
     '723113':
       api: '723113'
       basis: same_code
       bulk_label: Emissions (CO2eq) (AR5)
       api_label: Emissions (CO2eq) (AR5)
+      verified:
+        file: probe_data_GT_6996_723113.json
+        sha256: c24332111a5286951fdb984bf21bbadf1d3e4ea106c8303ff74603b30cb8e3b2
+        rows: 35
+        read_on: '2026-12-21'
   LC:
     '5007':
       api: '5007'
       basis: same_code
       bulk_label: Area from MODIS
       api_label: Area from MODIS
+      verified:
+        file: probe_data_LC_6974_5007.json
+        sha256: 67a282fcbbec9862c46498d4cfc71a48d51f507c40adda67f53f05f8ded0116f
+        rows: 24
+        read_on: '2026-12-21'
   OA:
     '511':
       api: '511'
       basis: same_code
       bulk_label: Total Population - Both sexes
       api_label: Total Population - Both sexes
+      verified:
+        file: probe_data_OA_3010_511.json
+        sha256: 9ca812228f358f783ae3b4f80a61fe9fd8a413c14baeafdc57288a84e6e7a5cf
+        rows: 151
+        read_on: '2026-12-21'
     '551':
       api: '551'
       basis: same_code
       bulk_label: Rural population
       api_label: Rural population
+      verified:
+        file: probe_data_OA_3010_551.json
+        sha256: d3d8c8ff3fdfd1ef2373498742717d14d073bebd0da1fad80c49c2245d6d098b
+        rows: 101
+        read_on: '2026-12-21'
   QCL:
     '5312':
       api: '2312'
       basis: label_match
       bulk_label: Area harvested
       api_label: Area harvested
+      verified:
+        file: probe_data_QCL_1717_5312.json
+        sha256: 0bb53550689a49faa2b95c1c7410d58430b0c5415811707347f1ad015c7ed916
+        rows: 64
+        read_on: '2026-12-21'
     '5412':
       api: '2413'
       basis: label_match
@@ -169,6 +209,11 @@ element:
       basis: portal_example
       bulk_label: Production
       api_label: Production Quantity
+      verified:
+        file: probe_data_QCL_1717_5510.json
+        sha256: c46ac5ef7e2bc1fa3370fb4a7b476286431b36619944adf30b77ba7d34f66cac
+        rows: 64
+        read_on: '2026-12-21'
   RFN:
     '5157':
       api: '2515'
@@ -180,12 +225,22 @@ element:
       basis: same_code
       bulk_label: Use per area of cropland
       api_label: Use per area of cropland
+      verified:
+        file: probe_data_RFN_3103_5159.json
+        sha256: 62d3621b05d66815106c9104e645364de9bd60b4d9c5b13cb5d5822cc8f414fa
+        rows: 64
+        read_on: '2026-12-21'
   RL:
     '5110':
       api: '5110'
       basis: same_code
       bulk_label: Area
       api_label: Area
+      verified:
+        file: probe_data_RL_6610_5110.json
+        sha256: c1451cdeda3d4c98a38a9cc24d16d1ce4ad3517de61e787b23ae3097015996e5
+        rows: 64
+        read_on: '2026-12-21'
     '7209':
       api: '7209'
       basis: same_code
@@ -207,22 +262,42 @@ element:
       basis: label_match
       bulk_label: Agricultural Use
       api_label: Agricultural Use
+      verified:
+        file: probe_data_RP_1357_5157.json
+        sha256: 4753ad54884a0d52955ac9de9e833d5a73b5789cc4b87fa93b7431ceebc86d7b
+        rows: 35
+        read_on: '2026-12-21'
     '5159':
       api: '5159'
       basis: same_code
       bulk_label: Use per area of cropland
       api_label: Use per area of cropland
+      verified:
+        file: probe_data_RP_1357_5159.json
+        sha256: b28fdfd6f161eb1d811cd1f1f7aa716b72317eca571ccd1b15253081f4e73774
+        rows: 35
+        read_on: '2026-12-21'
   TCL:
     '5610':
       api: '2610'
       basis: label_match
       bulk_label: Import quantity
       api_label: Import quantity
+      verified:
+        file: probe_data_TCL_15_5610.json
+        sha256: d3920fb8ec7bd34a7d46dc47a07b8e3e3c53c01fbaf4a71afe646cbe0a99c41c
+        rows: 64
+        read_on: '2026-12-21'
     '5622':
       api: '2620'
       basis: label_match
       bulk_label: Import value
       api_label: Import value
+      verified:
+        file: probe_data_TCL_15_5622.json
+        sha256: 608c3e05ab5443c250f54cacf23ee74b69440212044fd0ba63660b15e0224659
+        rows: 64
+        read_on: '2026-12-21'
     '5910':
       api: '2910'
       basis: label_match
@@ -239,6 +314,11 @@ element:
       basis: same_code
       bulk_label: Average area
       api_label: Average area
+      verified:
+        file: probe_data_WCAD_27002_5017.json
+        sha256: 74abe5bbfcce327be7a445a0d248f7a47ef0ba1843d02a35901d90d2010d4622
+        rows: 8
+        read_on: '2026-12-21'
     '50260':
       api: '5110'
       basis: label_match
@@ -249,6 +329,11 @@ element:
       basis: label_match
       bulk_label: Number
       api_label: Number
+      verified:
+        file: probe_data_WCAD_27002_60850.json
+        sha256: 5e3c24f674c6073569c5b914aa4daf3f9baaa23fcf9244c8e90d75b5cc2c945e
+        rows: 8
+        read_on: '2026-12-21'
 unmapped_elements:
   CAHD:
     '6121': 'ambiguous: 3 bulk elements of this release share the label ''Value''; the API lists [''6120''] for
@@ -302,6 +387,31 @@ unmapped_items:
       the API has no item 24028-A
     24028-_T: no unique API item with the label '6.4.1 Water Use Efficiency (No breakdown)'; the API has no item
       24028-_T
+verified_items:
+  FBS:
+  - '2511'
+  GT:
+  - '6518'
+  - '6996'
+  LC:
+  - '6971'
+  - '6974'
+  OA:
+  - '3010'
+  QCL:
+  - '1717'
+  RFN:
+  - '3102'
+  - '3103'
+  RL:
+  - '6601'
+  - '6610'
+  RP:
+  - '1357'
+  TCL:
+  - '15'
+  WCAD:
+  - '27002'
 item_notes:
   ET:
   - the API lists no item dimension for ET; items ['7020'] need no item filter

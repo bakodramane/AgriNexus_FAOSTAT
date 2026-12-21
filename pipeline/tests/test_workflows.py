@@ -311,7 +311,8 @@ def test_data_release_is_started_by_hand_only_and_dry_by_default():
     doc = load(DATA_RELEASE)
     assert list(doc["on"]) == ["workflow_dispatch"]
     inputs = doc["on"]["workflow_dispatch"]["inputs"]
-    assert set(inputs) == {"release_id", "config", "dry_run"}
+    assert set(inputs) == {"release_id", "config", "dry_run", "probe_only"}
+    assert inputs["probe_only"] == {**inputs["probe_only"], "type": "boolean", "default": False}
     assert inputs["dry_run"] == {**inputs["dry_run"], "type": "boolean", "default": True}
     assert doc["permissions"] == {"contents": "read"}
     assert [n for n, job in doc["jobs"].items() if "environment" in job] == ["fetch-api"]
@@ -325,7 +326,7 @@ def test_data_release_has_one_write_job_that_runs_no_repository_code():
     draft = jobs["draft"]
     assert draft["permissions"] == {"contents": "write"}
     assert draft["needs"] == "build"
-    assert draft["if"] == "${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}"
+    assert draft["if"] == "${{ !inputs.dry_run && !inputs.probe_only && github.ref == 'refs/heads/main' }}"
     used = [str(step["uses"]).split("@")[0] for step in draft["steps"] if "uses" in step]
     assert used == ["actions/download-artifact", "actions/download-artifact"]
     assert [step for step in draft["steps"] if "run" in step] == [draft["steps"][-1]]
@@ -654,7 +655,7 @@ def test_a_failed_api_fetch_never_blocks_the_build_and_the_absence_is_visible():
     jobs = load(DATA_RELEASE)["jobs"]
     build = jobs["build"]
     assert build["needs"] == "fetch-api"
-    assert build["if"] == "${{ !cancelled() }}"
+    assert build["if"] == "${{ !cancelled() && !inputs.probe_only }}"
     steps = {s.get("name"): s for s in build["steps"]}
     assert steps["Take the API inputs"]["continue-on-error"] is True
     say = steps["Say whether the API inputs reached the build"]
@@ -702,3 +703,34 @@ def test_a_breach_of_the_credential_rules_is_caught(name: str, old: str, new: st
     text = (REPO / ".github" / "workflows" / name).read_text(encoding="utf-8")
     assert old in text, old
     assert any(problem in p for p in credential_problems(name, text.replace(old, new, 1)))
+
+
+def test_the_api_samples_are_compared_with_the_bulk_archives_after_the_fetch_and_then_gated():
+    steps = [s.get("name") for s in load(DATA_RELEASE)["jobs"]["build"]["steps"]]
+    name = "Compare the API samples with the bulk archives"
+    assert steps.index("Fetch") < steps.index(name) < steps.index("Build, QA, and reconciliation")
+    step = next(s for s in load(DATA_RELEASE)["jobs"]["build"]["steps"] if s.get("name") == name)
+    assert "scripts/api_vs_bulk.py" in step["run"] and "$GITHUB_STEP_SUMMARY" in step["run"]
+    assert "continue-on-error" not in step and "secrets." not in step["run"]
+    gate_name = "Apply the API comparison rule"
+    assert steps.index(name) < steps.index(gate_name) < steps.index("Build, QA, and reconciliation")
+    gate_step = next(s for s in load(DATA_RELEASE)["jobs"]["build"]["steps"] if s.get("name") == gate_name)
+    assert "--gate" in gate_step["run"] and "continue-on-error" not in gate_step  # a verified mismatch fails
+
+
+def test_a_probe_only_run_stops_after_the_api_job_and_needs_no_new_release_id():
+    """`probe_only` runs fetch-api alone: no build or draft, so a probe can follow a release."""
+    doc = load(DATA_RELEASE)
+    inputs = (
+        doc[True]["workflow_dispatch"]["inputs"] if True in doc else doc["on"]["workflow_dispatch"]["inputs"]
+    )
+    assert inputs["probe_only"]["type"] == "boolean" and inputs["probe_only"]["default"] is False
+    jobs = doc["jobs"]
+    assert "if" not in jobs["fetch-api"]  # it always runs
+    assert "inputs.probe_only" in jobs["build"]["if"]  # the tag check is a step of build
+    assert "inputs.probe_only" in jobs["draft"]["if"]
+    names = [s.get("name") for s in jobs["build"]["steps"]]
+    assert "Refuse an existing tag or release" in names  # still enforced for every run that builds
+    # the credentialed job still checks its config input, whatever the mode
+    fetch_steps = [s.get("name") for s in jobs["fetch-api"]["steps"]]
+    assert "Check the config input before any credential is used" in fetch_steps

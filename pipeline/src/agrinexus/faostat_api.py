@@ -379,6 +379,10 @@ class CodeMapping:
     item: Mapping[str, Mapping[str, str]]  # domain -> bulk item code -> API item code (when it differs)
     unmapped_elements: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
     unmapped_items: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    # Entries whose data sample matched the bulk rows (scripts/api_vs_bulk.py): usable one by one, while the
+    # rest of the mapping stays a candidate.
+    verified_elements: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    verified_items: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path = MAPPING_PATH) -> CodeMapping:
@@ -398,12 +402,23 @@ class CodeMapping:
         def reasons(block: object) -> dict[str, dict[str, str]]:
             return {str(d): {str(k): str(v) for k, v in (e or {}).items()} for d, e in (block or {}).items()}
 
+        verified_elements = {
+            str(d): frozenset(
+                str(c) for c, e in (entries or {}).items() if isinstance(e, dict) and e.get("verified")
+            )
+            for d, entries in (raw.get("element") or {}).items()
+        }
         return cls(
             status=str(raw.get("status", "unverified")),
             element=codes(raw.get("element")),
             item=codes(raw.get("item")),
             unmapped_elements=reasons(raw.get("unmapped_elements")),
             unmapped_items=reasons(raw.get("unmapped_items")),
+            verified_elements=verified_elements,
+            verified_items={
+                str(d): frozenset(str(i) for i in (items or []))
+                for d, items in (raw.get("verified_items") or {}).items()
+            },
         )
 
     def candidate_element(self, domain: str, bulk_code: str) -> str | None:
@@ -418,9 +433,10 @@ class CodeMapping:
         return self.item.get(domain, {}).get(bulk_code, bulk_code)
 
     def api_element(self, domain: str, bulk_code: str) -> str:
-        """The API's code for a bulk element code. Refuses unless verified and the entry exists."""
+        """The API's code for a bulk element code. Refuses unless it was verified against bulk rows."""
         code = self.candidate_element(domain, bulk_code)
-        if self.status != "verified" or code is None:
+        known = self.status == "verified" or bulk_code in self.verified_elements.get(domain.upper(), ())
+        if not known or code is None:
             raise ApiError(
                 f"element {bulk_code} of {domain} has no verified API code in config/faostat_api.yaml; "
                 "verify the mapping by comparing values first (ADR 0007)"
@@ -429,7 +445,8 @@ class CodeMapping:
 
     def api_item(self, domain: str, bulk_code: str) -> str:
         code = self.candidate_item(domain, bulk_code)
-        if self.status != "verified" or code is None:
+        known = self.status == "verified" or bulk_code in self.verified_items.get(domain.upper(), ())
+        if not known or code is None:
             raise ApiError(
                 f"item {bulk_code} of {domain} has no verified API code in config/faostat_api.yaml; "
                 "verify the mapping by comparing values first (ADR 0007)"
