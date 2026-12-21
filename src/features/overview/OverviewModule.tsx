@@ -5,6 +5,7 @@ import type { ViewState } from '@/core';
 import { useLatestValues, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
 import { ValueCard, worldGeoId } from '@/ui';
+import ApiSection from './ApiSection';
 import { HEADLINES } from './headlines';
 
 export interface OverviewProps {
@@ -21,6 +22,7 @@ export default function OverviewModule({ update }: OverviewProps) {
   const latest = useLatestValues(IDS, world);
   if (!release) return null; // the shell reports loading and errors
   return (
+    <>
     <section
       aria-labelledby="headlines-heading"
       aria-busy={world !== null && HEADLINES.some((h) => release.seriesById.has(h.seriesId) && (latest.get(h.seriesId)?.status ?? 'loading') === 'loading')}
@@ -60,5 +62,7 @@ export default function OverviewModule({ update }: OverviewProps) {
         })}
       </ul>
     </section>
+    <ApiSection />
+    </>
   );
 }

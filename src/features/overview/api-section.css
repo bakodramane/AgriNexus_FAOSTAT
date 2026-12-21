@@ -1,0 +1,42 @@
+.api-promo {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--muted);
+  max-width: 60rem;
+}
+
+.api-promo__links {
+  padding-left: 1.25rem;
+}
+
+.api-promo__external {
+  font-size: 0.85rem;
+  color: var(--fg);
+}
+
+.api-promo__steps {
+  padding-left: 1.25rem;
+}
+
+.api-promo__pre {
+  margin: 0.4rem 0 0.9rem;
+  padding: 0.65rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--muted);
+  border-radius: 0.25rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  white-space: pre;
+}
+
+.api-promo__pre:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: -2px;
+}
+
+.api-promo__disclaimer {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}

@@ -105,6 +105,28 @@ A toolkit for developers and analysts: the FAOSTAT bulk-download workflow and st
 
 How the images were made: [docs/screenshots](docs/screenshots/README.md). For step-by-step tasks, read the [user guide](docs/user/GUIDE.md).
 
+## Get the data yourself: the FAOSTAT API
+
+AgriNexus builds its releases from FAOSTAT's bulk downloads. It also reaches FAOSTAT through the FAOSTAT API, using developer credentials, for the domain catalogue and code lists.
+
+Anyone can register for developer access on the [FAOSTAT API Developer Portal](https://www.fao.org/faostat/en/#developer-portal) (fao.org), which has a query builder and the API documentation. The data are provided under the [FAO statistical database Terms of Use](https://www.fao.org/contact-us/terms/db-terms-of-use/en/) (fao.org).
+
+A minimal example: sign in, then request wheat production for Italy in 2022 (domain QCL, area 106, item 15, element 2510 as in the portal's example; element codes in the API can differ from those in the bulk files, so confirm them in the query builder).
+
+```bash
+curl -X POST https://faostatservices.fao.org/api/v1/auth/login \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "username=<YOUR_ACCOUNT_EMAIL>" \
+  --data-urlencode "password=<YOUR_PASSWORD>"
+
+curl "https://faostatservices.fao.org/api/v1/en/data/QCL?area=106&item=15&element=2510&year=2022" \
+  -H "Authorization: Bearer <YOUR_ACCESS_TOKEN>"
+```
+
+An access token lasts 60 minutes. Replace each placeholder in angle brackets with your own value, and keep your token private. FAO lists three community-driven libraries for the API: the Python package [faostat](https://pypi.org/project/faostat/), the R package [FAOSTAT](https://cran.r-project.org/package=FAOSTAT), and [faostat-mcp](https://github.com/berba-q/faostat-mcp). They are community projects: AgriNexus does not maintain or endorse them.
+
+> AgriNexus is an independent open-source project by Dramane Bako. It is not an official product of the Food and Agriculture Organization of the United Nations (FAO) or the United Nations, and is not endorsed by them.
+
 ## How values are labelled
 
 - Every indicator says where it comes from: **published by FAO in FAOSTAT**, **from a supplementary source** (named), or **derived by AgriNexus**, with the method. Derived and supplementary values are not FAOSTAT statistics.

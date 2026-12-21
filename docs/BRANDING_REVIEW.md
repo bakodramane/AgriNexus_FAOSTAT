@@ -119,3 +119,21 @@ Checked: `README.md`, `README.fr.md`, `docs/user/GUIDE.md`, `docs/user/GUIDE.fr.
 | R-BRAND-07 | Pass. No claim of use, adoption, or partnership; the docs say the site is not deployed and `-18` is not approved. |
 
 Images: each was viewed before commit. No browser chrome, local path, host or account name, email address, notification, or personal information other than the credited developer's name. The capture script also fails if the page text holds the account name, host name, `localhost`, or a home path.
+
+---
+
+## 8. Note for PR 3: the FAOSTAT API section (21 December 2026)
+
+New copy: `overview.api.*` in `src/i18n/messages/{en,fr}.ts` (rendered by `src/features/overview/ApiSection.tsx` on the Overview), and the "Get the data yourself: the FAOSTAT API" sections of `README.md` and `README.fr.md`. Checked against R-BRAND-01 to R-BRAND-07:
+
+| Check | Result | Evidence |
+|---|---|---|
+| `R-BRAND-01` descriptive use of "FAOSTAT" only | Pass | "FAOSTAT API", "FAOSTAT API Developer Portal", and package names are descriptive. The product name stays AgriNexus. Owner action 13 is unchanged. |
+| `R-BRAND-02` disclaimer visible next to the section | Pass | `disclaimer.text` renders inside the section (`data-testid="api-disclaimer"`) and quotes the same text in both READMEs; the persistent footer still shows both languages. `tests/unit/features/api-section.test.tsx`, `tests/e2e/smoke.spec.ts`. |
+| `R-BRAND-03` no logo or FAO visual identity | Pass | The section is text, links, and two code blocks; no image, icon, or colour token was added beyond existing variables. |
+| `R-BRAND-04` links to FAO kept separate and marked | Pass | Portal and Terms of Use links are `www.fao.org` (HTTP 200 for the English portal page and both Terms of Use pages on 21 December 2026); each carries the visible mark "(external site)" / "(site externe)". |
+| `R-BRAND-05` no misrepresented third-party marks | Pass | The libraries are named as community projects that AgriNexus does not maintain or endorse. Link checks: PyPI HTTP 200; `github.com/berba-q/faostat-mcp` and `cran.r-project.org` could not be fetched from this environment (outside its network policy), so those two links are **unverified**. |
+| `R-BRAND-06` provenance wording | Pass | The section says releases are built from FAOSTAT's bulk downloads and that the API is also used, with developer credentials, for the domain catalogue and code lists. It does not say that values come from the API: the element-code mapping is unverified, so no value is fetched through it yet. |
+| `R-BRAND-07` no endorsement, adoption, or partnership | Pass | A unit test rejects "official", "partner", "powered by", "propulsé", "logo", e-mail addresses, and tokens in `overview.api.*` in both languages (the disclaimer itself, which says "not an official product", sits outside that key). |
+| No real credential in examples | Pass | Examples hold `<YOUR_ACCOUNT_EMAIL>`, `<YOUR_PASSWORD>`, and `<YOUR_ACCESS_TOKEN>` only; tested. |
+| Accessibility | Pass | Headings run h2 then h3; link text names its destination; code blocks are keyboard-focusable regions with labels; axe (WCAG 2.2 AA) passes in English and French at desktop and 360 px (`tests/e2e/smoke.spec.ts`). |
