@@ -20,12 +20,7 @@ export interface SdgItem {
   /** Key of the item's code and target text in the i18n messages (`foodSecurity.sdg.items.<key>`). */
   key: 'i211' | 'i212' | 'i221' | 'i222' | 'i223';
   code: string;
-  /**
-   * FAOSTAT series that carry this indicator, first match in the release wins. Empty when FAOSTAT's series in this
-   * project do not carry it (SDG 2.2.1 prevalence and SDG 2.2.2 come from the UNICEF, WHO, and World Bank estimates,
-   * which the FAOSTAT-only edition leaves out, D-142): the row then says it is not in the release. A different
-   * indicator (a count for a prevalence) is never substituted.
-   */
+  /** FAOSTAT series that carry this indicator, first match in the release wins; none present means the row says so. */
   seriesIds: readonly string[];
   /** Exact baseline period id; never replaced by another period. */
   baseline: string;
@@ -34,8 +29,8 @@ export interface SdgItem {
 export const SDG_ITEMS: readonly SdgItem[] = [
   { key: 'i211', code: 'SDG 2.1.1', seriesIds: ['faostat.fs.210041.6121'], baseline: '2014-2016' },
   { key: 'i212', code: 'SDG 2.1.2', seriesIds: ['faostat.fs.210091.6121'], baseline: '2014-2016' },
-  { key: 'i221', code: 'SDG 2.2.1', seriesIds: [], baseline: '2012' },
-  { key: 'i222', code: 'SDG 2.2.2', seriesIds: [], baseline: '2012' },
+  { key: 'i221', code: 'SDG 2.2.1', seriesIds: ['faostat.fs.21025.6121'], baseline: '2012' },
+  { key: 'i222', code: 'SDG 2.2.2', seriesIds: ['faostat.fs.21041.6121'], baseline: '2012' },
   { key: 'i223', code: 'SDG 2.2.3', seriesIds: ['faostat.fs.21043.6121'], baseline: '2012' },
 ];
 

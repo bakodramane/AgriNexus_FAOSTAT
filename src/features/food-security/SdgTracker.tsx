@@ -31,7 +31,7 @@ export function SdgTracker({ release, view, update }: SdgTrackerProps) {
             <h3>
               {t(`foodSecurity.sdg.items.${item.key}.code`)}: {t(`foodSecurity.sdg.items.${item.key}.name`)}
             </h3>
-            <p data-testid="sdg-status">{t(item.seriesIds.length === 0 ? 'foodSecurity.sdg.heldBack' : 'foodSecurity.sdg.notInRelease')}</p>
+            <p data-testid="sdg-status">{t('foodSecurity.sdg.notInRelease')}</p>
           </article>
         );
       })}

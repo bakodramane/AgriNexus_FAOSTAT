@@ -140,12 +140,10 @@ test.describe('Food Security on a real release', () => {
     // overweight 5.2997 to 5.4692, anaemia 27.6 to 30.7. A rebuilt release may differ: check against it.
     await expect(row('i211').getByTestId('sdg-change')).toHaveText('+0.4\u00a0pp', { timeout: 30_000 });
     await expect(row('i212').getByTestId('sdg-change')).toHaveText('+5.2\u00a0pp');
-    // SDG 2.2.1 prevalence and 2.2.2 come from the UNICEF feed, which no FAOSTAT-only edition carries (D-142): the
-    // tracker names them as not in the release and shows no number, and no FAOSTAT count stands in for them.
-    for (const key of ['i221', 'i222']) {
-      await expect(page.getByTestId(`sdg-${key}`).getByTestId('sdg-status')).toContainText('Not in this release.');
-      await expect(page.getByTestId(`sdg-${key}`).getByTestId('sdg-table')).toHaveCount(0);
-    }
+    // SDG 2.2.1 and 2.2.2 read FAOSTAT's own FS 21025 and 21041 (D-144). FS bulk archive 2026-11-23, World:
+    // stunting 26.4 (2012) to 23.2 (2024), overweight 5.3 to 5.5, both flag X.
+    await expect(row('i221').getByTestId('sdg-change')).toHaveText('-3.2\u00a0pp');
+    await expect(row('i222').getByTestId('sdg-change')).toHaveText('+0.2\u00a0pp');
     await expect(row('i223').getByTestId('sdg-change')).toHaveText('+3.1\u00a0pp');
     for (const table of await page.getByTestId('sdg-table').all()) await expect(table).not.toContainText(/on track|off track|achieved|met\b/i);
     await expectNoAxeViolations(page);
@@ -168,8 +166,8 @@ test.describe('Food Security on a real release', () => {
     await expect(card('pou').getByTestId('card-source')).toHaveText('FAO FS, edition 2026-11-23');
     await expect(card('fies').getByTestId('card-value')).toHaveText('26.8%');
     await expect(card('diet').getByTestId('card-period')).toHaveText('2025');
-    // The stunting card shows FAOSTAT's own count of stunted children under 5 (FS 210250), under FAOSTAT's label.
-    await expect(card('stunting').getByRole('heading', { level: 3 })).toHaveText('Stunted children under 5 (number)');
+    // The stunting card shows FAOSTAT's own prevalence (FS 21025), under FAOSTAT's label.
+    await expect(card('stunting').getByRole('heading', { level: 3 })).toHaveText('Stunting among children under 5 (modelled estimates)');
     await expect(card('stunting').getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
     await expect(card('cereals').getByTestId('card-period')).toHaveText('2024');
     await expect(card('cereals').getByTestId('card-value')).toContainText('3,133,222,74');
@@ -192,7 +190,7 @@ test.describe('Food Security on a real release', () => {
     const pou = page.getByTestId('profile-section-foodSecurity').getByTestId('card-faostat.fs.210041.6121');
     await expect(pou.getByTestId('card-period')).toHaveText(/^\d{4}–\d{4}$/);
     await expect(pou.getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
-    await expect(page.getByTestId('profile-section-nutrition').getByTestId('card-faostat.fs.210250.6132').getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
+    await expect(page.getByTestId('profile-section-nutrition').getByTestId('card-faostat.fs.21025.6121').getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
     await expect(page.getByTestId('profile-section-nutrition').getByTestId(`card-${STUNTING}`)).toHaveCount(0);
     await expect(page.getByTestId('profile-coverage')).toContainText(/^Of the \d+ agriculture and food security indicators on this profile/, { timeout: 30_000 });
     await expectNoAxeViolations(page);

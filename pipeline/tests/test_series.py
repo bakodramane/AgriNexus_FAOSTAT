@@ -44,7 +44,9 @@ def _entry(data: dict, series_id: str) -> dict:
 def test_register_has_zero_duplicate_identities() -> None:
     reg = series.load()
     ids = [e.series_id for e in reg.entries]
-    assert len(ids) == len(set(ids)) == 226  # 121, 50 TCL (M3-03), 45 FBS (M3-09), and 10 climate (M4-01)
+    assert (
+        len(ids) == len(set(ids)) == 228
+    )  # 121, 50 TCL (M3-03), 45 FBS (M3-09), 10 climate (M4-01), and 2 FS (D-144)
     assert len({e.identity for e in reg.entries}) == len(ids)
     aliases = [a for e in reg.entries for a in e.aliases]
     assert len(aliases) == len(set(aliases)) and not set(aliases) & set(ids)
@@ -574,7 +576,7 @@ def test_committed_verification_report_matches_the_register() -> None:
 def test_cli_series_checks_the_register(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["series"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert out["status"] == "ok" and out["counts"]["series"] == 226
+    assert out["status"] == "ok" and out["counts"]["series"] == 228
 
 
 def test_cli_series_verify_without_archives_is_a_source_problem(

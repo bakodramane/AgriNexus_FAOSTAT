@@ -260,9 +260,14 @@ def test_release_21_is_the_20_config_without_the_unicef_feed():
     assert "sdmx_sources" not in ours
     assert ours["domains"] == prev["domains"]
     assert not [s for s in ours["series"] if s.startswith("unicef_jme.")]
-    assert ours["series"] == [s for s in prev["series"] if not s.startswith("unicef_jme.")]
+    # Plus FAOSTAT's own SDG 2.2.1 and 2.2.2 series, which take over the views (D-144).
+    added = ["faostat.fs.21025.6121", "faostat.fs.21041.6121"]
+    assert sorted(ours["series"]) == sorted(
+        [s for s in prev["series"] if not s.startswith("unicef_jme.")] + added
+    )
     # Every FAOSTAT FS series of -20 stays, including the ones FAO compiles from JME (D-142).
-    assert [s for s in ours["series"] if s.startswith("faostat.fs.")] == [
+    ours_fs = [s for s in ours["series"] if s.startswith("faostat.fs.")]
+    assert [s for s in ours_fs if s not in added] == [
         s for s in prev["series"] if s.startswith("faostat.fs.")
     ]
     assert "faostat.fs.210250.6132" in ours["series"]

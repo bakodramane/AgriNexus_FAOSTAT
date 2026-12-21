@@ -218,3 +218,31 @@ series:
   release:
     label: {en: Stunted children under 5 (number), fr: Enfants de moins de 5 ans présentant un retard de croissance
         (nombre)}
+- series_id: faostat.fs.21025.6121
+  item: '21025'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.fao_stunting_rate]
+  upstream: []
+  overlap: OV-18
+  note: FAOSTAT's own SDG 2.2.1 series (D-144), read from the FS bulk archive of 2026-11-23. Published by FAOSTAT
+    (FS); it is not the JME SDMX series, and the two are never mixed in one chart.
+  release:
+    label: {en: Stunting among children under 5 (modelled estimates), fr: Retard de croissance chez les enfants
+        de moins de 5 ans (estimations modélisées)}
+- series_id: faostat.fs.21041.6121
+  item: '21041'
+  element: '6121'
+  source_unit: '%'
+  period_frequency: annual
+  modules: [food_security]
+  aliases: [food_security.fao_overweight_rate]
+  upstream: []
+  overlap: OV-18
+  note: FAOSTAT's own SDG 2.2.2 overweight series (D-144), read from the FS bulk archive of 2026-11-23. Published by
+    FAOSTAT (FS); it is not the JME SDMX series. FAOSTAT also publishes wasting (item 21026), not registered here.
+  release:
+    label: {en: Overweight among children under 5 (modelled estimates), fr: Surpoids chez les enfants de moins de
+        5 ans (estimations modélisées)}

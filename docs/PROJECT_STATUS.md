@@ -33,7 +33,7 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 **Done in PR 1 (`claude/faostat-ne-21-scope`)**
 
 - `config/releases/2026-12-faostat-ne-21.yaml`: `-20`'s config without `sdmx_sources` and the three `unicef_jme.*` series; the new EN/FR title. Test: `test_release_21_is_the_20_config_without_the_unicef_feed` (domains and every other series identical; every FS series kept).
-- App: `headlines.ts`, `sdg.ts` (item series lists, resolved against the release's own series), `profile/model.ts`, `catalogue/filter.ts`, EN/FR `foodSecurity.sdg.heldBack`. No `unicef_jme` id remains in `src/`. Mappings are in D-142.
+- App: `headlines.ts`, `sdg.ts` (item series lists, resolved against the release's own series), `profile/model.ts`, `catalogue/filter.ts`. No `unicef_jme` id remains in `src/`. Mappings: D-144 (owner decision: SDG 2.2.1 and 2.2.2 use FAOSTAT's FS 21025 and 21041, added to the register and `-21`, verified against the FS archive).
 - Catalogue: `config/catalogue.yaml` `if_absent`, read by `catalogue.py`: the UNICEF feed is "Not included in this release" (restricted or pending) when no series of it is in the release. Test: `test_a_source_the_release_leaves_out_is_marked_not_included_in_this_release`.
 - Gate: `source_scope` in `config/publish-allowlist.json` and `scripts/check-dist.mjs`; five new tests in `tests/unit/check-dist.test.ts`, including a planted `unicef_jme` shard.
 - e2e: the fixture `food-security` spec expects the held-back reason; `real-release.spec.ts` skips its JME tests on a release without the series and checks the FAOSTAT count; `faostat-showcase.spec.ts` checks the catalogue's "Not included" entry on a real release.
@@ -43,9 +43,9 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 
 - `npm run typecheck`, `npm run lint`: clean. `npm test`: 823 passed, 2 skipped.
 - `npx vitest run tests/unit/check-dist.test.ts`: 26 passed.
-- `uv run --project pipeline pytest`: 849 passed, 20 skipped. `ruff check` and `ruff format --check` on `pipeline`: clean. `npm run schemas:check`: up to date.
+- `uv run --project pipeline pytest`: 857 passed, 12 skipped (the FS archive is now cached, so more tests run); `agrinexus series --verify --domain FS`: 0 problems, 228 series. `ruff check` and `ruff format --check` on `pipeline`: clean. `npm run schemas:check`: up to date.
 - `agrinexus release --fixtures`, `npm run build`, `npm run size` (initial shell 174.3 KiB gzip, budget 500), `npm run check:dist` (app-only build: 61 files), `security_scan.py --dist dist` (0 findings): passed. `scripts/data_release.py --dry-run --fixtures` stopped at `check:dist` on the synthetic release, as it must.
-- `npm run e2e` (all specs, fixture release, desktop and 360 px, axe included): 448 passed, 0 failed, 146 skipped (live smoke needs a site address; real-release specs need `AGRINEXUS_E2E_RELEASE`).
+- `npm run e2e` (all specs, fixture release, desktop and 360 px, axe included): 448 passed, 0 failed, 146 skipped (live smoke needs a site address; real-release specs need `AGRINEXUS_E2E_RELEASE`), run before D-144; after D-144 the `food-security`, `smoke`, `profile`, and `catalogue` specs: 38 passed, 32 skipped.
 
 **Not run, and why**
 
@@ -57,7 +57,7 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 23. **`faostat-api` environment** (for PR 2): reported done by the owner; this session cannot read environments, so it is not verified.
 24. **Allow `faostatservices.fao.org`** in the agent's network policy: **done** (approved on the session's card, 21 December 2026, together with `bakodramane.github.io`).
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
-26. **FAOSTAT SDG 2.2.1 and 2.2.2 items:** decide whether to add them to the series register if the FS bulk archive carries them (D-142).
+26. **FAOSTAT wasting (FS 21026):** not registered; add it if a wasting row is wanted (D-144).
 
 ## Owner decisions on the launch blockers (18 December 2026)
 

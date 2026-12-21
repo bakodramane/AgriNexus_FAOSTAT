@@ -6,11 +6,12 @@ FAOSTAT, agriculture, food security, trade totals, and climate and resources. FA
 
 - **Removed:** the three UNICEF, WHO, and World Bank Joint Child Malnutrition Estimates series (`unicef_jme.nutrition.NT_ANT_HAZ_NE2_MOD.PCNT`, `…NT_ANT_WHZ_PO2_MOD.PCNT`, `…NT_ANT_WHZ_NE2.PCNT`) and the UNICEF SDMX source. They are held until redistribution terms are confirmed. The UNICEF adapter stays in the repository for a later release.
 - **Unchanged:** every FAOSTAT domain and series of `-20`, including the FAOSTAT food-security series that FAO compiles from JME. FAOSTAT is the publisher of those, under its own terms.
-- **Views:** the stunting headline card and the profile nutrition section show FAOSTAT's own count of stunted children under 5 (`faostat.fs.210250.6132`), under FAOSTAT's label. SDG 2.2.1 (prevalence) and SDG 2.2.2 read "Not in this release" with the reason: FAOSTAT does not carry them as series here, and no other series stands in. The Data Catalogue lists the UNICEF feed as a known source that this release does not include.
+- **Added:** two FAOSTAT food-security series, `faostat.fs.21025.6121` (children under 5 who are stunted, %) and `faostat.fs.21041.6121` (overweight, %), which take over the stunting card, SDG 2.2.1, and SDG 2.2.2 under FAOSTAT's own labels and citations (D-144).
+- **Views:** the profile nutrition section also shows the FAOSTAT count of stunted children. The Data Catalogue lists the UNICEF feed as a known source that this release does not include. There is no wasting series in this release.
 
 ## Expected release-diff against `-20`
 
-Only `unicef_jme.*` series disappear. Any other difference comes from FAOSTAT's own updates between the two builds and is explained in the change log of the run.
+Only `unicef_jme.*` series disappear, and two FAOSTAT FS series appear. Any other difference comes from FAOSTAT's own updates between the two builds and is explained in the change log of the run.
 
 ## Checks that gate it
 

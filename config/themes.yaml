@@ -43,7 +43,7 @@ themes:
     prefixes: [food_security.des, food_security.des_adequacy, food_security.protein_supply, food_security.fat_supply]
   - id: food_security.nutrition
     label: {en: Child nutrition and anaemia, fr: Nutrition des enfants et anémie}
-    prefixes: [food_security.stunting_rate, food_security.stunting_count, food_security.overweight_rate, food_security.wasting_rate, food_security.anaemia_women]
+    prefixes: [food_security.stunting_rate, food_security.stunting_count, food_security.fao_stunting_rate, food_security.fao_overweight_rate, food_security.overweight_rate, food_security.wasting_rate, food_security.anaemia_women]
   - id: food_security.prices
     label: {en: Food prices, fr: Prix des denrées alimentaires}
     prefixes: [food_security.cpi]
