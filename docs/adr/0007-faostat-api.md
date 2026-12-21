@@ -57,6 +57,10 @@ What the samples showed:
 - ET has no `item` dimension: the query's `item` was accepted and ignored. WCAD's period dimensions come as labels (`WCA Round`, `Census Year`), not codes.
 - The API returned the full history for the area (for example 64 QCL years), so in these samples a query without `year` was complete.
 
+**Why there are no samples for FS, CAHD, CP, and SDGB.** `probe_data_samples` queries only mapped elements, and the elements of these four domains are unmapped (shared labels, differing codes, or no unique label match), so the probe skips them rather than guess a query. Checked against the 21 sample files: they cover ET, FBS, GT, LC, OA, QCL, RFN, RL, RP, TCL, and WCAD only. These domains stay unmapped until the API documentation tab or a verified sample settles their codes.
+
+**Probe-only runs.** The data-release workflow has a `probe_only` input (default false). It runs the `fetch-api` job alone and skips `build` and `draft`, so a probe needs no new release id and no tag check.
+
 **Status of the mapping.** 17 of the 27 element candidates (ET 7271; FBS 5611, 5911; GT 723113; LC 5007; OA 511, 551; QCL 5312, 5510; RFN 5159; RL 5110; RP 5157, 5159; TCL 5610, 5622; WCAD 5017, 60850) and the items that were sampled are marked `verified` in `config/faostat_api.yaml`, each with its sample file, SHA-256, and row count. `fetch faostat --api --domain D` queries only verified entries; it refuses the other 10 candidates and the 15 unmapped elements. The file status is `partial`.
 
 ### The probe

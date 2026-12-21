@@ -20,6 +20,10 @@ on:
         description: "Dry run: build and check, but create no release and keep no data package"
         type: boolean
         default: true
+      probe_only:
+        description: "Probe only: run the API fetch and probe job and nothing else (no build, no release); the release id may already exist"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -92,7 +96,8 @@ jobs:
     # The bulk archives are the reference input: a failed or missing API fetch never blocks the build. The
     # absence is recorded in the source lock (api_status) and in the job summary.
     needs: fetch-api
-    if: ${{ !cancelled() }}
+    # A probe-only run stops after fetch-api, so a probe needs no new release id.
+    if: ${{ !cancelled() && !inputs.probe_only }}
     runs-on: ubuntu-24.04
     # A hosted job stops at 360 minutes. The laptop build of the current candidate takes about 80.
     timeout-minutes: 350
@@ -230,7 +235,7 @@ jobs:
   draft:
     name: create the draft release
     needs: build
-    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+    if: ${{ !inputs.dry_run && !inputs.probe_only && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
