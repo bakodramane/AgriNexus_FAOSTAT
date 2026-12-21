@@ -702,3 +702,12 @@ def test_a_breach_of_the_credential_rules_is_caught(name: str, old: str, new: st
     text = (REPO / ".github" / "workflows" / name).read_text(encoding="utf-8")
     assert old in text, old
     assert any(problem in p for p in credential_problems(name, text.replace(old, new, 1)))
+
+
+def test_the_api_samples_are_compared_with_the_bulk_archives_after_the_fetch_and_report_only():
+    steps = [s.get("name") for s in load(DATA_RELEASE)["jobs"]["build"]["steps"]]
+    name = "Compare the API samples with the bulk archives"
+    assert steps.index("Fetch") < steps.index(name) < steps.index("Build, QA, and reconciliation")
+    step = next(s for s in load(DATA_RELEASE)["jobs"]["build"]["steps"] if s.get("name") == name)
+    assert "scripts/api_vs_bulk.py" in step["run"] and "$GITHUB_STEP_SUMMARY" in step["run"]
+    assert "continue-on-error" not in step and "secrets." not in step["run"]  # it cannot fail on a mismatch

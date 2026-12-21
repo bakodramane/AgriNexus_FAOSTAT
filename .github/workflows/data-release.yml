@@ -168,6 +168,11 @@ jobs:
         run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step discover
       - name: Fetch
         run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step fetch
+      # Report only: the API samples fetched by fetch-api against the bulk archives just fetched, every row. A
+      # mismatch is listed in the job summary as a QA error for the owner (ADR 0007) and stops nothing: the bulk
+      # archives are the reference input.
+      - name: Compare the API samples with the bulk archives
+        run: uv run --project pipeline python scripts/api_vs_bulk.py --probe data/raw/faostat_api --markdown >> "$GITHUB_STEP_SUMMARY"
       - name: Schema checks against the series register
         run: uv run --project pipeline python scripts/data_release.py --dry-run --release-id "$RELEASE_ID" --config "$RELEASE_CONFIG" --work "$RUNNER_TEMP/release" --step verify
       - name: Build, QA, and reconciliation

@@ -36,10 +36,10 @@ HEADER = """# Code mapping between the bulk archives (and this repository's seri
 # the date below by `agrinexus fetch faostat --api --probe` (data-release dry run 50812255617), and compared with
 # the bulk archives' *_Elements.csv, *_ItemCodes.csv, and *_AreaCodes.csv. Do not edit by hand: run the script.
 #
-# STATUS: UNVERIFIED. The entries are candidates that rest on equal labels (or, for QCL 5510, on the Developer
-# Portal's own example). A mapping becomes `verified` only when the API's values equal the bulk values for a
-# sample (`reconcile.reconcile_api`), which needs the data route and has not run. Until then
-# `agrinexus fetch faostat --api --domain D` refuses to query rather than guess.
+# STATUS: UNVERIFIED, or PARTIAL once data samples have been compared. An entry is a candidate that rests on
+# equal labels (or, for QCL 5510, on the Developer Portal's own example) until it carries `verified`: the API
+# rows for one series equalled the bulk rows (`scripts/api_vs_bulk.py`, every row, value, flag, unit, period).
+# `agrinexus fetch faostat --api --domain D` queries only verified entries and refuses the rest.
 #
 # What the code lists showed (21 December 2026):
 # - element: the API's codes differ from the bulk codes for the same measure (bulk 5312, 5412 against API 2312,
@@ -255,6 +255,11 @@ def main(argv: list[str] | None = None) -> int:
         "--read-on", required=True, help="date the probe was read, YYYY-MM-DD"
     )
     ap.add_argument(
+        "--verified",
+        type=Path,
+        help="report of scripts/api_vs_bulk.py: entries whose data sample matched the bulk rows are marked verified",
+    )
+    ap.add_argument(
         "--write", action="store_true", help="write config/faostat_api.yaml"
     )
     args = ap.parse_args(argv)
@@ -284,9 +289,27 @@ def main(argv: list[str] | None = None) -> int:
         if i_notes:
             item_notes[domain] = i_notes
         area_counts[domain], area_problems[domain] = check_areas(domain, args.probe)
+    item_verified: dict[str, list[str]] = {}
+    if args.verified:
+        report = json.loads(args.verified.read_text(encoding="utf-8"))
+        for entry in report["files"]:
+            if not entry.get("ok") or not entry.get("query"):
+                continue
+            query = dict(p.split("=", 1) for p in entry["query"].split("&"))
+            domain = entry["domain"]
+            _area, item, bulk_element = entry["codes_returned"][0]
+            proof = {"file": entry["file"], "sha256": entry["sha256"], "rows": entry["api_rows"]}
+            mapped_entry = element.get(domain, {}).get(bulk_element)
+            if mapped_entry and mapped_entry["api"] == query["element"]:
+                mapped_entry["verified"] = {**proof, "read_on": args.read_on}
+            if item and item not in item_verified.setdefault(domain, []):
+                api_item = item_map.get(domain, {}).get(item, {}).get("api", item)
+                if api_item == query.get("item"):
+                    item_verified[domain].append(item)
+    item_verified = {d: sorted(v) for d, v in item_verified.items() if v}
     doc = {
         "version": 2,
-        "status": "unverified",
+        "status": "partial" if args.verified else "unverified",
         "source": "GET {lang}/codes/{dimension}/{domain} (saved by `agrinexus fetch faostat --api --probe`), "
         "compared with each domain's bulk *_Elements.csv, *_ItemCodes.csv, and *_AreaCodes.csv",
         "read_on": args.read_on,
@@ -294,6 +317,7 @@ def main(argv: list[str] | None = None) -> int:
         "element": element,
         "unmapped_elements": unmapped,
         "unmapped_items": unmapped_items,
+        "verified_items": item_verified,
         "item_notes": item_notes,
         "area_notes": {
             d: [p for p in probs[:3]] for d, probs in area_problems.items() if probs

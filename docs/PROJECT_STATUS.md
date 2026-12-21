@@ -67,6 +67,24 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
 26. **Closed:** PR 90 (the API-resilience change) merged, so `-21` can be dispatched as a dry run without a failed API sign-in stopping the build.
 
+## FAOSTAT API data samples compared with the bulk archives (21 December 2026; follow-up to PR 92)
+
+**Input.** The second `faostat-api-inputs` artefact (185 files, supplied by the owner; checked for tokens before use) holds 21 data samples: Italy, one candidate series each, up to two per domain.
+
+**Result.** `scripts/api_vs_bulk.py` compared every row of every sample with the same series in the fetched bulk archives (value, flag, unit, and period, including month, census round, and source where a domain has one): **2,103 API rows in 21 samples across QCL, TCL, FBS, RL, RP, RFN, GT, LC, OA, ET, and WCAD, 0 mismatches** (`docs/registry/2026-12-21-api-vs-bulk.json`). Bulk archives used: the versions cached in this environment, which for FBS is the 2026-12-21 edition the release uses.
+
+**Findings that change the code**
+- The API's rows carry the *bulk* element codes (a query for element 2510 returns rows labelled 5510); only the query and the code lists use the API's own codes.
+- The bulk files write fixed decimals (`13933400.000000`); the API drops trailing zeros (`13933400`). `reconcile.same_value` now compares plain numbers by value and any other string, such as a censored `<2.5` or an empty value, exactly. Without it every row looked like a mismatch.
+
+**Mapping status.** `config/faostat_api.yaml` is now `partial`: 17 of 27 element candidates and the sampled items are marked `verified` with their sample file, SHA-256, and row count; `fetch faostat --api --domain D` queries only verified entries. Still candidates: 10 elements (for example QCL 5412 and TCL 5910, 5922). Still unmapped: 15 elements (shared labels such as FS "Value", FBS 5511, WCAD 62020) and 7 items. They need a different probe (for example the `year3` dimension of FS) and the API documentation tab (owner action 25).
+
+**Wired in.** The `data-release` build now runs `scripts/api_vs_bulk.py` after the bulk fetch and writes the result to the job summary. It is report-only: a mismatch is listed for the owner as a QA error and stops nothing (`pipeline/tests/test_workflows.py`).
+
+**Not done.** The API is not yet the source of any release value: the build still reads the bulk archives only. Verifying the remaining 10 candidates needs more samples in the next artefact; the probe takes up to two series per domain, in register order, so extending `SAMPLES_PER_DOMAIN` or choosing series per unverified element is the next step.
+
+**Checks run.** `uv run --project pipeline pytest` 921 passed and 12 skipped (with `GITHUB_ACTIONS=true`); ruff check and format clean on `pipeline` and the two scripts; security scan below.
+
 ## FAOSTAT API code mapping and the `-21` dry run (21 December 2026; follow-up to PR 2)
 
 **Dry run `data-release`, run 50812255617** (`main` at `1b3485e`, `DRY_RUN` true, nothing published): the jobs "Fetch FAOSTAT inputs (API)" and "build and check (read-only)" completed with success and "create the draft release" was skipped, as a dry run requires (read through `gh api` on 21 December 2026). Figures below are the orchestrator session's reading of the run and match my local `-21` build: 334 series, 2,825,374 observations, QA 0 errors and 1,628 warnings, `check:dist` 2,599 files, package `data-2026-12-faostat-ne-21.tar.zst` (31,980,674 bytes, SHA-256 `86ac5092…2574`, `compared: false` because no data release is published). The build took the API artefact and its digest matched. The first live sign-in worked, `ping` returned 200, and the catalogue and probe came back; the orchestrator found no token, Bearer value, or e-mail address in either job log. The real run (50862497855) was still building when I last looked, and its draft is for the owner to review.
