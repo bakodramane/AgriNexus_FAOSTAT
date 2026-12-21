@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 21 December 2026, FAOSTAT and Natural Earth–only edition under way (PR 1: release scope `2026-12-faostat-ne-21`, D-142 and D-143). Before that, 19 December 2026: first real data-release runs, drafts `-19` and `-20` created and checked. Read this first in every session (`CLAUDE.md`, session protocol).
+Updated: 21 December 2026, `-21` published and deployed (live); before that, FAOSTAT and Natural Earth–only edition under way (PR 1: release scope `2026-12-faostat-ne-21`, D-142 and D-143). Before that, 19 December 2026: first real data-release runs, drafts `-19` and `-20` created and checked. Read this first in every session (`CLAUDE.md`, session protocol).
 
 ## Current milestone
 
@@ -66,6 +66,19 @@ Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed tha
 24. **Allow `faostatservices.fao.org`** in the agent's network policy: **done** (approved on the session's card, 21 December 2026, together with `bakodramane.github.io`).
 25. **API documentation tab:** the attached PDF is the Welcome tab. An export of the "API documentation" tab is still needed for the PR 2 ADR; remove the token and e-mail from any export before sharing.
 26. **Closed:** PR 90 (the API-resilience change) merged, so `-21` can be dispatched as a dry run without a failed API sign-in stopping the build.
+
+## `-21` published and deployed (21 December 2026; owner action 20 for `-21`, M6-10 first deployment)
+
+**Done (by the owner, read back here).** The owner published the draft `data-2026-12-faostat-ne-21` at 20:06 UTC (release list read through `gh api`: published, not a pre-release; the `-19` and `-20` releases remain drafts). The `deploy` workflow ran as a dry run (50888924916) and for real (50889597736), both on `main` at `4845b80` (PR 92 merged): the dry run's build job succeeded and the later jobs were skipped; the real run's build, deploy, and live smoke jobs succeeded.
+
+**Verified here.** `https://bakodramane.github.io/AgriNexus_FAOSTAT/` returns 200; `data/current.json` names `2026-12-faostat-ne-21` with `synthetic: false` and manifest SHA-256 `6894b6ec30e30de245a45119b4cd60d0eaccca034507aa82cb300df254cb5383`; the live `manifest.json` (957,278 bytes as served) contains no `unicef_jme` and no `sdmx.data.unicef.org` text.
+
+**Reported by the orchestrator session from the run logs (not re-run here).** `check:dist` 2,600 files, initial shell 175.5 KiB gzip, site 481.59 MB, security scan 0 findings, both builds with `dist/` SHA-256 `e423a8f9…9052`.
+
+**Still open**
+- **Rollback demonstration (M6-10).** It needs a second FAOSTAT-only release; `-19` and `-20` carry UNICEF JME data and stay drafts (D-143). The Deployment gate stays open until one is deployed and rolled back to `-21`, or the owner accepts a documented exception.
+- **Owner action 15:** the manual screen-reader and phone accessibility pass on the live site.
+- The API code mapping stays `unverified` (owner action 27).
 
 ## FAOSTAT API code mapping and the `-21` dry run (21 December 2026; follow-up to PR 2)
 
