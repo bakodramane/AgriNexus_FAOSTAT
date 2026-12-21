@@ -714,7 +714,6 @@ def test_the_api_samples_are_compared_with_the_bulk_archives_after_the_fetch_and
     assert "continue-on-error" not in step and "secrets." not in step["run"]  # it cannot fail on a mismatch
 
     """`probe_only` runs fetch-api alone: no build or draft, so a probe can follow a release."""
-    """`probe_only` runs fetch-api alone: no tag check, no build, no draft, so a probe can follow a release."""
     doc = load(DATA_RELEASE)
     inputs = (
         doc[True]["workflow_dispatch"]["inputs"] if True in doc else doc["on"]["workflow_dispatch"]["inputs"]
