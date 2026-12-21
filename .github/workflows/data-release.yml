@@ -58,6 +58,10 @@ jobs:
           enable-cache: true
           cache-dependency-glob: pipeline/uv.lock
       - run: uv sync --locked --project pipeline
+      - name: Check the config input before any credential is used
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_CONFIG" =~ ^config/releases/[A-Za-z0-9._-]+\.yaml$ ]] || { echo "config must be a file in config/releases/"; exit 1; }
       # Ping, then the domain catalogue in English and French. The per-series data queries wait for the verified
       # element-code mapping (config/faostat_api.yaml, ADR 0007); the bulk archives remain the reference input.
       - name: Fetch through the FAOSTAT API
@@ -69,17 +73,26 @@ jobs:
           set -euo pipefail
           uv run --project pipeline agrinexus fetch faostat --api --ping
           uv run --project pipeline agrinexus fetch faostat --api --catalogue
+          # The probe is the evidence for config/faostat_api.yaml (ADR 0007): the sign-in response's key
+          # names (never values) and each domain's code lists, EN and FR, saved into the artefact.
+          uv run --project pipeline agrinexus fetch faostat --api --probe "$RELEASE_CONFIG"
+      # A failed fetch still hands over status.json (unavailable, and why), so that the build records the
+      # absence in the source lock and the summary. The artefact never holds a credential or a token.
       - name: Hand the fetched files to the build
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: faostat-api-inputs
           path: ${{ runner.temp }}/api-data/raw/faostat_api
-          if-no-files-found: error
-          retention-days: 1
+          if-no-files-found: warn
+          retention-days: 7
 
   build:
     name: build and check (read-only)
+    # The bulk archives are the reference input: a failed or missing API fetch never blocks the build. The
+    # absence is recorded in the source lock (api_status) and in the job summary.
     needs: fetch-api
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     # A hosted job stops at 360 minutes. The laptop build of the current candidate takes about 80.
     timeout-minutes: 350
@@ -125,10 +138,27 @@ jobs:
       - run: npm ci
       - run: uv sync --locked --project pipeline
       - name: Take the API inputs
+        continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: faostat-api-inputs
           path: data/raw/faostat_api
+      - name: Say whether the API inputs reached the build
+        env:
+          FETCH_API_RESULT: ${{ needs.fetch-api.result }}
+        run: |
+          set -euo pipefail
+          uv run --project pipeline python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import os
+          from pathlib import Path
+          from agrinexus import faostat_api
+          status = faostat_api.read_status(Path("data"))
+          print("### FAOSTAT API inputs")
+          print(f"- fetch-api job: {os.environ['FETCH_API_RESULT']}")
+          print(f"- api_status: **{status['state']}**" + (f" ({status['reason']})" if status["reason"] else ""))
+          if status["state"] != "available":
+              print("- This release is built from the bulk archives alone; the source lock records that.")
+          PY
       - name: Disk before
         run: df -h . "$RUNNER_TEMP"
       # scripts/data_release.py never uploads anything; --dry-run states that. Only the draft job does.

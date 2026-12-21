@@ -78,6 +78,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     fetch.add_argument("--ping", action="store_true", help="with --api: GET ping (no credentials needed)")
     fetch.add_argument(
+        "--probe",
+        type=Path,
+        metavar="CONFIG",
+        help="with --api: sign in, log the sign-in response's key names, and save each domain's code lists "
+        "(EN and FR) for the domains of this release config (ADR 0007)",
+    )
+    fetch.add_argument(
         "--series", action="append", help="with --api --domain: only this series id (repeatable)"
     )
     fetch.add_argument("--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)")
@@ -332,10 +339,21 @@ def _fetch(args: argparse.Namespace) -> int:
     if args.api:
         from agrinexus import faostat_api
 
-        if not (args.ping or args.catalogue or args.domain):
-            print(json.dumps({"status": "error", "reason": "--api needs --ping, --catalogue, or --domain"}))
+        if not (args.ping or args.catalogue or args.domain or args.probe):
+            print(
+                json.dumps(
+                    {"status": "error", "reason": "--api needs --ping, --catalogue, --probe, or --domain"}
+                )
+            )
             return EXIT_SOURCE_PROBLEM
+        probe_domains = None
+        if args.probe:
+            import yaml
+
+            cfg = yaml.safe_load(args.probe.read_text(encoding="utf-8"))
+            probe_domains = [str(d) for d in cfg.get("domains", [])]
         return faostat_api.run_cli(
+            probe_domains=probe_domains,
             ping=args.ping,
             catalogue=args.catalogue,
             domains=args.domain,

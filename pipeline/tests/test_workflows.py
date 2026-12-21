@@ -641,11 +641,35 @@ def test_the_fetch_job_reads_only_sets_no_url_and_hands_on_an_artefact_the_build
     assert "environment" not in jobs["build"] and "environment" not in jobs["draft"]
     uploads = [s for s in fetch["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
     assert [s["with"]["name"] for s in uploads] == ["faostat-api-inputs"]
-    assert uploads[0]["with"]["retention-days"] == 1
+    assert uploads[0]["if"] == "${{ !cancelled() }}"  # a failed fetch still hands over status.json
     downloads = [
         s for s in jobs["build"]["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact@")
     ]
     assert [s["with"]["name"] for s in downloads] == ["faostat-api-inputs"]
+
+
+def test_a_failed_api_fetch_never_blocks_the_build_and_the_absence_is_visible():
+    """The bulk archives are the reference input (ADR 0007): the build runs when fetch-api fails or is
+    skipped, finds no artefact without failing, and says so in the job summary; the source lock carries it."""
+    jobs = load(DATA_RELEASE)["jobs"]
+    build = jobs["build"]
+    assert build["needs"] == "fetch-api"
+    assert build["if"] == "${{ !cancelled() }}"
+    steps = {s.get("name"): s for s in build["steps"]}
+    assert steps["Take the API inputs"]["continue-on-error"] is True
+    say = steps["Say whether the API inputs reached the build"]
+    assert say["env"]["FETCH_API_RESULT"] == "${{ needs.fetch-api.result }}"
+    assert "$GITHUB_STEP_SUMMARY" in say["run"] and "api_status" in say["run"]
+    # the later jobs depend on the build alone, so a skipped fetch cannot gate them differently
+    assert jobs["draft"]["needs"] == "build"
+    text = DATA_RELEASE.read_text(encoding="utf-8")
+    assert "secrets." not in text.split("  build:")[1]  # no credential reaches the build
+
+
+def test_the_fetch_job_checks_the_config_input_before_it_uses_a_credential():
+    steps = load(DATA_RELEASE)["jobs"]["fetch-api"]["steps"]
+    names = [s.get("name") for s in steps]
+    assert names.index("Check the config input before any credential is used") < names.index(API_FETCH_STEP)
 
 
 @pytest.mark.parametrize(
@@ -653,8 +677,8 @@ def test_the_fetch_job_reads_only_sets_no_url_and_hands_on_an_artefact_the_build
     [
         (
             "data-release.yml",
-            "      - run: uv sync --locked --project pipeline\n      # Ping",
-            "      - run: echo ${{ secrets.FAOSTAT_PASSWORD }}\n      # Ping",
+            "      # Ping, then the domain",
+            "      - run: echo ${{ secrets.FAOSTAT_PASSWORD }}\n      # Ping, then the domain",
             "not only in the one fetch step",
         ),
         (
