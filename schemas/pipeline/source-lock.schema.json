@@ -5,31 +5,83 @@
   "description": "What one data-release build read and wrote (M6-06, D-138). A pipeline record for the owner's review, not an app contract. Nothing in it is inferred: a value the source does not state is null.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["lock_version", "release_id", "generated_at_utc", "git_commit", "config", "catalogue", "sources", "manifest_sha256", "package"],
+  "required": [
+    "lock_version",
+    "release_id",
+    "generated_at_utc",
+    "git_commit",
+    "config",
+    "catalogue",
+    "sources",
+    "manifest_sha256",
+    "package"
+  ],
   "properties": {
-    "lock_version": { "const": 1 },
-    "release_id": { "type": "string", "pattern": "^\\d{4}-\\d{2}-[a-z0-9]+(-[a-z0-9]+)*$" },
-    "generated_at_utc": { "$ref": "#/$defs/utc" },
-    "git_commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+    "lock_version": {
+      "const": 1
+    },
+    "release_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "generated_at_utc": {
+      "$ref": "#/$defs/utc"
+    },
+    "git_commit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$"
+    },
     "config": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "sha256"],
+      "required": [
+        "path",
+        "sha256"
+      ],
       "properties": {
-        "path": { "type": "string", "pattern": "^config/releases/[A-Za-z0-9._-]+\\.yaml$" },
-        "sha256": { "$ref": "#/$defs/sha256" }
+        "path": {
+          "type": "string",
+          "pattern": "^config/releases/[A-Za-z0-9._-]+\\.yaml$"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
       }
     },
     "catalogue": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "additionalProperties": false,
-      "required": ["date", "url", "retrieved_at_utc", "bytes", "sha256"],
+      "required": [
+        "date",
+        "url",
+        "retrieved_at_utc",
+        "bytes",
+        "sha256"
+      ],
       "properties": {
-        "date": { "type": "string" },
-        "url": { "type": "string", "pattern": "^https://" },
-        "retrieved_at_utc": { "$ref": "#/$defs/utc" },
-        "bytes": { "type": "integer", "minimum": 1 },
-        "sha256": { "$ref": "#/$defs/sha256" }
+        "date": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "retrieved_at_utc": {
+          "$ref": "#/$defs/utc"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
       }
     },
     "sources": {
@@ -38,33 +90,143 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["source_release_id", "kind", "url", "vintage", "retrieved_at_utc", "file", "bytes", "sha256"],
+        "required": [
+          "source_release_id",
+          "kind",
+          "url",
+          "vintage",
+          "retrieved_at_utc",
+          "file",
+          "bytes",
+          "sha256"
+        ],
         "properties": {
-          "source_release_id": { "type": "string", "minLength": 1 },
-          "kind": { "enum": ["data", "labels_fr", "structure", "boundary"] },
-          "url": { "type": "string", "pattern": "^https://" },
-          "vintage": { "type": ["string", "null"], "minLength": 1 },
-          "retrieved_at_utc": { "type": ["string", "null"] },
-          "file": { "type": "string", "minLength": 1 },
-          "bytes": { "type": "integer", "minimum": 1 },
-          "sha256": { "$ref": "#/$defs/sha256" }
+          "source_release_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "data",
+              "labels_fr",
+              "structure",
+              "boundary"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "vintage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "retrieved_at_utc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "retrieval": {
+            "enum": [
+              "bulk"
+            ],
+            "description": "How the file was retrieved: the bulk download. API retrievals are listed in api_inputs."
+          }
         }
       }
     },
-    "manifest_sha256": { "$ref": "#/$defs/sha256" },
+    "manifest_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
     "package": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "bytes", "sha256"],
+      "required": [
+        "name",
+        "bytes",
+        "sha256"
+      ],
       "properties": {
-        "name": { "type": "string", "pattern": "^data-.+\\.tar\\.zst$" },
-        "bytes": { "type": "integer", "minimum": 1 },
-        "sha256": { "$ref": "#/$defs/sha256" }
+        "name": {
+          "type": "string",
+          "pattern": "^data-.+\\.tar\\.zst$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "api_inputs": {
+      "type": "array",
+      "description": "Files retrieved through the FAOSTAT API (docs/adr/0007-faostat-api.md). Never a credential, token, or header.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "retrieval",
+          "endpoint",
+          "query",
+          "retrieved_at_utc",
+          "bytes",
+          "sha256",
+          "file"
+        ],
+        "properties": {
+          "retrieval": {
+            "const": "api"
+          },
+          "endpoint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "query": {
+            "type": "string"
+          },
+          "retrieved_at_utc": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       }
     }
   },
   "$defs": {
-    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" }
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "utc": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    }
   }
 }

@@ -137,3 +137,14 @@ Fonts are the system's and every asset is local: the CSS names no web font or ou
 ## Data rights and third-party notices
 
 The per-dataset review of the M6 candidate is in `docs/LICENCE_REGISTER.md`, "M6-03 publication review". The built site's code notices are `dist/THIRD_PARTY_NOTICES.txt` (D-135).
+
+## FAOSTAT API credentials (ADR 0007, D-145)
+
+The pipeline can read FAOSTAT through its API with the owner's developer credentials. They are two GitHub secrets, **`FAOSTAT_USERNAME`** and **`FAOSTAT_PASSWORD`**, held in a dedicated environment, **`faostat-api`** (deployments from `main` only, no required reviewer, no other secrets; created and filled by the owner, who also removed them from `github-pages`). Rules, each held by a test:
+
+- Only the `fetch-api` job of `data-release.yml` ("Fetch FAOSTAT inputs (API)", `contents: read`, no `url:`) uses the environment, and only its one fetch step reads the secrets, through `env:`. Never a command-line argument, input, output, or artefact. `deploy.yml` and the `github-pages` environment hold no reference to either (`pipeline/tests/test_workflows.py`).
+- In the pipeline the credentials come from the environment only. The password is sent only in the form body of `POST auth/login`; tokens stay in memory. Nothing logs the username, password, tokens, headers, or bodies; httpx and httpcore request logging is off; error messages carry the method, path, and status only; the runner masks the token (`::add-mask::`). No credential or token enters the cache, source lock, manifest, change log, QA report, or `dist/`.
+- Without the credentials (local runs, pull-request CI, forks) `fetch faostat --api` exits with a message, and the bulk path works as before.
+- `scripts/security_scan.py` finds a literal value after the two names, JSON web tokens, and `Authorization: Bearer` values in tracked files, logs, and `dist/` (`pipeline/tests/test_security_scan.py`, with fake credentials and a fake token).
+- Never commit a screenshot, PDF, or capture of the Developer Portal that shows a token or an identity.
+- The Pages environment still holds no secrets (`docs/DEPLOYMENT.md`).

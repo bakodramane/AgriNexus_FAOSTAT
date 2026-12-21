@@ -72,6 +72,14 @@ SECRET_RULES = [
     _rule("npm registry auth", r"_authToken\s*=\s*(?!\$\{)\S{8,}", "_authtoken"),
     _rule("JSON web token", r"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}", "eyj"),
     _rule("Bearer token", r"(?i)\bbearer\s+([A-Za-z0-9._\-+/=]{20,})", "bearer", 1),
+    # The FAOSTAT API credentials (docs/SECURITY.md): the names are fine, a literal value after them is not. A
+    # reference such as ${{ secrets.X }}, $X, ${X}, <placeholder>, or an empty value is not a value.
+    _rule(
+        "FAOSTAT API credential",
+        r"\bFAOSTAT_(?:USERNAME|PASSWORD)\b['\"]?\s*[:=]\s*['\"]?(?![\s$<'\"{(]|\.\.\.|\*\*\*)([^\s'\"]{3,})",
+        "faostat_",
+        1,
+    ),
     _rule("Password in a URL", r"\b[a-z][a-z0-9+.\-]{1,20}://[^/\s:@'\"<>{}]+:[^/\s:@'\"<>{}$]+@", "://"),
     _rule("Storage account key", r"AccountKey=[A-Za-z0-9+/=]{40,}", "accountkey="),
     # Names such as client_secret or aws_secret_access_key, which the upstream word boundary misses.

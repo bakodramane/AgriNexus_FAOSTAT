@@ -70,6 +70,16 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["fr"],
         help="read only the code lists of the archive in this language (by range requests)",
     )
+    fetch.add_argument(
+        "--api",
+        action="store_true",
+        help="faostat only: use the FAOSTAT API with the developer credentials in FAOSTAT_USERNAME and "
+        "FAOSTAT_PASSWORD (with --ping, --catalogue, or --domain)",
+    )
+    fetch.add_argument("--ping", action="store_true", help="with --api: GET ping (no credentials needed)")
+    fetch.add_argument(
+        "--series", action="append", help="with --api --domain: only this series id (repeatable)"
+    )
     fetch.add_argument("--data-dir", type=Path, help="data directory (default: AGRINEXUS_DATA_DIR or ./data)")
 
     release = sub.add_parser("release", help="build a release directory (manifest, catalogue, shards)")
@@ -319,6 +329,19 @@ def _fetch(args: argparse.Namespace) -> int:
         return _fetch_boundaries(data_dir)
     if args.source == "unicef_jme":
         return _fetch_unicef(args, data_dir)
+    if args.api:
+        from agrinexus import faostat_api
+
+        if not (args.ping or args.catalogue or args.domain):
+            print(json.dumps({"status": "error", "reason": "--api needs --ping, --catalogue, or --domain"}))
+            return EXIT_SOURCE_PROBLEM
+        return faostat_api.run_cli(
+            ping=args.ping,
+            catalogue=args.catalogue,
+            domains=args.domain,
+            series_ids=args.series,
+            data_dir=data_dir,
+        )
     if args.catalogue:
         source = registry.faostat()
         try:

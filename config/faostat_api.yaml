@@ -1,0 +1,16 @@
+# Code mapping between the bulk archives (and this repository's series register) and the FAOSTAT API
+# (docs/adr/0007-faostat-api.md). The Developer Portal's example uses element 2510 for wheat production while the
+# bulk archives and the register use 5510, so no offset is assumed. An entry is added here only when it has been read
+# from the API's own code-list or dimension endpoints, with the endpoint and the date, and tested against the bulk
+# archive for every element in the release (pipeline/tests/test_faostat_api.py, agrinexus reconcile stratum).
+#
+# STATUS: UNVERIFIED. No code-list endpoint has been read (the API documentation tab has not been exported, and
+# the host was reachable from the build environment only for `ping`). Until `element` holds every element code
+# of the release, `agrinexus fetch faostat --api --domain D` refuses to query rather than guess.
+version: 1
+status: unverified
+source: null        # the API endpoint the codes were read from
+read_on: null       # date, YYYY-MM-DD
+element: {}         # bulk element code -> API element code, for example '5510': '2510' (illustration, not a fact)
+area: {}            # bulk area code -> API area code; empty means "the same code", once checked
+item: {}            # bulk item code -> API item code; empty means "the same code", once checked

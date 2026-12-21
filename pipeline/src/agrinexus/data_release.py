@@ -166,6 +166,7 @@ def _entry(
         "file": name or path.name,
         "bytes": path.stat().st_size,
         "sha256": expected_sha256,
+        "retrieval": "bulk",
     }
 
 
@@ -246,6 +247,32 @@ def lock_catalogue(data_dir: Path) -> dict[str, Any] | None:
     }
 
 
+def _api_inputs(data_dir: Path) -> dict[str, Any]:
+    """The files fetched through the FAOSTAT API, each re-hashed: endpoint, query, time, size, SHA-256."""
+    from agrinexus import faostat_api
+
+    receipts = faostat_api.read_receipts(data_dir)
+    if not receipts:
+        return {}
+    entries = []
+    for r in receipts:
+        path = faostat_api.cache_dir(data_dir) / r.file
+        if not path.is_file() or sha256_of(path) != r.sha256:
+            raise Refused(f"API input {r.file} is missing or differs from its receipt")
+        entries.append(
+            {
+                "retrieval": "api",
+                "endpoint": r.endpoint,
+                "query": r.query,
+                "retrieved_at_utc": r.retrieved_at_utc,
+                "bytes": r.bytes,
+                "sha256": r.sha256,
+                "file": r.file,
+            }
+        )
+    return {"api_inputs": entries}
+
+
 def write_lock(
     out: Path,
     *,
@@ -268,6 +295,7 @@ def write_lock(
         },
         "catalogue": lock_catalogue(data_dir),
         "sources": lock_sources(manifest, data_dir),
+        **_api_inputs(data_dir),
         "manifest_sha256": sha256_of(manifest_path),
         "package": {k: package[k] for k in ("name", "bytes", "sha256")},
     }

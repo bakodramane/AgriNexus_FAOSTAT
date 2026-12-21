@@ -729,3 +729,62 @@ def reconcile_trade(
         "mismatches": len(problems),
         "examples": problems[:10],
     }
+
+
+# -- the API against the bulk archive (ADR 0007) -----------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SourceRow:
+    """One observation as a source states it, in bulk-archive codes (API codes are mapped back first)."""
+
+    area: str
+    item: str
+    element: str
+    period: str
+    value: str | None  # the raw string, exactly as published; None only when the source gives none
+    flag: str | None
+    unit: str | None
+
+    @property
+    def key(self) -> tuple[str, str, str, str]:
+        return (self.area, self.item, self.element, self.period)
+
+
+def reconcile_api(
+    bulk: Iterable[SourceRow],
+    api: Iterable[SourceRow],
+    *,
+    seed: int,
+    per_stratum: int = PER_STRATUM,
+) -> dict[str, object]:
+    """Compare a seeded sample of the bulk rows (stratified by element) with the API's rows for the same keys.
+
+    Values (the raw strings, so a censored ``<2.5`` must match exactly), flags, units, and periods must agree.
+    A row the API lacks, or an API row whose value is empty where the bulk's is not, is a mismatch. Missing
+    stays missing: an empty value on both sides agrees. Nothing is resolved silently: every mismatch is listed
+    for the owner as a QA error.
+    """
+    by_key = {r.key: r for r in api}
+    strata: dict[str, list[int]] = {}
+    rows = list(bulk)
+    for i, r in enumerate(rows):
+        strata.setdefault(f"element:{r.element}", []).append(i)
+    mismatches: list[dict[str, object]] = []
+    sample = draw(strata, seed, per_stratum)
+    for i in sample:
+        want = rows[i]
+        got = by_key.get(want.key)
+        if got is None:
+            mismatches.append({"key": want.key, "field": "row", "bulk": "present", "api": "absent"})
+            continue
+        for field in ("value", "flag", "unit"):
+            a, b = getattr(want, field), getattr(got, field)
+            if (a or None) != (b or None):
+                mismatches.append({"key": want.key, "field": field, "bulk": a, "api": b})
+    return {
+        "checked": len(sample),
+        "strata": {name: len(members) for name, members in sorted(strata.items())},
+        "mismatches": mismatches,
+        "ok": not mismatches,
+    }

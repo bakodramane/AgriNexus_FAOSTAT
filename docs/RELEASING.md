@@ -92,3 +92,9 @@ The outputs are in `<folder>/out/`. `--previous` takes a release folder, a `mani
 ## Size and time on a GitHub runner
 
 See `docs/PROJECT_STATUS.md`, "M6-06", for the figures from the local dry run and what has not been verified on a runner.
+
+## The FAOSTAT API route (ADR 0007, D-145)
+
+`data-release` has a first job, **"Fetch FAOSTAT inputs (API)"** (`fetch-api`), that runs in the `faostat-api` environment. GitHub therefore lists every run as a deployment to `faostat-api` (the job sets no `url:`). It signs in with `FAOSTAT_USERNAME` and `FAOSTAT_PASSWORD`, runs the ping and fetches the domain catalogue in English and French through the API, and hands the files to `build` as the one-day artefact `faostat-api-inputs`. The bulk archives remain the reference input and are fetched in `build` as before. The source lock records each API file under `api_inputs` (endpoint, query, retrieval time, size, SHA-256; never a credential or token), and marks each bulk file `retrieval: bulk`.
+
+Per-series API queries and the API-versus-bulk reconciliation wait for the verified element-code mapping (`config/faostat_api.yaml`) and the API documentation export (ADR 0007). **First live check:** the owner dispatches `data-release` as a dry run for `-21` from `main`; its log must show the ping and the catalogue fetch passing and no secret.
