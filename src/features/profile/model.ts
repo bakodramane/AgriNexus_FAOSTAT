@@ -27,6 +27,7 @@ const FIXED: Record<Exclude<SectionKey, 'crops' | 'livestock'>, string[]> = {
     // series the release lacks are left out, and a section with none says so.
     'faostat.fs.21025.6121',
     'faostat.fs.21041.6121',
+    'faostat.fs.21026.6121',
     'faostat.fs.210250.6132',
     'faostat.fs.21043.6121',
   ],

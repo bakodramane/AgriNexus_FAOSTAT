@@ -260,8 +260,8 @@ def test_release_21_is_the_20_config_without_the_unicef_feed():
     assert "sdmx_sources" not in ours
     assert ours["domains"] == prev["domains"]
     assert not [s for s in ours["series"] if s.startswith("unicef_jme.")]
-    # Plus FAOSTAT's own SDG 2.2.1 and 2.2.2 series, which take over the views (D-144).
-    added = ["faostat.fs.21025.6121", "faostat.fs.21041.6121"]
+    # Plus FAOSTAT's own SDG 2.2.1, 2.2.2, and wasting series, which take over the views (D-144).
+    added = ["faostat.fs.21025.6121", "faostat.fs.21041.6121", "faostat.fs.21026.6121"]
     assert sorted(ours["series"]) == sorted(
         [s for s in prev["series"] if not s.startswith("unicef_jme.")] + added
     )

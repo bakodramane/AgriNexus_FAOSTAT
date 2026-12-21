@@ -267,6 +267,18 @@
    "first_period": "2000",
    "last_period": "2024",
    "distinct_periods": 25
+  },
+  {
+   "series_id": "faostat.fs.21026.6121",
+   "item_label": "Percentage of children under 5 years affected by wasting (percent)",
+   "element_label": "Value",
+   "rows": 1650,
+   "units": [
+    "%"
+   ],
+   "first_period": "2000",
+   "last_period": "2024",
+   "distinct_periods": 25
   }
  ],
  "problems": []
