@@ -26,10 +26,9 @@ Source: an export of the Developer Portal's **Welcome** tab, captured 21 April 2
 
 The Developer Portal's **API documentation** tab has not been exported (owner action 25). Until it is, these are **unknown and not assumed anywhere in the code**:
 
-- the sign-in response's field names (the client tries `access_token`, `accessToken`, `AccessToken`, `token`, `id_token` and, if none matches, reports the key *names* only);
 - the refresh-token call (the client signs in again, 5 minutes before expiry and on a 401, instead);
 - the shape of `groupsanddomains` and `data` responses, paging, page-size limits, output formats, and any rate limit (the client backs off on 408, 425, 429, 5xx, and honours `Retry-After`; no request interval is assumed);
-- the documented error codes and the code-list or dimension endpoints.
+- the documented error codes.
 
 ### What public community code shows (read 21 December 2026)
 
@@ -40,6 +39,12 @@ These are **community code, not FAO documentation**. The Python package `faostat
 - `GET {lang}/data/{domain}` with the dimension filters plus `show_codes`, `show_unit`, `show_flags`, `show_notes`, `null_values`, `limit`, `offset`, `output_type=objects` (response `metadata.dsd` and `data`).
 
 The R package `FAOSTAT` (CRAN) was not read: `cran.r-project.org` is outside this environment's network policy. Neither package is evidence for the element-code mapping; the mapping stays `unverified`.
+
+### Read live (dry run 50812255617, 21 December 2026; key names and code lists, no values of any credential)
+
+- **Sign-in response** (key names only): `AuthenticationResult.{AccessToken, ExpiresIn, IdToken, RefreshToken, TokenType}` and `ChallengeParameters`. The client reads `AuthenticationResult.AccessToken` explicitly and takes the refresh time from `AuthenticationResult.ExpiresIn` (seconds; the stated 60 minutes when it is missing or not a number). A reply without the access token is an error that lists key names, so a change of shape is visible. The refresh token is not used.
+- **Code lists:** `GET {lang}/dimensions/{domain}` lists each domain's own dimensions (`area`, `element`, `item`, `year`, and for some domains `year3`, `month`, `source`, `release`, `yearwca`, `censusyear`; ET has no `item`), and `GET {lang}/codes/{dimension}/{domain}` returns `data[]` with `code`, `label`, and `aggregate_type`. The 164 saved files are the evidence behind `config/faostat_api.yaml`.
+- **Codes:** area codes are FAO's own and equal the bulk codes in every domain (labels differ only for Nauru, "Naoero" in the API, and WCAD's API list has no regional aggregates). Item codes are equal in most domains; FS, CAHD, and SDGB differ. **Element codes differ for the same measure** (bulk 5312, 5412 against API 2312, 2413), and several bulk elements share one label that the API lists once (bulk FS 6121, 6123, 6128, and 6132 are all "Value" against the API's 6120; QCL 5111 and 5112 are both "Stocks" against 2111), so a label cannot tell them apart. `scripts/api_code_mapping.py` maps an element only on a unique label match (and QCL 5510 on the Developer Portal's own example), and lists every other one under `unmapped_elements` with its reason. **The mapping stays `unverified`:** it becomes `verified` only when the API's values equal the bulk values for a sample, which needs the data route. The probe now saves up to two data samples per domain (`probe_data_*.json`) so that the next dry run shows the data route's shape.
 
 ### The probe
 

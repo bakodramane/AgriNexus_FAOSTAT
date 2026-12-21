@@ -602,7 +602,7 @@ export const en = {
       exampleIntro: 'Sign in, then request wheat production for Italy in 2022: domain QCL, area 106, item 15, element 2510 as in the portal’s example. Element codes in the API can differ from those in the bulk files, so confirm them in the query builder.',
       stepSignIn: 'Sign in with the e-mail address and password of your developer account:',
       signInLabel: 'Sign-in request',
-      stepData: 'Request the data with the access token that the sign-in returns:',
+      stepData: 'Request the data with the access token that the sign-in returns, in the reply field AuthenticationResult.AccessToken:',
       dataLabel: 'Data request',
       tokenNote: 'An access token lasts 60 minutes. Replace each placeholder in angle brackets with your own value, and keep your token private.',
       librariesHeading: 'Community libraries',
