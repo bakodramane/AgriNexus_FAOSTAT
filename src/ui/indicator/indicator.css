@@ -3,8 +3,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0.75rem 1.5rem;
-  margin: 1rem 0;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-4) 0;
 }
 
 .indicator__controls select,
@@ -17,7 +17,7 @@
 .indicator__controls label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
   font-weight: 600;
   min-width: 0;
   max-width: 100%;
@@ -26,7 +26,7 @@
 .indicator__provenance,
 .indicator__definition {
   max-width: 70ch;
-  margin: 0.5rem 0;
+  margin: var(--space-2) 0;
 }
 
 .indicator__provenance {
@@ -47,9 +47,9 @@
 .indicator fieldset label {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   min-height: 2.75rem;
-  margin-right: 1rem;
+  margin-right: var(--space-4);
   font-weight: 400;
 }
 
@@ -60,12 +60,12 @@
 .indicator__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .indicator__buttons button,
 .indicator__trend > button {
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--muted);
@@ -99,8 +99,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  margin: 0.5rem 0 1rem;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-2) 0 var(--space-4);
 }
 
 .indicator__period label {
@@ -120,18 +120,12 @@
 }
 
 .indicator__period button {
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--border-strong, var(--muted));
   border-radius: var(--radius-sm);
   cursor: pointer;
-}
-
-.indicator__period button[aria-pressed='true'] {
-  color: var(--bg);
-  background: var(--fg);
-  border-color: var(--fg);
 }
 
 .indicator__period button:disabled {
@@ -142,7 +136,7 @@
 .indicator__playback {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .indicator__period-kind {
@@ -159,7 +153,7 @@
 }
 
 .indicator__acute {
-  margin-top: 2rem;
+  margin-top: var(--space-8);
   max-width: 70ch;
 }
 
@@ -180,7 +174,7 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: var(--space-2) var(--space-4);
 }
 .indicator__status {
   color: var(--text-secondary, inherit);
@@ -190,7 +184,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.5rem;
+  gap: var(--space-1) var(--space-2);
 }
 .indicator__compare-picks select {
   min-width: 0;

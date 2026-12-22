@@ -8,22 +8,22 @@
 }
 
 .catalogue__banner {
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--muted);
   border-left: 4px solid var(--link);
   border-radius: var(--radius-sm);
 }
 
 .catalogue__banner p {
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
 }
 
 .catalogue__error {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border: 2px solid var(--fg);
   border-radius: var(--radius-sm);
 }
@@ -37,7 +37,7 @@
 .catalogue__group-switch {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -45,19 +45,12 @@
 .catalogue__btn {
   font: inherit;
   min-height: 2.75rem;
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem var(--space-3);
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--muted);
   border-radius: var(--radius-sm);
   cursor: pointer;
-}
-
-.catalogue__tab[aria-pressed='true'],
-.catalogue__btn[aria-pressed='true'] {
-  color: var(--bg);
-  background: var(--fg);
-  border-color: var(--fg);
 }
 
 .catalogue__tab:focus-visible,
@@ -71,8 +64,8 @@
 .catalogue__filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--muted);
   border-radius: var(--radius-sm);
 }
@@ -80,7 +73,7 @@
 .catalogue__filters label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
   font-size: var(--text-sm);
   font-weight: 600;
 }
@@ -90,7 +83,7 @@
   font: inherit;
   font-weight: 400;
   min-height: 2.5rem;
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--muted);
@@ -106,29 +99,29 @@
 .catalogue__groups {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--space-6);
 }
 
 .catalogue__group h2 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-2);
   font-size: var(--text-lg);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .catalogue__list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .catalogue__card {
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--muted);
   border-radius: var(--radius-sm);
   display: flex;
@@ -177,20 +170,20 @@
 }
 
 .catalogue__reason {
-  margin: 0.25rem 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
 }
 
 .catalogue__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  margin: 0.25rem 0 0;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
 }
 
 .catalogue__roadmap {
-  margin-top: 0.25rem;
+  margin-top: var(--space-1);
   font-size: var(--text-sm);
 }
 
@@ -202,8 +195,8 @@
 .catalogue__dl {
   display: grid;
   grid-template-columns: minmax(9rem, max-content) 1fr;
-  gap: 0.35rem 1rem;
-  margin: 0.5rem 0;
+  gap: 0.35rem var(--space-4);
+  margin: var(--space-2) 0;
 }
 
 .catalogue__dl dt {
@@ -228,11 +221,11 @@
 
 .catalogue__glossary-section {
   border-top: 1px solid var(--muted);
-  padding-top: 0.75rem;
+  padding-top: var(--space-3);
 }
 
 .catalogue__glossary-section h3 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-2);
 }
 
 .catalogue__code {
@@ -248,7 +241,7 @@
 }
 
 .gallery__header h2 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
 }
 
 .gallery__list {
@@ -258,7 +251,7 @@
 }
 
 .gallery__card {
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .gallery__card-header {
@@ -266,7 +259,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .gallery__inline-list {
@@ -282,7 +275,7 @@
   padding-left: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .gallery__inline-list li {

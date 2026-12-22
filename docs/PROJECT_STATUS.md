@@ -26,7 +26,26 @@ Brief: `docs/agent/UI_UX_IMPROVEMENT_PROMPT.md` (twelve findings, the approved c
 - **UX-01 partly done:** `src/ui/tokens.css` (approved colours and the type, spacing, radius, and shadow scales); every stylesheet now uses tokens for colours, font sizes, and radii; `tests/unit/ui/tokens.test.ts` checks contrast for every token pair in both themes and refuses raw values outside `tokens.css` and print rules. Brand and theme tokens are defined, not yet applied, so the interface looks as before.
 - **Verified in this session:** `npm run typecheck`, `npm run lint`: clean. `npx vitest run tests/unit/ui/tokens.test.ts`: 83 passed; `npx vitest run tests/unit`: 916 passed in 83 files. `npm run e2e` on the fixture release: 450 passed, 146 skipped, 0 failed. `npm run build`, `npm run size` (initial shell 175.8 KiB gzip, budget 500), `npm run check:dist` (62 files), `security_scan.py --dist dist` (0 findings): passed.
 - **Not run:** no visual check in a browser of light, dark, and forced colours after the migration (the e2e axe and forced-colours specs passed); no real-release e2e.
-- **Next:** finish UX-01 (the "Status" section of the brief lists what remains), then UX-02.
+- **Next:** UX-02 (shared components). UX-01 is finished below.
+
+## UX-01 finished (22 December 2026)
+
+Branch `claude/ux-01-tokens`; one pull request; presentation only (no statistic, flag, period, unit, source, or label changed; every `data-testid`, landmark, heading, live region, and URL parameter kept).
+
+- **Pressed toggles (D-146).** One rule in `src/app/app.css` covers every `button[aria-pressed='true']` except the stories tabs: `--on-brand` on `--brand`, a check mark before the label (`content` with an empty alternative text, so a screen reader does not read it), and weight 600. The old per-stylesheet rules that painted pressed toggles in `--fg` were removed. Under forced colours the same selector maps to Highlight and HighlightText with a 2 px border.
+- **Focus.** All focus rings were already `--focus`; the anchor ring used `currentColor` and now uses `--focus`. Rings are 3 px with a 2 px offset, so they sit on the page and never touch a brand fill; a focused pressed toggle also gets an inner 2 px ring in `--on-brand`. `--focus` against `--brand` is about 1:1, so the offset is what keeps it distinguishable: the test checks the offset and the inner ring instead of that pair.
+- **Spacing.** Padding, margin, and gap values of 4, 8, 12, 16, 24, 32, and 48 px (0.25 to 3 rem) now use `--space-1` to `--space-12` in every stylesheet outside `tokens.css` and print rules. Left raw, with a reason each in the `OFF_SCALE_ALLOWED` list of `tests/unit/ui/tokens.test.ts`: 0.05, 0.1, 0.125, 0.15, 0.2, 0.3, 0.35, 0.375, 0.4, 0.45, 0.55, 0.6, 0.65, 0.7, 0.85, 0.9, 1.2, 1.25, and 1.35 rem, and a `-1px` overlap.
+- **Tests.** `tests/unit/ui/tokens.test.ts` (114 tests) adds: `--focus` against `--surface-subtle` and `--brand-tint`; no raw on-scale spacing and no unlisted off-scale spacing in any stylesheet; every allowlisted value still used; every focus ring is `--focus` or Highlight and at least 2 px; the pressed rule, its check mark, its forced-colours mapping, and the inner ring exist; no pressed toggle is still painted in `--fg`.
+
+**Verified (commands run in this session)**
+
+- `npm run typecheck`, `npm run lint`: clean. `npx vitest run tests/unit`: 947 passed in 83 files.
+- `npm run e2e` on the fixture release (desktop and 360 px, axe included): 450 passed, 146 skipped, 0 failed; no e2e spec was edited.
+- `npm run build`, `npm run size` (initial shell 175.9 KiB gzip, against 175.8 KiB before this change and a budget of 500), `npm run check:dist` (62 files), `security_scan.py --dist dist` (0 findings).
+- **Looked at (screenshots for review only, not committed):** the overview, trade, and catalogue pages of the synthetic fixture release, light and dark, at 1280 and 360 px, in English and French, with and without forced colours (Chromium emulation): 48 images, of which I viewed light 1280 EN, dark 360 FR, forced-colours light 1280 EN, dark 1280 FR (catalogue), and forced-colours light 360 EN. The pressed toggles show brand green with a check mark in light and a light green with dark text in dark, indigo (Highlight) under forced colours, and the focus ring and inner ring show on a focused pressed toggle. At 360 px the toggles wrap onto three rows without overflow.
+- **Seen and not changed:** on the catalogue route the Share button is unstyled (it looks like a small grey box in dark mode), because `ui.css` loads only with the chart components; this predates this change (no share rule was touched). Fix with the shared Button in UX-02. The forced-colours search placeholder is maroon (pre-existing).
+- **Not run:** a screen-reader pass of the check-mark cue; a real-release e2e; the 20 px section rhythm (1.25 rem) is not migrated because it is not a step of the token scale.
+- **Next:** UX-02 (shared components), not started here.
 
 ## FAOSTAT and Natural Earth–only edition (21 December 2026; PR 1 of 3)
 

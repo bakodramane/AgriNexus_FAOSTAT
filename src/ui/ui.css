@@ -26,13 +26,13 @@
 
 .table-scroll caption {
   text-align: start;
-  padding-bottom: 0.5rem;
+  padding-bottom: var(--space-2);
   color: var(--muted);
 }
 
 .table-scroll th,
 .table-scroll td {
-  padding: 0.35rem 0.75rem 0.35rem 0.35rem;
+  padding: 0.35rem var(--space-3) 0.35rem 0.35rem;
   text-align: start;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
@@ -71,31 +71,31 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
 }
 .value-card {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   height: 100%;
   box-sizing: border-box;
 }
 .value-card__title {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
   font-size: var(--text-md);
 }
 .value-card__value {
   font-size: var(--text-2xl);
   font-weight: 600;
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
   font-variant-numeric: tabular-nums;
 }
 .value-card__facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.125rem 0.75rem;
-  margin: 0 0 0.75rem;
+  gap: 0.125rem var(--space-3);
+  margin: 0 0 var(--space-3);
   font-size: var(--text-sm);
 }
 .value-card__facts dd {
@@ -151,8 +151,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.5rem 0 0.75rem;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
 }
 
 .export-image-bar__error {
@@ -161,11 +161,11 @@
 }
 
 .reproduce-panel {
-  margin-top: 1.5rem;
+  margin-top: var(--space-6);
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
 }
 
 .reproduce-panel__summary {
@@ -176,14 +176,14 @@
 .reproduce-panel__body {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
   margin-top: 0.85rem;
 }
 
 .reproduce-panel__intro,
 .reproduce-panel__meta,
 .reproduce-panel__citation {
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
   font-size: var(--text-sm);
 }
 
@@ -200,7 +200,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .reproduce-panel__series-list {
@@ -209,7 +209,7 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .reproduce-panel__series-item {
@@ -250,10 +250,10 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--space-1);
 }
 
 .reproduce-panel__pre {
@@ -278,7 +278,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.9rem;
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
 }
 
 @media (forced-colors: active) {

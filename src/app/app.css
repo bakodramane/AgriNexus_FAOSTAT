@@ -14,14 +14,14 @@ a {
 }
 
 a:focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 .shell {
   max-width: 60rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: var(--space-6) var(--space-4);
 }
 
 .shell__subtitle,
@@ -30,7 +30,7 @@ a:focus-visible {
 }
 
 .shell__footer {
-  margin-top: 3rem;
+  margin-top: var(--space-12);
   font-size: var(--text-sm);
 }
 
@@ -39,7 +39,7 @@ a:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: var(--space-2) var(--space-4);
 }
 
 .shell__bar h1 {
@@ -50,7 +50,7 @@ a:focus-visible {
 .shell__theme {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .shell__lang button,
@@ -58,19 +58,12 @@ a:focus-visible {
   font: inherit;
   min-height: 2.75rem;
   min-width: 2.75rem;
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   cursor: pointer;
-}
-
-.shell__lang button[aria-pressed='true'],
-.shell__theme button[aria-pressed='true'] {
-  color: var(--bg);
-  background: var(--fg);
-  border-color: var(--fg);
 }
 
 .shell__lang button:focus-visible,
@@ -82,18 +75,12 @@ a:focus-visible {
 .shell__lite {
   font: inherit;
   min-height: 2.75rem;
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--muted);
   border-radius: var(--radius-sm);
   cursor: pointer;
-}
-
-.shell__lite[aria-pressed='true'] {
-  color: var(--bg);
-  background: var(--fg);
-  border-color: var(--fg);
 }
 
 .shell__lite:focus-visible {
@@ -102,7 +89,7 @@ a:focus-visible {
 }
 
 .shell__lite-note {
-  margin: 0.25rem 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
 }
 
@@ -120,21 +107,21 @@ a:focus-visible {
 
 .shell__search {
   position: relative;
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
   max-width: 34rem;
 }
 
 .shell__search-row {
   display: flex;
   align-items: stretch;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .shell__search input {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 2.75rem;
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem var(--space-3);
   font: inherit;
   color: var(--fg);
   background: var(--bg);
@@ -163,8 +150,8 @@ a:focus-visible {
   z-index: 30;
   left: 0;
   right: 0;
-  margin: 0.25rem 0 0;
-  padding: 0.25rem 0;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) 0;
   list-style: none;
   max-height: 20rem;
   overflow-y: auto;
@@ -178,8 +165,8 @@ a:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.5rem;
-  padding: 0.5rem 0.75rem;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
 }
 
 .shell__search-option {
@@ -238,21 +225,21 @@ a:focus-visible {
 .shell__skip:focus {
   position: static;
   display: inline-block;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 .shell__nav ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0.5rem 0 0;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .shell__nav a {
   display: inline-block;
-  padding: 0.5rem 0;
+  padding: var(--space-2) 0;
   min-height: 1.5rem;
 }
 
@@ -274,9 +261,9 @@ a:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border: 2px solid var(--fg);
   border-radius: var(--radius-sm);
 }
@@ -289,7 +276,7 @@ a:focus-visible {
 .shell__notice button {
   font: inherit;
   min-height: 2.75rem;
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--fg);
@@ -298,14 +285,14 @@ a:focus-visible {
 }
 
 .release__synthetic {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border-left: 4px solid currentColor;
 }
 
 .release__facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--space-1) var(--space-4);
 }
 
 .release__facts dt {
@@ -331,6 +318,29 @@ input[type='number'] {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
+}
+
+/*
+ * Pressed toggles (UX-01, D-146): every button that carries aria-pressed="true" takes the brand colours and
+ * two cues beside colour (WCAG 1.4.1): a check mark before the label and a heavier weight. The focus ring
+ * (--focus, 3 px) sits 2 px outside the button, so it never touches the brand fill; a focused pressed button
+ * also gets an inner ring in --on-brand. Under forced colours the rules below map the pressed state to
+ * Highlight and HighlightText. Stories tabs keep their own outline cue (stories.css).
+ */
+button[aria-pressed='true']:not(.stories__tab) {
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--brand);
+  font-weight: 600;
+}
+
+button[aria-pressed='true']:not(.stories__tab)::before {
+  content: '\2713\00a0';
+  content: '\2713\00a0' / '';
+}
+
+button[aria-pressed='true']:not(.stories__tab):focus-visible {
+  box-shadow: inset 0 0 0 2px var(--on-brand);
 }
 
 select:focus-visible,
@@ -370,9 +380,7 @@ fieldset {
     outline-offset: 2px !important;
   }
 
-  .shell__lang button[aria-pressed='true'],
-  .shell__theme button[aria-pressed='true'],
-  .shell__lite[aria-pressed='true'],
+  button[aria-pressed='true']:not(.stories__tab),
   .shell__search-option--active,
   .shell__search-option:hover {
     forced-color-adjust: none;

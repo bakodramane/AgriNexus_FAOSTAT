@@ -1,6 +1,6 @@
 .api-promo {
-  margin-top: 2rem;
-  padding-top: 1rem;
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--muted);
   max-width: 60rem;
 }
@@ -37,6 +37,6 @@
 }
 
 .api-promo__disclaimer {
-  margin-top: 1rem;
+  margin-top: var(--space-4);
   font-size: var(--text-sm);
 }

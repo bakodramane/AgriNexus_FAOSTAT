@@ -83,10 +83,10 @@ Observation status (official, estimated, imputed, missing, censored) is a neutra
 
 | Package | State | Evidence |
 |---|---|---|
-| UX-01 | **Partly done.** `src/ui/tokens.css` holds the approved colours (D-146) and the type, spacing, radius, and shadow scales; every stylesheet uses tokens for colours, font sizes, and radii; `tests/unit/ui/tokens.test.ts` (83 tests) checks contrast in both themes and refuses raw values. The brand and theme tokens are defined and **not yet applied** to any element. | typecheck, lint, unit tests (916 passed), e2e on fixtures (450 passed, 146 skipped), build, size (175.8 KiB gzip), `check:dist`, `security_scan.py --dist` (0 findings) |
+| UX-01 | **Done (PR for UX-01, 22 December 2026).** `src/ui/tokens.css` holds the approved colours (D-146) and the scales. Every `aria-pressed` toggle (language, theme, low-bandwidth, map switch, period, catalogue tabs, and the rest; not the stories tabs, which keep their outline cue) takes `--brand` and `--on-brand`, a check mark, and a heavier weight, and maps to Highlight and HighlightText under forced colours. Padding, margin, and gap on the 4 px scale use `--space-*`; the off-scale values left raw are an explicit allowlist in `tests/unit/ui/tokens.test.ts`. Every focus ring is `--focus` (Highlight when forced), 3 px, offset 2 px. `tokens.test.ts` has 114 tests. `--brand-tint` and the theme accents are defined and not yet applied (UX-04); there is no primary-button class yet (UX-02). | typecheck, lint, unit tests (947 passed), e2e on fixtures (450 passed, 146 skipped, no spec edited), build, size (175.9 KiB gzip), `check:dist`, `security_scan.py --dist` (0 findings); screenshots of 48 combinations reviewed, not committed |
 | UX-02 to UX-11 | Not started. | — |
 
-**What remains for UX-01:** apply `--brand`, `--on-brand`, and `--brand-tint` to the pressed state of the language, theme, and low-bandwidth toggles and to primary buttons; replace remaining raw `px` spacing and `rem` paddings in feature stylesheets with `--space-*` where they match the 4 px scale; check light, dark, and forced colours at 1280 px and 360 px in EN and FR; record evidence in `docs/PROJECT_STATUS.md`.
+**Left for later packages:** a primary-button class (UX-02), `--brand-tint` and the theme accents on navigation, page titles, and cards (UX-04), and the unstyled Share button on pages that do not load `ui.css` (the catalogue route; found in the UX-01 screenshots, fix in UX-02).
 
 ## Work packages
 
