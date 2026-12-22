@@ -1,6 +1,7 @@
 // The app shell (UX-03): the one-row sticky header, the nine-item navigation and its "Menu" disclosure,
 // focus order, focus never hidden under the sticky header (WCAG 2.4.11), the Settings menu, print, and
 // forced colours. Fixture release; each test sets its own viewport.
+import type { Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
 import { openSettings } from './shell';
@@ -129,26 +130,56 @@ test('when the items do not fit, they sit in a Menu disclosure in the same order
   await expect(toggle).toBeFocused();
 });
 
-test('at 1024 px English fits on one row and French uses the Menu; switching language switches the layout without a reload', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 720 });
+// The row is flat when its natural width fits the band and the Menu when it does not (D-151). These checks do
+// not assume a font: they read the width the page itself measures (the probe, a hidden copy of the row), then
+// size the window so that the band is 24 px wider or narrower than that.
+const SHELL_PADDING = 32; // 16 px each side of the band
+const MAX_BAND = 1280; // the band is at most 80rem wide
+
+async function neededWidth(page: Page, lang: 'en' | 'fr') {
+  await page.goto(`./#/overview?v=1&lang=${lang}`);
+  await expect(page.getByTestId('share-link')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', lang);
+  return page.evaluate(() => (document.querySelector('.shell__nav-probe ul') as HTMLElement).getBoundingClientRect().width);
+}
+
+for (const lang of ['en', 'fr'] as const) {
+  test(`${lang}: flat when the band is 24 px wider than the row needs, the Menu when it is 24 px narrower`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const needed = await neededWidth(page, lang);
+    const nav = page.getByRole('navigation', { name: 'Modules' });
+    if (lang === 'en') expect(needed + 24, 'English must be able to fit in the widest band').toBeLessThanOrEqual(MAX_BAND);
+    if (needed + 24 <= MAX_BAND) {
+      await page.setViewportSize({ width: Math.ceil(needed) + 24 + SHELL_PADDING, height: 720 });
+      await expect(page.getByTestId('nav-toggle')).toHaveCount(0);
+      await expect(nav.getByRole('link')).toHaveCount(9);
+      const tops = await nav.getByRole('link').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBe(1);
+      await expectNoAxeViolations(page);
+    }
+    await page.setViewportSize({ width: Math.max(800, Math.floor(needed) - 24 + SHELL_PADDING), height: 720 });
+    await expect(page.getByTestId('nav-toggle')).toBeVisible();
+    await expect(nav.getByRole('link')).toHaveCount(0);
+    await expectNoAxeViolations(page);
+  });
+}
+
+test('a window between the two widths: English flat, French the Menu, and switching language switches the layout with no reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const en = await neededWidth(page, 'en');
+  const fr = await neededWidth(page, 'fr');
+  test.skip(fr - en < 48, `the French row (${Math.round(fr)} px) is less than 48 px wider than the English (${Math.round(en)} px)`);
+  const band = Math.min(Math.round((en + fr) / 2), MAX_BAND);
+  await page.setViewportSize({ width: band + SHELL_PADDING, height: 720 });
   await page.goto('./#/overview?v=1&lang=en');
   const nav = page.getByRole('navigation', { name: 'Modules' });
   await expect(page.getByTestId('share-link')).toBeVisible();
-  // English needs about 1,000 px in the usual fonts, so it fits the 992 px band less the page margin only when the font is narrow;
-  // the page decides by measuring, and so does this check: the row is flat exactly when its natural width fits the band.
-  const fit = await page.evaluate(() => ({
-    needed: (document.querySelector('.shell__nav-probe ul') as HTMLElement).getBoundingClientRect().width,
-    band: (document.querySelector('.shell__nav') as HTMLElement).clientWidth,
-  }));
-  test.skip(fit.needed > fit.band, `this font is too wide for English on one row at 1024 px (${Math.round(fit.needed)} px needed, ${fit.band} px available); the Menu is correct here`);
   await expect(page.getByTestId('nav-toggle')).toHaveCount(0);
   await expect(nav.getByRole('link')).toHaveCount(9);
-  const tops = await nav.getByRole('link').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
   const flatHeight = (await nav.boundingBox())?.height;
   await expectNoAxeViolations(page);
 
-  // Switch to French in Settings: no reload, same band height, the Menu replaces the row.
+  // Switch to French in Settings: no navigation or reload, the same band height, the Menu replaces the row.
   await page.evaluate(() => ((window as unknown as { marker: string }).marker = 'same page'));
   await openSettings(page);
   await page.getByTestId('lang-fr').click();
