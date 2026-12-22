@@ -8,6 +8,7 @@ import { setThemePreference, useThemePreference } from '@/geo/scheme';
 import { saveDataRequested } from '@/ui/bandwidth';
 import { lazyModule } from '@/ui/lazyModule';
 import { Button } from '@/ui/Button';
+import { ModuleIcon } from '@/ui/icons';
 import { Menu } from '@/ui/Menu';
 import { Notice } from '@/ui/Notice';
 import { ShareButton } from '@/ui/ShareButton';
@@ -113,11 +114,19 @@ export function App() {
     update(next.state, 'push');
   };
 
-  const navList = (
+  // The flat row shows the icon on the current page only (the row has no room for nine more icons in
+  // French; D-151 measures it with that icon); the Menu has room, so each item has its own.
+  const navList = (allIcons: boolean) => (
     <ul>
       {MODULES.map((m) => (
         <li key={m}>
-          <a href={serialiseHash(switchModule(view, m, shows).state)} aria-current={m === view.module ? 'page' : undefined} onClick={(e) => onNavigate(e, m)}>
+          <a
+            href={serialiseHash(switchModule(view, m, shows).state)}
+            aria-current={m === view.module ? 'page' : undefined}
+            data-module={allIcons || m === view.module ? m : undefined}
+            onClick={(e) => onNavigate(e, m)}
+          >
+            {(allIcons || m === view.module) && <ModuleIcon module={m} />}
             {t(`modules.${m}`)}
           </a>
         </li>
@@ -215,7 +224,7 @@ export function App() {
       </header>
       <nav aria-label={t('shell.navLabel')} className="shell__nav" ref={navBand}>
         {wideNav ? (
-          navList
+          navList(false)
         ) : (
           <Menu
             className="shell__nav-menu"
@@ -227,7 +236,7 @@ export function App() {
             triggerTestId="nav-toggle"
             panelTestId="nav-panel"
           >
-            {navList}
+            {navList(true)}
           </Menu>
         )}
         {/* A hidden copy of the row, to measure how wide it needs to be; its labels are drawn from data-label, so the page holds no second copy of the text. */}
@@ -264,8 +273,9 @@ export function App() {
         )}
         {release && <PinNotice pinned={view.release} loaded={release.pointer.release_id} />}
 
-        <main className="shell__main" id="main">
-          <h1 ref={heading} tabIndex={-1}>
+        <main className="shell__main" id="main" data-module={view.module}>
+          <h1 ref={heading} tabIndex={-1} className="shell__title">
+            <ModuleIcon module={view.module} />
             {t(`modules.${view.module}`)}
           </h1>
           <ReleaseStatus state={releaseState} />

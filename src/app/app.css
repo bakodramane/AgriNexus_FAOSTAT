@@ -360,6 +360,8 @@ a:focus-visible {
 }
 
 .shell__nav {
+  --nav-icon: 1.25rem;
+  --nav-icon-gap: 0.375rem;
   box-sizing: border-box;
   max-width: 80rem;
   margin: 0 auto;
@@ -377,6 +379,7 @@ a:focus-visible {
 .shell__nav a {
   display: flex;
   align-items: center;
+  gap: var(--nav-icon-gap);
   box-sizing: border-box;
   min-height: 2.75rem;
   padding: 0 var(--space-2);
@@ -391,7 +394,16 @@ a:focus-visible {
 .shell__nav a[aria-current='page'] {
   font-weight: 700;
   background: var(--brand-tint);
-  border-bottom-color: var(--brand);
+  border-bottom-color: var(--module-accent);
+}
+
+/* The icon beside the name: the module's accent on the current page (3:1 on the brand tint, tested). */
+.shell__nav a .module-icon {
+  flex: none;
+}
+
+.shell__nav a[aria-current='page'] .module-icon {
+  color: var(--module-accent);
 }
 
 /* The hidden copy of the row that is measured: same items, gap, size, and padding as the links. */
@@ -425,8 +437,10 @@ a:focus-visible {
   content: attr(data-label);
 }
 
-.shell__nav-probe-current {
+.shell__nav-probe span.shell__nav-probe-current {
   font-weight: 700;
+  /* The current page's link carries its icon in the flat row: count it. */
+  padding-left: calc(var(--space-2) + var(--nav-icon) + var(--nav-icon-gap));
 }
 
 .shell__nav-menu {
@@ -449,6 +463,23 @@ a:focus-visible {
 
 .shell__nav-menu .menu__panel a {
   white-space: normal;
+}
+
+/* The page title: the module's icon in its accent beside the name, and a rule under both. The rule is
+   never the only cue: the name is the text and the icon sits next to it. */
+.shell__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 3px solid var(--module-accent);
+}
+
+.shell__title .module-icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--module-accent);
 }
 
 .shell__main h1:focus {
@@ -716,6 +747,16 @@ fieldset {
     background: Canvas;
     color: LinkText;
     border-bottom: 3px solid Highlight;
+  }
+
+  /* Accents become system colours: the icon is CanvasText, the rule and bar Highlight; nothing relies on them. */
+  .shell__nav a[aria-current='page'] .module-icon,
+  .shell__title .module-icon {
+    color: CanvasText;
+  }
+
+  .shell__title {
+    border-bottom-color: Highlight;
   }
 
   .wordmark__tile {

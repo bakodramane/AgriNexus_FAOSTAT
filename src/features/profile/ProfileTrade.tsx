@@ -73,7 +73,7 @@ export function ProfileTrade({ release, geoId, areaName, holdOlder, update, onAc
             const series = release.seriesById.get(id) as Series;
             return (
               <li key={id}>
-                <ValueCard series={series} release={release} geoId={geoId} latest={cards.get(id)} noValue={t('profile.noValue')} showArea={false}>
+                <ValueCard series={series} release={release} geoId={geoId} latest={cards.get(id)} noValue={t('profile.noValue')} showArea={false} module="trade">
                   <button type="button" onClick={() => update({ module: 'trade', indicator: id, period: null, changeFrom: null })}>
                     {t('profile.open', { module: t('modules.trade') })}
                   </button>

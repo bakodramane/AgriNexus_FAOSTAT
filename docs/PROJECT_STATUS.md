@@ -28,6 +28,21 @@ Brief: `docs/agent/UI_UX_IMPROVEMENT_PROMPT.md` (twelve findings, the approved c
 - **Not run:** no visual check in a browser of light, dark, and forced colours after the migration (the e2e axe and forced-colours specs passed); no real-release e2e.
 - **Next:** UX-02 (shared components). UX-01 is finished below.
 
+## UX-04 theme identity (22 December 2026)
+
+- **Done:** `data-module` on `main`, on the current nav item, and on cards that name their module; `--module-accent` in `tokens.css` resolves to the D-146 accent (Agriculture, Food security, Trade, Climate & Resources) or `--brand` (the other five). The accent is used for the current nav marker (bar and icon), the page-title rule and icon, and the card top border and icon, nowhere else (a unit test lists the selectors). Nine icons in `src/ui/icons/module.tsx` (the state icons moved to `src/ui/icons/state.tsx`); `ValueCard` takes `module` and shows `ModuleTag` (icon and name); Overview headline cards and the country profile pass it.
+- **Navigation widths (D-152, decided, reversible):** probe measured in the fixture font at 1280 px (band 1,248 px). Icon on the current item only (shipped): English 993 px, French 1,205 px, both flat. Icon on all nine items (measured by padding every probe item): English 1,201 px (flat), French 1,413 px (would be the Menu at every width up to 1,440 px). So the flat row has the icon on the current item only and the Menu has one on every item. The probe counts the current item's icon (`shell__nav-probe-current`). Labels are never dropped.
+- **Tests:** `tests/unit/theme-identity.test.tsx` (each module resolves to its accent or brand; nine icons decorative, currentColor, no text, all different; title, current nav item, and every `[data-module]` element hold their icon and name; the only selectors that read `--module-accent`; no `--theme-*` or `--module-accent` in `src/geo`, comparison colours, chart and legend files, or indicator code), `tokens.test.ts` (four accents on `--brand-tint`, both themes), `tests/e2e/theme-identity.spec.ts` (axe on all nine pages in light and dark; forced colours). No existing spec was edited.
+
+**Verified (commands run in this session)**
+
+- `npm run typecheck`, `npm run lint`: clean. `npx vitest run tests/unit`: 1027 passed in 87 files (32 new in `theme-identity.test.tsx`, 4 new token pairs).
+- `npm run e2e` (fixtures, desktop and 360 px, axe): **500 passed, 146 skipped, 0 failed**. `shell.spec.ts` and the nav-fit tests pass unchanged with the probe updated. New `theme-identity.spec.ts` (3 tests, 6 runs). Skip count 146 locally; CI to confirm.
+- `npm run build && npm run size`: initial shell **180.8 KiB gzip against 180.0 KiB on main** (UX-03 merge; +0.8 KiB; budget 500). `npm run check:dist`: 62 files. `security_scan.py --dist dist`: 0 findings.
+- **Looked at (screenshots, not committed):** Overview, Agriculture, Food security, Trade, and Climate & Resources at 1280 px (light and dark, EN) and 360 px (light, dark, forced colours, EN); the Overview cards in FR (light, dark, forced colours); the nine icons, light and dark.
+- **Not viewed or run:** the FR 1280 sheets by eye; 360 px FR; a screen-reader pass; a real release; layout-shift measurement.
+- **Next:** UX-05 (page layout and map panel), not started.
+
 ## UX-03 app shell and navigation (22 December 2026)
 
 Branch `claude/ux-03-shell`; one pull request. Presentation and structure of the header only: no statistic, flag, period, unit, source, or label changed; every nav label is as it was in EN and FR ("Build with FAOSTAT" included); every `data-testid`, landmark (banner, navigation "Modules", main), heading level, and URL parameter is kept. No new dependency or icon font.

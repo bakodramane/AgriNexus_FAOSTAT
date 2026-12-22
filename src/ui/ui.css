@@ -81,6 +81,33 @@
   height: 100%;
   box-sizing: border-box;
 }
+/* A card that names its module (data-module): the accent as a top border, with the module's icon and
+   name above the title in the same card. Without data-module the border is the plain one. */
+.value-card[data-module] {
+  border-top: 3px solid var(--module-accent);
+}
+.value-card__module {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.value-card__module .module-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--module-accent);
+}
+@media (forced-colors: active) {
+  .value-card[data-module] {
+    border-top-color: Highlight;
+  }
+  .value-card__module .module-icon {
+    color: CanvasText;
+  }
+}
 .value-card__title {
   margin: 0 0 var(--space-1);
   font-size: var(--text-md);

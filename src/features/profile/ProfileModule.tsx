@@ -392,7 +392,7 @@ function ProfileSectionView({ sectionKey, ids, candidates, latest, release, geoI
                 if (!series) return null;
                 return (
                   <li key={c.seriesId}>
-                    <ValueCard series={series} release={release} geoId={geoId} latest={latest.get(c.seriesId)} noValue={t('profile.noValue')} showArea={false}>
+                    <ValueCard series={series} release={release} geoId={geoId} latest={latest.get(c.seriesId)} noValue={t('profile.noValue')} showArea={false} module={moduleOf(series)}>
                       <button
                         type="button"
                         onClick={() => update({ module: moduleOf(series), indicator: series.series_id, period: null, changeFrom: null })}

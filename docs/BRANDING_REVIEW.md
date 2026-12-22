@@ -95,6 +95,18 @@ Additional explicit non-adoption wording on the `"Build with FAOSTAT"` hub (`bui
   - Re-check against D-148 and `R-BRAND-03`: no "FAOSTAT" in or beside the mark (the subtitle line below the name is the existing descriptive subtitle); no wreath, globe, wheat-ear circle, or laurel; no FAO or UN blue (the only colour is the brand green, `#1a5c38` light and `#7fcf9f` dark); no emblem, flag, or imitation of an institutional mark; no raster logo file (`public/` and `src/` still hold no `.svg`, `.png`, `.jpg`, `.webp`, or `.ico` image; the mark is drawn in JSX). Result: **Pass; approved by the owner, 22 December 2026.**
   - Brand link: the wordmark links to the Overview, as the first stop after the skip link. The navigation label "Build with FAOSTAT" is unchanged (owner action 13 stays open).
 
+- **UX-04 note (22 December 2026): the nine module icons (`src/ui/icons/module.tsx`) are re-checked against `R-BRAND-03`.** Each is a 20 px line drawing in `currentColor`, `aria-hidden`, with no text, drawn for this project. None uses a wreath, laurel, wheat-ear circle, globe, or any FAO or UN emblem; none contains an ear of grain.
+  - Overview: four rounded tiles.
+  - Agriculture: a sprout, a stem with two leaves.
+  - Food security: a bowl with two curls of steam.
+  - Trade: two arrows pointing opposite ways.
+  - Climate & Resources: a thermometer with two scale ticks.
+  - Compare: two columns of different height on one baseline.
+  - Country profile: a place marker.
+  - Data catalogue: a bulleted list.
+  - Build with FAOSTAT: angle brackets with a slash.
+  - Colour: the four themed icons take the D-146 accent and the other five the brand green; each sits beside the module's visible name, and under forced colours all are CanvasText. The name "Build with FAOSTAT" is unchanged (owner action 13 stays open).
+
 ---
 
 ## 5. No adoption or official-partnership claims (`R-BRAND-07`)

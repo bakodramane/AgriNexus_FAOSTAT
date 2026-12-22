@@ -149,3 +149,24 @@
     --shadow-2: none;
   }
 }
+
+/* Module identity (UX-04, D-146). An element that names its module with data-module takes that module's
+   accent as --module-accent; the four themed modules have their own, the other five use the brand green.
+   An accent is a rule, a marker, a border, or an icon colour: never text, and only ever on an element
+   that also holds the module's icon and its visible name. Data colours (maps, charts, flows) never read
+   it (D-147). */
+[data-module] {
+  --module-accent: var(--brand);
+}
+[data-module='agriculture'] {
+  --module-accent: var(--theme-agriculture);
+}
+[data-module='food-security'] {
+  --module-accent: var(--theme-food-security);
+}
+[data-module='trade'] {
+  --module-accent: var(--theme-trade);
+}
+[data-module='climate'] {
+  --module-accent: var(--theme-climate);
+}
