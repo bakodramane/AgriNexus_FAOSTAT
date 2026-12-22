@@ -40,6 +40,12 @@ export const en = {
     pinUnavailable: 'This link refers to data release {{pinned}}, which is not available. Showing release {{loaded}} instead; values may differ.',
     dismiss: 'Dismiss',
   },
+  notice: {
+    info: 'Information',
+    success: 'Success',
+    warning: 'Warning',
+    danger: 'Problem',
+  },
   data: {
     loading: 'Loading the data release…',
     retry: 'Retry',

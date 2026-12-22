@@ -4,6 +4,7 @@
 import { useId, useRef, useState } from 'react';
 import { buildShareUrl, type ViewState } from '@/core/state';
 import { useLang } from '@/i18n';
+import { Button } from './Button';
 
 export interface ShareButtonProps {
   view: ViewState;
@@ -53,14 +54,9 @@ export function ShareButton({ view, releaseId, testIdPrefix = 'share-link' }: Sh
 
   return (
     <div className="share-control" data-testid={`${testIdPrefix}-control`}>
-      <button
-        type="button"
-        className="share-control__button"
-        data-testid={testIdPrefix}
-        onClick={onShare}
-      >
+      <Button variant="secondary" data-testid={testIdPrefix} onClick={onShare}>
         {status === 'copied' ? t('share.copied') : t('share.button')}
-      </button>
+      </Button>
       <span className="visually-hidden" aria-live="polite" aria-atomic="true" data-testid={`${testIdPrefix}-status`}>
         {status === 'copied'
           ? t('share.copiedAnnouncement', { release: releaseId })

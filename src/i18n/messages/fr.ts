@@ -40,6 +40,12 @@ export const fr: Messages = {
     pinUnavailable: 'Ce lien renvoie à la publication de données {{pinned}}, qui n’est pas disponible. La publication {{loaded}} est affichée à la place\u202f; les valeurs peuvent différer.',
     dismiss: 'Fermer',
   },
+  notice: {
+    info: 'Information',
+    success: 'Succès',
+    warning: 'Attention',
+    danger: 'Problème',
+  },
   data: {
     loading: 'Chargement de la publication de données…',
     retry: 'Réessayer',

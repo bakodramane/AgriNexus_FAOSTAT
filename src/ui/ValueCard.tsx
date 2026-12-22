@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { Observation, Series } from '@/core';
 import type { LatestValue, LoadedRelease } from '@/data';
 import { formatObservationValue, useLang } from '@/i18n';
+import { Skeleton } from './Skeleton';
 import './ui.css';
 
 export interface ValueCardProps {
@@ -40,7 +41,10 @@ export function ValueCard({ series, release, geoId, latest, noValue, level = 3, 
       {latest?.status === 'error' ? (
         <p role="alert">{t('valueCard.error')}</p>
       ) : !latest || latest.status === 'loading' ? (
-        <p role="status">{t('data.loading')}</p>
+        <>
+          <p role="status">{t('data.loading')}</p>
+          <Skeleton lines={2} />
+        </>
       ) : !o ? (
         <p data-testid="card-status">{noValue}</p>
       ) : (

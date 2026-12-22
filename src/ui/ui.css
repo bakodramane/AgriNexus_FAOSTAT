@@ -109,17 +109,6 @@
   gap: 0.45rem;
 }
 
-.share-control__button {
-  min-height: 2.25rem;
-  padding: 0.3rem 0.7rem;
-  font: inherit;
-  color: var(--fg);
-  background: transparent;
-  border: 1px solid var(--muted);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
 .share-control__fallback {
   display: inline-flex;
   flex-wrap: wrap;
@@ -285,7 +274,6 @@
   .value-card,
   .reproduce-panel,
   .reproduce-panel__pre,
-  .share-control__button,
   .share-control__input,
   .reproduce-panel__url-input,
   .export-image-bar button {
@@ -313,6 +301,285 @@
   .share-control,
   .export-image-bar,
   .reproduce-panel {
+    display: none;
+  }
+}
+
+/*
+ * Shared components (UX-02). Colours, spacing, radii, and type come from tokens.css. Every interactive
+ * target is at least 2.75rem (44 px) tall. The pressed look of a toggle Button is the UX-01 rule in app.css.
+ */
+.icon {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: var(--space-1) var(--space-4);
+  font: inherit;
+  line-height: 1.25;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn--primary {
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--brand);
+  font-weight: 600;
+}
+
+.btn--secondary {
+  color: var(--fg);
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+.btn--quiet {
+  color: var(--link);
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+}
+
+.btn--secondary:hover {
+  background: var(--surface-subtle);
+}
+
+.btn--quiet:hover {
+  background: var(--surface-subtle);
+}
+
+.btn--primary:hover {
+  box-shadow: var(--shadow-1);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.menu {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.menu__panel:empty {
+  display: none;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  color: var(--fg);
+  background: var(--notice-tint);
+  border: 1px solid var(--notice-ink);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.notice--info {
+  --notice-ink: var(--info);
+  --notice-tint: var(--info-tint);
+}
+
+.notice--success {
+  --notice-ink: var(--success);
+  --notice-tint: var(--success-tint);
+}
+
+.notice--warning {
+  --notice-ink: var(--warning);
+  --notice-tint: var(--warning-tint);
+}
+
+.notice--danger {
+  --notice-ink: var(--danger);
+  --notice-tint: var(--danger-tint);
+}
+
+.notice__icon,
+.notice__word {
+  color: var(--notice-ink);
+}
+
+.notice__icon {
+  margin-block-start: var(--space-1);
+}
+
+.notice__word {
+  margin-block-start: var(--space-1);
+}
+
+.notice__body {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.notice__body > :first-child {
+  margin-top: 0;
+}
+
+.notice__body > :last-child {
+  margin-bottom: 0;
+}
+
+.notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.state-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--fg);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.state-message--error {
+  background: var(--danger-tint);
+  border-color: var(--danger);
+}
+
+.state-message__icon {
+  margin-block-start: var(--space-1);
+  color: var(--muted);
+}
+
+.state-message--error .state-message__icon {
+  color: var(--danger);
+}
+
+.state-message__body {
+  min-width: 0;
+}
+
+.state-message__title {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.state-message__text > :first-child {
+  margin-top: 0;
+}
+
+.state-message__text > :last-child {
+  margin-bottom: 0;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.skeleton__line {
+  display: block;
+  block-size: 1rem;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--surface-subtle) 25%, var(--border) 50%, var(--surface-subtle) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton__line:last-child:not(:first-child) {
+  inline-size: 60%;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton__line {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .btn--secondary,
+  .select,
+  .badge {
+    border-color: ButtonBorder;
+  }
+
+  .btn--primary {
+    border: 2px solid ButtonText;
+  }
+
+  .btn:disabled {
+    opacity: 1;
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  .notice,
+  .state-message {
+    border-color: CanvasText;
+    border-inline-start-color: CanvasText;
+  }
+
+  .notice__icon,
+  .notice__word,
+  .state-message__icon {
+    color: CanvasText;
+  }
+
+  .skeleton__line {
+    background: none;
+    border: 1px dashed GrayText;
+  }
+}
+
+@media print {
+  .skeleton {
     display: none;
   }
 }

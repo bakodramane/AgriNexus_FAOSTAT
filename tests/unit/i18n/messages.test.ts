@@ -29,6 +29,7 @@ const REQUIRED_MODULE_NAMESPACES = [
   'shell',
   'modules',
   'link',
+  'notice',
   'data',
   'language',
   'theme',
@@ -61,6 +62,7 @@ const REQUIRED_MODULE_NAMESPACES = [
 /** Short cognates, proper names, symbols, and pure-template keys allowed to match identically between EN and FR. */
 const ALLOWED_IDENTICAL_EN_FR_KEYS = new Set([
   'app.name',
+  'notice.info',
   'shell.navLabel',
   'shell.officialSuffix',
   'shell.officialLinkLabel',

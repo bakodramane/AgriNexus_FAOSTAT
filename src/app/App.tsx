@@ -7,6 +7,8 @@ import { lowBandwidthOn, type ModuleId, MODULES, releasePinStatus, type ResetKey
 import { setThemePreference, useThemePreference } from '@/geo/scheme';
 import { saveDataRequested } from '@/ui/bandwidth';
 import { lazyModule } from '@/ui/lazyModule';
+import { Button } from '@/ui/Button';
+import { Notice } from '@/ui/Notice';
 import { ShareButton } from '@/ui/ShareButton';
 import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
 import { useReleaseState } from '@/data';
@@ -276,12 +278,14 @@ function IgnoredSettings({ issues, onDismiss }: { issues: UrlIssue[]; onDismiss:
   else if (issues.some((i) => i.reason === 'unsupported_version')) message = t('link.unsupportedVersion');
   else message = t('link.ignored', { keys: [...new Set(issues.map((i) => i.key))].join(', ') });
   return (
-    <div className="shell__notice" role="alert" data-testid="link-notice">
+    <Notice
+      kind="warning"
+      role="alert"
+      data-testid="link-notice"
+      actions={<Button onClick={onDismiss}>{t('link.dismiss')}</Button>}
+    >
       <p>{message}</p>
-      <button type="button" onClick={onDismiss}>
-        {t('link.dismiss')}
-      </button>
-    </div>
+    </Notice>
   );
 }
 
@@ -295,11 +299,13 @@ function PinNotice({ pinned, loaded }: { pinned: string | null; loaded: string }
   const status = releasePinStatus(pinned, loaded, new Set([loaded]));
   if (status === 'unpinned' || status === 'current' || pinned === null || dismissed === pinned) return null;
   return (
-    <div className="shell__notice" role="alert" data-testid="pin-notice">
+    <Notice
+      kind="warning"
+      role="alert"
+      data-testid="pin-notice"
+      actions={<Button onClick={() => setDismissed(pinned)}>{t('link.dismiss')}</Button>}
+    >
       <p>{t('link.pinUnavailable', { pinned, loaded })}</p>
-      <button type="button" onClick={() => setDismissed(pinned)}>
-        {t('link.dismiss')}
-      </button>
-    </div>
+    </Notice>
   );
 }

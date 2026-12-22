@@ -207,7 +207,6 @@ const OFF_SCALE_ALLOWED: Readonly<Record<string, string>> = {
   "0.125rem": "half step (2 px): tight chip and code padding",
   "0.15rem": "tight chip and tag padding",
   "0.2rem": "tight inline-code padding",
-  "0.3rem": "compact control padding between steps 1 and 2",
   "0.35rem":
     "compact button and tab padding (5.6 px), shared by catalogue, build, and map controls",
   "0.375rem": "compact marker padding (6 px)",
@@ -216,7 +215,6 @@ const OFF_SCALE_ALLOWED: Readonly<Record<string, string>> = {
   "0.55rem": "compact card padding",
   "0.6rem": "compact row padding",
   "0.65rem": "compact card padding",
-  "0.7rem": "compact control padding",
   "0.85rem": "card inset between steps 3 and 4",
   "0.9rem": "card inset between steps 3 and 4",
   "1.2rem": "list indent for numbered notes (19 px)",
