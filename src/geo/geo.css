@@ -26,7 +26,7 @@
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--border-strong, var(--muted));
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -37,7 +37,7 @@
 
 .geo-frame__note {
   margin: 0 0 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -48,7 +48,7 @@
 }
 
 .geo-frame__switch button:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -85,11 +85,11 @@
   max-width: 16rem;
   padding: 0.25rem 0.5rem;
   transform: translate(0.75rem, 0.75rem);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   pointer-events: none;
 }
 
@@ -108,7 +108,7 @@
   margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .geo-legend li {
@@ -138,23 +138,23 @@
 /* Keyboard access (R-UX-06): the map is one tab stop with a visible outline; the focused area is
    drawn by the renderer, and its name and value are written under the map. */
 .geo-map__focus-target {
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .geo-map__focus-target:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 /* MapLibre's container clips anything outside the canvas, so the outline goes inside it. */
 .geo-map--gl .geo-map__canvas canvas:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 
 .geo-map__keys {
   margin-top: 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .geo-map__help {
@@ -212,7 +212,7 @@
 }
 
 .geo-map--gl .maplibregl-ctrl-group button:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 
@@ -230,7 +230,7 @@
   /* The zoom icons are pictures, not text: they keep their own dark-on-white colours. */
   .geo-map--gl .maplibregl-ctrl-group {
     forced-color-adjust: none;
-    background: #fff;
+    background: white;
   }
 
   .geo-map--gl .maplibregl-ctrl-group .maplibregl-ctrl-icon {

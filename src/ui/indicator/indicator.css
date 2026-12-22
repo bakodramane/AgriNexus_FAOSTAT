@@ -69,7 +69,7 @@
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -81,12 +81,12 @@
 }
 
 .geo-credits {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
 .geo-credits h3 {
-  font-size: 1rem;
+  font-size: var(--text-md);
   color: var(--fg);
 }
 
@@ -124,7 +124,7 @@
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--border-strong, var(--muted));
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -154,7 +154,7 @@
 .indicator__coverage,
 .indicator__note {
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: var(--text-md);
   max-width: 70ch;
 }
 
@@ -172,7 +172,7 @@
   display: inline-block;
   width: 0.9em;
   height: 0.9em;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   vertical-align: -0.1em;
 }
 .indicator__compare-picks ul {

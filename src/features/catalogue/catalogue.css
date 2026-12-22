@@ -11,7 +11,7 @@
   padding: 0.75rem 1rem;
   border: 1px solid var(--muted);
   border-left: 4px solid var(--link);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .catalogue__banner p {
@@ -25,7 +25,7 @@
   gap: 0.5rem 1rem;
   padding: 0.75rem 1rem;
   border: 2px solid var(--fg);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .catalogue__error p {
@@ -49,7 +49,7 @@
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -64,7 +64,7 @@
 .catalogue__btn:focus-visible,
 .catalogue__filters input:focus-visible,
 .catalogue__filters select:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -74,14 +74,14 @@
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .catalogue__filters label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -94,7 +94,7 @@
   color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   max-width: 100%;
 }
 
@@ -111,7 +111,7 @@
 
 .catalogue__group h2 {
   margin: 0 0 0.5rem;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -130,7 +130,7 @@
 .catalogue__card {
   padding: 0.75rem 1rem;
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -138,7 +138,7 @@
 
 .catalogue__card-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 
 .catalogue__badges {
@@ -149,11 +149,11 @@
 
 .catalogue__badge {
   display: inline-block;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   padding: 0.1rem 0.45rem;
   border: 1px solid var(--muted);
-  border-radius: 0.2rem;
+  border-radius: var(--radius-sm);
 }
 
 .catalogue__badge--in {
@@ -170,7 +170,7 @@
 }
 
 .catalogue__meta {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--muted);
   margin: 0;
   word-break: break-word;
@@ -178,7 +178,7 @@
 
 .catalogue__reason {
   margin: 0.25rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .catalogue__links {
@@ -186,12 +186,12 @@
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   margin: 0.25rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .catalogue__roadmap {
   margin-top: 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .catalogue__roadmap summary {
@@ -293,12 +293,12 @@
 .gallery__live {
   padding: 0.65rem 0.85rem;
   border: 1px dashed var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .gallery__live h4 {
   margin: 0 0 0.4rem;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 
 .catalogue__links a.catalogue__btn {

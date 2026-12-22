@@ -6,6 +6,7 @@ import { App } from './App';
 import { ViewStoreProvider } from './context';
 import { createViewStore } from './store';
 import { startUrlSync } from './url-sync';
+import '../ui/tokens.css';
 import './app.css';
 
 const container = document.getElementById('root');
