@@ -72,7 +72,8 @@ Pour citer, voir [Comment citer](../../README.fr.md#comment-citer).
 
 ## Changer de langue, de thème et économiser les données
 
-- **English** ou **Français**, en haut de page, change la langue. Les citations restent en anglais.
+- Le bouton **Paramètres**, en haut à droite (il indique la langue en cours, par exemple « Paramètres · FR »), ouvre la langue, le thème et le mode économie de données.
+- **English** ou **Français**, dans ce menu, change la langue. Les citations restent en anglais.
 - **Système**, **Clair** ou **Sombre** change le thème. Ce choix est mémorisé dans ce navigateur.
 - **Mode économie de données** ouvre la carte simple et ne charge les années antérieures que lorsque vous le demandez.
 

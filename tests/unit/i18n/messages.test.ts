@@ -64,6 +64,7 @@ const ALLOWED_IDENTICAL_EN_FR_KEYS = new Set([
   'app.name',
   'notice.info',
   'shell.navLabel',
+  'shell.menu',
   'shell.officialSuffix',
   'shell.officialLinkLabel',
   'modules.agriculture',

@@ -10,6 +10,8 @@ export const en = {
   shell: {
     skipToMain: 'Skip to main content',
     navLabel: 'Modules',
+    settings: 'Settings',
+    menu: 'Menu',
     moduleFailed: 'This section could not be loaded. Check your connection, then reload the page.',
     moduleError: 'This section stopped because of an error. Reload the page; if it happens again, the problem is in the application, not your connection.',
     reload: 'Reload the page',

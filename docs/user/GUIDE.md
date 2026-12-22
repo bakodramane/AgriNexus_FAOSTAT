@@ -72,7 +72,8 @@ To cite, see [How to cite](../../README.md#how-to-cite).
 
 ## Switch language, theme, and low-bandwidth mode
 
-- **English** or **Français** at the top changes the language. Citations stay in English.
+- The **Settings** button at the top right (it shows the current language, for example “Settings · EN”) opens language, theme, and low-bandwidth mode.
+- **English** or **Français** in that menu changes the language. Citations stay in English.
 - **System**, **Light**, or **Dark** changes the theme. Your choice is remembered in this browser.
 - **Low-bandwidth mode** opens the simple map and holds back earlier years until you choose **Load earlier years**.
 

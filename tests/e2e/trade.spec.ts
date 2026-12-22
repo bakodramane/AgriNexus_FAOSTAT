@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, releaseFile, serveRelease, test } from './data';
 import { expectNoAxeViolations } from './axe';
+import { openNav } from './shell';
 
 test('imports by default, the flow and measure choices, and the reporter’s own totals, with no axe violations', async ({ page }) => {
   await page.goto('./#/trade?v=1');
@@ -261,6 +262,7 @@ test('food balance: above 100 % is kept, a missing ratio is said, and it reads i
 
 test('crop thread: food security to trade to production for one area without reselecting it, and back (M3-10, R-GOAL-02)', async ({ page }) => {
   await page.goto('./#/food-security/m49:854?v=1&p=2024');
+  await openNav(page);
   await page.getByRole('link', { name: 'Trade' }).click();
   await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&p=2024/);
   await expect(page.getByTestId('values-table')).toBeVisible();

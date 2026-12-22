@@ -7,6 +7,7 @@
 import type { Download, Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { openSettings } from './shell';
 
 async function readDownloadText(download: Download): Promise<string> {
   const stream = await download.createReadStream();
@@ -18,6 +19,7 @@ async function readDownloadText(download: Download): Promise<string> {
 
 async function expectVisibleFocus(page: Page, testId: string) {
   // Move focus using keyboard Tab navigation until the target control is focused or focus it via keyboard.
+  await openSettings(page);
   const target = page.getByTestId(testId);
   await target.focus();
   // Trigger :focus-visible in Chromium by pressing Shift+Tab then Tab onto the control.
@@ -78,7 +80,8 @@ test.describe('M5-10: Theme switch, dark mode, and forced colours (P-SH-15, R-UX
     await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
     await expect(page.getByTestId('map-legend')).toBeVisible({ timeout: 20_000 });
 
-    // Default is System.
+    // Default is System (the theme switch sits in the Settings menu).
+    await openSettings(page);
     await expect(page.getByTestId('theme-system')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('theme-light')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByTestId('theme-dark')).toHaveAttribute('aria-pressed', 'false');
@@ -108,10 +111,12 @@ test.describe('M5-10: Theme switch, dark mode, and forced colours (P-SH-15, R-UX
     // Reload: dark theme persists before and after paint.
     await page.reload();
     await expect(page.getByTestId('map-legend')).toBeVisible({ timeout: 20_000 });
+    await openSettings(page);
     await expect(page.getByTestId('theme-dark')).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
 
     // Switch to French and check translated labels and axe cleanliness in dark mode.
+    await openSettings(page);
     await page.getByTestId('lang-fr').click();
     await expect(page.getByTestId('theme-system')).toHaveText('Système');
     await expect(page.getByTestId('theme-light')).toHaveText('Clair');
@@ -165,6 +170,7 @@ test.describe('M5-10: Period playback (P-SH-08, R-UX-05)', () => {
     await expectNoAxeViolations(page);
 
     // French playback labels check.
+    await openSettings(page);
     await page.getByTestId('lang-fr').click();
     await expect(page.getByTestId('period-play')).toHaveText('Lancer la lecture');
     await expect(page.getByTestId('period-prev')).toHaveText('Période précédente');
@@ -230,6 +236,7 @@ test.describe('M5-10: Globe projection toggle (P-SH-07, R-STAT-05)', () => {
     await expectNoAxeViolations(page);
 
     // French labels on Trade flow map note.
+    await openSettings(page);
     await page.getByTestId('lang-fr').click();
     await expect(partnersSection.getByTestId('map-globe-flow-note')).toContainText('antiméridien');
     await expectNoAxeViolations(page);

@@ -5,6 +5,7 @@
 import type { Download, Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, getRealReleaseId, REAL_RELEASE_DIR, serveRealRelease, serveRelease, test } from './data';
+import { openNav } from './shell';
 
 async function readDownloadBuffer(download: Download): Promise<Buffer> {
   const stream = await download.createReadStream();
@@ -168,6 +169,7 @@ for (const target of TARGETS) {
 
       const nav = page.getByRole('navigation', { name: 'Modules' });
       for (const stop of themeStops) {
+        await openNav(page);
         await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
         await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
         await expect(page.getByTestId(stop.readyTestId)).toBeVisible({ timeout: 25_000 });
@@ -175,6 +177,7 @@ for (const target of TARGETS) {
       }
       // Continue through the remaining four workspaces in the same session to verify single-release load across all 9 modules.
       for (const stop of workspaceStops) {
+        await openNav(page);
         await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
         await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
         if (stop.readyTestId) {
@@ -210,6 +213,7 @@ for (const target of TARGETS) {
 
       const nav = page.getByRole('navigation', { name: 'Modules' });
       for (const stop of workspaceStops) {
+        await openNav(page);
         await nav.getByRole('link', { name: stop.navLabel, exact: true }).click();
         await expect(page.getByRole('heading', { level: 1, name: stop.navLabel })).toBeVisible({ timeout: 25_000 });
         if (stop.readyTestId) {
@@ -242,6 +246,7 @@ for (const target of TARGETS) {
 
       // Switch to Food security via shell nav: Trade indicator does not belong there, so reset notice explains visibly (R-UX-03).
       const nav = page.getByRole('navigation', { name: 'Modules' });
+      await openNav(page);
       await nav.getByRole('link', { name: 'Food security', exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`#/food-security/${target.countryGeo}`));
       const resetNotice = page.getByTestId('switch-notice');
@@ -251,12 +256,14 @@ for (const target of TARGETS) {
       await expectNoAxeViolations(page);
 
       // Carry country to Country profile (zero re-selection required).
+      await openNav(page);
       await nav.getByRole('link', { name: 'Country profile', exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`#/profile/${target.countryGeo}`));
       await expect(page.getByRole('heading', { level: 2, name: target.countryName })).toBeVisible({ timeout: 25_000 });
       await expectNoAxeViolations(page);
 
       // Carry country to Compare (country remains in URL context).
+      await openNav(page);
       await nav.getByRole('link', { name: 'Compare', exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`#/compare/${target.countryGeo}`));
       await expect(page.getByRole('heading', { level: 1, name: 'Compare' })).toBeVisible({ timeout: 25_000 });
@@ -273,6 +280,7 @@ for (const target of TARGETS) {
       await expectNoAxeViolations(page);
 
       // 2. Navigate to Trade by keyboard alone (focus + Enter on shell navigation link).
+      await openNav(page);
       const tradeNav = page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Trade', exact: true });
       await tradeNav.focus();
       await expect(tradeNav).toBeFocused();
@@ -373,12 +381,15 @@ for (const target of TARGETS) {
 
       // 2. Three navigations + Back and Forward restore each state cleanly.
       const nav = page.getByRole('navigation', { name: 'Modules' });
+      await openNav(page);
       await nav.getByRole('link', { name: 'Trade', exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Trade' })).toBeVisible({ timeout: 25_000 });
 
+      await openNav(page);
       await nav.getByRole('link', { name: 'Climate & Resources', exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Climate & Resources' })).toBeVisible({ timeout: 25_000 });
 
+      await openNav(page);
       await nav.getByRole('link', { name: 'Data catalogue', exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Data catalogue' })).toBeVisible({ timeout: 25_000 });
 

@@ -18,6 +18,16 @@
   padding-left: 1.25rem;
 }
 
+/* A long field name (AuthenticationResult.AccessToken) breaks at 320 CSS px and with wide letter
+   spacing instead of widening the page (WCAG 1.4.10, 1.4.12); the code blocks keep their own scroll. */
+.api-promo__steps li {
+  overflow-wrap: anywhere;
+}
+
+.api-promo__steps .api-promo__pre {
+  overflow-wrap: normal;
+}
+
 .api-promo__pre {
   margin: 0.4rem 0 0.9rem;
   padding: 0.65rem;

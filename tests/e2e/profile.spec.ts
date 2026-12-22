@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { openNav } from './shell';
 
 const CLIMATE_IDS = {
   temperature: 'faostat.et.7020.7271',
@@ -51,6 +52,7 @@ test('the area comes from the link and stays when moving between modules (R-PROF
   // Opening a card's series keeps the area.
   await page.getByTestId('card-faostat.qcl.56.5510').getByRole('button', { name: 'Open in Agriculture' }).click();
   await expect(page).toHaveURL(/#\/agriculture\/m49:384\?v=1&i=faostat\.qcl\.56\.5510$/);
+  await openNav(page);
   await page.getByRole('link', { name: 'Country profile' }).click();
   await expect(page.getByTestId('profile-heading')).toHaveText("Côte d'Ivoire");
 });
@@ -181,6 +183,8 @@ test('regional comparison, full profile CSV export, and print-friendly country b
   await expect(regTable.locator('tr[data-series="faostat.fs.210041.6121"]')).toContainText('<2.5%');
   await expect(regTable.locator('tr[data-series="faostat.fs.210041.6121"]')).toContainText('Not reported');
   expect(shardRequests).toEqual([]);
+  // The sticky header covers what a click scrolled to the top edge; axe reads the page as it stands.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expectNoAxeViolations(page);
 
   // Full profile CSV export covers all themes plus the active regional aggregate, with provenance.

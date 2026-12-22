@@ -3,9 +3,11 @@
 // (real-release.spec.ts) and in the unit tests. Runs on desktop and at 360 px.
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { openSettings } from './shell';
 
 test('the switch turns the mode on, the map starts simple, and the link keeps the choice', async ({ page }) => {
   await page.goto('./#/agriculture?v=1');
+  await openSettings(page);
   const toggle = page.getByTestId('lite-toggle');
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await toggle.click();
@@ -19,6 +21,7 @@ test('the switch turns the mode on, the map starts simple, and the link keeps th
   // scale: it needs no older shard. Without them it colours by the shown period (unit tests).
   await expect(page.getByRole('radio', { name: 'Same in every period' })).toBeChecked();
   await expectNoAxeViolations(page);
+  await openSettings(page);
   await toggle.click();
   await expect(page).toHaveURL(/#\/agriculture\?v=1&lite=0$/);
   await expect(page.getByTestId('lite-note')).toHaveCount(0);
@@ -26,6 +29,7 @@ test('the switch turns the mode on, the map starts simple, and the link keeps th
 
 test('French wording of the mode', async ({ page }) => {
   await page.goto('./#/agriculture?v=1&lite=1&lang=fr');
+  await openSettings(page);
   await expect(page.getByTestId('lite-toggle')).toHaveText('Mode économie de données');
   await expect(page.getByTestId('lite-note')).toContainText('les cartes s’ouvrent en carte simple');
   await expectNoAxeViolations(page);
