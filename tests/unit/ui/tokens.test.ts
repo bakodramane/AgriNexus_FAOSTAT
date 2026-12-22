@@ -299,24 +299,59 @@ describe("design tokens: focus and pressed states", () => {
       /button:focus-visible[^{]*\{[^}]*outline-offset:\s*2px/,
     );
     expect(app).toMatch(
-      /button\[aria-pressed='true'\]:not\(\.stories__tab\):focus-visible\s*\{[^}]*inset 0 0 0 2px var\(--on-brand\)/,
+      /button\[aria-pressed='true'\]:not\(\.stories__tab\):not\(\.link-button\):focus-visible\s*\{[^}]*inset 0 0 0 2px var\(--on-brand\)/,
     );
   });
 
   it("a pressed toggle takes the brand colours, carries a check mark, and maps to system colours when forced", () => {
     const app = readFileSync(join(SRC, "app", "app.css"), "utf8");
     const pressed = app.match(
-      /button\[aria-pressed='true'\]:not\(\.stories__tab\)\s*\{([^}]*)\}/,
+      /button\[aria-pressed='true'\]:not\(\.stories__tab\):not\(\.link-button\)\s*\{([^}]*)\}/,
     );
     expect(pressed?.[1]).toMatch(/color:\s*var\(--on-brand\)/);
     expect(pressed?.[1]).toMatch(/background:\s*var\(--brand\)/);
     expect(app).toMatch(
-      /button\[aria-pressed='true'\]:not\(\.stories__tab\)::before\s*\{[^}]*content:/,
+      /button\[aria-pressed='true'\]:not\(\.stories__tab\):not\(\.link-button\):not\(\[data-testid='period-play'\]\)::before\s*\{[^}]*content:/,
     );
     const forced = app.slice(app.indexOf("@media (forced-colors: active)"));
     expect(forced).toMatch(
       /button\[aria-pressed='true'\][^{]*\{[^}]*background:\s*Highlight[^}]*color:\s*HighlightText/,
     );
+  });
+
+  it("selection links in tables (.link-button) and the playback toggle keep their own look", () => {
+    const app = readFileSync(join(SRC, "app", "app.css"), "utf8").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    // every selector in app.css that styles a pressed button, with the rule's block
+    const selectors = [
+      ...app.matchAll(/([^{}]*aria-pressed='true'[^{}]*)\{/g),
+    ].flatMap((m) =>
+      (m[1] as string)
+        .split(",")
+        .map((x) => x.trim())
+        .filter((x) => x.includes("aria-pressed")),
+    );
+    expect(selectors.length).toBeGreaterThanOrEqual(4);
+    for (const sel of selectors) {
+      expect(sel, sel).toContain(":not(.link-button)"); // a .link-button never matches the pressed rules
+      if (sel.endsWith("::before"))
+        expect(sel, sel).toContain(":not([data-testid='period-play'])"); // no check mark on play and pause
+    }
+    // and no stylesheet gives a pressed .link-button a fill of its own
+    for (const css of all)
+      expect(css).not.toMatch(
+        /\.link-button\[aria-pressed[^{]*\{[^}]*background/,
+      );
+  });
+
+  it("--on-brand against --brand clears 3:1 in both themes, so the inner focus ring on a pressed toggle shows", () => {
+    for (const theme of [light, dark]) {
+      expect(
+        contrast(theme["--on-brand"] as string, theme["--brand"] as string),
+      ).toBeGreaterThanOrEqual(NON_TEXT);
+    }
   });
 
   it("no stylesheet still paints a pressed toggle in --fg", () => {

@@ -325,21 +325,23 @@ input[type='number'] {
  * two cues beside colour (WCAG 1.4.1): a check mark before the label and a heavier weight. The focus ring
  * (--focus, 3 px) sits 2 px outside the button, so it never touches the brand fill; a focused pressed button
  * also gets an inner ring in --on-brand. Under forced colours the rules below map the pressed state to
- * Highlight and HighlightText. Stories tabs keep their own outline cue (stories.css).
+ * Highlight and HighlightText. Stories tabs keep their own outline cue (stories.css). Selection links in
+ * tables (.link-button) keep their link look (UX-08), and the playback toggle takes the fill without the
+ * check mark: a check suggests a completed choice, not an action in progress.
  */
-button[aria-pressed='true']:not(.stories__tab) {
+button[aria-pressed='true']:not(.stories__tab):not(.link-button) {
   color: var(--on-brand);
   background: var(--brand);
   border-color: var(--brand);
   font-weight: 600;
 }
 
-button[aria-pressed='true']:not(.stories__tab)::before {
+button[aria-pressed='true']:not(.stories__tab):not(.link-button):not([data-testid='period-play'])::before {
   content: '\2713\00a0';
   content: '\2713\00a0' / '';
 }
 
-button[aria-pressed='true']:not(.stories__tab):focus-visible {
+button[aria-pressed='true']:not(.stories__tab):not(.link-button):focus-visible {
   box-shadow: inset 0 0 0 2px var(--on-brand);
 }
 
@@ -380,7 +382,7 @@ fieldset {
     outline-offset: 2px !important;
   }
 
-  button[aria-pressed='true']:not(.stories__tab),
+  button[aria-pressed='true']:not(.stories__tab):not(.link-button),
   .shell__search-option--active,
   .shell__search-option:hover {
     forced-color-adjust: none;
