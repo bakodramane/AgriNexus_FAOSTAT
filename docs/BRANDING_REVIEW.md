@@ -87,6 +87,9 @@ Additional explicit non-adoption wording on the `"Build with FAOSTAT"` hub (`bui
   - Light theme: warm off-white page (`#fbfbf8`), crisp white cards (`#ffffff`), dark charcoal-green text (`#1b1f1d`), muted slate-green (`#4a524d`), deep slate-teal link/accent (`#0b5a7a`).
   - Dark theme: deep charcoal-green page (`#141816`), dark card surface (`#1b211e`), off-white text (`#ecefea`), light muted slate (`#b8c0ba`), pale sky link/accent (`#8fd0ea`).
   - Distinct from FAO/UN institutional cyan-blue branding (`#009edb` / `#0071b9`).
+- **22 December 2026 update (D-146, D-148):** the owner approved an interface palette and a wordmark for the UI/UX work (`docs/agent/UI_UX_IMPROVEMENT_PROMPT.md`).
+  - Brand colour forest green (`#1a5c38` light, `#7fcf9f` dark), held in `src/ui/tokens.css`. Theme accents: `#00826a`, `#9a6c00`, `#1f6fd0`, and `#c0447a` (light). The Trade accent is a mid blue used only for rules, icons, and borders; FAO and UN cyan-blue is not used for any brand or accent token.
+  - A simple self-drawn wordmark is approved: inline SVG drawn for this project, unlike the FAO and UN emblems (no wreath, globe, wheat-ear circle, or laurel), without "FAOSTAT" in it. UX-03 must re-check `R-BRAND-03` against this section when it lands the mark.
 
 ---
 
