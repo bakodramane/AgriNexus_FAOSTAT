@@ -1,48 +1,6 @@
 :root {
-  color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   line-height: 1.5;
-  --fg: #1b1f1d;
-  --bg: #fbfbf8;
-  --surface: #ffffff;
-  --surface-subtle: #f3f4f0;
-  --muted: #4a524d;
-  --link: #0b5a7a;
-  --accent: #0b5a7a;
-  --border: #c5cbc7;
-  --border-strong: #6b736e;
-  --text-secondary: var(--muted);
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --fg: #ecefea;
-    --bg: #141816;
-    --surface: #1b211e;
-    --surface-subtle: #202723;
-    --muted: #b8c0ba;
-    --link: #8fd0ea;
-    --accent: #8fd0ea;
-    --border: #3a433e;
-    --border-strong: #7d8781;
-  }
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --fg: #ecefea;
-  --bg: #141816;
-  --surface: #1b211e;
-  --surface-subtle: #202723;
-  --muted: #b8c0ba;
-  --link: #8fd0ea;
-  --accent: #8fd0ea;
-  --border: #3a433e;
-  --border-strong: #7d8781;
 }
 
 body {
@@ -73,7 +31,7 @@ a:focus-visible {
 
 .shell__footer {
   margin-top: 3rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .shell__bar {
@@ -104,7 +62,7 @@ a:focus-visible {
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--border-strong);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -117,7 +75,7 @@ a:focus-visible {
 
 .shell__lang button:focus-visible,
 .shell__theme button:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -128,7 +86,7 @@ a:focus-visible {
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -139,13 +97,13 @@ a:focus-visible {
 }
 
 .shell__lite:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 .shell__lite-note {
   margin: 0.25rem 0 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .visually-hidden {
@@ -181,11 +139,11 @@ a:focus-visible {
   color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .shell__search input:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -196,7 +154,7 @@ a:focus-visible {
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -212,7 +170,7 @@ a:focus-visible {
   overflow-y: auto;
   background: var(--bg);
   border: 2px solid var(--fg);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .shell__search-option,
@@ -243,11 +201,11 @@ a:focus-visible {
 }
 
 .shell__search-kind {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   padding: 0.05rem 0.35rem;
   border: 1px solid var(--muted);
-  border-radius: 0.2rem;
+  border-radius: var(--radius-sm);
 }
 
 .shell__search-label {
@@ -255,20 +213,20 @@ a:focus-visible {
 }
 
 .shell__search-code {
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   color: var(--muted);
   margin-left: auto;
 }
 
 .shell__search-note {
   margin: 0.35rem 0 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--fg);
 }
 
 .shell__brand {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 
@@ -308,7 +266,7 @@ a:focus-visible {
 }
 
 .shell__main h1:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -320,7 +278,7 @@ a:focus-visible {
   margin-top: 1rem;
   padding: 0.75rem 1rem;
   border: 2px solid var(--fg);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 .shell__notice p {
@@ -335,7 +293,7 @@ a:focus-visible {
   color: var(--fg);
   background: transparent;
   border: 1px solid var(--fg);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -372,14 +330,14 @@ input[type='number'] {
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
 }
 
 select:focus-visible,
 input:focus-visible,
 button:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

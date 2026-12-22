@@ -10,7 +10,7 @@
 }
 
 .api-promo__external {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--fg);
 }
 
@@ -23,20 +23,20 @@
   padding: 0.65rem;
   background: var(--surface-subtle);
   border: 1px solid var(--muted);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   white-space: pre;
 }
 
 .api-promo__pre:focus-visible {
-  outline: 3px solid var(--link);
+  outline: 3px solid var(--focus);
   outline-offset: -2px;
 }
 
 .api-promo__disclaimer {
   margin-top: 1rem;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }

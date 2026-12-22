@@ -1,0 +1,151 @@
+/*
+ * Design tokens (UX-01, docs/agent/UI_UX_IMPROVEMENT_PROMPT.md; palette approved by the owner on
+ * 22 December 2026). Three layers: neutrals and brand, theme identity, and state; then the scales.
+ * Every pair that carries text or a control is checked for WCAG 2.2 contrast in
+ * tests/unit/ui/tokens.test.ts. Data colours (map classes, comparison lines, flows) are not tokens:
+ * they live in src/geo/palette.ts and src/ui/compare.ts, validated under D-24.
+ *
+ * Theme accents colour rules, icons, and borders, never text, and never carry meaning alone: the set
+ * fails colour-vision-deficiency separation, so each sits beside its theme's icon and name.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Neutrals */
+  --fg: #1b1f1d;
+  --bg: #fbfbf8;
+  --surface: #ffffff;
+  --surface-subtle: #f3f4f0;
+  --surface-raised: #ffffff;
+  --muted: #4a524d;
+  --link: #0b5a7a;
+  --accent: #0b5a7a;
+  --focus: #0b5a7a;
+  --border: #c5cbc7;
+  --border-strong: #6b736e;
+  --text-secondary: var(--muted);
+
+  /* Brand */
+  --brand: #1a5c38;
+  --on-brand: #ffffff;
+  --brand-tint: #e6f0e9;
+
+  /* Theme identity */
+  --theme-agriculture: #00826a;
+  --theme-food-security: #9a6c00;
+  --theme-trade: #1f6fd0;
+  --theme-climate: #c0447a;
+
+  /* State: text colour and its tint */
+  --info: #0b5a7a;
+  --info-tint: #e3f0f5;
+  --success: #1a6b3c;
+  --success-tint: #e4f2e8;
+  --warning: #7a5200;
+  --warning-tint: #fdf3d7;
+  --danger: #a3271f;
+  --danger-tint: #fbe9e7;
+
+  /* Elevation (removed under forced colours) */
+  --shadow-1: 0 1px 2px rgb(27 31 29 / 12%);
+  --shadow-2: 0 4px 12px rgb(27 31 29 / 16%);
+
+  /* Type scale */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  /* Spacing, in steps of 4 px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* Radii */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-full: 999px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --fg: #ecefea;
+    --bg: #141816;
+    --surface: #1b211e;
+    --surface-subtle: #202723;
+    --surface-raised: #202723;
+    --muted: #b8c0ba;
+    --link: #8fd0ea;
+    --accent: #8fd0ea;
+    --focus: #8fd0ea;
+    --border: #3a433e;
+    --border-strong: #7d8781;
+    --brand: #7fcf9f;
+    --on-brand: #141816;
+    --brand-tint: #1c3326;
+    --theme-agriculture: #00a888;
+    --theme-food-security: #d28e05;
+    --theme-trade: #338ced;
+    --theme-climate: #e24d8b;
+    --info: #8fd0ea;
+    --info-tint: #12303b;
+    --success: #86d19f;
+    --success-tint: #15301f;
+    --warning: #f0c35a;
+    --warning-tint: #3a2e0c;
+    --danger: #f4a39b;
+    --danger-tint: #3d1a17;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-2: 0 4px 12px rgb(0 0 0 / 50%);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --fg: #ecefea;
+  --bg: #141816;
+  --surface: #1b211e;
+  --surface-subtle: #202723;
+  --surface-raised: #202723;
+  --muted: #b8c0ba;
+  --link: #8fd0ea;
+  --accent: #8fd0ea;
+  --focus: #8fd0ea;
+  --border: #3a433e;
+  --border-strong: #7d8781;
+  --brand: #7fcf9f;
+  --on-brand: #141816;
+  --brand-tint: #1c3326;
+  --theme-agriculture: #00a888;
+  --theme-food-security: #d28e05;
+  --theme-trade: #338ced;
+  --theme-climate: #e24d8b;
+  --info: #8fd0ea;
+  --info-tint: #12303b;
+  --success: #86d19f;
+  --success-tint: #15301f;
+  --warning: #f0c35a;
+  --warning-tint: #3a2e0c;
+  --danger: #f4a39b;
+  --danger-tint: #3d1a17;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 50%);
+}
+
+@media (forced-colors: active) {
+  :root {
+    --shadow-1: none;
+    --shadow-2: none;
+  }
+}

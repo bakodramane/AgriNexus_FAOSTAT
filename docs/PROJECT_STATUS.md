@@ -18,6 +18,16 @@ M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriW
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
+## UI/UX improvement: brief, owner decisions, and UX-01 in part (22 December 2026)
+
+Brief: `docs/agent/UI_UX_IMPROVEMENT_PROMPT.md` (twelve findings, the approved colour system, packages UX-01 to UX-11).
+
+- **Owner decisions (22 December 2026):** palette approved (D-146), one blue map ramp for every theme (D-147), self-drawn wordmark approved (D-148), nine flat navigation items (D-149), map-first home as the landing route (D-150). `docs/BRANDING_REVIEW.md` section 4 updated.
+- **UX-01 partly done:** `src/ui/tokens.css` (approved colours and the type, spacing, radius, and shadow scales); every stylesheet now uses tokens for colours, font sizes, and radii; `tests/unit/ui/tokens.test.ts` checks contrast for every token pair in both themes and refuses raw values outside `tokens.css` and print rules. Brand and theme tokens are defined, not yet applied, so the interface looks as before.
+- **Verified in this session:** `npm run typecheck`, `npm run lint`: clean. `npx vitest run tests/unit/ui/tokens.test.ts`: 83 passed; `npx vitest run tests/unit`: 916 passed in 83 files. `npm run e2e` on the fixture release: 450 passed, 146 skipped, 0 failed. `npm run build`, `npm run size` (initial shell 175.8 KiB gzip, budget 500), `npm run check:dist` (62 files), `security_scan.py --dist dist` (0 findings): passed.
+- **Not run:** no visual check in a browser of light, dark, and forced colours after the migration (the e2e axe and forced-colours specs passed); no real-release e2e.
+- **Next:** finish UX-01 (the "Status" section of the brief lists what remains), then UX-02.
+
 ## FAOSTAT and Natural Earth–only edition (21 December 2026; PR 1 of 3)
 
 Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed that the JME estimates may be redistributed (L-07), so the next release holds FAOSTAT and Natural Earth only. Nothing is deployed, published, or dispatched by this work.

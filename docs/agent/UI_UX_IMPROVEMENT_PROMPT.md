@@ -1,0 +1,190 @@
+# UI/UX improvement brief (packages UX-01 to UX-11)
+
+Written 22 December 2026 from a review of the stylesheets, the shell, the palettes, `docs/ACCESSIBILITY_REVIEW.md`, and the screenshots of release `2026-12-agri-fs-climate-18`. The owner decided every open question on 22 December 2026 (D-146 to D-150; see "Owner decisions"). UX-01 is partly done (see "Status").
+
+## Goal
+
+Give AgriNexus a clear visual identity and a layout that puts data on the first screen, without changing any statistic, provenance field, or accessibility result. Colour gains four jobs, each with its own tokens: brand, theme identity, state, and data.
+
+## Findings the work closes
+
+| # | Area | Finding |
+|---|---|---|
+| 1 | Visual identity | Colour appears only on links and data; `--accent` equals `--link` (`src/app/app.css`). Nothing signals the current theme. |
+| 2 | Header | Brand, language, theme, low-bandwidth, share, subtitle, nine nav links on two rows, and search take about 270 px before the page title at 1280 × 720. |
+| 3 | Navigation | Nine wrapped text links; "Build with FAOSTAT" drops alone to a second row. |
+| 4 | Home page | R-UX-01 asks for a map-first home; Overview has headline cards and the API section only. |
+| 5 | Layout | One 60 rem column everywhere; map controls, keyboard help, exports, and legend stack under the map. R-UX-01 asks for responsive side panels. |
+| 6 | Controls | Styled 44 px buttons beside browser-default buttons and selects. |
+| 7 | Value cards | Five label–value rows at equal weight; status reads as body text. |
+| 8 | Tables | A 180-row ranking renders whole, with no sticky header or filter. |
+| 9 | States | Repeated withheld messages cite internal ids ("owner action 12, D-123"); no loading skeletons. |
+| 10 | Notices | Info, warning, and error share one style. |
+| 11 | Tokens | No spacing, radius, type, or elevation tokens; twelve font sizes, six between 0.8 and 0.9 rem. |
+| 12 | Legend | About 200 px from the map it explains. |
+
+## Standards
+
+WCAG 2.2 AA (R-UX-06); WAI-ARIA Authoring Practices for disclosure navigation, menus, and dialogs; the W3C Design Tokens layering (primitive, semantic, component); the dataviz validator rules already used for D-24; the budgets in `docs/PERFORMANCE.md`; French typography (R-UX-07). The priority order in `CLAUDE.md` applies: statistical honesty and accessibility outrank polish.
+
+## Colour system (approved, D-146)
+
+Contrast ratios were computed with the WCAG 2.x formula on 22 December 2026. Light surfaces: page `#fbfbf8`, card `#ffffff`. Dark surfaces: page `#141816`, card `#1b211e`. UX-01 must recompute every pair in a unit test; these figures are the starting point, and the test is the evidence.
+
+**Brand**
+
+| Token | Light | Dark | Use | Contrast |
+|---|---|---|---|---|
+| `--brand` | `#1a5c38` | `#7fcf9f` | Header band, primary button, selected toggle | 7.70:1 on light page; 9.67:1 on dark page |
+| `--on-brand` | `#ffffff` | `#141816` | Text and icons on brand | 7.98:1; 9.67:1 |
+| `--brand-tint` | `#e6f0e9` | `#1c3326` | Active nav item, selected row, hover | ink on tint 14.29:1; 11.67:1 |
+| `--link` | `#0b5a7a` | `#8fd0ea` | Links (unchanged) | 7.35:1; 10.56:1 |
+
+**Theme identity** (rules, icons, nav markers, card top borders; never text, never alone)
+
+| Theme | Light | Dark | Contrast on page |
+|---|---|---|---|
+| Agriculture | `#00826a` | `#00a888` | 4.60:1; 5.94:1 |
+| Food security | `#9a6c00` | `#d28e05` | 4.48:1; 6.49:1 |
+| Trade | `#1f6fd0` | `#338ced` | 4.77:1; 5.22:1 |
+| Climate & Resources | `#c0447a` | `#e24d8b` | 4.66:1; 4.84:1 |
+
+Overview, Compare, Country profile, Data catalogue, and Build with FAOSTAT use the brand green. These accents are slots of the comparison palette in `src/ui/compare.ts`. Validator result (`--pairs all`): normal vision passes (worst ΔE 16.4 light, 19.4 dark); colour-vision deficiency fails (green against rose under deuteranopia, ΔE 4.1 light, 0.4 dark). Three other four-hue sets failed both checks. So each accent always appears with the theme's icon and name (WCAG 1.4.1). The validator output is recorded in D-146.
+
+**State** (text colour on tint; each message also has an icon and a word)
+
+| Pair | Light | Dark | Contrast |
+|---|---|---|---|
+| info | `#0b5a7a` on `#e3f0f5` | `#8fd0ea` on `#12303b` | 6.54:1; 8.19:1 |
+| success | `#1a6b3c` on `#e4f2e8` | `#86d19f` on `#15301f` | 5.65:1; 7.89:1 |
+| warning | `#7a5200` on `#fdf3d7` | `#f0c35a` on `#3a2e0c` | 6.25:1; 8.03:1 |
+| danger | `#a3271f` on `#fbe9e7` | `#f4a39b` on `#3d1a17` | 6.25:1; 7.77:1 |
+
+Observation status (official, estimated, imputed, missing, censored) is a neutral outlined badge with its flag letters. It takes no state colour: an estimate is a kind of value.
+
+**Data: unchanged (D-147).** Maps keep one blue ramp for every theme. The blue map ramp, the red–grey–blue diverging classes, the five comparison colours, the no-data grey and hatches, and the trade-flow pair stay exactly as in `src/geo/palette.ts` and `src/ui/compare.ts` (D-24, D-136).
+
+**Additions to neutrals:** `--surface-raised`, `--shadow-1`, `--shadow-2` (removed under forced colours), and one `--focus` token (`#0b5a7a` light, `#8fd0ea` dark).
+
+## Standing rules for every package
+
+- Follow the session protocol in `CLAUDE.md`. One package per pull request, on a short-lived branch.
+- Presentation only. No statistic, label, flag, period, unit, or source changes. No number is computed for display unless `src/core` already derives it from the release. Missing stays empty; censored strings stay verbatim.
+- Keep every `data-testid`, landmark, heading level, live-region role, and URL parameter. Change a test only where the package changes the behaviour it checks, and say why in the commit.
+- Shared components live in `src/ui`. Features never import from each other. `src/core` stays free of React and the browser.
+- No new runtime dependency without an ADR. Icons are inline SVG drawn for this project. No icon font, CDN, web font, tracker, or runtime service.
+- Every colour, space, radius, and font size comes from a token. Every new string lands in EN and FR in the same commit; size layouts on the French strings.
+- Verify each visual change in light, dark, and forced-colours modes, at 1280 px and 360 px, in both languages, with `prefers-reduced-motion` honoured and print styles intact.
+- No FAO or UN logos, and no FAO blue as the brand colour. Keep the bilingual independent-project disclaimer visible.
+- Run `npm run typecheck`, `npm run lint`, the unit tests and e2e specs touched, `npm run build`, `npm run size`, and `npm run check:dist`. Report only what was run; record what was not and why.
+- Owner checkpoints: deployment, branding beyond D-146 and D-148, changes to public URLs, and any departure from D-147 to D-150.
+
+## Status (22 December 2026)
+
+| Package | State | Evidence |
+|---|---|---|
+| UX-01 | **Partly done.** `src/ui/tokens.css` holds the approved colours (D-146) and the type, spacing, radius, and shadow scales; every stylesheet uses tokens for colours, font sizes, and radii; `tests/unit/ui/tokens.test.ts` (83 tests) checks contrast in both themes and refuses raw values. The brand and theme tokens are defined and **not yet applied** to any element. | typecheck, lint, unit tests (916 passed), e2e on fixtures (450 passed, 146 skipped), build, size (175.8 KiB gzip), `check:dist`, `security_scan.py --dist` (0 findings) |
+| UX-02 to UX-11 | Not started. | — |
+
+**What remains for UX-01:** apply `--brand`, `--on-brand`, and `--brand-tint` to the pressed state of the language, theme, and low-bandwidth toggles and to primary buttons; replace remaining raw `px` spacing and `rem` paddings in feature stylesheets with `--space-*` where they match the 4 px scale; check light, dark, and forced colours at 1280 px and 360 px in EN and FR; record evidence in `docs/PROJECT_STATUS.md`.
+
+## Work packages
+
+Order: UX-01 and UX-02 first (Phase A). Then UX-03 before UX-04, and UX-05 before UX-06 (Phase B). UX-07 to UX-10 are independent (Phase C); UX-11 is last.
+
+### UX-01 Tokens and colour foundation
+
+- **Files:** new `src/ui/tokens.css` (primitive, semantic, component layers); `src/app/app.css`; every feature stylesheet; the pre-paint theme script in `index.html`.
+- **Scales:** 4 px spacing; radii 4, 8, and full; type 0.8125, 0.875, 1, 1.25, 1.5, 2 rem; two shadows.
+- **Tests:** new `tests/unit/ui/tokens.test.ts` that parses the tokens and asserts WCAG contrast for every text (4.5:1), non-text (3:1), and state pair in both themes.
+- **Done when:** no raw hex, px font size, or ad hoc radius remains outside `tokens.css` and print rules; the contrast test passes; the e2e suite is green without edits.
+
+### UX-02 Shared components
+
+- **Components:** Button (primary, secondary, quiet), Select, Menu (disclosure), Notice (info, success, warning, danger), StateMessage (empty, withheld, error), Badge, Skeleton.
+- **Files:** `src/ui/`, `src/ui/ui.css`, `src/ui/index.ts`.
+- **Tests:** Testing Library per component: accessible name, role, keyboard operation, `aria-pressed` or `aria-expanded`, 44 px target.
+- **Done when:** each component is exported and used in one pilot place.
+
+### UX-03 App shell and navigation
+
+- **Files:** `src/app/App.tsx`, `src/app/app.css`, `src/app/UniversalSearch.tsx`, `src/i18n/messages`.
+- **Change:** a sticky one-row header about 56 px tall: the self-drawn wordmark (D-148) and subtitle, search, Share, and a Settings menu holding language, theme, and low-bandwidth mode. Nine flat nav items in one row with icon and label on desktop, no "Tools" group (D-149); a labelled "Menu" disclosure under 48 rem, same items, same order.
+- **Tests:** `smoke`, `reflow`, `theme-playback-globe`, `a11y-m6`, `integrated-workflows`, `lite`; a new assertion that the `h1` top is at most 150 px at 1280 × 720; focus is never hidden under the sticky header (`scroll-padding-top`, WCAG 2.4.11).
+- **Done when:** the wordmark passes the `R-BRAND-03` check in `docs/BRANDING_REVIEW.md` section 4; the skip link still leads; focus order is skip link, brand, search, share, settings, navigation, page.
+
+### UX-04 Theme identity
+
+- **Files:** `src/app/App.tsx` (a `data-module` attribute on `main`), `tokens.css`, new `src/ui/icons/`.
+- **Tests:** a unit test that each module resolves to its accent or to brand; axe on all nine pages in both themes.
+- **Done when:** the nav marker, page-title rule, icon, and card top border take the accent, and every accent sits beside its icon and name.
+
+### UX-05 Page layout and map panel
+
+- **Files:** `src/ui/indicator/IndicatorView.tsx`, `indicator.css`, `src/geo/Legend.tsx`, `geo.css`, `src/ui/ImageExportButtons.tsx`.
+- **Change:** content width 80 rem. Above 64 rem, two columns: map and a 22 rem panel with indicator, period, legend, and the selected-area card. Below 64 rem the panel stacks under the map, legend first. Keyboard help moves into a disclosure. CSV, SVG, and PNG join one Download menu.
+- **Tests:** `agriculture`, `food-security`, `climate`, `trade`, `split-maps`, `share-reproduce-export`, `reflow`.
+- **Done when:** the legend is adjacent to the map at every width and exports still carry caption, source, and release.
+
+### UX-06 Map-first home
+
+- **Files:** `src/features/overview/OverviewModule.tsx`, `headlines.ts`, the shared map from `src/geo`.
+- **Change (D-150):** the map-first home replaces Overview as the landing route, keeping `#/`. The default cereal-production map (latest year with good coverage, from the release's own index) on the first screen; the five World headlines in the panel; four guided-discovery cards, one per theme.
+- **Tests:** `smoke`, `lite`, `real-release`; `npm run perf` on a real release, cold and warm, mid-tier profile.
+- **Done when:** low-bandwidth mode shows the SVG map; budgets hold, or an ADR records the miss.
+
+### UX-07 Value cards and status badges
+
+- **Files:** `src/ui/ValueCard.tsx`, `src/features/profile`, `src/features/overview`.
+- **Change:** value and unit lead; period and status badge on one line; a short source line with full provenance in a disclosure. A change indicator appears only where the release holds a comparable earlier period.
+- **Tests:** `profile`, `smoke`, `attribution`; a unit test that a card without a comparable earlier period shows no indicator.
+- **Done when:** exports and the printed brief still carry every provenance field.
+
+### UX-08 Tables
+
+- **Change:** sticky header, tabular numerals, zebra tint, 25 rows with "Show all", a filter-by-name field, an inline proportional bar in ranking tables, `aria-sort` kept.
+- **Tests:** `trade`, `compare`, `catalogue`; unit tests for filter and "Show all".
+- **Done when:** the CSV export is unaffected by the on-screen filter unless the reader chooses otherwise, and the caption says which.
+
+### UX-09 Empty, withheld, loading, and error states
+
+- **Change:** adopt StateMessage everywhere; merge several withheld parts of one section into one message; remove internal ids from reader copy and link to the licence page; add skeletons sized to maps, charts, and cards.
+- **Tests:** `trade`, `catalogue`, `release`, `security`; CLS from `npm run perf`.
+
+### UX-10 Mobile filter sheet and chart labels
+
+- **Files:** `src/ui/indicator`, `src/ui/TrendChartView.tsx`, `CompareChartView.tsx`, `ScatterChartView.tsx`.
+- **Change:** under 48 rem, filters open in a bottom sheet from a "Filters" button that states the active count (dialog pattern, focus trapped, Escape closes). Charts gain end-of-line labels for up to four series and a tooltip listing every series.
+- **Tests:** `compare`, `reflow`, `stories` at 360 px.
+
+### UX-11 Evidence and documentation
+
+- Re-run `docs/a11y/MANUAL_REVIEW_SCRIPT.md` and update `docs/ACCESSIBILITY_REVIEW.md` with the new contrast table.
+- Regenerate `docs/screenshots/` with `npm run screenshots` on a real release build.
+- Update `docs/user/`, `docs/FEATURE_PARITY.md`, `docs/BRANDING_REVIEW.md`, and close out `docs/PROJECT_STATUS.md`.
+
+## Out of scope
+
+New statistics or composite scores; changes to the validated data palettes; third-party fonts or services; anything that suggests FAO or UN endorsement.
+
+## Owner decisions (decided 22 December 2026)
+
+| Question | Decision | Record |
+|---|---|---|
+| Brand green and the four theme accents | Approved as proposed | D-146; `docs/BRANDING_REVIEW.md` section 4 |
+| One blue map ramp or a ramp per theme | Keep one blue ramp for every theme | D-147 |
+| Wordmark or plain text | Simple self-drawn wordmark approved (unlike FAO and UN emblems) | D-148 |
+| Flat or grouped navigation | Nine flat items on desktop | D-149 |
+| Map-first home as landing route | Confirmed; headlines move into its panel | D-150 |
+
+## Session prompt
+
+```
+Read CLAUDE.md, docs/PROJECT_STATUS.md, and docs/agent/UI_UX_IMPROVEMENT_PROMPT.md.
+Implement the next open package (finish UX-01 first; see "Status"), and only that package.
+State your plan with files, tests, and acceptance criteria before editing.
+Keep data, provenance, test ids, landmarks, and URL state unchanged.
+Verify in light, dark, and forced colours, at 1280 px and 360 px, in EN and FR.
+Run the listed checks, record what ran and what did not, update the status file,
+then open one pull request for the package and stop.
+```
