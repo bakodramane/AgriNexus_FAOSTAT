@@ -18,6 +18,14 @@ M2 exit (BUILD_BRIEF 11 and 13): the report is `docs/reports/M2.md`. Every AgriW
 
 M1 exit (BUILD_BRIEF 11): the slice works end to end on a real release (M1-09); CI is green (M1-10); budgets are measured and met (M1-11, `docs/PERFORMANCE.md`); the QCL reconciliation sample passes (M1-09, and again on the M1-11 rebuild).
 
+## UI/UX review and improvement brief (22 December 2026; plan only, nothing implemented)
+
+- **Done:** a review of the eleven stylesheets, the shell, the palettes, `docs/ACCESSIBILITY_REVIEW.md`, and the `-18` screenshots; twelve findings; a colour proposal (brand, theme identity, state; data palettes unchanged); eleven work packages, UX-01 to UX-11. Brief: `docs/agent/UI_UX_IMPROVEMENT_PROMPT.md`.
+- **Verified in this session:** contrast ratios in the brief computed with the WCAG 2.x formula; the four theme accents run through the dataviz validator with `--pairs all` (normal vision passes; colour-vision deficiency fails, so each accent ships with icon and name).
+- **Not run:** no app code changed, so no typecheck, lint, test, build, or e2e was run.
+- **Owner actions:** the five decisions at the end of the brief (brand green and accents, one map ramp or one per theme, wordmark, flat or grouped navigation, map-first home as the landing route).
+- **Next:** UX-01 (tokens and colour foundation), once the palette is approved.
+
 ## FAOSTAT and Natural Earth–only edition (21 December 2026; PR 1 of 3)
 
 Brief: `docs/agent/FAOSTAT_ONLY_EDITION_PROMPT.md`. UNICEF has not confirmed that the JME estimates may be redistributed (L-07), so the next release holds FAOSTAT and Natural Earth only. Nothing is deployed, published, or dispatched by this work.
