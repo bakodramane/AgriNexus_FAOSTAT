@@ -36,11 +36,14 @@ import {
   useLang,
 } from '@/i18n';
 import { saveDataRequested } from '../bandwidth';
+import { Badge } from '../Badge';
 import { buildSeriesCaptionLines } from '../captionMeta';
 import { downloadText } from '../download';
 import { ImageExportButtons } from '../ImageExportButtons';
 import { lazyModule } from '../lazyModule';
 import { ReproducePanel } from '../ReproducePanel';
+import { Select } from '../Select';
+import { StateMessage } from '../StateMessage';
 import { TrendChart, type TrendPoint } from '../TrendChart';
 import { offersChange, offersSymbols, rankInfo, symbolRadii, symbolSizes } from './change';
 import { ChangeSection } from './ChangeSection';
@@ -138,17 +141,17 @@ export function IndicatorView({ module, release, series, options, view, update, 
     <>
       <label>
         {t('indicator.themeLabel')}{' '}
-        <select value={group?.theme.id ?? ''} onChange={onTheme} data-testid="theme-select">
+        <Select value={group?.theme.id ?? ''} onChange={onTheme} data-testid="theme-select">
           {groups.map((g) => (
             <option key={g.theme.id} value={g.theme.id}>
               {g.theme.label[lang]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         {t('indicator.seriesLabel')}{' '}
-        <select value={series.series_id} onChange={onSeries} data-testid="series-select">
+        <Select value={series.series_id} onChange={onSeries} data-testid="series-select">
           {group?.items.map((item) => (
             <optgroup key={item.key} label={item.label}>
               {item.series.map((s) => {
@@ -162,7 +165,7 @@ export function IndicatorView({ module, release, series, options, view, update, 
               })}
             </optgroup>
           ))}
-        </select>
+        </Select>
       </label>
       {view.indicator !== null && view.indicator !== series.series_id && (
         <p role="status" className="indicator__note" data-testid="indicator-replaced">
@@ -522,9 +525,9 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
       )}
 
       {unavailable && period && (
-        <p role="status" data-testid="period-unavailable">
+        <StateMessage kind="empty" role="status" data-testid="period-unavailable">
           {t('indicator.periodUnavailable', { period: unavailable, shown: periodLabel })}
-        </p>
+        </StateMessage>
       )}
       {period && periodActions?.(period)}
 
@@ -538,9 +541,9 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
       )}
       {complete && observations && !period && <p data-testid="no-values">{t('indicator.noValues')}</p>}
       {changeOn && !changeValid && complete && period && (
-        <p role="status" data-testid="change-unavailable">
+        <StateMessage kind="withheld" role="status" data-testid="change-unavailable">
           {t('indicator.change.fromUnavailable', { period: view.changeFrom ?? '', to: periodLabel })}
-        </p>
+        </StateMessage>
       )}
 
       {observations && period && changeValid && (
@@ -882,7 +885,7 @@ function StatusCells({ o }: { o: Observation }) {
   return (
     <>
       <td>{t(`status.${o.status}`)}</td>
-      <td>{o.flags.length > 0 ? o.flags.join(', ') : '–'}</td>
+      <td>{o.flags.length > 0 ? <Badge>{o.flags.join(', ')}</Badge> : '–'}</td>
     </>
   );
 }

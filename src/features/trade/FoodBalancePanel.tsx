@@ -9,6 +9,7 @@ import { useState } from 'react';
 import type { Observation, Series, ViewState } from '@/core';
 import { type LoadedRelease, useSeries } from '@/data';
 import { formatObservationValue, useLang } from '@/i18n';
+import { Menu } from '@/ui/Menu';
 import { FOOD_BALANCE_ROLES, type FoodBalanceRole, isRatio, type LinkFor, pickYear, RATIO_ROLES, rolesOf } from './foodBalance';
 import { yearOf } from './partners';
 
@@ -60,12 +61,15 @@ export function FoodBalancePanel({ release, linked, view, update }: FoodBalanceP
     const areaName = release.geoById.get(area)?.label[lang] ?? area;
     body = (
       <>
-        <p>
-          <button type="button" className="link-button" aria-expanded={open} aria-controls={tableId} onClick={() => setOpen(!open)} data-testid="food-balance-open">
-            {t(open ? 'trade.foodBalance.close' : 'trade.foodBalance.open', { area: areaName })}
-          </button>
-        </p>
-        <div id={tableId}>{open && <FoodBalanceTable release={release} link={link} area={area} areaName={areaName} groupName={groupName} period={view.period} />}</div>
+        <Menu
+          label={t(open ? 'trade.foodBalance.close' : 'trade.foodBalance.open', { area: areaName })}
+          open={open}
+          onOpenChange={setOpen}
+          panelId={tableId}
+          triggerTestId="food-balance-open"
+        >
+          <FoodBalanceTable release={release} link={link} area={area} areaName={areaName} groupName={groupName} period={view.period} />
+        </Menu>
       </>
     );
   }

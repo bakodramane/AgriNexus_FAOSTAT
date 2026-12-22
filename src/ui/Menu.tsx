@@ -1,0 +1,69 @@
+// Shared disclosure (UX-02), the WAI-ARIA Authoring Practices disclosure pattern: a button with
+// aria-expanded and aria-controls shows or hides a panel. Enter and Space (the button's own behaviour)
+// toggle it; Escape closes it and returns focus to the button. The panel element is always present, so
+// aria-controls always points at something; its children render only while open.
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
+import { Button, type ButtonVariant } from './Button';
+import './ui.css';
+
+export interface MenuProps {
+  label: ReactNode;
+  children: ReactNode;
+  variant?: ButtonVariant;
+  /** Controlled state; leave both undefined for an uncontrolled menu that starts closed. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Id of the panel; defaults to a generated one. */
+  panelId?: string;
+  triggerTestId?: string;
+  panelTestId?: string;
+  className?: string;
+}
+
+export function Menu({
+  label,
+  children,
+  variant = 'quiet',
+  open,
+  onOpenChange,
+  panelId,
+  triggerTestId,
+  panelTestId,
+  className,
+}: MenuProps) {
+  const generated = useId();
+  const id = panelId ?? generated;
+  const [inner, setInner] = useState(false);
+  const shown = open ?? inner;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const set = (next: boolean) => {
+    if (open === undefined) setInner(next);
+    onOpenChange?.(next);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape' && shown) {
+      e.stopPropagation();
+      set(false);
+      trigger.current?.focus();
+    }
+  };
+  return (
+    // The key handler only listens for Escape bubbling up from the button or the panel; the focusable
+    // elements are the button and whatever the panel holds, so the wrapper itself is not interactive.
+    <div className={className ? `menu ${className}` : 'menu'} onKeyDown={onKeyDown}>
+      <Button
+        ref={trigger}
+        variant={variant}
+        aria-expanded={shown}
+        aria-controls={id}
+        onClick={() => set(!shown)}
+        data-testid={triggerTestId}
+      >
+        {label}
+      </Button>
+      <div id={id} className="menu__panel" data-testid={panelTestId}>
+        {shown && children}
+      </div>
+    </div>
+  );
+}

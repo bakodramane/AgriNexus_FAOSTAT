@@ -7,6 +7,7 @@ import { ViewStoreProvider } from './context';
 import { createViewStore } from './store';
 import { startUrlSync } from './url-sync';
 import '../ui/tokens.css';
+import '../ui/ui.css'; // shared components and the Share button: styled on every route, not only with the charts
 import './app.css';
 
 const container = document.getElementById('root');
