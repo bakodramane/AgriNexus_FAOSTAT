@@ -60,7 +60,9 @@ a:focus-visible {
 .shell__identity {
   display: grid;
   min-width: 0;
-  flex: 0 0 auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
 }
 
 .shell__identity p {
