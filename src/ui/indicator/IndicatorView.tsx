@@ -541,7 +541,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
       )}
       {complete && observations && !period && <p data-testid="no-values">{t('indicator.noValues')}</p>}
       {changeOn && !changeValid && complete && period && (
-        <StateMessage kind="withheld" role="status" data-testid="change-unavailable">
+        <StateMessage kind="empty" role="status" data-testid="change-unavailable">
           {t('indicator.change.fromUnavailable', { period: view.changeFrom ?? '', to: periodLabel })}
         </StateMessage>
       )}

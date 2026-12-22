@@ -1,6 +1,9 @@
 // Shared state message (UX-02): the three states of a view that has nothing to draw. `empty` (no values),
 // `withheld` (values exist and are not shown, with the reason in the text), and `error` (a failure). It adds an
 // icon and a frame; the words stay the caller's, and so do the role and the test id.
+//
+// Use `withheld` only when the release holds the values and chooses not to show them (a licence or release
+// reason). A gap in the data (no values for a period, no comparable start) is `empty`, never `withheld`.
 import type { HTMLAttributes, ReactNode } from 'react';
 import { Icon } from './icons';
 import './ui.css';
