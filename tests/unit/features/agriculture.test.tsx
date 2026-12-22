@@ -246,6 +246,7 @@ describe('low-bandwidth mode (P-SH-16)', () => {
 
   it('the shell switch turns it on and off, and the link keeps the choice', async () => {
     const { r } = await liteAt('#/agriculture?v=1');
+    act(() => screen.getByTestId('settings-toggle').click());
     const toggle = await screen.findByTestId('lite-toggle');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByTestId('lite-note')).toBeNull();
@@ -262,6 +263,7 @@ describe('low-bandwidth mode (P-SH-16)', () => {
   it("follows the browser's Save-Data request unless the reader chose", async () => {
     Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
     await liteAt('#/agriculture?v=1');
+    act(() => screen.getByTestId('settings-toggle').click());
     expect(await screen.findByTestId('lite-toggle')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('lite-note')).toHaveTextContent('because your browser asks to save data');
     expect(await screen.findByTestId('earlier-held')).toBeInTheDocument();

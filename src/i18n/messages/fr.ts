@@ -10,6 +10,8 @@ export const fr: Messages = {
   shell: {
     skipToMain: 'Aller au contenu principal',
     navLabel: 'Modules',
+    settings: 'Paramètres',
+    menu: 'Menu',
     moduleFailed: 'Cette section n’a pas pu être chargée. Vérifiez votre connexion, puis rechargez la page.',
     moduleError: 'Cette section s’est arrêtée à cause d’une erreur. Rechargez la page ; si cela se reproduit, le problème vient de l’application, pas de votre connexion.',
     reload: 'Recharger la page',

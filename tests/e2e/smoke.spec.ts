@@ -1,5 +1,6 @@
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { openNav, openSettings } from './shell';
 
 test('shell renders with the bilingual disclaimer and no axe violations (WCAG 2.2 AA)', async ({ page }) => {
   await page.goto('./');
@@ -12,6 +13,7 @@ test('shell renders with the bilingual disclaimer and no axe violations (WCAG 2.
 
 test('language switch shows French with no axe violations, and keyboard reaches it', async ({ page }) => {
   await page.goto('./');
+  await openSettings(page);
   const toFrench = page.getByRole('button', { name: 'Français' });
   await toFrench.focus();
   await page.keyboard.press('Enter');
@@ -29,6 +31,7 @@ test('deep links survive a refresh, and back and forward move between modules (R
   await expect(page.getByRole('heading', { level: 1, name: 'Commerce' })).toBeVisible();
   await expect(page).toHaveURL(/#\/trade\/m49:854\?v=1&lang=fr&p=2023$/);
 
+  await openNav(page);
   await page.getByRole('link', { name: 'Climat et ressources' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Climat et ressources' })).toBeFocused();
   await expect(page).toHaveURL(/#\/climate\/m49:854\?v=1&lang=fr&p=2023$/);
@@ -58,6 +61,7 @@ test('the FAOSTAT API section on the Overview is accessible in English and Frenc
   await expect(section.getByTestId('api-disclaimer')).toContainText('independent open-source project');
   await expect(section.getByTestId('api-example-data')).toContainText('<YOUR_ACCESS_TOKEN>');
   await expectNoAxeViolations(page);
+  await openSettings(page);
   await page.getByRole('button', { name: 'Français' }).click();
   const fr = page.getByTestId('api-section');
   await expect(fr.getByRole('heading', { level: 2, name: /Accéder vous-même aux données/ })).toBeVisible();

@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { openNav } from './shell';
 
 const PRODUCTION = 'faostat.qcl.56.5510'; // synthetic maize production: Burkina Faso and Côte d'Ivoire, 2023 and 2024
 const CLIMATE_IDS = {
@@ -61,12 +62,14 @@ test('a comparison is built in the link, shown as aligned trends and a table, wi
 test('switching module keeps the area and comparison, and says when it resets the indicator (R-UX-03)', async ({ page }) => {
   await page.goto(`./#/agriculture/m49:854?v=1&cmp=m49:854,m49:384&p=2024&i=${PRODUCTION}`);
   await expect(page.getByTestId('values-table')).toBeVisible();
+  await openNav(page);
   await page.getByRole('link', { name: 'Food security' }).click();
   const notice = page.getByTestId('switch-notice');
   await expect(notice).toContainText('Food security does not show “Maize production”');
   await expect(page).toHaveURL(/#\/food-security\/m49:854\?v=1&cmp=m49:854,m49:384&p=2024$/);
   await expectNoAxeViolations(page);
 
+  await openNav(page);
   // The comparison carries over to Compare, with the indicator it was given.
   await page.getByRole('link', { name: 'Compare' }).click();
   await expect(page.getByTestId('compare-picks').getByRole('listitem')).toHaveCount(2);
@@ -200,6 +203,8 @@ test('Compare scatter: coefficients at n=10, withheld at n<10, tables, CSV, peri
   await page.goto(`./#/compare?v=1&sx=${PRODUCTION}&sy=${POU}`);
   await expect(page.getByTestId('scatter-period-rejected')).toHaveAttribute('data-reason', 'annual_vs_rolling');
   await expect(page.getByTestId('scatter-chart')).toHaveCount(0);
+  // The sticky header covers what a click scrolled to the top edge; axe reads the page as it stands.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expectNoAxeViolations(page);
 
   // 4. Calendar yield vs meteorological temperature: rejected strictly, unlocked by D-117 opt-in (sa=yt).

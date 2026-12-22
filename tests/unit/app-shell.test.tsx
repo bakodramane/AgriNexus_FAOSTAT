@@ -89,10 +89,14 @@ describe('ignored link settings (R-UX-04)', () => {
   });
 });
 
+// The language, theme, and low-bandwidth controls sit in the Settings menu (UX-03): open it first.
+const openSettings = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByTestId('settings-toggle'));
+
 describe('language switch (R-UX-07)', () => {
   it('switches the interface to French and back, keeping the disclaimer bilingual', async () => {
     const user = userEvent.setup();
     at('#/overview');
+    await openSettings(user);
     const toFrench = screen.getByRole('button', { name: 'Français' });
     expect(toFrench).toHaveAttribute('lang', 'fr');
     expect(toFrench).toHaveAttribute('aria-pressed', 'false');
@@ -101,7 +105,9 @@ describe('language switch (R-UX-07)', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('No data release is available yet'));
     await user.click(toFrench);
     expect(screen.getByRole('status')).toHaveTextContent('Aucune publication de données n’est encore disponible');
+    // The menu stays open after a choice, so the group is still there; its trigger names the language.
     expect(screen.getByRole('group', { name: 'Langue' })).toBeInTheDocument();
+    expect(screen.getByTestId('settings-toggle')).toHaveTextContent('Paramètres · FR');
     expect(screen.getByRole('navigation', { name: 'Modules' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'FAOSTAT' })).toHaveAttribute('href', 'https://www.fao.org/faostat/fr/');
     expect(document.documentElement.lang).toBe('fr');
@@ -129,8 +135,10 @@ describe('language switch (R-UX-07)', () => {
   });
 
   it('follows a language change made outside the switch', async () => {
+    const user = userEvent.setup();
     const { i18n } = renderWithI18n(<App />);
     await act(() => i18n.changeLanguage('fr'));
+    await openSettings(user);
     expect(screen.getByRole('button', { name: 'Français' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

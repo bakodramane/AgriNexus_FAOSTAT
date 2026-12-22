@@ -2,12 +2,13 @@
 // a notice for ignored link settings (R-UX-04), and the bilingual disclaimer (R-BRAND-02).
 // Modules render plainly as "not built yet" until their milestone lands (R-GOAL-03); built modules
 // are loaded lazily and receive the view state and its updater as props (decision D-18).
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, Suspense, useEffect, useRef, useState } from 'react';
 import { lowBandwidthOn, type ModuleId, MODULES, releasePinStatus, type ResetKey, serialiseHash, switchModule, THEME_PREFERENCES, type UrlIssue, validateAgainstCatalogue } from '@/core';
 import { setThemePreference, useThemePreference } from '@/geo/scheme';
 import { saveDataRequested } from '@/ui/bandwidth';
 import { lazyModule } from '@/ui/lazyModule';
 import { Button } from '@/ui/Button';
+import { Menu } from '@/ui/Menu';
 import { Notice } from '@/ui/Notice';
 import { ShareButton } from '@/ui/ShareButton';
 import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
@@ -17,6 +18,8 @@ import { useView } from './context';
 import { ModuleBoundary } from './ModuleBoundary';
 import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 import { UniversalSearch } from './UniversalSearch';
+import { useNavFit } from './useNavFit';
+import { Wordmark } from './Wordmark';
 
 const Agriculture = lazyModule(() => import('@/features/agriculture'));
 const FoodSecurity = lazyModule(() => import('@/features/food-security'));
@@ -32,7 +35,12 @@ const Build = lazyModule(() => import('@/features/build'));
 const BUILT: ReadonlySet<string> = new Set(['overview', 'agriculture', 'food-security', 'trade', 'climate', 'compare', 'profile', 'catalogue', 'build']);
 
 /** Modules that pick indicators by theme; the others keep any indicator (R-UX-03). */
-const INDICATOR_MODULES: Partial<Record<ModuleId, IndicatorModule>> = { agriculture: 'agriculture', 'food-security': 'food_security', trade: 'trade', climate: 'climate' };
+const INDICATOR_MODULES: Partial<Record<ModuleId, IndicatorModule>> = {
+  agriculture: 'agriculture',
+  'food-security': 'food_security',
+  trade: 'trade',
+  climate: 'climate',
+};
 
 interface SwitchNotice {
   to: ModuleId;
@@ -40,7 +48,10 @@ interface SwitchNotice {
   indicator: string;
 }
 
-const FAOSTAT_URL = { en: 'https://www.fao.org/faostat/en/', fr: 'https://www.fao.org/faostat/fr/' } as const;
+const FAOSTAT_URL = {
+  en: 'https://www.fao.org/faostat/en/',
+  fr: 'https://www.fao.org/faostat/fr/',
+} as const;
 
 export function App() {
   const { t, lang, setLang, fixedT } = useLang();
@@ -58,6 +69,12 @@ export function App() {
   const saveData = saveDataRequested();
   const lite = lowBandwidthOn(view, saveData);
   const themePreference = useThemePreference();
+  // The nine items share one row when they fit; otherwise they sit in a "Menu" disclosure (UX-03, D-149, D-151).
+  const navBand = useRef<HTMLElement>(null);
+  const navProbe = useRef<HTMLUListElement>(null);
+  const wideNav = useNavFit(navBand, navProbe, [lang, view.module]) === 'flat';
+  const [navOpen, setNavOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Whether a module shows a series; undefined while the release is unknown or the module has no themes.
   const shows = (seriesId: string, module: ModuleId): boolean | undefined => {
@@ -86,6 +103,28 @@ export function App() {
     if (unknown.length > 0) loadView(state, [...issues, ...unknown]);
   }, [release, view, issues, loadView]);
 
+  const onNavigate = (e: MouseEvent<HTMLAnchorElement>, m: ModuleId) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const next = switchModule(view, m, shows);
+    const label = view.indicator ? (release?.seriesById.get(view.indicator)?.label[lang] ?? view.indicator) : '';
+    setSwitchNotice(next.reset.length > 0 ? { to: m, reset: next.reset, indicator: label } : null);
+    setNavOpen(false);
+    update(next.state, 'push');
+  };
+
+  const navList = (
+    <ul>
+      {MODULES.map((m) => (
+        <li key={m}>
+          <a href={serialiseHash(switchModule(view, m, shows).state)} aria-current={m === view.module ? 'page' : undefined} onClick={(e) => onNavigate(e, m)}>
+            {t(`modules.${m}`)}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+
   // Move focus to the new page heading after navigation (not on first load).
   useEffect(() => {
     if (previousPage.current !== page) heading.current?.focus();
@@ -94,179 +133,218 @@ export function App() {
 
   return (
     <div className="shell">
-      <a className="shell__skip" href="#main" onClick={(e) => {
-        e.preventDefault();
-        heading.current?.focus();
-      }}>
+      <a
+        className="shell__skip"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          heading.current?.focus();
+        }}
+      >
         {t('shell.skipToMain')}
       </a>
       <header className="shell__header">
         <div className="shell__bar">
-          <p className="shell__brand">{t('app.name')}</p>
-          <div role="group" aria-label={t('language.label')} className="shell__lang">
-            {LANGS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                lang={l}
-                aria-pressed={l === lang}
-                onClick={() => {
-                  setLang(l);
-                  update({ lang: l }, 'replace');
-                }}
-                data-testid={`lang-${l}`}
-              >
-                {t(`language.names.${l}`)}
-              </button>
-            ))}
+          <div className="shell__identity">
+            <p className="shell__brand">
+              <a className="shell__brand-link" href={serialiseHash(switchModule(view, 'overview', shows).state)} onClick={(e) => onNavigate(e, 'overview')}>
+                <Wordmark name={t('app.name')} />
+              </a>
+            </p>
+            <p className="shell__subtitle">{t('app.subtitle')}</p>
           </div>
-          <div role="group" aria-label={t('theme.label')} className="shell__theme" data-testid="theme-switch">
-            {THEME_PREFERENCES.map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={themePreference === mode}
-                onClick={() => setThemePreference(mode)}
-                data-testid={`theme-${mode}`}
-              >
-                {t(`theme.options.${mode}`)}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="shell__lite"
-            aria-pressed={lite}
-            aria-describedby={lite ? 'shell-lite-note' : undefined}
-            onClick={() => update({ lite: !lite }, 'replace')}
-            data-testid="lite-toggle"
-          >
-            {t('shell.lite')}
-          </button>
+          <UniversalSearch release={release} update={update} />
           {release && <ShareButton view={view} releaseId={release.pointer.release_id} />}
+          <Menu
+            className="shell__settings"
+            variant="secondary"
+            label={`${t('shell.settings')} · ${lang.toUpperCase()}`}
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            panelId="shell-settings-panel"
+            triggerTestId="settings-toggle"
+            panelTestId="settings-panel"
+            closeOnOutside
+          >
+            <div role="group" aria-labelledby="shell-lang-caption" className="shell__lang">
+              <p className="shell__settings-caption" id="shell-lang-caption">
+                {t('language.label')}
+              </p>
+              <div className="shell__settings-row">
+                {LANGS.map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    lang={l}
+                    aria-pressed={l === lang}
+                    onClick={() => {
+                      setLang(l);
+                      update({ lang: l }, 'replace');
+                    }}
+                    data-testid={`lang-${l}`}
+                  >
+                    {t(`language.names.${l}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div role="group" aria-labelledby="shell-theme-caption" className="shell__theme" data-testid="theme-switch">
+              <p className="shell__settings-caption" id="shell-theme-caption">
+                {t('theme.label')}
+              </p>
+              <div className="shell__settings-row">
+                {THEME_PREFERENCES.map((mode) => (
+                  <button key={mode} type="button" aria-pressed={themePreference === mode} onClick={() => setThemePreference(mode)} data-testid={`theme-${mode}`}>
+                    {t(`theme.options.${mode}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="shell__lite"
+              aria-pressed={lite}
+              aria-describedby={lite ? 'shell-lite-note' : undefined}
+              onClick={() => update({ lite: !lite }, 'replace')}
+              data-testid="lite-toggle"
+            >
+              {t('shell.lite')}
+            </button>
+          </Menu>
         </div>
-        <p className="shell__subtitle">{t('app.subtitle')}</p>
+      </header>
+      <nav aria-label={t('shell.navLabel')} className="shell__nav" ref={navBand}>
+        {wideNav ? (
+          navList
+        ) : (
+          <Menu
+            className="shell__nav-menu"
+            variant="secondary"
+            label={t('shell.menu')}
+            open={navOpen}
+            onOpenChange={setNavOpen}
+            panelId="shell-nav-panel"
+            triggerTestId="nav-toggle"
+            panelTestId="nav-panel"
+          >
+            {navList}
+          </Menu>
+        )}
+        {/* A hidden copy of the row, to measure how wide it needs to be; its labels are drawn from data-label, so the page holds no second copy of the text. */}
+        <div className="shell__nav-probe" aria-hidden="true">
+          <ul ref={navProbe}>
+            {MODULES.map((m) => (
+              <li key={m}>
+                <span data-label={t(`modules.${m}`)} className={m === view.module ? 'shell__nav-probe-current' : undefined} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+
+      <div className="shell__column">
         {lite && (
           <p className="shell__lite-note" id="shell-lite-note" data-testid="lite-note">
             {t(view.lite === null && saveData ? 'shell.liteSaveData' : 'shell.liteOn')}
           </p>
         )}
-        <nav aria-label={t('shell.navLabel')} className="shell__nav">
-          <ul>
-            {MODULES.map((m) => (
-              <li key={m}>
-                <a
-                  href={serialiseHash(switchModule(view, m, shows).state)}
-                  aria-current={m === view.module ? 'page' : undefined}
-                  onClick={(e) => {
-                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                    e.preventDefault();
-                    const next = switchModule(view, m, shows);
-                    const label = view.indicator ? (release?.seriesById.get(view.indicator)?.label[lang] ?? view.indicator) : '';
-                    setSwitchNotice(next.reset.length > 0 ? { to: m, reset: next.reset, indicator: label } : null);
-                    update(next.state, 'push');
-                  }}
-                >
-                  {t(`modules.${m}`)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <UniversalSearch release={release} update={update} />
-      </header>
-
-      {issues.length > 0 && <IgnoredSettings issues={issues} onDismiss={dismissIssues} />}
-      {switchNotice && switchNotice.to === view.module && (
-        <div className="shell__notice" role="status" data-testid="switch-notice">
-          <p>{t('shell.switchReset', { module: t(`modules.${switchNotice.to}`), indicator: switchNotice.indicator })}</p>
-          <button type="button" onClick={() => setSwitchNotice(null)}>
-            {t('link.dismiss')}
-          </button>
-        </div>
-      )}
-      {release && <PinNotice pinned={view.release} loaded={release.pointer.release_id} />}
-
-      <main className="shell__main" id="main">
-        <h1 ref={heading} tabIndex={-1}>
-          {t(`modules.${view.module}`)}
-        </h1>
-        <ReleaseStatus state={releaseState} />
-        {view.module !== 'overview' && release?.manifest.synthetic && (
-          <p className="release__synthetic" data-testid="synthetic-module-warning">
-            <strong>{t('data.synthetic')}</strong>
-          </p>
+        {issues.length > 0 && <IgnoredSettings issues={issues} onDismiss={dismissIssues} />}
+        {switchNotice && switchNotice.to === view.module && (
+          <div className="shell__notice" role="status" data-testid="switch-notice">
+            <p>
+              {t('shell.switchReset', {
+                module: t(`modules.${switchNotice.to}`),
+                indicator: switchNotice.indicator,
+              })}
+            </p>
+            <button type="button" onClick={() => setSwitchNotice(null)}>
+              {t('link.dismiss')}
+            </button>
+          </div>
         )}
-        <ModuleBoundary key={view.module}>
-          {view.module === 'overview' && (
-            <>
-              {release && (
-                <Suspense fallback={null}>
-                  <Overview view={view} update={update} />
-                </Suspense>
-              )}
-              <ReleasePanel state={releaseState} />
-            </>
-          )}
-          {view.module === 'agriculture' && (
-            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-              <Agriculture view={view} update={update} />
-            </Suspense>
-          )}
-          {view.module === 'food-security' && (
-            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-              <FoodSecurity view={view} update={update} />
-            </Suspense>
-          )}
-          {view.module === 'trade' && (
-            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-              <Trade view={view} update={update} />
-            </Suspense>
-          )}
-          {view.module === 'climate' && (
-            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-              <Climate view={view} update={update} />
-            </Suspense>
-          )}
-          {view.module === 'compare' && (
-            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-              <Compare view={view} update={update} />
-            </Suspense>
-          )}
-          {view.module === 'profile' && (
-            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-              <Profile view={view} update={update} />
-            </Suspense>
-          )}
-          {view.module === 'catalogue' && (
-            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-              <Catalogue view={view} update={update} />
-            </Suspense>
-          )}
-          {view.module === 'build' && (
-            <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
-              <Build view={view} update={update} />
-            </Suspense>
-          )}
-        </ModuleBoundary>
-        {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}
-        <p>
-          {t('shell.officialPrefix')}{' '}
-          <a href={FAOSTAT_URL[lang]} rel="noopener noreferrer">
-            {t('shell.officialLinkLabel')}
-          </a>
-          {t('shell.officialSuffix')}
-        </p>
-      </main>
+        {release && <PinNotice pinned={view.release} loaded={release.pointer.release_id} />}
 
-      <footer className="shell__footer">
-        {/* Always bilingual (R-BRAND-02), whatever the interface language. */}
-        {LANGS.map((l) => (
-          <p key={l} lang={l} data-testid={`disclaimer-${l}`}>
-            {fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })}
+        <main className="shell__main" id="main">
+          <h1 ref={heading} tabIndex={-1}>
+            {t(`modules.${view.module}`)}
+          </h1>
+          <ReleaseStatus state={releaseState} />
+          {view.module !== 'overview' && release?.manifest.synthetic && (
+            <p className="release__synthetic" data-testid="synthetic-module-warning">
+              <strong>{t('data.synthetic')}</strong>
+            </p>
+          )}
+          <ModuleBoundary key={view.module}>
+            {view.module === 'overview' && (
+              <>
+                {release && (
+                  <Suspense fallback={null}>
+                    <Overview view={view} update={update} />
+                  </Suspense>
+                )}
+                <ReleasePanel state={releaseState} />
+              </>
+            )}
+            {view.module === 'agriculture' && (
+              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+                <Agriculture view={view} update={update} />
+              </Suspense>
+            )}
+            {view.module === 'food-security' && (
+              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+                <FoodSecurity view={view} update={update} />
+              </Suspense>
+            )}
+            {view.module === 'trade' && (
+              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+                <Trade view={view} update={update} />
+              </Suspense>
+            )}
+            {view.module === 'climate' && (
+              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+                <Climate view={view} update={update} />
+              </Suspense>
+            )}
+            {view.module === 'compare' && (
+              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+                <Compare view={view} update={update} />
+              </Suspense>
+            )}
+            {view.module === 'profile' && (
+              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+                <Profile view={view} update={update} />
+              </Suspense>
+            )}
+            {view.module === 'catalogue' && (
+              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+                <Catalogue view={view} update={update} />
+              </Suspense>
+            )}
+            {view.module === 'build' && (
+              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+                <Build view={view} update={update} />
+              </Suspense>
+            )}
+          </ModuleBoundary>
+          {!BUILT.has(view.module) && <p>{t('shell.notBuilt')}</p>}
+          <p>
+            {t('shell.officialPrefix')}{' '}
+            <a href={FAOSTAT_URL[lang]} rel="noopener noreferrer">
+              {t('shell.officialLinkLabel')}
+            </a>
+            {t('shell.officialSuffix')}
           </p>
-        ))}
-      </footer>
+        </main>
+
+        <footer className="shell__footer">
+          {/* Always bilingual (R-BRAND-02), whatever the interface language. */}
+          {LANGS.map((l) => (
+            <p key={l} lang={l} data-testid={`disclaimer-${l}`}>
+              {fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })}
+            </p>
+          ))}
+        </footer>
+      </div>
     </div>
   );
 }
@@ -276,14 +354,12 @@ function IgnoredSettings({ issues, onDismiss }: { issues: UrlIssue[]; onDismiss:
   let message: string;
   if (issues.some((i) => i.reason === 'too_long')) message = t('link.tooLong');
   else if (issues.some((i) => i.reason === 'unsupported_version')) message = t('link.unsupportedVersion');
-  else message = t('link.ignored', { keys: [...new Set(issues.map((i) => i.key))].join(', ') });
+  else
+    message = t('link.ignored', {
+      keys: [...new Set(issues.map((i) => i.key))].join(', '),
+    });
   return (
-    <Notice
-      kind="warning"
-      role="alert"
-      data-testid="link-notice"
-      actions={<Button onClick={onDismiss}>{t('link.dismiss')}</Button>}
-    >
+    <Notice kind="warning" role="alert" data-testid="link-notice" actions={<Button onClick={onDismiss}>{t('link.dismiss')}</Button>}>
       <p>{message}</p>
     </Notice>
   );
@@ -299,12 +375,7 @@ function PinNotice({ pinned, loaded }: { pinned: string | null; loaded: string }
   const status = releasePinStatus(pinned, loaded, new Set([loaded]));
   if (status === 'unpinned' || status === 'current' || pinned === null || dismissed === pinned) return null;
   return (
-    <Notice
-      kind="warning"
-      role="alert"
-      data-testid="pin-notice"
-      actions={<Button onClick={() => setDismissed(pinned)}>{t('link.dismiss')}</Button>}
-    >
+    <Notice kind="warning" role="alert" data-testid="pin-notice" actions={<Button onClick={() => setDismissed(pinned)}>{t('link.dismiss')}</Button>}>
       <p>{t('link.pinUnavailable', { pinned, loaded })}</p>
     </Notice>
   );

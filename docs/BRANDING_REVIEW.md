@@ -90,6 +90,10 @@ Additional explicit non-adoption wording on the `"Build with FAOSTAT"` hub (`bui
 - **22 December 2026 update (D-146, D-148):** the owner approved an interface palette and a wordmark for the UI/UX work (`docs/agent/UI_UX_IMPROVEMENT_PROMPT.md`).
   - Brand colour forest green (`#1a5c38` light, `#7fcf9f` dark), held in `src/ui/tokens.css`. Theme accents: `#00826a`, `#9a6c00`, `#1f6fd0`, and `#c0447a` (light). The Trade accent is a mid blue used only for rules, icons, and borders; FAO and UN cyan-blue is not used for any brand or accent token.
   - A simple self-drawn wordmark is approved: inline SVG drawn for this project, unlike the FAO and UN emblems (no wreath, globe, wheat-ear circle, or laurel), without "FAOSTAT" in it. UX-03 must re-check `R-BRAND-03` against this section when it lands the mark.
+- **UX-03 note (22 December 2026): the wordmark is in, and `R-BRAND-03` is re-checked. Owner checkpoint: the owner has to see the mark before merge.**
+  - What it is (`src/app/Wordmark.tsx`): an inline SVG, 28 px, `aria-hidden`: a rounded square in `--brand` with a white "A" (two strokes and a crossbar), beside the name "AgriNexus" as live text in `--brand`. Under forced colours the tile takes CanvasText and the strokes Canvas; in print it is black and white.
+  - Re-check against D-148 and `R-BRAND-03`: no "FAOSTAT" in or beside the mark (the subtitle line below the name is the existing descriptive subtitle); no wreath, globe, wheat-ear circle, or laurel; no FAO or UN blue (the only colour is the brand green, `#1a5c38` light and `#7fcf9f` dark); no emblem, flag, or imitation of an institutional mark; no raster logo file (`public/` and `src/` still hold no `.svg`, `.png`, `.jpg`, `.webp`, or `.ico` image; the mark is drawn in JSX). Result: **Pass; approved by the owner, 22 December 2026.**
+  - Brand link: the wordmark links to the Overview, as the first stop after the skip link. The navigation label "Build with FAOSTAT" is unchanged (owner action 13 stays open).
 
 ---
 

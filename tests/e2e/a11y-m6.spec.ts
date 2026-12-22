@@ -5,6 +5,7 @@
 import type { Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, serveRealRelease, test } from './data';
+import { openNav } from './shell';
 
 const ROUTES = [
   'overview',
@@ -242,6 +243,7 @@ for (const route of ROUTES) {
 test('focus moves to the page heading when the module changes', async ({ page }) => {
   await open(page, 'overview');
   for (const name of ['Agriculture', 'Food security', 'Trade', 'Climate & Resources', 'Compare', 'Country profile', 'Data catalogue', 'Build with FAOSTAT', 'Overview']) {
+    await openNav(page);
     await page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name, exact: true }).press('Enter');
     await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeFocused();
   }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { openSettings } from './shell';
 
 test('temperature uses its reporting year, a zero-centred scale, and an absolute change', async ({ page }) => {
   await page.goto('./#/climate/m49:854?v=1&p=met-2023&lite=1');
@@ -21,6 +22,7 @@ test('temperature uses its reporting year, a zero-centred scale, and an absolute
   expect(csv).toContain('baseline_id,baseline_period,baseline_provider,baseline_text,emissions_scope,gwp_basis,series_status');
   expect(csv).toContain(',0.5,°C,absolute,');
   expect(csv).toContain(',synthetic-1951-1980,1951-1980,Synthetic fixture,,,,stable');
+  await openSettings(page);
   await page.getByTestId('lang-fr').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Climat et ressources' })).toBeVisible();
   await expect(page.getByTestId('climate-baseline')).toContainText('Période de référence');
@@ -64,6 +66,7 @@ test('climate presets open a bilingual comparison and explain the rainfall quara
   await expectNoAxeViolations(page);
   await page.reload();
   await expect(table).toBeVisible();
+  await openSettings(page);
   await page.getByTestId('lang-fr').click();
   await expect(page.getByRole('heading', { name: 'Rendement et anomalie de température' })).toBeVisible();
   await expect(table.locator('[data-year="2023"]')).toContainText('1,25');

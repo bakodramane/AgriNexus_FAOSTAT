@@ -19,9 +19,15 @@ a:focus-visible {
 }
 
 .shell {
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-6);
+}
+
+/* The page column; the header and the navigation use the wider band below so that the nine French
+   labels fit one row (UX-03). */
+.shell__column {
   max-width: 60rem;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
 }
 
 .shell__subtitle,
@@ -34,12 +40,132 @@ a:focus-visible {
   font-size: var(--text-sm);
 }
 
+.shell__header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
 .shell__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2) var(--space-4);
+  box-sizing: border-box;
+  max-width: 80rem;
+  min-height: 3.5rem;
+  margin: 0 auto;
+  padding: var(--space-1) 0;
+}
+
+.shell__identity {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.shell__identity p {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.shell__subtitle {
+  font-size: var(--text-xs);
+}
+
+.shell__brand {
+  display: flex;
+}
+
+.shell__brand-link {
+  display: inline-flex;
+  color: var(--brand);
+  text-decoration: none;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wordmark__mark {
+  flex: none;
+}
+
+.wordmark__tile {
+  fill: var(--brand);
+}
+
+.wordmark__stroke {
+  fill: none;
+  stroke: var(--on-brand);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wordmark__name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* Settings: language, theme, and low-bandwidth mode in one dropdown. */
+.shell__settings {
+  position: relative;
+  display: block;
+}
+
+.shell__settings .menu__panel {
+  position: absolute;
+  z-index: 60;
+  inset-inline-end: 0;
+  top: calc(100% + var(--space-1));
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 16rem;
+  max-width: calc(100vw - 2rem);
+  padding: var(--space-3);
+  background: var(--bg);
+  border: 2px solid var(--fg);
+  border-radius: var(--radius-md);
+}
+
+.shell__settings-caption {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.shell__settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* A closed panel holds nothing: draw nothing (it would otherwise show an empty frame). */
+.shell__settings .menu__panel:empty,
+.shell__nav-menu .menu__panel:empty {
+  display: none;
+}
+
+/* The Share control's fallback field opens below the button, not inside the one-row header. */
+.shell__bar .share-control {
+  position: relative;
+}
+
+.shell__bar .share-control__fallback {
+  position: absolute;
+  z-index: 60;
+  inset-inline-end: 0;
+  top: calc(100% + var(--space-1));
+  padding: var(--space-3);
+  background: var(--bg);
+  border: 2px solid var(--fg);
+  border-radius: var(--radius-md);
 }
 
 .shell__bar h1 {
@@ -89,7 +215,7 @@ a:focus-visible {
 }
 
 .shell__lite-note {
-  margin: var(--space-1) 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
 }
 
@@ -107,8 +233,8 @@ a:focus-visible {
 
 .shell__search {
   position: relative;
-  margin-top: var(--space-3);
-  max-width: 34rem;
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 .shell__search-row {
@@ -223,29 +349,106 @@ a:focus-visible {
 }
 
 .shell__skip:focus {
-  position: static;
-  display: inline-block;
-  margin-bottom: var(--space-2);
+  position: fixed;
+  z-index: 70;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  border: 2px solid var(--fg);
+  border-radius: var(--radius-sm);
+}
+
+.shell__nav {
+  box-sizing: border-box;
+  max-width: 80rem;
+  margin: 0 auto;
 }
 
 .shell__nav ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  margin: var(--space-2) 0 0;
-  padding: 0;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) 0;
   list-style: none;
 }
 
 .shell__nav a {
-  display: inline-block;
-  padding: var(--space-2) 0;
-  min-height: 1.5rem;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm);
 }
 
+/* The current page: the brand tint, a bar under the label, and a heavier weight (colour is never the
+   only cue). */
 .shell__nav a[aria-current='page'] {
   font-weight: 700;
-  text-decoration-thickness: 3px;
+  background: var(--brand-tint);
+  border-bottom-color: var(--brand);
+}
+
+/* The hidden copy of the row that is measured: same items, gap, size, and padding as the links. */
+.shell__nav {
+  position: relative;
+}
+
+.shell__nav-probe {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.shell__nav .shell__nav-probe ul {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+
+.shell__nav-probe span {
+  display: block;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+}
+
+.shell__nav-probe span::before {
+  content: attr(data-label);
+}
+
+.shell__nav-probe-current {
+  font-weight: 700;
+}
+
+.shell__nav-menu {
+  display: block;
+  padding-block: var(--space-1);
+}
+
+.shell__nav-menu .menu__panel {
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.shell__nav-menu .menu__panel ul {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+.shell__nav-menu .menu__panel a {
+  white-space: normal;
 }
 
 .shell__main h1:focus {
@@ -429,13 +632,102 @@ fieldset {
   }
 
   .shell__nav,
-  .shell__lang,
-  .shell__theme,
-  .shell__lite,
+  .shell__settings,
   .shell__lite-note,
   .shell__search,
   .shell__skip,
   .shell__notice {
     display: none !important;
+  }
+
+  .shell__header {
+    position: static !important;
+    border-bottom: 0;
+  }
+
+  .shell__brand-link {
+    color: #000;
+  }
+
+  .wordmark__tile {
+    fill: #000;
+  }
+
+  .wordmark__stroke {
+    stroke: #fff;
+  }
+}
+
+/*
+ * Header and navigation (UX-03). From 56rem the header is one row (about 56 px) and sticks to the top;
+ * below it the header wraps over several rows and scrolls away, so a 360 px screen keeps its height.
+ * scroll-padding-top keeps a focused element from sitting under the sticky header (WCAG 2.4.11).
+ * The nine items share one row when they fit, measured at run time (`useNavFit`, D-151); below 48rem
+ * they are always in the "Menu" disclosure. Without ResizeObserver the old 80rem rule applies. The
+ * band keeps one height in both states, so a change between them moves nothing below it.
+ */
+@media (min-width: 56rem) {
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+
+  .shell__header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .shell__search {
+    flex: 1 1 12rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .shell__nav {
+    min-height: 3.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell__header,
+  .shell__nav a,
+  .shell__settings .menu__panel {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .shell__header {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  .shell__settings .menu__panel,
+  .shell__bar .share-control__fallback {
+    border-color: CanvasText;
+  }
+
+  /* A transparent border is drawn in forced colours: paint the unused bar as the page. */
+  .shell__nav a {
+    border-bottom-color: Canvas;
+  }
+
+  .shell__nav a[aria-current='page'] {
+    forced-color-adjust: none;
+    background: Canvas;
+    color: LinkText;
+    border-bottom: 3px solid Highlight;
+  }
+
+  .wordmark__tile {
+    fill: CanvasText;
+  }
+
+  .wordmark__stroke {
+    stroke: Canvas;
+  }
+
+  .wordmark__name,
+  .shell__brand-link {
+    color: LinkText;
   }
 }
