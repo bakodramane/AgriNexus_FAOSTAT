@@ -18,7 +18,7 @@ import { useView } from './context';
 import { ModuleBoundary } from './ModuleBoundary';
 import { ReleasePanel, ReleaseStatus } from './ReleasePanel';
 import { UniversalSearch } from './UniversalSearch';
-import { useMediaQuery } from './useMediaQuery';
+import { useNavFit } from './useNavFit';
 import { Wordmark } from './Wordmark';
 
 const Agriculture = lazyModule(() => import('@/features/agriculture'));
@@ -69,8 +69,10 @@ export function App() {
   const saveData = saveDataRequested();
   const lite = lowBandwidthOn(view, saveData);
   const themePreference = useThemePreference();
-  // From 80rem the nine items share one row; below it they sit in a "Menu" disclosure (UX-03, D-149).
-  const wideNav = useMediaQuery('(min-width: 80rem)', true);
+  // The nine items share one row when they fit; otherwise they sit in a "Menu" disclosure (UX-03, D-149, D-151).
+  const navBand = useRef<HTMLElement>(null);
+  const navProbe = useRef<HTMLUListElement>(null);
+  const wideNav = useNavFit(navBand, navProbe, [lang, view.module]) === 'flat';
   const [navOpen, setNavOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -211,7 +213,7 @@ export function App() {
           </Menu>
         </div>
       </header>
-      <nav aria-label={t('shell.navLabel')} className="shell__nav">
+      <nav aria-label={t('shell.navLabel')} className="shell__nav" ref={navBand}>
         {wideNav ? (
           navList
         ) : (
@@ -228,6 +230,16 @@ export function App() {
             {navList}
           </Menu>
         )}
+        {/* A hidden copy of the row, to measure how wide it needs to be; its labels are drawn from data-label, so the page holds no second copy of the text. */}
+        <div className="shell__nav-probe" aria-hidden="true">
+          <ul ref={navProbe}>
+            {MODULES.map((m) => (
+              <li key={m}>
+                <span data-label={t(`modules.${m}`)} className={m === view.module ? 'shell__nav-probe-current' : undefined} />
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
 
       <div className="shell__column">

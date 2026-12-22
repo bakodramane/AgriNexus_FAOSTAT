@@ -394,6 +394,41 @@ a:focus-visible {
   border-bottom-color: var(--brand);
 }
 
+/* The hidden copy of the row that is measured: same items, gap, size, and padding as the links. */
+.shell__nav {
+  position: relative;
+}
+
+.shell__nav-probe {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.shell__nav .shell__nav-probe ul {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+
+.shell__nav-probe span {
+  display: block;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+}
+
+.shell__nav-probe span::before {
+  content: attr(data-label);
+}
+
+.shell__nav-probe-current {
+  font-weight: 700;
+}
+
 .shell__nav-menu {
   display: block;
   padding-block: var(--space-1);
@@ -627,9 +662,9 @@ fieldset {
  * Header and navigation (UX-03). From 56rem the header is one row (about 56 px) and sticks to the top;
  * below it the header wraps over several rows and scrolls away, so a 360 px screen keeps its height.
  * scroll-padding-top keeps a focused element from sitting under the sticky header (WCAG 2.4.11).
- * The nine items share one row from 80rem (1280 px): the French labels at --text-sm, with the current
- * item bold, measure about 1,180 px in this font, which does not fit a 1,184 px band at 75rem. Below
- * 80rem they sit in the "Menu" disclosure, in the same order, in both languages.
+ * The nine items share one row when they fit, measured at run time (`useNavFit`, D-151); below 48rem
+ * they are always in the "Menu" disclosure. Without ResizeObserver the old 80rem rule applies. The
+ * band keeps one height in both states, so a change between them moves nothing below it.
  */
 @media (min-width: 56rem) {
   html {
@@ -644,6 +679,12 @@ fieldset {
 
   .shell__search {
     flex: 1 1 12rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .shell__nav {
+    min-height: 3.25rem;
   }
 }
 

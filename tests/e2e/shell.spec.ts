@@ -3,6 +3,7 @@
 // forced colours. Fixture release; each test sets its own viewport.
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
+import { openSettings } from './shell';
 
 const WIDE = { width: 1280, height: 720 };
 
@@ -94,9 +95,10 @@ for (const lang of ['en', 'fr'] as const) {
   });
 }
 
-test('under 80 rem the items sit in a Menu disclosure in the same order, and the current page is marked', async ({ page }) => {
+test('when the items do not fit, they sit in a Menu disclosure in the same order, and the current page is marked', async ({ page }) => {
+  // 1024 px in French: the nine labels need about 1,200 px.
   await page.setViewportSize({ width: 1024, height: 720 });
-  await page.goto('./#/trade?v=1');
+  await page.goto('./#/trade?v=1&lang=fr');
   const toggle = page.getByTestId('nav-toggle');
   await expect(toggle).toHaveText('Menu');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -104,18 +106,77 @@ test('under 80 rem the items sit in a Menu disclosure in the same order, and the
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const nav = page.getByRole('navigation', { name: 'Modules' });
-  await expect(nav.getByRole('link')).toHaveText(['Overview', 'Agriculture', 'Food security', 'Trade', 'Climate & Resources', 'Compare', 'Country profile', 'Data catalogue', 'Build with FAOSTAT']);
+  await expect(nav.getByRole('link')).toHaveText([
+    'Vue d’ensemble',
+    'Agriculture',
+    'Sécurité alimentaire',
+    'Commerce',
+    'Climat et ressources',
+    'Comparer',
+    'Profil de pays',
+    'Catalogue des données',
+    'Construire avec FAOSTAT',
+  ]);
   const current = nav.locator('a[aria-current="page"]');
-  await expect(current).toHaveText('Trade');
+  await expect(current).toHaveText('Commerce');
   // Not colour alone: a 3 px bar and a heavier weight.
   expect(await current.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe('3px');
   expect(Number(await current.evaluate((el) => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(700);
   await expectNoAxeViolations(page);
-  await nav.getByRole('link', { name: 'Food security' }).focus();
+  await nav.getByRole('link', { name: 'Sécurité alimentaire' }).focus();
   await page.keyboard.press('Escape');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle).toBeFocused();
 });
+
+test('at 1024 px English fits on one row and French uses the Menu; switching language switches the layout without a reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await page.goto('./#/overview?v=1&lang=en');
+  const nav = page.getByRole('navigation', { name: 'Modules' });
+  await expect(page.getByTestId('share-link')).toBeVisible();
+  // English needs about 1,000 px in the usual fonts, so it fits the 992 px band less the page margin only when the font is narrow;
+  // the page decides by measuring, and so does this check: the row is flat exactly when its natural width fits the band.
+  const fit = await page.evaluate(() => ({
+    needed: (document.querySelector('.shell__nav-probe ul') as HTMLElement).getBoundingClientRect().width,
+    band: (document.querySelector('.shell__nav') as HTMLElement).clientWidth,
+  }));
+  test.skip(fit.needed > fit.band, `this font is too wide for English on one row at 1024 px (${Math.round(fit.needed)} px needed, ${fit.band} px available); the Menu is correct here`);
+  await expect(page.getByTestId('nav-toggle')).toHaveCount(0);
+  await expect(nav.getByRole('link')).toHaveCount(9);
+  const tops = await nav.getByRole('link').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  const flatHeight = (await nav.boundingBox())?.height;
+  await expectNoAxeViolations(page);
+
+  // Switch to French in Settings: no reload, same band height, the Menu replaces the row.
+  await page.evaluate(() => ((window as unknown as { marker: string }).marker = 'same page'));
+  await openSettings(page);
+  await page.getByTestId('lang-fr').click();
+  await expect(page.getByTestId('nav-toggle')).toBeVisible();
+  await expect(nav.getByRole('link')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe('same page');
+  expect((await nav.boundingBox())?.height).toBe(flatHeight);
+  await expectNoAxeViolations(page);
+
+  // And back: the row returns.
+  await page.getByTestId('lang-en').click();
+  await expect(page.getByTestId('nav-toggle')).toHaveCount(0);
+  await expect(nav.getByRole('link')).toHaveCount(9);
+});
+
+for (const lang of ['en', 'fr'] as const) {
+  test(`at 360 px the ${lang} items are always in the Menu, and the page passes axe with it open and shut`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`./#/overview?v=1&lang=${lang}`);
+    const nav = page.getByRole('navigation', { name: 'Modules' });
+    await expect(page.getByTestId('nav-toggle')).toBeVisible();
+    await expect(nav.getByRole('link')).toHaveCount(0);
+    await expectNoAxeViolations(page);
+    await page.getByTestId('nav-toggle').click();
+    await expect(nav.getByRole('link')).toHaveCount(9);
+    await expectNoAxeViolations(page);
+  });
+}
 
 test('Settings: the trigger names the language, and the panel opens, fits at 360 px, and closes on Escape', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
