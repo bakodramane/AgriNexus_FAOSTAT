@@ -24,6 +24,13 @@
 .home__panel .geo-legend {
   margin: 0;
 }
+.home__notes {
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.home__notes p {
+  margin-block: 0 var(--space-2);
+}
 .home__panel-reserve {
   /* Holds the place of the legend and the selected-area card while the map's data loads, so the headline
      cards below do not move when they arrive. */
@@ -49,7 +56,24 @@
   .home__workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-rows: auto 1fr;
     align-items: start;
+  }
+  /* The panel spans the map's row and the row under it; the map notes and the four theme cards, which follow
+     the panel in the DOM, auto-place into the left column under the map. Nothing is reordered: the reading
+     order stays map, panel, notes, cards. */
+  .home__panel {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .home__under {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--home-gap);
+  }
+  .home__under .home__cards-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -90,6 +114,10 @@
   .home__workspace {
     display: block;
   }
+  .home__panel {
+    grid-column: auto;
+    grid-row: auto;
+  }
   .home__panel,
   .home__cards-list {
     break-inside: avoid;
@@ -100,4 +128,23 @@
   .home__card {
     border-color: CanvasText;
   }
+}
+
+.headlines__more {
+  margin-top: var(--space-3);
+}
+.headlines__more > summary {
+  cursor: pointer;
+  min-height: 1.5rem;
+  padding-block: var(--space-1);
+  color: var(--link);
+  text-decoration: underline;
+  font-size: var(--text-sm);
+}
+.headlines__more > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.headlines__more > .headlines__cards {
+  margin-top: var(--space-2);
 }

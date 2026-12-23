@@ -2,7 +2,7 @@
 // Reimplemented from Zero Hunger Explorer AlmanacView concepts with live release metadata
 // (`catalogue/derived-indicators.json`) and exact EN/FR methodological definitions; zero invented stats.
 import type { TFunction } from 'i18next';
-import { normaliseSearchText } from '@/core';
+import { FLAG_CODES, normaliseSearchText } from '@/core';
 import type { LoadedRelease } from '@/data';
 import { useLang } from '@/i18n';
 
@@ -11,7 +11,6 @@ interface GlossarySectionProps {
   query: string | null;
 }
 
-const FLAG_CODES = ['A', 'E', 'I', 'M', 'O', 'Q', 'F', 'X', 'B', 'L', 'T', 'P', 'N', 'RA'] as const;
 const STATUS_CODES = [
   'observed',
   'estimated',

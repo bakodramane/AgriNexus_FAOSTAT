@@ -22,16 +22,17 @@ async function homeAt(hash: string, lang: 'en' | 'fr' = 'en', opts: FakeOptions 
 }
 
 /**
- * The headline cards' text on the Overview of main (before UX-06) for this synthetic release, captured by
- * running the old module on it: the panel carries the same facts (value, period, unit, status, source).
+ * What the headline cards showed on the Overview of main (before UX-06) for this synthetic release, captured by
+ * running the old module on it. Cards the release lacks read the same still; the cereals card keeps every fact
+ * (UX-07 moved some into the provenance disclosure and put the value and unit on one line).
  */
-const HEADLINES_BEFORE_UX06 = [
+const ABSENT_BEFORE = [
   ['headline-pou', 'Food securityPrevalence of undernourishmentThis indicator is not in this release.'],
   ['headline-fies', 'Food securityPrevalence of moderate or severe food insecurityThis indicator is not in this release.'],
   ['headline-diet', 'Food securityPeople unable to afford a healthy diet (share)This indicator is not in this release.'],
   ['headline-stunting', 'Food securityStunting among children under 5This indicator is not in this release.'],
-  ['headline-cereals', 'AgricultureCereal production1,101AreaWorldPeriod2024UnittonnesStatusEstimated (flags: E)SourceFAO QCL, edition 2025-12-31Open in Agriculture'],
 ];
+const CEREALS_FACTS_BEFORE = ['Cereal production', '1,101', 'World', '2024', 'tonnes', 'Estimated (flags: E)', 'FAO QCL, edition 2025-12-31', 'Open in Agriculture'];
 
 describe('map-first home', () => {
   it('opens on the cereal production map for the latest well covered period, from the release', async () => {
@@ -53,7 +54,25 @@ describe('map-first home', () => {
     const group = screen.getByRole('group', { name: 'World headlines' });
     expect(within(screen.getByTestId('home-panel')).getByTestId('headlines')).toBe(group);
     const facts = [...group.querySelectorAll('[data-testid^="headline-"]:not([data-testid="headline-open"])')].map((e) => [e.getAttribute('data-testid'), e.textContent]);
-    expect(facts).toEqual(HEADLINES_BEFORE_UX06);
+    // D-154: cereal production moves first; the other four keep their order.
+    expect(facts[0]?.[0]).toBe('headline-cereals');
+    for (const fact of CEREALS_FACTS_BEFORE) expect(facts[0]?.[1]).toContain(fact);
+    expect(facts.slice(1)).toEqual(ABSENT_BEFORE);
+  });
+
+  it('shows three headlines in full and keeps the last two, complete, in a "More headlines (2)" disclosure', async () => {
+    await homeAt('#/overview?v=1');
+    await screen.findByTestId('svg-map');
+    const more = screen.getByTestId('headlines-more');
+    expect(more.tagName).toBe('DETAILS');
+    expect(more).not.toHaveAttribute('open');
+    expect(more.querySelector('summary')).toHaveTextContent('More headlines (2)');
+    const inside = [...more.querySelectorAll('[data-testid^="headline-"]:not([data-testid="headline-open"])')].map((e) => e.getAttribute('data-testid'));
+    expect(inside).toEqual(['headline-diet', 'headline-stunting']);
+    const outside = [...screen.getByTestId('headlines').querySelectorAll('[data-testid^="headline-"]:not([data-testid="headline-open"])')]
+      .filter((e) => !more.contains(e))
+      .map((e) => e.getAttribute('data-testid'));
+    expect(outside).toEqual(['headline-cereals', 'headline-pou', 'headline-fies']);
   });
 
   it('puts the legend first in the panel, then the selected area, then the headlines', async () => {

@@ -589,9 +589,17 @@ export const en = {
     source: 'Source',
     flags: 'flags: {{flags}}',
     sourceText: '{{source}}, edition {{edition}}',
+    more: 'Provenance and details',
+    flagsLabel: 'Flags',
+    flagMeaning: '{{flag}}: {{meaning}}',
+    release: 'Release',
+    licence: 'Licence',
+    citation: 'Citation',
+    change: 'Change since {{period}}: {{value}} {{unit}}',
     error: 'The value could not be loaded.',
   },
   overview: {
+    moreHeadlines: 'More headlines ({{count}})',
     heading: 'World headlines',
     intro: 'The latest published World value of five indicators. Each card has its own period, unit, status, and source: the periods differ, and the values are never combined.',
     names: {
@@ -604,7 +612,7 @@ export const en = {
     home: {
       mapHeading: '{{series}}, {{period}}',
       mapLabel: 'Map of {{series}}, {{period}}, by country and territory',
-      mapNote: 'This is the latest period in which the number of areas with a value is at least {{share}} of the most that any period in the years loaded has. Other periods and indicators are in Agriculture.',
+      mapNote: 'Shown: the latest year in which at least {{share}} as many areas have a value as in the best-covered year loaded. Other years and indicators are in Agriculture.',
       noSeries: 'This release does not include the cereal production series, so no map is shown here.',
       noPeriod: 'No period of the cereal production series has a number for most areas in this release, so no map is shown here.',
       loading: 'Loading the cereal production map…',

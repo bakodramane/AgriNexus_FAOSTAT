@@ -200,6 +200,8 @@ test('partners: the full table lists every row, and the partner analysis reads i
   await expect(mirror.getByTestId('mirror-exports')).toContainText('0');
   await expect(mirror.getByTestId('mirror-relative')).toContainText('-200,0\u202f%');
   await expect(mirror).toContainText('CAF');
+  // The click scrolled a control under the sticky header; axe reads that as a cramped target.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expectNoAxeViolations(page);
 });
 
