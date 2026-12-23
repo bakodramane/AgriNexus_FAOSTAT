@@ -4,6 +4,7 @@
 // flags, the trend of a selected area with its bounds band, and exports. The view state comes from the
 // shell as props (D-18): the series id and period travel in the URL; the theme follows the series.
 // Moved here from the agriculture module so that feature modules share it without importing each other.
+import { createPortal } from 'react-dom';
 import { type ChangeEvent, type ReactNode, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
 import {
   type BoundaryFeature,
@@ -23,22 +24,12 @@ import {
 } from '@/core';
 import { earlierShards, type EarlierShards, type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
 import { classColours, divergingColours, GeoMap, Legend, type LegendClass, MAX_CLASSES, MAX_SYMBOL_RADIUS, PALETTES, useColourScheme, useReducedMotion } from '@/geo';
-import {
-  compareNames,
-  DEVELOPER_NAME,
-  formatBound,
-  formatCompact,
-  formatNumber,
-  formatObservationValue,
-  formatPercent,
-  LANGS,
-  type Lang,
-  useLang,
-} from '@/i18n';
+import { compareNames, DEVELOPER_NAME, formatBound, formatCompact, formatNumber, formatObservationValue, formatPercent, LANGS, type Lang, useLang } from '@/i18n';
 import { saveDataRequested } from '../bandwidth';
 import { Badge } from '../Badge';
 import { buildSeriesCaptionLines } from '../captionMeta';
 import { downloadText } from '../download';
+import { DownloadMenu } from '../DownloadMenu';
 import { ImageExportButtons } from '../ImageExportButtons';
 import { lazyModule } from '../lazyModule';
 import { ReproducePanel } from '../ReproducePanel';
@@ -178,7 +169,20 @@ export function IndicatorView({ module, release, series, options, view, update, 
     </>
   );
 
-  return <SeriesView key={series.series_id} release={release} series={series} picker={picker} view={view} update={update} growth={growth} bilateralAbsent={bilateralAbsent} seriesDetails={seriesDetails} periodActions={periodActions} />;
+  return (
+    <SeriesView
+      key={series.series_id}
+      release={release}
+      series={series}
+      picker={picker}
+      view={view}
+      update={update}
+      growth={growth}
+      bilateralAbsent={bilateralAbsent}
+      seriesDetails={seriesDetails}
+      periodActions={periodActions}
+    />
+  );
 }
 
 interface SeriesViewProps {
@@ -199,6 +203,8 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
   const reducedMotion = useReducedMotion();
   const geometryResult = useGeometry();
   const periodBarRef = useRef<HTMLDivElement>(null);
+  const [slotTop, setSlotTop] = useState<HTMLDivElement | null>(null);
+  const [slotBottom, setSlotBottom] = useState<HTMLDivElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   // The fixed scale takes its classes from every period. When the release carries them (M3-01, ADR
@@ -216,10 +222,12 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
   const boundariesPending = geometryResult.status === 'loading' || geometryResult.status === 'idle';
   const olderShards = useMemo(() => earlierShards(release, series.series_id), [release, series.series_id]);
   const [earlierAskedFor, setEarlierAskedFor] = useState<string | null>(null);
-  const linkNeedsEarlier = olderShards !== null && [view.period, view.changeFrom].some((id) => {
-    const p = id ? release.periodById.get(id) : undefined;
-    return p !== undefined && p.start < olderShards.newestStart;
-  });
+  const linkNeedsEarlier =
+    olderShards !== null &&
+    [view.period, view.changeFrom].some((id) => {
+      const p = id ? release.periodById.get(id) : undefined;
+      return p !== undefined && p.start < olderShards.newestStart;
+    });
   const held = lite && !needsAll && olderShards !== null && earlierAskedFor !== series.series_id && !linkNeedsEarlier;
   const loadEarlier = () => setEarlierAskedFor(series.series_id);
   const data = useSeries(series.series_id, undefined, undefined, { newestFirst: !needsAll, holdOlder: !needsAll && (boundariesPending || held) });
@@ -228,23 +236,14 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
   const geometry = geometryResult.status === 'ready' ? geometryResult.geometry : null;
   const observations = data.observations;
 
-  const periods = useMemo(
-    () => (observations ? periodsWithValues(observations, release.geoById, release.periodById) : []),
-    [observations, release],
-  );
+  const periods = useMemo(() => (observations ? periodsWithValues(observations, release.geoById, release.periodById) : []), [observations, release]);
   const periodIds = useMemo(() => nativePeriodIds(periods), [periods]);
   // Until every shard is in, the latest period is known only once the newest shard has values, and a
   // period asked for in the link may still be on its way: wait rather than report it unavailable.
   const waiting = !complete && (needsAll || periods.length === 0 || (view.period !== null && !periods.some((p) => p.period_id === view.period)));
   const requested = latestPerArea ? null : view.period;
-  const { period, unavailable } = useMemo(
-    () => (waiting ? { period: null, unavailable: null } : choosePeriod(requested, periods)),
-    [waiting, requested, periods],
-  );
-  const shown = useMemo(
-    () => (observations && period ? shownObservations(observations, period.period_id, series, release.periodById) : []),
-    [observations, period, series, release],
-  );
+  const { period, unavailable } = useMemo(() => (waiting ? { period: null, unavailable: null } : choosePeriod(requested, periods)), [waiting, requested, periods]);
+  const shown = useMemo(() => (observations && period ? shownObservations(observations, period.period_id, series, release.periodById) : []), [observations, period, series, release]);
   const periodLabel = period?.label[lang] ?? '';
   // Headings and captions name the period with its type ("2023–2025 (3-year average)"), whatever the
   // series label says; the slider shows the label alone, beside its type.
@@ -259,10 +258,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
   const fromPeriod = changeOn ? periods.find((p) => p.period_id === view.changeFrom) : undefined;
   const changeValid = fromPeriod !== undefined && period !== null && fromPeriod.start < period.start;
   const earlier = period ? periods.filter((p) => p.start < period.start) : [];
-  const observedSourceIds = useMemo(
-    () => (observations ? new Set(observations.map((o) => o.source_release_id)) : undefined),
-    [observations],
-  );
+  const observedSourceIds = useMemo(() => (observations ? new Set(observations.map((o) => o.source_release_id)) : undefined), [observations]);
   const startChange = () => {
     setPlaying(false);
     if (index > 0) update({ changeFrom: (periods[Math.max(0, index - 10)] as Period).period_id });
@@ -323,7 +319,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
     }
   };
 
-  return (
+  const controls = (
     <>
       <form className="indicator__controls" aria-label={t('indicator.controlsLabel')} onSubmit={(e) => e.preventDefault()}>
         {picker}
@@ -411,9 +407,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
       </form>
 
       <p className="indicator__provenance" data-testid="series-provenance">
-        {series.provenance_class === 'derived'
-          ? t('indicator.provenance.derived', { method: methodName(series, t) })
-          : t(`indicator.provenance.${series.provenance_class}`)}
+        {series.provenance_class === 'derived' ? t('indicator.provenance.derived', { method: methodName(series, t) }) : t(`indicator.provenance.${series.provenance_class}`)}
       </p>
       {series.provenance_class === 'derived' && (
         <p className="indicator__definition" data-testid="series-definition">
@@ -428,12 +422,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
         <div className="indicator__period" data-testid="period-control" ref={periodBarRef}>
           <label htmlFor="indicator-period">{t('indicator.periodLabel')}</label>
           <div className="indicator__playback" role="group" aria-label={t('indicator.playback.controlsLabel')}>
-            <button
-              type="button"
-              data-testid="period-prev"
-              disabled={index <= 0 || !period}
-              onClick={() => stepToIndex(index - 1)}
-            >
+            <button type="button" data-testid="period-prev" disabled={index <= 0 || !period} onClick={() => stepToIndex(index - 1)}>
               {t('indicator.playback.prev')}
             </button>
             {!reducedMotion && (
@@ -448,12 +437,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
                 {playing ? t('indicator.playback.pause') : t('indicator.playback.play')}
               </button>
             )}
-            <button
-              type="button"
-              data-testid="period-next"
-              disabled={index < 0 || index >= periods.length - 1 || !period}
-              onClick={() => stepToIndex(index + 1)}
-            >
+            <button type="button" data-testid="period-next" disabled={index < 0 || index >= periods.length - 1 || !period} onClick={() => stepToIndex(index + 1)}>
               {t('indicator.playback.next')}
             </button>
           </div>
@@ -499,9 +483,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
           )}
           {held && olderShards && (
             <p className="indicator__note indicator__period-kind" id="playback-held-note" data-testid="playback-held-notice">
-              {meteorological
-                ? t('indicator.playback.heldNoticePeriods')
-                : t('indicator.playback.heldNotice', { from: olderShards.from.slice(0, 4), to: olderShards.to.slice(0, 4) })}
+              {meteorological ? t('indicator.playback.heldNoticePeriods') : t('indicator.playback.heldNotice', { from: olderShards.from.slice(0, 4), to: olderShards.to.slice(0, 4) })}
             </p>
           )}
           <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-testid="period-announcement">
@@ -545,27 +527,31 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
           {t('indicator.change.fromUnavailable', { period: view.changeFrom ?? '', to: periodLabel })}
         </StateMessage>
       )}
+    </>
+  );
 
-      {observations && period && changeValid && (
-        <ChangeSection
-          release={release}
-          series={series}
-          observations={observations}
-          from={fromPeriod as Period}
-          to={period}
-          fromText={periodText(fromPeriod as Period, lang, t)}
-          toText={periodTitle}
-          geometry={geometry}
-          geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
-          scheme={scheme}
-          lite={lite}
-          view={view}
-          update={update}
-        />
-      )}
-      {observations && period && (
-        <>
-          {!changeValid && (
+  // The three data files of the view, made when asked: the same files as before, from the same rows.
+  const files = useMemo(() => {
+    if (!observations || !period) return null;
+    return {
+      periodCsv: () => downloadText(exportFileName(release, series, latestPerArea ? 'latest' : period.period_id, 'csv'), csvFor(shown, series, release, lang), 'text/csv;charset=utf-8'),
+      seriesCsv: () => downloadText(exportFileName(release, series, 'all', 'csv'), csvFor(observations, series, release, lang), 'text/csv;charset=utf-8'),
+      metadataJson: () => {
+        const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as {
+          en: string;
+          fr: string;
+        };
+        const meta = metadata({ release, series, observations, period: latestPerArea ? null : period, geometry, disclaimer, exportedAt: new Date().toISOString() });
+        downloadText(exportFileName(release, series, 'metadata', 'json'), `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
+      },
+    };
+  }, [observations, period, release, series, latestPerArea, shown, lang, geometry, fixedT]);
+
+  return (
+    <>
+      <div className="indicator__workspace" data-testid="indicator-workspace">
+        <div className="indicator__stage">
+          {observations && period && files && !changeValid && (
             <MapSection
               release={release}
               series={series}
@@ -583,8 +569,37 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
               lite={lite}
               view={view}
               update={interactiveUpdate}
+              files={files}
+              slotTop={slotTop}
+              slotBottom={slotBottom}
             />
           )}
+          {observations && period && changeValid && (
+            <ChangeSection
+              release={release}
+              series={series}
+              observations={observations}
+              from={fromPeriod as Period}
+              to={period}
+              fromText={periodText(fromPeriod as Period, lang, t)}
+              toText={periodTitle}
+              geometry={geometry}
+              geometryError={geometryResult.status === 'error' ? geometryResult.error : null}
+              scheme={scheme}
+              lite={lite}
+              view={view}
+              update={update}
+            />
+          )}
+        </div>
+        <div className="indicator__panel" role="group" aria-label={t('indicator.panelLabel')}>
+          <div ref={setSlotTop} className="indicator__slot" />
+          {controls}
+          <div ref={setSlotBottom} className="indicator__slot" />
+        </div>
+      </div>
+      {observations && period && files && (
+        <>
           {view.geography && release.geoById.has(view.geography) && (
             <TrendSection
               release={release}
@@ -603,11 +618,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
               release={release}
               series={series}
               shown={shown}
-              caption={
-                latestPerArea
-                  ? t('indicator.tableCaptionLatest', { series: seriesLabel, unit })
-                  : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodTitle })
-              }
+              caption={latestPerArea ? t('indicator.tableCaptionLatest', { series: seriesLabel, unit }) : t('indicator.tableCaption', { series: seriesLabel, unit, period: periodTitle })}
               unit={unit}
               onSelect={(geoId) => interactiveUpdate({ geography: geoId })}
             />
@@ -616,48 +627,19 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
             <h2 id="ind-downloads">{t('indicator.downloads')}</h2>
             <p>{t('indicator.downloadNote')}</p>
             {held && olderShards && !complete && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} place="downloads" meteorological={meteorological} />}
-            {(() => {
-              const downloadPeriodCsv = () =>
-                downloadText(exportFileName(release, series, latestPerArea ? 'latest' : period.period_id, 'csv'), csvFor(shown, series, release, lang), 'text/csv;charset=utf-8');
-              const downloadSeriesCsv = () =>
-                downloadText(exportFileName(release, series, 'all', 'csv'), csvFor(observations, series, release, lang), 'text/csv;charset=utf-8');
-              const downloadMetadataJson = () => {
-                const disclaimer = Object.fromEntries(LANGS.map((l) => [l, fixedT(l)('disclaimer.text', { developer: DEVELOPER_NAME })])) as {
-                  en: string;
-                  fr: string;
-                };
-                const meta = metadata({ release, series, observations, period: latestPerArea ? null : period, geometry, disclaimer, exportedAt: new Date().toISOString() });
-                downloadText(exportFileName(release, series, 'metadata', 'json'), `${JSON.stringify(meta, null, 2)}\n`, 'application/json');
-              };
-              return (
-                <>
-                  <div className="indicator__buttons">
-                    <button type="button" data-testid="download-year" onClick={downloadPeriodCsv}>
-                      {t('indicator.downloadPeriod')}
-                    </button>
-                    <button type="button" data-testid="download-series" disabled={!complete} onClick={downloadSeriesCsv}>
-                      {t('indicator.downloadSeries')}
-                    </button>
-                    <button type="button" data-testid="download-metadata" disabled={!complete} onClick={downloadMetadataJson}>
-                      {t('indicator.downloadMetadata')}
-                    </button>
-                  </div>
-                  <ReproducePanel
-                    release={release}
-                    view={view}
-                    update={update}
-                    seriesList={[series]}
-                    observedSourceIds={observedSourceIds}
-                    bilateralAbsent={bilateralAbsent}
-                    downloads={[
-                      { id: 'period-csv', label: t('indicator.downloadPeriod'), onClick: downloadPeriodCsv },
-                      { id: 'series-csv', label: t('indicator.downloadSeries'), disabled: !complete, onClick: downloadSeriesCsv },
-                      { id: 'metadata-json', label: t('indicator.downloadMetadata'), disabled: !complete, onClick: downloadMetadataJson },
-                    ]}
-                  />
-                </>
-              );
-            })()}
+            <ReproducePanel
+              release={release}
+              view={view}
+              update={update}
+              seriesList={[series]}
+              observedSourceIds={observedSourceIds}
+              bilateralAbsent={bilateralAbsent}
+              downloads={[
+                { id: 'period-csv', label: t('indicator.downloadPeriod'), onClick: files.periodCsv },
+                { id: 'series-csv', label: t('indicator.downloadSeries'), disabled: !complete, onClick: files.seriesCsv },
+                { id: 'metadata-json', label: t('indicator.downloadMetadata'), disabled: !complete, onClick: files.metadataJson },
+              ]}
+            />
           </section>
         </>
       )}
@@ -701,10 +683,21 @@ interface MapSectionProps {
   lite: boolean;
   view: ViewState;
   update: IndicatorViewProps['update'];
+  /** Places in the panel, above and below the controls, where the map's own parts (legend, area, files) go. */
+  slotTop: HTMLElement | null;
+  slotBottom: HTMLElement | null;
+  files: DataFiles;
+}
+
+/** The three data files of the view, each made when asked. */
+interface DataFiles {
+  periodCsv: () => void;
+  seriesCsv: () => void;
+  metadataJson: () => void;
 }
 
 function MapSection(props: MapSectionProps) {
-  const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, releasedClasses, complete, lite, view, update } = props;
+  const { release, series, observations, shown, period, heading, label, geometry, geometryError, scheme, scale, releasedClasses, complete, lite, view, update, slotTop, slotBottom, files } = props;
   const { t, lang } = useLang();
   const symbolsOn = view.mapMode === 'symbols' && offersSymbols(series);
   const zeroCentred = isTemperatureAnomaly(series);
@@ -715,14 +708,14 @@ function MapSection(props: MapSectionProps) {
     () => (scale === 'fixed' ? (releasedClasses ?? mapClasses(observations, [], 'fixed', release.geoById, MAX_CLASSES, zeroCentred)) : null),
     [observations, scale, release, releasedClasses, zeroCentred],
   );
-  const periodClasses = useMemo(() => (scale === 'fixed' ? null : mapClasses(observations, shown, scale, release.geoById, MAX_CLASSES, zeroCentred)), [observations, shown, scale, release, zeroCentred]);
+  const periodClasses = useMemo(
+    () => (scale === 'fixed' ? null : mapClasses(observations, shown, scale, release.geoById, MAX_CLASSES, zeroCentred)),
+    [observations, shown, scale, release, zeroCentred],
+  );
   const classes = (fixedClasses ?? periodClasses) as Classes;
   // Under symbols the fill only says which areas have a value; the circles carry the amount.
   const valueFills = useMemo(() => mapFills(shown, classes, release.geoById), [shown, classes, release]);
-  const fills = useMemo(
-    () => (symbolsOn ? new Map([...valueFills].map(([id, f]) => [id, f.kind === 'class' ? ({ kind: 'class', index: 0 } as const) : f])) : valueFills),
-    [symbolsOn, valueFills],
-  );
+  const fills = useMemo(() => (symbolsOn ? new Map([...valueFills].map(([id, f]) => [id, f.kind === 'class' ? ({ kind: 'class', index: 0 } as const) : f])) : valueFills), [symbolsOn, valueFills]);
   const colours = useMemo(
     () => (symbolsOn ? [PALETTES[scheme].symbolBase] : classes.diverging ? divergingColours(classes.count, scheme) : classColours(classes.count, scheme)),
     [symbolsOn, classes, scheme],
@@ -764,13 +757,59 @@ function MapSection(props: MapSectionProps) {
   else if (period.frequency === 'multi_year') legendText.push(t('indicator.legend.multiYear', { years: period.window_years ?? '', period: period.label[lang] }));
   else if (period.frequency === 'census_round') legendText.push(t('indicator.legend.census'));
 
+  const exportMap = async (format: 'svg' | 'png') => {
+    if (!geometry) return;
+    const { exportMapImage } = await import('../exportImage');
+    const exportColours = symbolsOn ? [PALETTES.light.symbolBase] : classes.diverging ? divergingColours(classes.count, 'light') : classColours(classes.count, 'light');
+    const exportLegendClasses = symbolsOn ? [] : rangeLabels(classes, lang, t).map((lbl, i) => ({ label: lbl, colour: exportColours[i] as string }));
+    const swatches: ExportLegendSwatch[] = [
+      ...(symbolsOn ? [{ label: t('indicator.symbolBase'), colour: PALETTES.light.symbolBase }] : []),
+      ...exportLegendClasses.map((c) => ({ label: c.label, colour: c.colour })),
+      { label: t('map.noData'), colour: PALETTES.light.noData },
+      ...(hasReported ? [{ label: t('map.reported'), hatch: 'reported' as const }] : []),
+      ...(hasDisputed ? [{ label: t('map.disputed'), hatch: 'disputed' as const }] : []),
+    ];
+    const observedSources = new Set(shown.map((o) => o.source_release_id));
+    const captionLines = buildSeriesCaptionLines({
+      kind: 'map',
+      release,
+      seriesList: [series],
+      periods: periodText(period, lang, t),
+      observedSourceIds: observedSources,
+      geometry,
+      lang,
+      t,
+    });
+    await exportMapImage({
+      format,
+      fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${series.series_id}_${period.period_id}_map`, format),
+      collection: geometry.collection,
+      fills,
+      colours: exportColours,
+      scheme: 'light',
+      selected: view.geography,
+      symbols,
+      title: heading,
+      subtitle: series.unit.label[lang],
+      legend: {
+        title: series.unit.label[lang],
+        swatches,
+        ...(sizes.length > 0 ? { circles: sizes } : {}),
+        ...(legendText.length > 0 ? { notes: legendText } : {}),
+      },
+      captionLines,
+    });
+  };
+  const area = view.geography ? release.geoById.get(view.geography) : undefined;
+  const areaObservation = view.geography ? byGeo.get(view.geography) : undefined;
+
   return (
-    <section aria-labelledby="ind-map" className="indicator__map">
-      <h2 id="ind-map">{heading}</h2>
-      <CoverageNote cover={cover} complete={complete} />
-      {geometryError && <p role="status">{t(`data.errors.${geometryError as 'invalid'}`)}</p>}
-      {geometry && (
-        <>
+    <>
+      <section aria-labelledby="ind-map" className="indicator__map">
+        <h2 id="ind-map">{heading}</h2>
+        <CoverageNote cover={cover} complete={complete} />
+        {geometryError && <p role="status">{t(`data.errors.${geometryError as 'invalid'}`)}</p>}
+        {geometry && (
           <GeoMap
             collection={geometry.collection}
             fills={fills}
@@ -785,98 +824,96 @@ function MapSection(props: MapSectionProps) {
             projection={view.projection}
             onProjectionChange={(projection) => update({ projection }, 'replace')}
           />
-          <ImageExportButtons
-            kind="map"
-            testIdPrefix="export-map"
-            onExport={async (format) => {
-              const { exportMapImage } = await import('../exportImage');
-              const exportColours = symbolsOn
-                ? [PALETTES.light.symbolBase]
-                : classes.diverging
-                  ? divergingColours(classes.count, 'light')
-                  : classColours(classes.count, 'light');
-              const exportLegendClasses = symbolsOn
-                ? []
-                : rangeLabels(classes, lang, t).map((lbl, i) => ({ label: lbl, colour: exportColours[i] as string }));
-              const swatches: ExportLegendSwatch[] = [
-                ...(symbolsOn ? [{ label: t('indicator.symbolBase'), colour: PALETTES.light.symbolBase }] : []),
-                ...exportLegendClasses.map((c) => ({ label: c.label, colour: c.colour })),
-                { label: t('map.noData'), colour: PALETTES.light.noData },
-                ...(hasReported ? [{ label: t('map.reported'), hatch: 'reported' as const }] : []),
-                ...(hasDisputed ? [{ label: t('map.disputed'), hatch: 'disputed' as const }] : []),
-              ];
-              const observedSources = new Set(shown.map((o) => o.source_release_id));
-              const captionLines = buildSeriesCaptionLines({
-                kind: 'map',
-                release,
-                seriesList: [series],
-                periods: periodText(period, lang, t),
-                observedSourceIds: observedSources,
-                geometry,
-                lang,
-                t,
-              });
-              await exportMapImage({
-                format,
-                fileName: imageFileName(release.pointer.release_id, release.manifest.synthetic, `${series.series_id}_${period.period_id}_map`, format),
-                collection: geometry.collection,
-                fills,
-                colours: exportColours,
-                scheme: 'light',
-                selected: view.geography,
-                symbols,
-                title: heading,
-                subtitle: series.unit.label[lang],
-                legend: {
-                  title: series.unit.label[lang],
-                  swatches,
-                  ...(sizes.length > 0 ? { circles: sizes } : {}),
-                  ...(legendText.length > 0 ? { notes: legendText } : {}),
-                },
-                captionLines,
-              });
-            }}
-          />
-          <Legend
-            title={series.unit.label[lang]}
-            classes={legendClasses}
-            sizes={sizes}
-            base={symbolsOn ? t('indicator.symbolBase') : null}
-            scheme={scheme}
-            noData={t('map.noData')}
-            reported={hasReported ? t('map.reported') : null}
-            disputed={hasDisputed ? t('map.disputed') : null}
-            notes={legendText}
-          />
-          {unmapped.length > 0 && (
-            <p data-testid="unmapped">
-              {t('indicator.unmapped', {
-                names: unmapped
-                  .map((g) => g.label[lang])
-                  .sort(cmp)
-                  .join(', '),
-              })}
-            </p>
-          )}
-          <div className="geo-credits">
-            <p>{t('map.boundaries', { attribution: geometry.record.attribution[lang] })}</p>
-            <p data-testid="boundary-disclaimer">{geometry.record.disclaimer[lang]}</p>
-            {geometry.record.notes && geometry.record.notes.length > 0 && (
+        )}
+      </section>
+      {slotTop &&
+        createPortal(
+          <>
+            {geometry && (
               <>
-                <h3>{t('map.notesHeading')}</h3>
-                <ul data-testid="boundary-notes">
-                  {geometry.record.notes.map((n) => (
-                    <li key={n.geo_id}>
-                      <strong>{release.geoById.get(n.geo_id)?.label[lang] ?? n.geo_id}</strong>: {n.text[lang]}
-                    </li>
-                  ))}
-                </ul>
+                <Legend
+                  title={series.unit.label[lang]}
+                  classes={legendClasses}
+                  sizes={sizes}
+                  base={symbolsOn ? t('indicator.symbolBase') : null}
+                  scheme={scheme}
+                  noData={t('map.noData')}
+                  reported={hasReported ? t('map.reported') : null}
+                  disputed={hasDisputed ? t('map.disputed') : null}
+                  notes={legendText}
+                />
+                {unmapped.length > 0 && (
+                  <p data-testid="unmapped">
+                    {t('indicator.unmapped', {
+                      names: unmapped
+                        .map((g) => g.label[lang])
+                        .sort(cmp)
+                        .join(', '),
+                    })}
+                  </p>
+                )}
               </>
             )}
-          </div>
-        </>
-      )}
-    </section>
+            {area && (
+              <section className="indicator__area" aria-labelledby="ind-area" data-testid="area-card">
+                <h3 id="ind-area">{t('indicator.areaCard.heading')}</h3>
+                <p className="indicator__area-name">{area.label[lang]}</p>
+                <p data-testid="area-card-value">
+                  {areaObservation
+                    ? formatObservationValue(areaObservation, lang, unit, { digits: series.display_precision }) +
+                      (areaObservation.period_id !== period.period_id ? ` (${release.periodById.get(areaObservation.period_id)?.label[lang] ?? areaObservation.period_id})` : '')
+                    : t('map.tooltip.noData', { name: area.label[lang] })}
+                </p>
+                {areaObservation && areaObservation.flags.length > 0 && (
+                  <p>
+                    <Badge>{areaObservation.flags.join(', ')}</Badge>
+                  </p>
+                )}
+              </section>
+            )}
+          </>,
+          slotTop,
+        )}
+      {slotBottom &&
+        createPortal(
+          <>
+            <DownloadMenu
+              testId="download-menu"
+              label={t('indicator.downloadMenu')}
+              items={[
+                { id: 'period-csv', testId: 'download-year', label: t('indicator.downloadPeriod'), onClick: files.periodCsv },
+                { id: 'series-csv', testId: 'download-series', label: t('indicator.downloadSeries'), disabled: !complete, onClick: files.seriesCsv },
+                { id: 'metadata-json', testId: 'download-metadata', label: t('indicator.downloadMetadata'), disabled: !complete, onClick: files.metadataJson },
+                ...(geometry
+                  ? [
+                      { id: 'map-svg', testId: 'export-map-svg', label: t('exportImage.mapSvg'), onClick: () => exportMap('svg') },
+                      { id: 'map-png', testId: 'export-map-png', label: t('exportImage.mapPng'), onClick: () => exportMap('png') },
+                    ]
+                  : []),
+              ]}
+            />
+            {geometry && (
+              <div className="geo-credits">
+                <p>{t('map.boundaries', { attribution: geometry.record.attribution[lang] })}</p>
+                <p data-testid="boundary-disclaimer">{geometry.record.disclaimer[lang]}</p>
+                {geometry.record.notes && geometry.record.notes.length > 0 && (
+                  <>
+                    <h3>{t('map.notesHeading')}</h3>
+                    <ul data-testid="boundary-notes">
+                      {geometry.record.notes.map((n) => (
+                        <li key={n.geo_id}>
+                          <strong>{release.geoById.get(n.geo_id)?.label[lang] ?? n.geo_id}</strong>: {n.text[lang]}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+          </>,
+          slotBottom,
+        )}
+    </>
   );
 }
 
@@ -918,11 +955,7 @@ function BoundsNote({ series, shown }: { series: Series; shown: readonly Observa
   const type = series.uncertainty_type;
   const what = type === 'confidence_interval' || type === 'model_bounds' ? t(`indicator.boundsNote.${type}`) : t('indicator.boundsNote.other', { type: t(`indicator.boundsType.${type}`) });
   const levelText =
-    level === null
-      ? t('indicator.boundsNote.levelUnknown')
-      : level === 'mixed'
-        ? t('indicator.boundsNote.levelMixed')
-        : t('indicator.boundsNote.level', { level: formatNumber(level * 100, lang) });
+    level === null ? t('indicator.boundsNote.levelUnknown') : level === 'mixed' ? t('indicator.boundsNote.levelMixed') : t('indicator.boundsNote.level', { level: formatNumber(level * 100, lang) });
   return (
     <p className="indicator__note" data-testid="bounds-note">
       {what} {levelText}
@@ -1004,7 +1037,13 @@ export function TableSection({ release, series, shown, caption, unit, onSelect, 
                       </td>
                     )}
                     <th scope="row">
-                      <button type="button" className="link-button" onClick={() => onSelect(g.geo_id)} aria-label={selectLabel?.(g.label[lang]) ?? t('indicator.selectArea', { name: g.label[lang] })} aria-pressed={selected === undefined ? undefined : selected === g.geo_id}>
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => onSelect(g.geo_id)}
+                        aria-label={selectLabel?.(g.label[lang]) ?? t('indicator.selectArea', { name: g.label[lang] })}
+                        aria-pressed={selected === undefined ? undefined : selected === g.geo_id}
+                      >
                         {g.label[lang]}
                       </button>
                     </th>
@@ -1119,9 +1158,7 @@ function TrendSection({ release, series, observations, complete, held, geography
             </>
           )}
           {growth && <GrowthNote rows={rows} />}
-          {showsBand && series.uncertainty_type && (
-            <p data-testid="trend-band-note">{t('indicator.trendBand', { type: t(`indicator.boundsType.${series.uncertainty_type}`) })}</p>
-          )}
+          {showsBand && series.uncertainty_type && <p data-testid="trend-band-note">{t('indicator.trendBand', { type: t(`indicator.boundsType.${series.uncertainty_type}`) })}</p>}
           <details>
             <summary>{t('indicator.trendTable')}</summary>
             <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="ind-trend-caption">

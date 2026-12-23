@@ -211,3 +211,134 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* The page layout (UX-05). Reading and focus order are the DOM order: the map first, then the panel with
+   the legend first (indicator, period, the selected area, and the Download menu after it). Above 64rem the
+   panel is a 22rem column beside the map; below it the panel stacks under the map, and the legend is still
+   the first thing under the map frame. No CSS order: the visual order is the DOM order. */
+.indicator__workspace {
+  --indicator-gap: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--indicator-gap);
+  margin-block: var(--space-4);
+}
+
+/* The map frame ends the stage with no margin of its own, so the gap to the legend is the panel gap. */
+.indicator__stage .geo-frame {
+  margin-bottom: 0;
+}
+
+.indicator__stage {
+  min-width: 0;
+}
+
+/* A place for the map before its data arrives, so nothing moves when it does (the map is 16 to 30rem tall). */
+.indicator__stage:empty {
+  min-height: clamp(16rem, 55vw, 30rem);
+}
+
+.indicator__panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--indicator-gap);
+}
+
+@media (min-width: 64rem) {
+  .indicator__workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+/* In the panel the controls stack; the legend, the area card, and the credits keep to its width. */
+.indicator__panel .indicator__controls {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.indicator__panel .indicator__controls select {
+  width: 100%;
+}
+
+.indicator__panel .indicator__period {
+  margin: 0;
+}
+
+.indicator__panel .indicator__provenance,
+.indicator__panel .indicator__definition,
+.indicator__panel .indicator__note {
+  max-width: none;
+  margin: 0;
+}
+
+.indicator__panel .geo-legend {
+  margin: 0;
+}
+
+.indicator__panel .geo-legend ul.geo-legend__notes li {
+  max-width: none;
+}
+
+/* The selected area: a neutral card. */
+.indicator__area {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.indicator__area h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.indicator__area p {
+  margin: 0 0 var(--space-1);
+}
+
+.indicator__area-name {
+  font-weight: 700;
+}
+
+.indicator__panel .geo-credits h3 {
+  font-size: var(--text-md);
+}
+
+@media print {
+  /* Under the map, in one column; the legend and the credits stay with it. */
+  .indicator__workspace {
+    display: block;
+  }
+
+  .indicator__panel .geo-legend,
+  .indicator__panel .geo-credits,
+  .indicator__area {
+    break-inside: avoid;
+  }
+
+  .download-menu {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .indicator__area {
+    border-color: CanvasText;
+  }
+}
+
+/* Places in the panel where the map's legend, area, and files are rendered: no box of their own. */
+.indicator__slot {
+  display: contents;
+}
+
+/* The choices in the panel read radio first, then the word, and keep their own 2.75 rem rows. */
+.indicator__panel fieldset label {
+  flex-direction: row;
+  margin-right: var(--space-3);
+}

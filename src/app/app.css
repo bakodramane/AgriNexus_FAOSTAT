@@ -26,7 +26,7 @@ a:focus-visible {
 /* The page column; the header and the navigation use the wider band below so that the nine French
    labels fit one row (UX-03). */
 .shell__column {
-  max-width: 60rem;
+  max-width: 80rem;
   margin: 0 auto;
 }
 

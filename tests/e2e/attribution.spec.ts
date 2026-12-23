@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, REAL_RELEASE_DIR, releaseFile, serveRealRelease, test } from './data';
+import { openDownloads } from './shell';
 
 interface Series {
   series_id: string;
@@ -74,6 +75,7 @@ for (const domain of DOMAINS) {
       const module = links.find((m) => m !== null);
       expect(module, 'a module view that downloads metadata').toBeTruthy();
       await detail.getByTestId(`detail-open-${module}`).click();
+      await openDownloads(page);
       const button = page.getByTestId('download-metadata');
       await expect(button).toBeEnabled({ timeout: 20_000 });
       const [file] = await Promise.all([page.waitForEvent('download'), button.click()]);
@@ -96,6 +98,7 @@ for (const domain of DOMAINS) {
       }
 
       // The exported map image says so too, in the interface language, and credits the boundaries.
+      await openDownloads(page);
       const [image] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
       const caption = readFileSync(await image.path(), 'utf8')
         .replace(/<[^>]+>/g, ' ')

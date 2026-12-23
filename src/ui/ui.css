@@ -1,11 +1,14 @@
-/* Shared presentational pieces (src/ui). */
+/* Shared presentational pieces (src/ui). The charts stop at 60 rem when the page column is wider (UX-05):
+   a chart's image export takes the width it is drawn at, and these exports keep their size. */
 .trend-chart__canvas {
   width: 100%;
+  max-width: 60rem;
   height: 16rem;
 }
 
 .scatter-chart__canvas {
   width: 100%;
+  max-width: 60rem;
   height: 20rem;
 }
 
@@ -608,5 +611,42 @@
 @media print {
   .skeleton {
     display: none;
+  }
+}
+
+/* The Download menu (UX-05): items stacked in the open panel. */
+.download-menu__items {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  justify-items: start;
+}
+
+.download-menu__items button {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-3);
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.download-menu__items button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.download-menu__error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+
+@media (forced-colors: active) {
+  .download-menu__items button {
+    border-color: ButtonBorder;
   }
 }

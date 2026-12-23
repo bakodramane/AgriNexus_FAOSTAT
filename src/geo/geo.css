@@ -287,3 +287,16 @@
     border-left-color: CanvasText;
   }
 }
+
+/* The keyboard help is a disclosure (UX-05): one line under the map until it is opened. */
+.geo-map__help-box {
+  margin-top: var(--space-1);
+}
+
+.geo-map__help-box summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  color: var(--link);
+}

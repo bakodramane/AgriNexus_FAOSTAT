@@ -10,6 +10,7 @@ export { StateMessage, type StateKind, type StateMessageProps } from './StateMes
 export { Badge } from './Badge';
 export { Skeleton } from './Skeleton';
 export { Icon, type IconName, ModuleIcon } from './icons';
+export { DownloadMenu, type DownloadItem } from './DownloadMenu';
 export { ImageExportButtons, type ImageExportButtonsProps } from './ImageExportButtons';
 export { ReproducePanel, type ReproduceDownloadAction, type ReproducePanelProps } from './ReproducePanel';
 export { TrendChart, type TrendChartProps, type TrendPoint } from './TrendChart';

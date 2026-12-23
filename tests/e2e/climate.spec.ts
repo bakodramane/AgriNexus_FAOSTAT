@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
-import { openSettings } from './shell';
+import { openSettings, openDownloads } from './shell';
 
 test('temperature uses its reporting year, a zero-centred scale, and an absolute change', async ({ page }) => {
   await page.goto('./#/climate/m49:854?v=1&p=met-2023&lite=1');
@@ -17,6 +17,7 @@ test('temperature uses its reporting year, a zero-centred scale, and an absolute
   await page.getByRole('radio', { name: 'Change between two periods' }).check();
   await expect(page.getByTestId('change-rule')).toContainText('degrees Celsius');
   await expect(page.getByTestId('change-table').getByRole('row', { name: /Burkina Faso/ })).toContainText('0.5');
+  await openDownloads(page);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-change').click()]);
   const csv = readFileSync(await download.path(), 'utf8');
   expect(csv).toContain('baseline_id,baseline_period,baseline_provider,baseline_text,emissions_scope,gwp_basis,series_status');
