@@ -21,6 +21,7 @@ import {
   type Scale,
   type Series,
   type ViewState,
+  barShares,
 } from '@/core';
 import { earlierShards, type EarlierShards, type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
 import { classColours, divergingColours, GeoMap, Legend, type LegendClass, MAX_CLASSES, MAX_SYMBOL_RADIUS, PALETTES, useColourScheme, useReducedMotion } from '@/geo';
@@ -35,6 +36,7 @@ import { lazyModule } from '../lazyModule';
 import { ReproducePanel } from '../ReproducePanel';
 import { Select } from '../Select';
 import { StateMessage } from '../StateMessage';
+import { TableBar, TableEmpty, TableTools, useTableWindow } from '../TableTools';
 import { TrendChart, type TrendPoint } from '../TrendChart';
 import { offersChange, offersSymbols, rankInfo, symbolRadii, symbolSizes } from './change';
 import { ChangeSection } from './ChangeSection';
@@ -986,6 +988,16 @@ export function TableSection({ release, series, shown, caption, unit, onSelect, 
   const bounds = boundsHeader(series, t);
   const ranks = useMemo(() => rankInfo(series, shown, release.geoById), [series, shown, release]);
   const showRanks = ranks !== null && filter === 'areas';
+  const nameOf = useCallback((r: { geography: Geography }) => r.geography.label[lang], [lang]);
+  const win = useTableWindow(rows, nameOf);
+  // Bars (UX-08): only in a ranking table, scaled to the largest number of the whole table, so filtering and
+  // "Show all" never change them. One series is one unit; a negative number or a mixed-unit table gets none
+  // (`barShares`). A row without a number (missing, or a censored string) gets no bar and keeps its text.
+  const bars = useMemo(() => {
+    if (!showRanks) return null;
+    const shares = barShares(rows.map((r) => ({ value: hasNumber(r.observation) ? r.observation.numeric_value : null, unit: series.unit.code })));
+    return shares ? new Map(rows.map((r, i) => [r.geography.geo_id, shares[i] ?? null])) : null;
+  }, [rows, showRanks, series]);
   return (
     <section aria-labelledby={`${id}-heading`} className="indicator__table">
       <h2 id={`${id}-heading`}>{t('indicator.tableHeading')}</h2>
@@ -998,10 +1010,13 @@ export function TableSection({ release, series, shown, caption, unit, onSelect, 
         ))}
       </fieldset>
       <BoundsNote series={series} shown={shown} />
+      {rows.length > 0 && <TableTools win={win} controls={`${id}-scroll`} />}
       {rows.length === 0 ? (
         <p>{t('indicator.noRows')}</p>
+      ) : win.matched.length === 0 ? (
+        <TableEmpty query={win.query} />
       ) : (
-        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={`${id}-caption`}>
+        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby={`${id}-caption`} id={`${id}-scroll`}>
           <table data-testid="values-table">
             <caption id={`${id}-caption`}>{caption}</caption>
             <thead>
@@ -1026,11 +1041,12 @@ export function TableSection({ release, series, shown, caption, unit, onSelect, 
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ observation: o, geography: g }) => {
+              {win.visible.map(({ observation: o, geography: g }) => {
                 const p = release.periodById.get(o.period_id);
                 const rank = ranks?.ranks.get(g.geo_id);
+                const share = bars?.get(g.geo_id) ?? null;
                 return (
-                  <tr key={g.geo_id} data-geo={g.geo_id}>
+                  <tr key={g.geo_id} data-geo={g.geo_id} aria-current={selected === g.geo_id ? 'true' : undefined}>
                     {showRanks && (
                       <td className="num" data-testid="rank-cell">
                         {rank ? (rank.tied ? t('indicator.rank.tied', { rank: rank.rank }) : rank.rank) : t('indicator.rank.none')}
@@ -1048,7 +1064,10 @@ export function TableSection({ release, series, shown, caption, unit, onSelect, 
                       </button>
                     </th>
                     <td>{p ? periodText(p, lang, t) : o.period_id}</td>
-                    <td className="num">{formatObservationValue(o, lang, '', { digits: series.display_precision })}</td>
+                    <td className="num">
+                      {formatObservationValue(o, lang, '', { digits: series.display_precision })}
+                      {share !== null && <TableBar share={share} />}
+                    </td>
                     {bounds && <td className="num">{boundsText(o, series, lang, t)}</td>}
                     <StatusCells o={o} />
                   </tr>

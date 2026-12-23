@@ -27,6 +27,7 @@ import {
 import { buildSeriesCaptionLines } from "../captionMeta";
 import { downloadText } from "../download";
 import { DownloadMenu } from "../DownloadMenu";
+import { TableEmpty, TableTools, useTableWindow } from "../TableTools";
 import {
   type ChangeRow,
   changeClasses,
@@ -118,6 +119,11 @@ export function ChangeSection(props: ChangeSectionProps) {
           ),
     [filter, areaRows, observations, from, to, rule, release, cmp, name],
   );
+  const nameOf = useCallback(
+    (r: ChangeRow) => r.geography.label[lang],
+    [lang],
+  );
+  const win = useTableWindow(rows, nameOf);
   const classes = useMemo(() => changeClasses(areaRows), [areaRows]);
   const colours = useMemo(
     () => divergingColours(classes.count, scheme),
@@ -357,14 +363,20 @@ export function ChangeSection(props: ChangeSectionProps) {
             </label>
           ))}
         </fieldset>
+        {rows.length > 0 && (
+          <TableTools win={win} controls={`${id}-scroll`} />
+        )}
         {rows.length === 0 ? (
           <p>{t("indicator.noRows")}</p>
+        ) : win.matched.length === 0 ? (
+          <TableEmpty query={win.query} />
         ) : (
           <div
             className="table-scroll"
             tabIndex={0}
             role="region"
             aria-labelledby={`${id}-caption`}
+            id={`${id}-scroll`}
           >
             <table data-testid="change-table">
               <caption id={`${id}-caption`}>
@@ -391,7 +403,7 @@ export function ChangeSection(props: ChangeSectionProps) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {win.visible.map((r) => (
                   <tr key={r.geography.geo_id} data-geo={r.geography.geo_id}>
                     <th scope="row">
                       <button

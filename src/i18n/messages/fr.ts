@@ -581,6 +581,15 @@ export const fr: Messages = {
     openProduction: 'Voir la production de cette culture dans Agriculture',
     openYield: 'Voir le rendement publié de cette culture dans Agriculture',
   },
+  tableTools: {
+    filterLabel: 'Filtrer par nom',
+    showing: '{{shown}} lignes affichées sur {{total}}',
+    showingOne: '1 ligne affichée sur {{total}}',
+    showAll: 'Afficher les {{rows}} lignes',
+    showFirst: 'Afficher les {{limit}} premières',
+    empty: 'Aucune ligne ne correspond à «\u202f{{query}}\u202f».',
+    exportNote: 'Les téléchargements contiennent les {{rows}} lignes, quels que soient le filtre et les lignes affichées.',
+  },
   valueCard: {
     area: 'Zone',
     period: 'Période',

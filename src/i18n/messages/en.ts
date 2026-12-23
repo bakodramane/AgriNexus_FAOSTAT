@@ -581,6 +581,15 @@ export const en = {
     openProduction: 'View crop production in Agriculture',
     openYield: 'View published crop yield in Agriculture',
   },
+  tableTools: {
+    filterLabel: 'Filter by name',
+    showing: 'Showing {{shown}} of {{total}} rows',
+    showingOne: 'Showing 1 of {{total}} rows',
+    showAll: 'Show all {{rows}} rows',
+    showFirst: 'Show first {{limit}}',
+    empty: 'No row matches “{{query}}”.',
+    exportNote: 'Downloads include all {{rows}} rows, whatever the filter and the rows shown.',
+  },
   valueCard: {
     area: 'Area',
     period: 'Period',
