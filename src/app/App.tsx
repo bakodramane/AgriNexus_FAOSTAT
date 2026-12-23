@@ -10,6 +10,7 @@ import { lazyModule } from '@/ui/lazyModule';
 import { Button } from '@/ui/Button';
 import { ModuleIcon } from '@/ui/icons';
 import { Menu } from '@/ui/Menu';
+import { LoadingRegion } from '@/ui/Skeleton';
 import { Notice } from '@/ui/Notice';
 import { ShareButton } from '@/ui/ShareButton';
 import { type IndicatorModule, moduleSeries } from '@/ui/indicator/model';
@@ -298,42 +299,42 @@ export function App() {
               </>
             )}
             {view.module === 'agriculture' && (
-              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Suspense fallback={<LoadingRegion shape="page" label={t('data.loading')} />}>
                 <Agriculture view={view} update={update} />
               </Suspense>
             )}
             {view.module === 'food-security' && (
-              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Suspense fallback={<LoadingRegion shape="page" label={t('data.loading')} />}>
                 <FoodSecurity view={view} update={update} />
               </Suspense>
             )}
             {view.module === 'trade' && (
-              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Suspense fallback={<LoadingRegion shape="page" label={t('data.loading')} />}>
                 <Trade view={view} update={update} />
               </Suspense>
             )}
             {view.module === 'climate' && (
-              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Suspense fallback={<LoadingRegion shape="page" label={t('data.loading')} />}>
                 <Climate view={view} update={update} />
               </Suspense>
             )}
             {view.module === 'compare' && (
-              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Suspense fallback={<LoadingRegion shape="page" label={t('data.loading')} />}>
                 <Compare view={view} update={update} />
               </Suspense>
             )}
             {view.module === 'profile' && (
-              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Suspense fallback={<LoadingRegion shape="page" label={t('data.loading')} />}>
                 <Profile view={view} update={update} />
               </Suspense>
             )}
             {view.module === 'catalogue' && (
-              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Suspense fallback={<LoadingRegion shape="page" label={t('data.loading')} />}>
                 <Catalogue view={view} update={update} />
               </Suspense>
             )}
             {view.module === 'build' && (
-              <Suspense fallback={<p role="status">{t('data.loading')}</p>}>
+              <Suspense fallback={<LoadingRegion shape="page" label={t('data.loading')} />}>
                 <Build view={view} update={update} />
               </Suspense>
             )}

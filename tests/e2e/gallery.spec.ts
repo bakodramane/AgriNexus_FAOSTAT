@@ -147,8 +147,7 @@ test('bilateral trade example degrades cleanly with owner action 12 notice when 
   await expect(page.getByTestId('gallery-module')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
   const notice = page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration');
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText('owner action 12');
-  await expect(notice).toContainText('D-123');
+  await expect(notice).toContainText('third-party terms');
   await expect(notice).toContainText('Restricted or pending verification');
 
   // TCL totals and FBS import dependency remain intact, and the Trade link stays pinned without bilateral reporter.
@@ -161,12 +160,11 @@ test('bilateral trade example degrades cleanly with owner action 12 notice when 
   );
   await expectNoAxeViolations(page);
 
-  // French bilateral-absent notice cites action propriétaire 12, D-123, and TM state.
+  // French bilateral-absent notice names the third-party terms and the TM state.
   await page.goto('./#/catalogue/examples?v=1&lang=fr');
   await expect(page.getByTestId('gallery-module')).toHaveAttribute('aria-busy', 'false');
   const frNotice = page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration');
-  await expect(frNotice).toContainText('action propriétaire 12');
-  await expect(frNotice).toContainText('D-123');
+  await expect(frNotice).toContainText('conditions tierces');
   await expect(frNotice).toContainText('Restreint ou en attente de vérification');
   await expectNoAxeViolations(page);
 });

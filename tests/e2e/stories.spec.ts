@@ -59,7 +59,7 @@ test('all five story presets on fixtures in EN and FR, URL round-trip, Story CSV
   await expect(page.getByTestId('story-statement-emissions-scope-guard')).toContainText('never added together');
   await expect(page.getByTestId('story-statement-land-cover-experimental').getByTestId('story-experimental-badge')).toHaveText('Experimental');
   await expect(page.getByTestId('story-notes')).toContainText('flag F');
-  await expect(page.getByTestId('story-notes')).toContainText('D-111');
+  await expect(page.getByTestId('story-notes')).toContainText('until the rule for using forecasts is confirmed');
   await expectNoAxeViolations(page);
 
   // Preset 5: Trade exposure with static hypothetical supplier loss, reduction selector, URL round-trip, and CSV.
@@ -132,7 +132,7 @@ test('presets 1 and 5 degrade cleanly with an explicit availability notice when 
   await expect(page.getByTestId('compare-stories')).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByTestId('story-statement-cereal-production')).toContainText('1,100');
   await expect(page.getByTestId('story-statement-import-dependency')).toContainText('M / (P + M − X)');
-  await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('owner action 12');
+  await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('third-party terms');
   await expect(page.getByTestId('story-note-owner-12')).toBeVisible();
   await expectNoAxeViolations(page);
 
@@ -140,13 +140,13 @@ test('presets 1 and 5 degrade cleanly with an explicit availability notice when 
   await page.getByTestId('story-tab-trade-exposure').click();
   await expect(page.getByTestId('compare-stories')).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByTestId('story-statement-reported-total')).toContainText('2024');
-  await expect(page.getByTestId('story-statement-observed-suppliers')).toContainText('owner action 12');
+  await expect(page.getByTestId('story-statement-observed-suppliers')).toContainText('third-party terms');
   await expect(page.getByTestId('story-statement-hypothetical-exposure')).toHaveCount(0);
   await expectNoAxeViolations(page);
 
   // French bilateral-absent notice passes axe.
   await page.goto('./#/compare/m49:854?v=1&lang=fr&c=15&story=trade-exposure');
   await expect(page.getByTestId('compare-stories')).toHaveAttribute('aria-busy', 'false');
-  await expect(page.getByTestId('story-statement-observed-suppliers')).toContainText('action propriétaire 12');
+  await expect(page.getByTestId('story-statement-observed-suppliers')).toContainText('conditions tierces');
   await expectNoAxeViolations(page);
 });

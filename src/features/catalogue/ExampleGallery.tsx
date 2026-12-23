@@ -4,6 +4,7 @@
 // the loaded release using existing core functions.
 import { useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
+import { licenceHref, StateMessage } from '@/ui';
 import {
   buildProductionTradeFoodSecurityStory,
   buildScatter,
@@ -454,14 +455,14 @@ export default function ExampleGallery({ release, view, update }: ExampleGallery
                 </dd>
               </dl>
 
-              {/* Bilateral-absent explicit availability notice (owner action 12, D-123) */}
+              {/* Bilateral-absent explicit availability notice: a withheld state (L-02; owner action 12, D-123) */}
               {ex.spec.usesBilateralTrade && !ex.bilateralAvailable && (
-                <div className="catalogue__banner" role="note" data-testid={`gallery-bilateral-absent-${id}`}>
-                  <p>
-                    <strong>{t('gallery.labels.bilateralAbsentTitle')}</strong>
-                  </p>
+                <StateMessage kind="withheld" role="note" title={t('gallery.labels.bilateralAbsentTitle')} data-testid={`gallery-bilateral-absent-${id}`}>
                   <p>{t('gallery.labels.bilateralAbsentBody', { availability: tmAvailabilityLabel })}</p>
-                </div>
+                  <p>
+                    <a href={licenceHref('TM')}>{t('withheld.licenceLink')}</a>
+                  </p>
+                </StateMessage>
               )}
 
               {ex.spec.usesBilateralTrade && ex.bilateralAvailable && (

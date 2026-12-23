@@ -261,7 +261,12 @@ describe("Skeleton", () => {
     const reduced = UI_CSS.slice(
       UI_CSS.indexOf("@media (prefers-reduced-motion: reduce)"),
     );
-    expect(reduced).toMatch(/\.skeleton__line\s*\{[^}]*animation:\s*none/);
+    expect(reduced).toMatch(/\.skeleton__line,[\s\S]*?\.skeleton--table\s*\{[^}]*animation:\s*none/);
+  });
+
+  it("shows the block shapes as outlines under forced colours (UX-09)", () => {
+    const forced = UI_CSS.slice(UI_CSS.indexOf("@media (forced-colors: active)"));
+    expect(forced).toMatch(/\.skeleton--map,[\s\S]*?\.skeleton--table\s*\{[^}]*background:\s*none;[^}]*outline-color:\s*GrayText/);
   });
 });
 

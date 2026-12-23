@@ -23,7 +23,7 @@ import {
 } from '@/core';
 import { type LoadedRelease, regionItems, useSeries, useTradeRegions, useTradeRows } from '@/data';
 import { formatNumber, formatObservationValue, formatPercent, type Lang, useLang } from '@/i18n';
-import { downloadText } from '@/ui';
+import { downloadText, StateMessage } from '@/ui';
 import { type Direction, type FlowMeasure, mirrorOf, type PartnerRow, shareText } from './partners';
 
 export type TotalResult = { status: 'loading' } | { status: 'error' } | { status: 'ready'; observation: Observation | null };
@@ -66,7 +66,7 @@ export function CoveragePanel({ reporter, reporterName, year, values, total, uni
   const n = (v: number | null) => (v === null ? t('trade.coverage.none') : `${formatNumber(v, lang, { digits: 0 })} ${unit}`);
   let body: ReactNode;
   if (total.status === 'loading') body = <p role="status">{t('trade.coverage.loading')}</p>;
-  else if (total.status === 'error') body = <p role="status">{t('trade.coverage.error')}</p>;
+  else if (total.status === 'error') body = <StateMessage kind="error" role="status">{t('trade.coverage.error')}</StateMessage>;
   else {
     const o = total.observation;
     const totalValue = o?.numeric_value ?? null;
@@ -123,12 +123,12 @@ export function CoveragePanel({ reporter, reporterName, year, values, total, uni
         </dl>
         {b.coverage !== null && b.coverage > 100 && <p data-testid="coverage-above-100">{t('trade.coverage.above100')}</p>}
         {c.withheld !== null && (
-          <p data-testid="concentration-withheld" data-reason={c.withheld}>
+          <StateMessage kind="withheld" data-testid="concentration-withheld" data-reason={c.withheld}>
             {t(`trade.coverage.withheld.${c.withheld}`, {
               coverage: formatPercent(c.coverage, lang),
               threshold: formatPercent(c.threshold, lang, { fixed: 0 }),
             })}
-          </p>
+          </StateMessage>
         )}
       </>
     );
@@ -168,7 +168,7 @@ export function MirrorPanel({ release, item, itemLabel, reporter, partner, year,
   if (!partner) body = <p>{t('trade.mirror.choose')}</p>;
   else if (partner === reporter) body = <p>{t('trade.mirror.self', { reporter: name(reporter) })}</p>;
   else if (!eligible) body = <p>{t('trade.mirror.notCountry')}</p>;
-  else if (result.status === 'error') body = <p role="status">{t('trade.mirror.error', { partner: name(partner) })}</p>;
+  else if (result.status === 'error') body = <StateMessage kind="error" role="status">{t('trade.mirror.error', { partner: name(partner) })}</StateMessage>;
   else if (result.status !== 'ready') body = <p role="status">{t('trade.mirror.loading', { partner: name(partner) })}</p>;
   else if (result.trade.files.length === 0) body = <p data-testid="mirror-not-reporter">{t('trade.mirror.notReporter', { partner: name(partner) })}</p>;
   else {
@@ -256,7 +256,7 @@ export function RegionsPanel(props: RegionsProps) {
 function RegionsBody({ item, year, direction, measure, flowName, unit }: RegionsProps) {
   const { t, lang } = useLang();
   const result = useTradeRegions(item);
-  if (result.status === 'error') return <p role="status">{t('trade.regions.error')}</p>;
+  if (result.status === 'error') return <StateMessage kind="error" role="status">{t('trade.regions.error')}</StateMessage>;
   if (result.status !== 'ready') return <p role="status">{t('trade.regions.loading')}</p>;
   const doc = result.regions;
   const period = String(year);

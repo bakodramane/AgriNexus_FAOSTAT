@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { type AsOf, asOfDates, type LoadedRelease, type ReleaseState, useReleaseChecks } from '@/data';
 import { formatDate, formatNumber, useLang } from '@/i18n';
+import { StateMessage } from '@/ui/StateMessage';
 
 /** A readable name for a source release: "FAOSTAT QCL", "Natural Earth boundaries (countries)". */
 function sourceLabel(s: AsOf, t: ReturnType<typeof useLang>['t']): string {
@@ -18,7 +19,7 @@ export function ReleaseStatus({ state }: { state: ReleaseState }) {
   const { t } = useLang();
   if (state.status === 'loading') return <p role="status">{t('data.loading')}</p>;
   // An HTTP failure at this stage is the release pointer or manifest: nothing has been published.
-  if (state.status === 'error') return <p role="status">{state.error === 'http' ? t('data.none') : t(`data.errors.${state.error}`)}</p>;
+  if (state.status === 'error') return <StateMessage kind="error" role="status">{state.error === 'http' ? t('data.none') : t(`data.errors.${state.error}`)}</StateMessage>;
   if (state.status === 'stale') {
     return (
       <p role="status" data-testid="stale-release">
@@ -81,7 +82,7 @@ function ReleaseChecksView({ release }: { release: LoadedRelease }) {
     <details data-testid="release-checks" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t('data.checks.heading')}</summary>
       {result.status === 'loading' && <p role="status">{t('data.loading')}</p>}
-      {result.status === 'error' && <p role="status">{t(`data.errors.${result.error}`)}</p>}
+      {result.status === 'error' && <StateMessage kind="error" role="status">{t(`data.errors.${result.error}`)}</StateMessage>}
       {result.checks && (
         <>
           <ul>

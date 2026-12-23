@@ -95,11 +95,11 @@ test.describe('live smoke', () => {
     await expect(page.getByText(/independent/i).first()).toBeVisible();
   });
 
-  test('Trade states the withheld bilateral data and owner action 12', async ({ page }) => {
+  test('Trade states the withheld bilateral data and the third-party terms', async ({ page }) => {
     await page.goto(url('trade?v=1'));
     await expect(page.getByTestId('trade')).toBeVisible({ timeout: 45_000 });
     await page.getByTestId('reproduce-toggle').click();
-    await expect(page.getByText(/owner action 12/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/third-party terms/).first()).toBeVisible({ timeout: 15_000 });
   });
 
   for (const hash of ['overview?v=1', 'agriculture?v=1']) {

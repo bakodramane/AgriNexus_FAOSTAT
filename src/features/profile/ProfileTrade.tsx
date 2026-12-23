@@ -7,7 +7,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { FBS_GROUP_BY_TRADE_ITEM, fbsGroupForTradeItem, hasNumber, numericOrNull, partnerBreakdown, type PartnerValue, type Series, share, topPartners, type ViewState } from '@/core';
 import { type LatestValue, type LoadedRelease, tradeItems, useLatestValues, useTradeRows } from '@/data';
 import { formatNumber, formatPercent, useLang } from '@/i18n';
-import { ValueCard } from '@/ui';
+import { StateMessage, TradeMatrixReason, ValueCard } from '@/ui';
 import { defaultTradeItem, importValueId, tradeCardIds, tradeCardIdsWithoutBilateral } from './model';
 
 export const TOP_SUPPLIERS = 5;
@@ -117,9 +117,14 @@ function Suppliers({ release, geoId, areaName, item, itemName, total }: Supplier
 
   let body: ReactNode;
   if (total?.status === 'loading') body = <p role="status">{t('data.loading')}</p>;
-  else if (!hasTrade) body = <p data-testid="profile-suppliers-bilateral-absent">{t('profile.trade.suppliers.bilateralAbsent')}</p>;
-  else if (year === null) body = <p data-testid="profile-suppliers-none">{t('profile.trade.suppliers.noTotal', { area: areaName, item: itemName })}</p>;
-  else if (result.status === 'error') body = <p role="status">{t(`data.errors.${result.error}`)}</p>;
+  else if (!hasTrade) body = (
+      <StateMessage kind="withheld" data-testid="profile-suppliers-bilateral-absent">
+        <p>{t('profile.trade.suppliers.bilateralAbsent')}</p>
+        <TradeMatrixReason />
+      </StateMessage>
+    );
+  else if (year === null) body = <StateMessage kind="empty" data-testid="profile-suppliers-none">{t('profile.trade.suppliers.noTotal', { area: areaName, item: itemName })}</StateMessage>;
+  else if (result.status === 'error') body = <StateMessage kind="error" role="status">{t(`data.errors.${result.error}`)}</StateMessage>;
   else if (result.status !== 'ready') body = <p role="status">{t('data.loading')}</p>;
   else {
     const period = String(year);

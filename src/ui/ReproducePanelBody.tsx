@@ -14,7 +14,9 @@ import { useLang } from '@/i18n';
 import { resolveSeriesSources } from './captionMeta';
 import { derivedMethod } from './indicator/model';
 import type { ReproducePanelProps } from './ReproducePanel';
+import { licenceHref } from './LicenceLink';
 import { ShareButton } from './ShareButton';
+import { StateMessage } from './StateMessage';
 
 export default function ReproducePanelBody({
   release,
@@ -125,9 +127,12 @@ export default function ReproducePanelBody({
       <p className="reproduce-panel__intro">{t('reproduce.intro', { release: releaseId })}</p>
 
       {bilateralAbsent && (
-        <p className="indicator__note" role="status" data-testid="reproduce-bilateral-absent">
-          {t('reproduce.bilateralAbsent')}
-        </p>
+        <StateMessage kind="withheld" role="status" data-testid="reproduce-bilateral-absent">
+          <p>{t('reproduce.bilateralAbsent')}</p>
+          <p>
+            <a href={licenceHref('TM')}>{t('withheld.licenceLink')}</a>
+          </p>
+        </StateMessage>
       )}
       {extraNote && (
         <p className="indicator__note" role="status" data-testid="reproduce-extra-note">

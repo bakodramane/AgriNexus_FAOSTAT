@@ -6,6 +6,7 @@ import type { Observation, Series, ViewState } from '@/core';
 import { type LoadedRelease, useSeries } from '@/data';
 import { formatNumber, formatObservationValue, formatPercentagePoints, useLang } from '@/i18n';
 import { SDG_ITEMS, type SdgItem, type SdgRow, sdgRow, sdgRule, sdgSeries, worldGeoId } from './sdg';
+import { StateMessage } from '@/ui';
 
 export interface SdgTrackerProps {
   release: LoadedRelease;
@@ -76,7 +77,7 @@ function SdgCard({ item, series, release, geoIds, update }: SdgCardProps) {
       </p>
       <p>{t('foodSecurity.sdg.baseline', { period: baselineLabel })}</p>
       {status === 'error' ? (
-        <p role="alert">{t('foodSecurity.sdg.error')}</p>
+        <StateMessage kind="error" role="alert">{t('foodSecurity.sdg.error')}</StateMessage>
       ) : status !== 'ready' ? (
         <p role="status">{t('foodSecurity.sdg.loading')}</p>
       ) : (

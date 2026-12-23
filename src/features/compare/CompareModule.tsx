@@ -8,7 +8,7 @@ import { addToCompare, buildViewMetadataJson, CLIMATE_PRESET_PARAMETERS, climate
 import { type LoadedRelease, useReleaseState, useSeries } from '@/data';
 import { useColourScheme } from '@/geo';
 import { compareNames, DEVELOPER_NAME, formatNumber, formatObservationValue, LANGS, useLang } from '@/i18n';
-import { assignSlots, buildSeriesCaptionLines, chooseSeries, ClimateMethod, ClimatePresetNotes, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, ImageExportButtons, isAreaType, ReproducePanel, resolveSeriesSources, themeGroups } from '@/ui';
+import { assignSlots, buildSeriesCaptionLines, chooseSeries, ClimateMethod, ClimatePresetNotes, COMPARE_COLOURS, CompareChart, csvFor, downloadText, exportFileName, ImageExportButtons, isAreaType, ReproducePanel, resolveSeriesSources, themeGroups, StateMessage } from '@/ui';
 import { ClimateTrends } from './ClimateTrends';
 import { compareGrid, compareGroups, plotted, withoutValues } from './model';
 import { ScatterView } from './ScatterView';
@@ -102,7 +102,7 @@ export default function CompareModule({ view, update }: CompareProps) {
       ) : (
         <Compare release={release} view={view} update={update} />
       )}
-      {!story && !scatter && split && (!first || !second) && <p role="status">{t('compare.maps.unavailable')}</p>}
+      {!story && !scatter && split && (!first || !second) && <StateMessage kind="empty" role="status">{t('compare.maps.unavailable')}</StateMessage>}
     </>
   );
 }
@@ -134,7 +134,7 @@ function PresetView({ release, groups, view, update }: CompareProps & { release:
           </button>
         </div>
       )}
-      {!preset || !left || !right || !split ? <p role="status">{t(preset ? 'climate.presets.unavailable' : 'climate.presets.quarantined')}</p>
+      {!preset || !left || !right || !split ? <StateMessage kind={preset ? 'empty' : 'withheld'} role="status">{t(preset ? 'climate.presets.unavailable' : 'climate.presets.quarantined')}</StateMessage>
         : trends ? <ClimateTrends release={release} view={view} update={update} yieldSeries={left} temperature={right} africa={preset.africa === true} />
         : <SplitMaps release={release} view={mapView} update={update} split={split} left={left} right={right} groups={groups} preset={preset} />}
     </div>
@@ -283,7 +283,7 @@ function CompareView({ release, series, picks, colour, name, scheme, view, updat
   const formatValue = useMemo(() => (v: number | null) => (v === null ? t('compare.noNumber') : formatNumber(v, lang, { digits })), [t, lang, digits]);
   const formatAxis = useMemo(() => (v: number) => formatNumber(v, lang), [lang]);
 
-  if (status === 'error') return <p role="alert">{t('compare.error')}</p>;
+  if (status === 'error') return <StateMessage kind="error" role="alert">{t('compare.error')}</StateMessage>;
   if (!grid) return <p role="status">{t('data.loading')}</p>;
   const missing = withoutValues(grid);
   const shown = observations?.filter((o) => picks.includes(o.geo_id)) ?? [];

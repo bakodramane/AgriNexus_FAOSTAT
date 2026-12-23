@@ -23,7 +23,7 @@ import {
 import { type LoadedRelease, useSeries } from '@/data';
 import { useColourScheme } from '@/geo';
 import { compareNames, DEVELOPER_NAME, formatCompact, formatNumber, formatObservationValue, LANGS, useLang } from '@/i18n';
-import { buildSeriesCaptionLines, ClimateMethod, downloadText, ImageExportButtons, periodText, ReproducePanel, resolveSeriesSources, ScatterChart, type ScatterPlotPoint, themeGroups } from '@/ui';
+import { buildSeriesCaptionLines, ClimateMethod, downloadText, ImageExportButtons, periodText, ReproducePanel, resolveSeriesSources, ScatterChart, type ScatterPlotPoint, themeGroups, StateMessage } from '@/ui';
 import type { CompareProps } from './CompareModule';
 import { compareGroups } from './model';
 
@@ -371,7 +371,7 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
       {ySeries.series_id !== xSeries.series_id && <ClimateMethod series={ySeries} />}
 
       {loading && <p role="status">{t('data.loading')}</p>}
-      {failed && <p role="alert">{t('compare.error')}</p>}
+      {failed && <StateMessage kind="error" role="alert">{t('compare.error')}</StateMessage>}
 
       {result?.kind === 'blocked' && (
         <p role="alert" className="indicator__note" data-testid="scatter-blocked" data-reason={result.reason}>
@@ -504,9 +504,9 @@ export function ScatterView({ release, view, update, scatter }: ScatterViewProps
                 </dd>
               </dl>
               {result.stats.withheldReason && (
-                <p role="status" className="indicator__note" data-testid="scatter-withheld" data-reason={result.stats.withheldReason}>
+                <StateMessage kind="withheld" role="status" data-testid="scatter-withheld" data-reason={result.stats.withheldReason}>
                   {t(`compare.scatter.withheld.${result.stats.withheldReason}`, { min: MIN_PAIRS_FOR_CORRELATION, n: result.stats.n })}
-                </p>
+                </StateMessage>
               )}
               <ul className="indicator__note" data-testid="scatter-caveats">
                 {caveats.map((note) => (
