@@ -124,12 +124,14 @@ export default function OverviewModule({ view, update }: OverviewProps) {
                 {area}
                 {headlines}
               </div>
-              {notes && <div className="home__notes">{notes}</div>}
+              <div className="home__under">
+                {notes && <div className="home__notes">{notes}</div>}
+                <HomeCards view={view} />
+              </div>
             </>
           )}
         />
       </div>
-      <HomeCards view={view} />
       <ApiSection />
     </div>
   );

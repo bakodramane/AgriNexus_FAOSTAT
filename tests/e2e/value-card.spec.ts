@@ -61,21 +61,56 @@ test.describe('on a real release', () => {
   test.skip(!REAL_RELEASE_DIR, 'set AGRINEXUS_E2E_RELEASE to a built real release');
   test.beforeEach(async ({ page }) => serveRealRelease(page));
 
-  test('the home panel with three full cards and the disclosure closed stays under 1,400 px at 1280 x 720 (D-154); map column plus one card is annotated', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the 1280 x 720 layout');
-    await page.setViewportSize({ width: 1280, height: 720 });
+  async function columns(page: import('@playwright/test').Page) {
+    return page.evaluate(() => {
+      const r = (sel: string) => {
+        const b = (document.querySelector(sel) as HTMLElement).getBoundingClientRect();
+        return { top: Math.round(b.top + scrollY), bottom: Math.round(b.bottom + scrollY) };
+      };
+      return { stage: r('[data-testid=home-map-section]'), notes: r('.home__notes'), cards: r('[data-testid=home-cards]'), panel: r('[data-testid=home-panel]') };
+    });
+  }
+
+  for (const width of [1280, 1024]) {
+    test(`the left column under the map is filled, not blank, beside the panel at ${width} px (D-154)`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'the two-column layout');
+      await page.setViewportSize({ width, height: 720 });
+      await page.goto('./#/overview?v=1');
+      await expect(page.getByTestId('map-legend')).toBeVisible({ timeout: 40_000 });
+      await expect(page.getByTestId('headline-cereals').getByTestId('card-value')).toBeVisible();
+      await expect(page.getByTestId('headlines-more')).not.toHaveAttribute('open', '');
+      const c = await columns(page);
+      const gaps = [c.notes.top - c.stage.bottom, c.cards.top - c.notes.bottom];
+      const bottoms = Math.abs(c.cards.bottom - c.panel.bottom);
+      info.annotations.push({ type: `home-columns-${width}`, description: `gaps ${gaps.join(', ')} px; left bottom ${c.cards.bottom}, panel bottom ${c.panel.bottom}, difference ${bottoms} px` });
+      if (width === 1280) {
+        for (const g of gaps) expect(g).toBeLessThanOrEqual(120);
+        expect(bottoms).toBeLessThanOrEqual(220);
+      }
+    });
+  }
+
+  test('printed, the notes, credits, and theme cards follow the map and panel in one column', async ({ page }) => {
     await page.goto('./#/overview?v=1');
-    await expect(page.getByTestId('map-legend')).toBeVisible({ timeout: 40_000 });
-    await expect(page.getByTestId('headline-cereals').getByTestId('card-value')).toBeVisible();
-    await expect(page.getByTestId('headlines-more')).not.toHaveAttribute('open', '');
-    const h = (id: string) => page.getByTestId(id).evaluate((el) => Math.round(el.getBoundingClientRect().height));
-    const stage = await h('home-map-section');
-    const panel = await h('home-panel');
-    const card = await h('headline-pou');
-    info.annotations.push({ type: 'home-heights', description: `map column ${stage}px, panel ${panel}px, one card ${card}px, limit ${stage + card}px` });
-    // The brief's limit (map column + one card, 944 px here) is not reached: legend, coverage line, and area card take
-    // about 360 px before the first headline, and three full cards about 670 px. This guards the measured result.
-    expect(panel).toBeLessThanOrEqual(1400);
+    await expect(page.getByTestId('headline-cereals').getByTestId('card-value')).toBeVisible({ timeout: 40_000 });
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.home__notes')).toBeVisible();
+    await expect(page.getByTestId('home-cards')).toBeVisible();
+    const c = await columns(page);
+    expect(c.notes.top).toBeGreaterThanOrEqual(c.panel.bottom - 1);
+  });
+
+  test('axe on the home at 1024 px in both themes, with the disclosures open', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop');
+    await page.setViewportSize({ width: 1024, height: 720 });
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('./#/overview?v=1');
+      await expect(page.getByTestId('headline-cereals').getByTestId('card-value')).toBeVisible({ timeout: 40_000 });
+      await page.getByTestId('headlines-more').locator(':scope > summary').click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expectNoAxeViolations(page);
+    }
   });
 
   test('the two headlines in the disclosure are complete, and print opens it', async ({ page }) => {

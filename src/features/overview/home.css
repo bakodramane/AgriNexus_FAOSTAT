@@ -56,7 +56,24 @@
   .home__workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-rows: auto 1fr;
     align-items: start;
+  }
+  /* The panel spans the map's row and the row under it; the map notes and the four theme cards, which follow
+     the panel in the DOM, auto-place into the left column under the map. Nothing is reordered: the reading
+     order stays map, panel, notes, cards. */
+  .home__panel {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .home__under {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--home-gap);
+  }
+  .home__under .home__cards-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -96,6 +113,10 @@
 @media print {
   .home__workspace {
     display: block;
+  }
+  .home__panel {
+    grid-column: auto;
+    grid-row: auto;
   }
   .home__panel,
   .home__cards-list {
