@@ -45,7 +45,7 @@ Brief: `docs/agent/UI_UX_IMPROVEMENT_PROMPT.md` (twelve findings, the approved c
 - `npm run typecheck`, `npm run lint`: clean. `npx vitest run tests/unit`: 1051 passed in 91 files.
 - `npm run e2e` (fixtures, desktop and 360 px, axe): **558 passed, 152 skipped, 0 failed** (9.4 min). The skip count is 146 plus the 6 new real-release runs in `home.spec.ts`, which skip without `AGRINEXUS_E2E_RELEASE` (so CI will show 152). `home.spec.ts` real-release tests also run on `-21` locally: 6 passed.
 - `npm run build && npm run size`: initial shell **181.8 KiB gzip against 181.0 KiB on main**. `npm run check:dist`: 62 files. `security_scan.py --dist dist`: 0 findings. `npm run perf` as above.
-- **Looked at (screenshots, not committed), on `-21`:** the home at 1280 × 720 (fold) and full page at 1280 and 360 px in light (EN), dark (FR), and forced colours (EN); the 1280 px FR light and 360 px FR/forced-colours sheets by their dark and forced-colours equivalents only.
+- **Looked at (screenshots, not committed), on `-21`:** the first screen at 1280 × 720 in light (EN), dark (FR), and forced colours (EN); the full page at 360 px in light (EN), dark (FR), and forced colours (EN). Not looked at by eye: the 1280 px full page, light FR, and the fixture's empty state (covered by tests).
 - **Not run:** a screen-reader pass; the other real-release specs on `-21` (only `home.spec.ts` real-release tests, 6 runs).
 - **Next:** UX-07, not started.
 
