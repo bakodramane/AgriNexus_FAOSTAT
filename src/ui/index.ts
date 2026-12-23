@@ -29,3 +29,4 @@ export { latestObservation, WORLD_GEO_IDS, worldGeoId } from './world';
 export { ModuleTag, sourceText, usePrinting, ValueCard, type ValueCardProps } from './ValueCard';
 export { saveDataRequested } from './bandwidth';
 export { CommodityThread, type CommodityThreadProps, tradeSeriesOf } from './CommodityThread';
+export { TABLE_ROW_LIMIT, TableBar, TableEmpty, TableTools, useTableWindow, type TableWindow } from './TableTools';

@@ -14,7 +14,9 @@
 
 .table-scroll {
   max-width: 100%;
-  overflow-x: auto;
+  overflow: auto;
+  /* UX-08: a long table scrolls inside its own region, and its header row sticks to that region's top. */
+  max-height: min(36rem, 75vh);
 }
 
 .table-scroll:focus-visible {
@@ -42,8 +44,97 @@
 }
 
 .table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: var(--surface-subtle);
   border-bottom: 2px solid var(--border-strong);
+}
+.table-scroll tbody tr:nth-child(even) > * {
+  background: var(--zebra);
+}
+.table-scroll td {
+  font-variant-numeric: tabular-nums;
+}
+/* The selected row: a tint and a bar at its start, and its name in bold, so it does not rest on colour. */
+.table-scroll tbody tr[aria-current='true'] > * {
+  background: var(--brand-tint);
+  font-weight: 600;
+}
+.table-scroll tbody tr[aria-current='true'] > :first-child {
+  box-shadow: inset 4px 0 0 var(--border-strong);
+}
+.table-bar {
+  display: block;
+  height: 0;
+  margin-top: 0.15rem;
+  margin-inline-start: auto;
+  border-top: 0.3rem solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.table-tools {
+  margin-bottom: var(--space-2);
+}
+.table-tools__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+/* The filter field is a control like the header search: 44 px tall, token padding and border, the focus ring.
+   Full width up to 20 rem, so it stacks under its label on a narrow screen. */
+.table-tools__row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 20rem;
+  min-height: 2.75rem;
+  padding: 0.35rem var(--space-3);
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.table-tools__row input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.table-tools__row label {
+  flex: 0 0 auto;
+}
+@media (max-width: 30rem) {
+  .table-tools__row label,
+  .table-tools__row input {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}
+.table-tools__count,
+.table-tools__note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+@media (forced-colors: active) {
+  .table-bar {
+    border-top-color: CanvasText;
+  }
+  .table-scroll thead th {
+    background: Canvas;
+  }
+  .table-scroll tbody tr > * {
+    background: Canvas;
+  }
+}
+@media print {
+  /* Paper shows the whole table: no inner scroll, no sticky header; bars print as borders. */
+  .table-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .table-scroll thead th {
+    position: static;
+  }
 }
 
 .table-scroll .num {

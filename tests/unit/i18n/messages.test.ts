@@ -43,6 +43,7 @@ const REQUIRED_MODULE_NAMESPACES = [
   'agriculture',
   'climate',
   'valueCard',
+  'tableTools',
   'overview',
   'profile',
   'compare',
