@@ -4,7 +4,7 @@
 import type { ViewState } from '@/core';
 import { useLatestValues, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
-import { ValueCard, worldGeoId } from '@/ui';
+import { ModuleTag, ValueCard, worldGeoId } from '@/ui';
 import ApiSection from './ApiSection';
 import { HEADLINES } from './headlines';
 
@@ -37,17 +37,19 @@ export default function OverviewModule({ update }: OverviewProps) {
           return (
             <li key={h.key} data-testid={`headline-${h.key}`}>
               {!series ? (
-                <article className="value-card">
+                <article className="value-card" data-module={h.module}>
+                  <ModuleTag module={h.module} />
                   <h3 className="value-card__title">{t(`overview.names.${h.key}`)}</h3>
                   <p data-testid="card-status">{t('overview.notInRelease')}</p>
                 </article>
               ) : !world ? (
-                <article className="value-card">
+                <article className="value-card" data-module={h.module}>
+                  <ModuleTag module={h.module} />
                   <h3 className="value-card__title">{series.label[lang]}</h3>
                   <p data-testid="card-status">{t('overview.noWorld')}</p>
                 </article>
               ) : (
-                <ValueCard series={series} release={release} geoId={world} latest={latest.get(h.seriesId)} noValue={t('overview.noWorldValue')}>
+                <ValueCard series={series} release={release} geoId={world} latest={latest.get(h.seriesId)} noValue={t('overview.noWorldValue')} module={h.module}>
                   <button
                     type="button"
                     onClick={() => update({ module: h.module, indicator: series.series_id, period: null, changeFrom: null })}

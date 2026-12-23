@@ -9,7 +9,7 @@ export { Notice, type NoticeKind, type NoticeProps } from './Notice';
 export { StateMessage, type StateKind, type StateMessageProps } from './StateMessage';
 export { Badge } from './Badge';
 export { Skeleton } from './Skeleton';
-export { Icon, type IconName } from './icons';
+export { Icon, type IconName, ModuleIcon } from './icons';
 export { ImageExportButtons, type ImageExportButtonsProps } from './ImageExportButtons';
 export { ReproducePanel, type ReproduceDownloadAction, type ReproducePanelProps } from './ReproducePanel';
 export { TrendChart, type TrendChartProps, type TrendPoint } from './TrendChart';
@@ -25,6 +25,6 @@ export { CompareChart, type CompareChartProps, type CompareLine } from './Compar
 export { ScatterChart, type ScatterChartProps, type ScatterPlotPoint } from './ScatterChart';
 export { assignSlots, COMPARE_COLOURS } from './compare';
 export { latestObservation, WORLD_GEO_IDS, worldGeoId } from './world';
-export { sourceText, ValueCard, type ValueCardProps } from './ValueCard';
+export { ModuleTag, sourceText, ValueCard, type ValueCardProps } from './ValueCard';
 export { saveDataRequested } from './bandwidth';
 export { CommodityThread, type CommodityThreadProps, tradeSeriesOf } from './CommodityThread';

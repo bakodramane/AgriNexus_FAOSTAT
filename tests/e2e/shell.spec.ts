@@ -80,17 +80,30 @@ for (const [name, viewport, sticky] of [
 }
 
 for (const lang of ['en', 'fr'] as const) {
-  test(`the nine ${lang} items share one row at 1280 px, and nothing scrolls sideways`, async ({ page }) => {
+  // D-151: flat when the row fits the band, the Menu when it does not. At 1280 px the band is 1,248 px; the
+  // fixture font fits both languages, and a wider one (the CI runner's) can need more for French once the
+  // current item's icon is counted (UX-04, D-152). So the page's own measurement decides what to expect.
+  test(`at 1280 px the nine ${lang} items share one row when they fit and sit in the Menu when they do not, and nothing scrolls sideways`, async ({ page }) => {
     await page.setViewportSize(WIDE);
     await page.goto(`./#/overview?v=1&lang=${lang}`);
-    await expect(page.getByTestId('nav-toggle')).toHaveCount(0);
+    await expect(page.getByTestId('share-link')).toBeVisible();
     const nav = page.getByRole('navigation', { name: 'Modules' });
+    const fit = await page.evaluate(() => ({
+      needed: (document.querySelector('.shell__nav-probe ul') as HTMLElement).getBoundingClientRect().width,
+      band: (document.querySelector('.shell__nav') as HTMLElement).clientWidth,
+    }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (fit.needed > fit.band) {
+      await expect(page.getByTestId('nav-toggle')).toBeVisible();
+      await expect(nav.getByRole('link')).toHaveCount(0);
+      return;
+    }
+    await expect(page.getByTestId('nav-toggle')).toHaveCount(0);
     await expect(nav.getByRole('link')).toHaveCount(9);
     const boxes = await nav.getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
     expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
     const navBox = await nav.boundingBox();
     expect(boxes[8]?.right ?? 0).toBeLessThanOrEqual((navBox?.x ?? 0) + (navBox?.width ?? 0));
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const sizes = await nav.getByRole('link').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(14);
   });

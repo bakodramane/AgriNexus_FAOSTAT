@@ -37,7 +37,7 @@ export function ProfileClimate({ release, geoId, holdOlder, update }: Props) {
               const series = release.seriesById.get(id) as Series;
               return (
                 <li key={id}>
-                  <ValueCard series={series} release={release} geoId={geoId} latest={cards.get(id)} noValue={t('profile.noValue')} showArea={false}>
+                  <ValueCard series={series} release={release} geoId={geoId} latest={cards.get(id)} noValue={t('profile.noValue')} showArea={false} module="climate">
                     {series.status === 'experimental' && (
                       <p className="indicator__note" data-testid="climate-experimental">
                         {t('climate.experimental')}
