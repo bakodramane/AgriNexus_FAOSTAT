@@ -116,20 +116,68 @@
   font-size: var(--text-md);
 }
 .value-card__value {
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: 600;
-  margin: var(--space-1) 0;
+  line-height: 1.2;
+  margin: 0;
   font-variant-numeric: tabular-nums;
+}
+.value-card__unit {
+  font-size: var(--text-md);
+  font-weight: 400;
+  color: var(--muted);
+}
+.value-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0;
+  font-size: var(--text-sm);
+}
+.value-card__meta .badge {
+  white-space: normal;
+  min-width: 0;
+}
+.value-card__change,
+.value-card__source {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.value-card__more {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.value-card__more > summary {
+  cursor: pointer;
+  min-height: 1.5rem;
+  padding-block: 0.125rem;
+  color: var(--link);
+  text-decoration: underline;
+}
+.value-card__more > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 .value-card__facts {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.125rem var(--space-3);
-  margin: 0 0 var(--space-3);
+  margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
 }
 .value-card__facts dd {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Printed, the provenance is open: the card's script opens it, and where the browser can, this shows the
+   content of a closed disclosure as well. */
+@media print {
+  .value-card__more::details-content {
+    content-visibility: visible;
+    display: block;
+  }
 }
 
 .share-control {

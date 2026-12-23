@@ -62,6 +62,8 @@ const REQUIRED_MODULE_NAMESPACES = [
 /** Short cognates, proper names, symbols, and pure-template keys allowed to match identically between EN and FR. */
 const ALLOWED_IDENTICAL_EN_FR_KEYS = new Set([
   'overview.home.mapHeading',
+  'valueCard.licence',
+  'valueCard.citation',
   'app.name',
   'notice.info',
   'shell.navLabel',

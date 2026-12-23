@@ -24,6 +24,13 @@
 .home__panel .geo-legend {
   margin: 0;
 }
+.home__notes {
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.home__notes p {
+  margin-block: 0 var(--space-2);
+}
 .home__panel-reserve {
   /* Holds the place of the legend and the selected-area card while the map's data loads, so the headline
      cards below do not move when they arrive. */

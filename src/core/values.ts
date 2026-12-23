@@ -32,3 +32,11 @@ export function valueKind(v: ValueFields | null | undefined): ValueKind {
 export function censoredText(v: ValueFields): string | null {
   return v.status === 'censored' ? v.raw_value : null;
 }
+
+/** The FAOSTAT observation flags the glossary explains (EN and FR text under `catalogue.glossary.flags`). */
+export const FLAG_CODES = ["A", "E", "I", "M", "O", "Q", "F", "X", "B", "L", "T", "P", "N", "RA"] as const;
+export type FlagCode = (typeof FLAG_CODES)[number];
+
+export function isKnownFlag(code: string): code is FlagCode {
+  return (FLAG_CODES as readonly string[]).includes(code);
+}

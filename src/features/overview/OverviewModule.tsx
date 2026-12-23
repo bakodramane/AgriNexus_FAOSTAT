@@ -75,12 +75,14 @@ export default function OverviewModule({ view, update }: OverviewProps) {
           view={view}
           update={update}
           panel={({ legend, area, notes }) => (
-            <div className="home__panel" data-testid="home-panel">
-              {legend}
-              {area}
-              {headlines}
-              {notes}
-            </div>
+            <>
+              <div className="home__panel" data-testid="home-panel">
+                {legend}
+                {area}
+                {headlines}
+              </div>
+              {notes && <div className="home__notes">{notes}</div>}
+            </>
           )}
         />
       </div>

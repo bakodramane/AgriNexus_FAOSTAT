@@ -589,6 +589,13 @@ export const fr: Messages = {
     source: 'Source',
     flags: 'symboles\u202f: {{flags}}',
     sourceText: '{{source}}, édition {{edition}}',
+    more: 'Provenance et détails',
+    flagsLabel: 'Symboles',
+    flagMeaning: '{{flag}}\u202f: {{meaning}}',
+    release: 'Publication',
+    licence: 'Licence',
+    citation: 'Citation',
+    change: 'Évolution depuis {{period}}\u202f: {{value}} {{unit}}',
     error: 'La valeur n’a pas pu être chargée.',
   },
   overview: {
@@ -604,7 +611,7 @@ export const fr: Messages = {
     home: {
       mapHeading: '{{series}}, {{period}}',
       mapLabel: 'Carte de {{series}}, {{period}}, par pays et territoire',
-      mapNote: 'Il s’agit de la dernière période où le nombre de zones avec une valeur atteint au moins {{share}} du maximum de toute période des années chargées. Les autres périodes et indicateurs sont dans Agriculture.',
+      mapNote: 'Année affichée\u202f: la dernière où au moins {{share}} autant de zones ont une valeur que dans l’année la mieux couverte parmi celles chargées. Les autres années et indicateurs sont dans Agriculture.',
       noSeries: 'Cette publication ne contient pas la série de production de céréales\u202f: aucune carte n’est affichée ici.',
       noPeriod: 'Aucune période de la série de production de céréales n’a de valeur chiffrée pour la plupart des zones dans cette publication\u202f: aucune carte n’est affichée ici.',
       loading: 'Chargement de la carte de production de céréales…',
