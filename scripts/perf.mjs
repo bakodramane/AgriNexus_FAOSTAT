@@ -873,12 +873,16 @@ const SPLIT_MAPS_GL_READY = `(() => {
   return root.querySelectorAll('[data-testid="gl-map"][data-ready="true"]').length === 2 ? performance.now() : false;
 })()`;
 
-/** The map-first home (UX-06): the headline cards are done and the cereal production map has drawn. */
+/**
+ * The map-first home (UX-06): the headline cards are done and the cereal production map has drawn, or the
+ * home has said it has no such series (the synthetic fixture release has none).
+ */
 const HOME_READY = `(() => {
   if (!document.querySelector('[data-testid="headlines"][aria-busy="false"]')) return false;
   const gl = document.querySelector('[data-testid="home-map-section"] [data-testid="gl-map"][data-ready="true"]');
   const svg = document.querySelector('[data-testid="home-map-section"] [data-testid="svg-map"] path[data-feature]');
-  return gl || svg ? performance.now() : false;
+  const empty = document.querySelector('[data-testid="home-map-empty"]');
+  return gl || svg || empty ? performance.now() : false;
 })()`;
 
 const PAGES = [
