@@ -1,0 +1,103 @@
+/* Map-first home (UX-06): one column, then the map with a 22 rem panel from 64 rem, as on the indicator
+   pages (UX-05). The DOM order is the reading order (map, then panel with the legend first); nothing is
+   reordered in CSS. The stage keeps its height while the map loads, so nothing shifts. */
+.home__workspace {
+  --home-gap: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--home-gap);
+  margin-block: var(--space-4);
+}
+.home__stage {
+  min-width: 0;
+  min-height: clamp(16rem, 55vw, 30rem);
+}
+.home__stage .geo-frame {
+  margin-bottom: 0;
+}
+.home__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--home-gap);
+  min-width: 0;
+}
+.home__panel .geo-legend {
+  margin: 0;
+}
+.home__panel-reserve {
+  /* Holds the place of the legend and the selected-area card while the map's data loads, so the headline
+     cards below do not move when they arrive. */
+  min-height: 20rem;
+}
+.home__area {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+.home__area h3 {
+  margin-top: 0;
+}
+.home__panel .headlines__cards {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+.home__panel .headlines h2 {
+  margin-top: 0;
+}
+@media (min-width: 64rem) {
+  .home__workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+.home__cards-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-4);
+}
+.home__card {
+  /* The card frame, with the module's top border, is .value-card[data-module] (ui.css, D-152). */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.home__card .home__card-title {
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+  color: inherit;
+}
+.home__card .home__card-title .module-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.home__card p {
+  margin: 0;
+}
+.home__card a {
+  margin-top: auto;
+  display: inline-block;
+  min-height: 2.75rem;
+  padding-block: var(--space-2);
+}
+
+@media print {
+  .home__workspace {
+    display: block;
+  }
+  .home__panel,
+  .home__cards-list {
+    break-inside: avoid;
+  }
+}
+@media (forced-colors: active) {
+  .home__area,
+  .home__card {
+    border-color: CanvasText;
+  }
+}

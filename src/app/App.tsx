@@ -287,10 +287,12 @@ export function App() {
           <ModuleBoundary key={view.module}>
             {view.module === 'overview' && (
               <>
-                {release && (
-                  <Suspense fallback={null}>
+                {release ? (
+                  <Suspense fallback={<div className="shell__reserve" aria-hidden="true" />}>
                     <Overview view={view} update={update} />
                   </Suspense>
+                ) : (
+                  releaseState.status === 'loading' && <div className="shell__reserve" aria-hidden="true" />
                 )}
                 <ReleasePanel state={releaseState} />
               </>

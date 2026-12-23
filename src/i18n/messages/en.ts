@@ -601,6 +601,36 @@ export const en = {
       stunting: 'Stunting among children under 5',
       cereals: 'Cereals, primary: production',
     },
+    home: {
+      mapHeading: '{{series}}, {{period}}',
+      mapLabel: 'Map of {{series}}, {{period}}, by country and territory',
+      mapNote: 'This is the latest period in which the number of areas with a value is at least {{share}} of the most that any period in the years loaded has. Other periods and indicators are in Agriculture.',
+      noSeries: 'This release does not include the cereal production series, so no map is shown here.',
+      noPeriod: 'No period of the cereal production series has a number for most areas in this release, so no map is shown here.',
+      loading: 'Loading the cereal production map…',
+      noSelection: 'Select an area on the map to see its value.',
+      noAreaValue: 'No value for this area in this period.',
+      openMap: 'Open this map in Agriculture',
+      cardsHeading: 'Where to start',
+      cards: {
+        agriculture: {
+          text: 'Crops, livestock, land use, inputs, and farm structure by country.',
+          link: 'Open Agriculture: crop and livestock maps by country',
+        },
+        'food-security': {
+          text: 'Hunger, food insecurity, the cost of a healthy diet, and child nutrition, each with its own period and source.',
+          link: 'Open Food security: hunger and nutrition indicators',
+        },
+        trade: {
+          text: 'What each area imports and exports, by commodity, and with which partners.',
+          link: 'Open Trade: imports, exports, and partners by commodity',
+        },
+        climate: {
+          text: 'Temperature change, emissions, and farm resources, compared across countries and years.',
+          link: 'Open Climate and resources: temperature, emissions, and resources',
+        },
+      },
+    },
     notInRelease: 'This indicator is not in this release.',
     noWorld: 'This release has no World aggregate.',
     noWorldValue: 'No World value is published for this indicator in this release.',
