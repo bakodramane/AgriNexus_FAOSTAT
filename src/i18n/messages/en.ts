@@ -599,6 +599,7 @@ export const en = {
     error: 'The value could not be loaded.',
   },
   overview: {
+    moreHeadlines: 'More headlines ({{count}})',
     heading: 'World headlines',
     intro: 'The latest published World value of five indicators. Each card has its own period, unit, status, and source: the periods differ, and the values are never combined.',
     names: {

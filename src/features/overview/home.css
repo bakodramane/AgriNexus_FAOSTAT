@@ -108,3 +108,22 @@
     border-color: CanvasText;
   }
 }
+
+.headlines__more {
+  margin-top: var(--space-3);
+}
+.headlines__more > summary {
+  cursor: pointer;
+  min-height: 1.5rem;
+  padding-block: var(--space-1);
+  color: var(--link);
+  text-decoration: underline;
+  font-size: var(--text-sm);
+}
+.headlines__more > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.headlines__more > .headlines__cards {
+  margin-top: var(--space-2);
+}

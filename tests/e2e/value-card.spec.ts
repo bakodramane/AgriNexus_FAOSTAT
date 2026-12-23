@@ -61,23 +61,51 @@ test.describe('on a real release', () => {
   test.skip(!REAL_RELEASE_DIR, 'set AGRINEXUS_E2E_RELEASE to a built real release');
   test.beforeEach(async ({ page }) => serveRealRelease(page));
 
-  test('home cards are compact; the panel height beside the map is recorded against the D-150 target', async ({ page }, info) => {
+  test('the home panel with three full cards and the disclosure closed stays under 1,400 px at 1280 x 720 (D-154); map column plus one card is annotated', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'the 1280 x 720 layout');
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('./#/overview?v=1');
     await expect(page.getByTestId('map-legend')).toBeVisible({ timeout: 40_000 });
     await expect(page.getByTestId('headline-cereals').getByTestId('card-value')).toBeVisible();
+    await expect(page.getByTestId('headlines-more')).not.toHaveAttribute('open', '');
     const h = (id: string) => page.getByTestId(id).evaluate((el) => Math.round(el.getBoundingClientRect().height));
     const stage = await h('home-map-section');
     const panel = await h('home-panel');
     const card = await h('headline-pou');
-    info.annotations.push({ type: 'home-heights', description: `map column ${stage}px, panel ${panel}px, one card ${card}px, target ${stage + card}px` });
-    // The brief asks for panel <= map column + one card. Five cards in the panel (D-150) do not reach it; what
-    // this guards is the part cards control: one card stays under 230 px at 22rem wide, and the panel stays under
-    // what it was before UX-07 (2,559 px on main).
-    expect(card).toBeLessThanOrEqual(230);
-    expect(panel).toBeLessThan(2000);
+    info.annotations.push({ type: 'home-heights', description: `map column ${stage}px, panel ${panel}px, one card ${card}px, limit ${stage + card}px` });
+    // The brief's limit (map column + one card, 944 px here) is not reached: legend, coverage line, and area card take
+    // about 360 px before the first headline, and three full cards about 670 px. This guards the measured result.
+    expect(panel).toBeLessThanOrEqual(1400);
   });
+
+  test('the two headlines in the disclosure are complete, and print opens it', async ({ page }) => {
+    await page.goto('./#/overview?v=1');
+    await expect(page.getByTestId('headline-cereals').getByTestId('card-value')).toBeVisible({ timeout: 40_000 });
+    const more = page.getByTestId('headlines-more');
+    await expect(more.locator(':scope > summary')).toHaveText('More headlines (2)');
+    await expect(page.getByTestId('headline-diet').getByTestId('card-value')).toBeHidden();
+    await page.emulateMedia({ media: 'print' });
+    await expect(more).toHaveAttribute('open', '');
+    for (const key of ['diet', 'stunting']) {
+      const card = page.getByTestId(`headline-${key}`);
+      for (const id of ['card-value', 'card-period', 'card-flag', 'card-source', 'card-source-full', 'card-release', 'card-licence', 'card-citation']) await expect(card.getByTestId(id)).toBeVisible();
+      await expect(card.getByTestId('headline-open')).toBeVisible();
+    }
+    await page.emulateMedia({ media: 'screen' });
+    await expect(more).not.toHaveAttribute('open', '');
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`axe on the home with the headline disclosure and a card disclosure open (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('./#/overview?v=1');
+      await expect(page.getByTestId('headline-cereals').getByTestId('card-value')).toBeVisible({ timeout: 40_000 });
+      await page.getByTestId('headlines-more').locator(':scope > summary').click();
+      await page.getByTestId('headline-diet').getByTestId('card-details').locator('summary').click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expectNoAxeViolations(page);
+    });
+  }
 
   test('a card on the real release names value, unit, period, status, flags, source, release, and licence', async ({ page }) => {
     await page.goto('./#/overview?v=1');

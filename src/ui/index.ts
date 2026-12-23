@@ -26,6 +26,6 @@ export { CompareChart, type CompareChartProps, type CompareLine } from './Compar
 export { ScatterChart, type ScatterChartProps, type ScatterPlotPoint } from './ScatterChart';
 export { assignSlots, COMPARE_COLOURS } from './compare';
 export { latestObservation, WORLD_GEO_IDS, worldGeoId } from './world';
-export { ModuleTag, sourceText, ValueCard, type ValueCardProps } from './ValueCard';
+export { ModuleTag, sourceText, usePrinting, ValueCard, type ValueCardProps } from './ValueCard';
 export { saveDataRequested } from './bandwidth';
 export { CommodityThread, type CommodityThreadProps, tradeSeriesOf } from './CommodityThread';

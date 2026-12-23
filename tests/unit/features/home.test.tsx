@@ -54,9 +54,25 @@ describe('map-first home', () => {
     const group = screen.getByRole('group', { name: 'World headlines' });
     expect(within(screen.getByTestId('home-panel')).getByTestId('headlines')).toBe(group);
     const facts = [...group.querySelectorAll('[data-testid^="headline-"]:not([data-testid="headline-open"])')].map((e) => [e.getAttribute('data-testid'), e.textContent]);
-    expect(facts.slice(0, 4)).toEqual(ABSENT_BEFORE);
-    expect(facts[4]?.[0]).toBe('headline-cereals');
-    for (const fact of CEREALS_FACTS_BEFORE) expect(facts[4]?.[1]).toContain(fact);
+    // D-154: cereal production moves first; the other four keep their order.
+    expect(facts[0]?.[0]).toBe('headline-cereals');
+    for (const fact of CEREALS_FACTS_BEFORE) expect(facts[0]?.[1]).toContain(fact);
+    expect(facts.slice(1)).toEqual(ABSENT_BEFORE);
+  });
+
+  it('shows three headlines in full and keeps the last two, complete, in a "More headlines (2)" disclosure', async () => {
+    await homeAt('#/overview?v=1');
+    await screen.findByTestId('svg-map');
+    const more = screen.getByTestId('headlines-more');
+    expect(more.tagName).toBe('DETAILS');
+    expect(more).not.toHaveAttribute('open');
+    expect(more.querySelector('summary')).toHaveTextContent('More headlines (2)');
+    const inside = [...more.querySelectorAll('[data-testid^="headline-"]:not([data-testid="headline-open"])')].map((e) => e.getAttribute('data-testid'));
+    expect(inside).toEqual(['headline-diet', 'headline-stunting']);
+    const outside = [...screen.getByTestId('headlines').querySelectorAll('[data-testid^="headline-"]:not([data-testid="headline-open"])')]
+      .filter((e) => !more.contains(e))
+      .map((e) => e.getAttribute('data-testid'));
+    expect(outside).toEqual(['headline-cereals', 'headline-pou', 'headline-fies']);
   });
 
   it('puts the legend first in the panel, then the selected area, then the headlines', async () => {

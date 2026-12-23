@@ -599,6 +599,7 @@ export const fr: Messages = {
     error: 'La valeur n’a pas pu être chargée.',
   },
   overview: {
+    moreHeadlines: 'Autres chiffres clés ({{count}})',
     heading: 'Grands chiffres mondiaux',
     intro: 'La dernière valeur mondiale publiée de cinq indicateurs. Chaque carte a sa propre période, son unité, son statut et sa source\u202f: les périodes diffèrent et les valeurs ne sont jamais combinées.',
     names: {

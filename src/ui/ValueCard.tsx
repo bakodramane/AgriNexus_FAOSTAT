@@ -65,7 +65,7 @@ export function comparableChange(series: Series, release: LoadedRelease, latest:
 }
 
 /** True while the page is being printed (or shown with print styles): the provenance then opens by itself. */
-function usePrinting(): boolean {
+export function usePrinting(): boolean {
   const [printing, setPrinting] = useState(false);
   useEffect(() => {
     const query = window.matchMedia?.('print');

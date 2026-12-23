@@ -14,12 +14,15 @@ export interface Headline {
 }
 
 export const HEADLINES: readonly Headline[] = [
+  { key: 'cereals', seriesId: 'faostat.qcl.1717.5510', module: 'agriculture' },
   { key: 'pou', seriesId: 'faostat.fs.210041.6121', module: 'food-security' },
   { key: 'fies', seriesId: 'faostat.fs.210091.6121', module: 'food-security' },
   { key: 'diet', seriesId: 'faostat.cahd.7005.6121', module: 'food-security' },
   { key: 'stunting', seriesId: 'faostat.fs.21025.6121', module: 'food-security' },
-  { key: 'cereals', seriesId: 'faostat.qcl.1717.5510', module: 'agriculture' },
 ];
+
+/** How many headline cards show in full on the home; the rest sit in a disclosure (D-154). */
+export const HEADLINES_SHOWN = 3;
 
 /**
  * The series the home map draws (UX-06, D-150): the cereals headline's own series, so one place names it.

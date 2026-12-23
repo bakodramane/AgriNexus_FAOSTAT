@@ -26,13 +26,13 @@ describe('World latest value (P-FS-09)', () => {
     expect(worldGeoId(() => true)).toBe('fao:5000');
   });
 
-  it('five headlines, each opening its own module', () => {
+  it('five headlines (cereals first, D-154), each opening its own module', () => {
     expect(HEADLINES.map((h) => [h.key, h.module])).toEqual([
+      ['cereals', 'agriculture'],
       ['pou', 'food-security'],
       ['fies', 'food-security'],
       ['diet', 'food-security'],
       ['stunting', 'food-security'],
-      ['cereals', 'agriculture'],
     ]);
   });
 });
