@@ -150,6 +150,7 @@ export const en = {
       noData: '{{name}}: no data',
       disputed: '{{name}}: disputed area, no value shown',
     },
+    keysHelp: 'Keyboard help',
     keys: {
       simple: 'Keyboard: arrow keys move between areas, Page Up and Page Down go through every area in turn, Enter selects the area, and Escape leaves it.',
       interactive:
@@ -161,6 +162,11 @@ export const en = {
   },
   indicator: {
     controlsLabel: 'Indicator and map settings',
+    panelLabel: 'Map panel: indicator, period, legend, and selected area',
+    areaCard: {
+      heading: 'Selected area',
+    },
+    downloadMenu: 'Download map data',
     themeLabel: 'Theme',
     replaced: 'This module does not show “{{requested}}”, named in the link: it shows “{{shown}}” instead.',
     seriesLabel: 'Indicator',

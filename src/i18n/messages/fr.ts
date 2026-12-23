@@ -149,6 +149,7 @@ export const fr: Messages = {
       noData: '{{name}} : aucune donnée',
       disputed: '{{name}} : zone contestée, aucune valeur affichée',
     },
+    keysHelp: 'Aide au clavier',
     keys: {
       simple:
         'Clavier\u202f: les flèches passent d’une zone à l’autre, Page précédente et Page suivante parcourent toutes les zones dans l’ordre, Entrée sélectionne la zone et Échap la quitte.',
@@ -161,6 +162,11 @@ export const fr: Messages = {
   },
   indicator: {
     controlsLabel: 'Réglages de l’indicateur et de la carte',
+    panelLabel: 'Panneau de la carte\u202f: indicateur, période, légende et zone sélectionnée',
+    areaCard: {
+      heading: 'Zone sélectionnée',
+    },
+    downloadMenu: 'Télécharger les données de la carte',
     themeLabel: 'Thème',
     replaced: 'Ce module n’affiche pas «\u202f{{requested}}\u202f», indiqué dans le lien\u202f: il affiche «\u202f{{shown}}\u202f» à la place.',
     seriesLabel: 'Indicateur',

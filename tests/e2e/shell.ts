@@ -14,3 +14,11 @@ export const openSettings = (page: Page) => openDisclosure(page, 'settings-toggl
 
 /** Opens the navigation "Menu" disclosure if the window is narrow enough to have one. */
 export const openNav = (page: Page) => openDisclosure(page, 'nav-toggle');
+
+/** Opens the Download menu of a map page (UX-05) if it is shut, so that its files can be reached by test id. */
+export async function openDownloads(page: Page) {
+  const trigger = page.getByTestId('download-menu-toggle');
+  // The map, and with it the menu, may still be on its way.
+  await trigger.waitFor({ state: 'visible', timeout: 25_000 });
+  if ((await trigger.getAttribute('aria-expanded')) === 'false') await trigger.click();
+}

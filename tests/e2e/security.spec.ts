@@ -8,6 +8,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { inlineScripts, policy, scriptHash } from '../../scripts/vite/csp';
 import { expect, getRealReleaseId, REAL_RELEASE_DIR, serveRealRelease, test } from './data';
 import { PAGES, ROOT } from './servers';
+import { openDownloads } from './shell';
 
 const BASES = [ROOT, PAGES].map((s) => ({ ...s, origin: `http://localhost:${s.port}` }));
 type Base = (typeof BASES)[number];
@@ -56,6 +57,8 @@ async function visit(page: Page, base: Base, hash: string, ready: string) {
 }
 
 async function download(page: Page, testId: string) {
+  // The map's files sit in the Download menu (UX-05).
+  if (/^(download-(year|series|metadata)|export-map-)/.test(testId)) await openDownloads(page);
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId(testId).click()]);
   expect(statSync(await file.path()).size, `${testId} download`).toBeGreaterThan(100);
 }

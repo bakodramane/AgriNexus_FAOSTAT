@@ -5,7 +5,7 @@
 import type { Download, Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, getRealReleaseId, REAL_RELEASE_DIR, serveRealRelease, serveRelease, test } from './data';
-import { openNav } from './shell';
+import { openNav, openDownloads } from './shell';
 
 async function readDownloadBuffer(download: Download): Promise<Buffer> {
   const stream = await download.createReadStream();
@@ -462,6 +462,7 @@ for (const target of TARGETS) {
 
       for (const view of themeViews) {
         await page.goto(view.hash);
+        await openDownloads(page);
         await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 25_000 });
         await expect(page.getByTestId('values-table')).toContainText(target.countryName, { timeout: 25_000 });
 
@@ -526,6 +527,7 @@ for (const target of TARGETS) {
         expect(seriesMatch, `${view.name} metadata JSON must name ${view.seriesId}`).toBe(true);
 
         // Download captioned SVG & PNG and verify SVG caption matches exact series, displayed period, and release.
+        await openDownloads(page);
         const [svgDl] = await Promise.all([
           page.waitForEvent('download'),
           page.getByTestId('export-map-svg').click(),
@@ -537,6 +539,7 @@ for (const target of TARGETS) {
         expect(svgText).toContain(displayedPeriod);
 
         // PNG rasterises the same composeCaptionedSvg document; ImageExportButtons exposes no separate PNG caption DOM hook.
+        await openDownloads(page);
         const [pngDl] = await Promise.all([
           page.waitForEvent('download'),
           page.getByTestId('export-map-png').click(),

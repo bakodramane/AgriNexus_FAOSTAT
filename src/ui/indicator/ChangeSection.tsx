@@ -26,7 +26,7 @@ import {
 } from "@/i18n";
 import { buildSeriesCaptionLines } from "../captionMeta";
 import { downloadText } from "../download";
-import { ImageExportButtons } from "../ImageExportButtons";
+import { DownloadMenu } from "../DownloadMenu";
 import {
   type ChangeRow,
   changeClasses,
@@ -228,46 +228,8 @@ export function ChangeSection(props: ChangeSectionProps) {
       ]),
     );
 
-  return (
-    <>
-      <section
-        aria-labelledby={`${id}-map`}
-        className="indicator__map"
-        data-testid="change-section"
-      >
-        <h2 id={`${id}-map`}>{heading}</h2>
-        <p className="indicator__note" data-testid="change-rule">
-          {t(`indicator.change.rule.${rule}`, {
-            unit: series.unit.label[lang],
-          })}
-        </p>
-        {geometryError && (
-          <p role="status">{t(`data.errors.${geometryError as "invalid"}`)}</p>
-        )}
-        {geometry && (
-          <>
-            <GeoMap
-              collection={geometry.collection}
-              fills={fills}
-              colours={colours}
-              scheme={scheme}
-              startSimple={lite}
-              projection={view.projection}
-              onProjectionChange={(projection) => update({ projection }, 'replace')}
-              {...(props.camera ? { camera: props.camera } : {})}
-              selected={view.geography}
-              onSelect={(geoId) => update({ geography: geoId })}
-              describe={describe}
-              label={t("indicator.change.mapLabel", {
-                series: series.label[lang],
-                from: fromText,
-                to: toText,
-              })}
-            />
-            <ImageExportButtons
-              kind="map"
-              testIdPrefix="export-change-map"
-              onExport={async (format) => {
+  const exportChange = async (format: 'svg' | 'png') => {
+    if (!geometry) return;
                 const { exportMapImage } = await import("../exportImage");
                 const exportColours = divergingColours(classes.count, "light");
                 const hasDisputed = geometry.collection.features.some(
@@ -312,7 +274,43 @@ export function ChangeSection(props: ChangeSectionProps) {
                   legend: { title: unit, swatches, notes },
                   captionLines,
                 });
-              }}
+              };
+
+  return (
+    <>
+      <section
+        aria-labelledby={`${id}-map`}
+        className="indicator__map"
+        data-testid="change-section"
+      >
+        <h2 id={`${id}-map`}>{heading}</h2>
+        <p className="indicator__note" data-testid="change-rule">
+          {t(`indicator.change.rule.${rule}`, {
+            unit: series.unit.label[lang],
+          })}
+        </p>
+        {geometryError && (
+          <p role="status">{t(`data.errors.${geometryError as "invalid"}`)}</p>
+        )}
+        {geometry && (
+          <>
+            <GeoMap
+              collection={geometry.collection}
+              fills={fills}
+              colours={colours}
+              scheme={scheme}
+              startSimple={lite}
+              projection={view.projection}
+              onProjectionChange={(projection) => update({ projection }, 'replace')}
+              {...(props.camera ? { camera: props.camera } : {})}
+              selected={view.geography}
+              onSelect={(geoId) => update({ geography: geoId })}
+              describe={describe}
+              label={t("indicator.change.mapLabel", {
+                series: series.label[lang],
+                from: fromText,
+                to: toText,
+              })}
             />
             <Legend
               title={unit}
@@ -324,6 +322,20 @@ export function ChangeSection(props: ChangeSectionProps) {
               noData={t("map.noData")}
               reported={gapCount > 0 ? t("map.reported") : null}
               notes={notes}
+            />
+            <DownloadMenu
+              testId="download-menu"
+              label={t('indicator.downloadMenu')}
+              items={[
+                {
+                  id: 'change-csv',
+                  testId: 'download-change',
+                  label: t('indicator.change.download'),
+                  onClick: () => downloadText(exportFileName(release, series, `change-${from.period_id}-${to.period_id}`, 'csv'), csv(), 'text/csv;charset=utf-8'),
+                },
+                { id: 'map-svg', testId: 'export-change-map-svg', label: t('exportImage.mapSvg'), onClick: () => exportChange('svg') },
+                { id: 'map-png', testId: 'export-change-map-png', label: t('exportImage.mapPng'), onClick: () => exportChange('png') },
+              ]}
             />
           </>
         )}
@@ -415,26 +427,6 @@ export function ChangeSection(props: ChangeSectionProps) {
             </table>
           </div>
         )}
-        <div className="indicator__buttons">
-          <button
-            type="button"
-            data-testid="download-change"
-            onClick={() =>
-              downloadText(
-                exportFileName(
-                  release,
-                  series,
-                  `change-${from.period_id}-${to.period_id}`,
-                  "csv",
-                ),
-                csv(),
-                "text/csv;charset=utf-8",
-              )
-            }
-          >
-            {t("indicator.change.download")}
-          </button>
-        </div>
       </section>
     </>
   );

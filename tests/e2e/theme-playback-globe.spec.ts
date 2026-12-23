@@ -7,7 +7,7 @@
 import type { Download, Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
-import { openSettings } from './shell';
+import { openSettings, openDownloads } from './shell';
 
 async function readDownloadText(download: Download): Promise<string> {
   const stream = await download.createReadStream();
@@ -100,6 +100,7 @@ test.describe('M5-10: Theme switch, dark mode, and forced colours (P-SH-15, R-UX
     expect(shareValue).not.toContain('theme');
 
     // Image export while in Dark mode stays on the print-friendly light theme (D-132).
+    await openDownloads(page);
     const [svgDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('export-map-svg').click(),
@@ -167,6 +168,7 @@ test.describe('M5-10: Period playback (P-SH-08, R-UX-05)', () => {
     await expect(page.getByTestId('period-value')).toHaveText('2024', { timeout: 6_000 });
     await expect(playBtn).toHaveAttribute('aria-pressed', 'false', { timeout: 6_000 });
     await expect(page.getByTestId('values-table').locator('caption')).toContainText('2024');
+    await page.evaluate(() => window.scrollTo(0, 0)); // a control scrolled under the sticky header reads as cramped
     await expectNoAxeViolations(page);
 
     // French playback labels check.
@@ -175,6 +177,7 @@ test.describe('M5-10: Period playback (P-SH-08, R-UX-05)', () => {
     await expect(page.getByTestId('period-play')).toHaveText('Lancer la lecture');
     await expect(page.getByTestId('period-prev')).toHaveText('Période précédente');
     await expect(page.getByTestId('period-next')).toHaveText('Période suivante');
+    await page.evaluate(() => window.scrollTo(0, 0)); // a control scrolled under the sticky header reads as cramped
     await expectNoAxeViolations(page);
 
     // Under prefers-reduced-motion on a meteorological series (still in French): no Play button /
@@ -190,6 +193,7 @@ test.describe('M5-10: Period playback (P-SH-08, R-UX-05)', () => {
     await page.getByTestId('period-next').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('period-value')).toHaveText('2023 (déc. à nov.)');
+    await page.evaluate(() => window.scrollTo(0, 0)); // a control scrolled under the sticky header reads as cramped
     await expectNoAxeViolations(page);
   });
 });

@@ -13,6 +13,7 @@ import type { Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, test } from './data';
 import { isFixedDimensionLatestVersion } from '../../src/core/contracts/constants';
+import { openDownloads } from './shell';
 
 const RELEASE = process.env.AGRINEXUS_E2E_RELEASE ? resolve(process.env.AGRINEXUS_E2E_RELEASE) : null;
 const NO_BILATERAL = RELEASE !== null && !(JSON.parse(readFileSync(resolve(RELEASE, 'manifest.json'), 'utf8')) as { trade?: unknown[] }).trade?.length;
@@ -437,10 +438,12 @@ test.describe('Food Security on a real release', () => {
     await expect(page.locator('.geo-frame')).toHaveAttribute('data-renderer', 'simple', { timeout: 30_000 });
     const held = page.getByTestId('earlier-held');
     await expect(held).toContainText(/the years \d{4} to \d{4} are not loaded yet/, { timeout: 30_000 });
+    await openDownloads(page);
     await expect(page.getByTestId('download-series')).toBeDisabled();
     await expectNoAxeViolations(page);
     await held.getByTestId('load-earlier').click();
     await expect(held).toHaveCount(0, { timeout: 30_000 });
+    await openDownloads(page);
     await expect(page.getByTestId('download-series')).toBeEnabled();
   });
   test('Profile from the latest-value index: one area file, no shards, coverage at once (M3-02, ADR 0006)', async ({ page }) => {
@@ -685,6 +688,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page.getByTestId('climate-emissions-scope')).toContainText('Agrifood systems');
     await expect(page.getByTestId('climate-gwp')).toContainText('AR5');
     await expect(page.getByTestId('values-table').getByRole('row', { name: /Brazil/ })).toContainText('2,306,999', { timeout: 30_000 });
+    await openDownloads(page);
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-year').click()]);
     const csv = readFileSync(await download.path(), 'utf8');
     expect(csv).toContain(',agrifood_systems,AR5,stable');
@@ -761,6 +765,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await page.getByTestId('series-select').selectOption('faostat.lc.6974.5007');
     await expect(page.getByTestId('series-select').locator('option:checked')).toContainText('(experimental)');
     await expect(page.getByTestId('climate-experimental')).toBeVisible();
+    await openDownloads(page);
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-year').click()]);
     expect(readFileSync(await download.path(), 'utf8')).toMatch(/,experimental\r?\n/);
   });
@@ -1174,12 +1179,14 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
     // Trade view: Share URL pinned to releaseId, Reproduce panel with codes/downloads, and captioned PNG export.
     await page.goto('./#/trade/m49:818?v=1&i=faostat.tcl.15.5610&p=2024');
+    await openDownloads(page);
     await expect(page.getByTestId('export-map-png')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('reproduce-toggle').click();
     await expect(page.getByTestId('reproduce-share-url')).toHaveValue(new RegExp(`r=${releaseId}`));
     await expect(page.getByTestId('reproduce-codes-faostat.tcl.15.5610')).toContainText('TCL');
     await expect(page.getByTestId('reproduce-recipe-command')).toContainText(releaseId);
 
+    await openDownloads(page);
     const [tradePngDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-png').click()]);
     expect(tradePngDl.suggestedFilename()).toContain(releaseId);
     expect(tradePngDl.suggestedFilename()).not.toContain('_SYNTHETIC');
@@ -1196,10 +1203,12 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
     // Climate view: Share, Reproduce panel, and captioned SVG/PNG on Germany temperature anomaly.
     await page.goto('./#/climate/m49:276?v=1&i=faostat.et.7020.7271&p=met-2021');
+    await openDownloads(page);
     await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('reproduce-toggle').click();
     await expect(page.getByTestId('reproduce-share-url')).toHaveValue(new RegExp(`r=${releaseId}`));
     await expect(page.getByTestId('reproduce-codes-faostat.et.7020.7271')).toContainText('ET');
+    await openDownloads(page);
     const [climSvgDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
     const climStream = await climSvgDl.createReadStream();
     const climChunks: Buffer[] = [];
@@ -1213,7 +1222,9 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
     // Agriculture, QCL: experimental by register status but rank-eligible, so the caption says the first and never the second.
     await page.goto('./#/agriculture/m49:818?v=1&i=faostat.qcl.15.5510&p=2024');
+    await openDownloads(page);
     await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 30_000 });
+    await openDownloads(page);
     const [qclSvgDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
     const qclStream = await qclSvgDl.createReadStream();
     const qclChunks: Buffer[] = [];

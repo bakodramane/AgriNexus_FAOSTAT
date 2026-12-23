@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import type { Download, Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
 import { expect, releaseFile, serveRelease, test } from './data';
+import { openDownloads } from './shell';
 
 const sha256 = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
 
@@ -73,6 +74,7 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Agriculture, Foo
 
   // 1. Agriculture: Share, Reproduce, Map SVG + PNG (verify PNG dimensions & non-blank bytes), CSV + metadata JSON.
   await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5412');
+  await openDownloads(page);
   await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 20_000 });
   await clickShareAndVerifyPin(page, 'fixture-0001');
 
@@ -91,6 +93,7 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Agriculture, Foo
   const agMeta = JSON.parse((await readDownloadBuffer(agMetaDl)).toString('utf8')) as { release: { release_id: string } };
   expect(agMeta.release.release_id).toBe('fixture-0001');
 
+  await openDownloads(page);
   const [mapSvgDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
   expect(mapSvgDl.suggestedFilename()).toContain('_SYNTHETIC.svg');
   const mapSvgText = (await readDownloadBuffer(mapSvgDl)).toString('utf8');
@@ -103,6 +106,7 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Agriculture, Foo
   expect(mapSvgText).toContain('Experimental product: interpret with caution.');
   expect(mapSvgText).not.toContain('rank-eligible');
 
+  await openDownloads(page);
   const [mapPngDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-png').click()]);
   expect(mapPngDl.suggestedFilename()).toContain('_SYNTHETIC.png');
   const mapPngBuf = await readDownloadBuffer(mapPngDl);
@@ -134,9 +138,11 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Agriculture, Foo
 
   // 4. Climate (experimental LC series keeps experimental badge in Reproduce panel and SVG caption):
   await page.goto('./#/climate?v=1&i=faostat.lc.6974.5007');
+  await openDownloads(page);
   await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('reproduce-toggle').click();
   await expect(page.getByTestId('reproduce-exp-faostat.lc.6974.5007')).toBeVisible();
+  await openDownloads(page);
   const [lcSvgDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
   const lcSvgText = (await readDownloadBuffer(lcSvgDl)).toString('utf8');
   // LC is both experimental (status) and rank_eligible: false, so both facts appear, as separate lines.
@@ -146,9 +152,11 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Agriculture, Foo
 
   // French view: Share, Reproduce panel, and French SVG caption pass axe.
   await page.goto('./#/agriculture?v=1&lang=fr&i=faostat.qcl.56.5412');
+  await openDownloads(page);
   await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('reproduce-toggle').click();
   await expect(page.getByTestId('reproduce-panel')).toContainText('Reproduire cette vue');
+  await openDownloads(page);
   const [frSvgDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-map-svg').click()]);
   const frSvgText = (await readDownloadBuffer(frSvgDl)).toString('utf8');
   expect(frSvgText).toContain('Édition AgriNexus');
@@ -186,6 +194,7 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Compare (trends,
   await expect(page.getByTestId('reproduce-series-faostat.rl.6690.5110')).toBeVisible();
   const [scMetaDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('reproduce-dl-scatter-metadata-json').click()]);
   expect(JSON.parse((await readDownloadBuffer(scMetaDl)).toString('utf8')).view_type).toBe('compare_scatter');
+  await page.evaluate(() => window.scrollTo(0, 0)); // a control scrolled under the sticky header reads as cramped (UX-03)
   await expectNoAxeViolations(page);
 
   // 5b. Compare stories: Reproduce + metadata JSON.
@@ -194,6 +203,7 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Compare (trends,
   await page.getByTestId('reproduce-toggle').click();
   const [stMetaDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('reproduce-dl-story-metadata-json').click()]);
   expect(JSON.parse((await readDownloadBuffer(stMetaDl)).toString('utf8')).view_type).toBe('story_trade-exposure');
+  await page.evaluate(() => window.scrollTo(0, 0)); // a control scrolled under the sticky header reads as cramped (UX-03)
   await expectNoAxeViolations(page);
 
   // 6. Profile: Share + Reproduce + CSV & metadata JSON downloads.
@@ -206,6 +216,7 @@ test('Share, Reproduce, metadata JSON, and captioned SVG/PNG on Compare (trends,
   const profMeta = JSON.parse((await readDownloadBuffer(profMetaDl)).toString('utf8')) as { view_type: string; release: { release_id: string } };
   expect(profMeta.view_type).toBe('country_profile');
   expect(profMeta.release.release_id).toBe('fixture-0001');
+  await page.evaluate(() => window.scrollTo(0, 0)); // a control scrolled under the sticky header reads as cramped (UX-03)
   await expectNoAxeViolations(page);
 
   expect(errors).toEqual([]);

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, releaseFile, test } from './data';
 import { expectNoAxeViolations } from './axe';
+import { openDownloads } from './shell';
 
 const AREA = 'faostat.qcl.56.5312'; // synthetic maize area harvested: Burkina Faso 0, Côte d'Ivoire absent
 const MILLET = 'faostat.qcl.79.5510'; // synthetic millet production: Burkina Faso not applicable, no number
@@ -102,11 +103,13 @@ test('selecting an area from the table shows its trend and keeps it in the link'
 test('downloads carry the release, statuses, and the disclaimer', async ({ page }) => {
   await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510');
   await expect(page.getByTestId('values-table')).toBeVisible();
+  await openDownloads(page);
   const [csv] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-year').click()]);
   expect(csv.suggestedFilename()).toBe('agrinexus_fixture-0001_faostat.qcl.56.5510_2024_SYNTHETIC.csv');
   const text = readFileSync((await csv.path()) as string, 'utf8');
   expect(text.split('\r\n')[0]).toContain('series_id,series_label');
   expect(text).toContain('imputed');
+  await openDownloads(page);
   const [meta] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-metadata').click()]);
   const json = JSON.parse(readFileSync((await meta.path()) as string, 'utf8')) as {
     release: { release_id: string };
@@ -294,6 +297,7 @@ test('change between two years: relative change for amounts, reasons, the link, 
   await expect(table).toContainText('not reported in 2023');
 
   // The download keeps both ends, their statuses, the rule, and the release.
+  await openDownloads(page);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-change').click()]);
   const csv = readFileSync((await download.path()) as string, 'utf8');
   expect(csv).toContain('start_status');

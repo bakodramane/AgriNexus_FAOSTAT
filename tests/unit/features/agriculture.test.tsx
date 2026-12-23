@@ -20,6 +20,12 @@ async function agricultureAt(hash: string, lang: 'en' | 'fr' = 'en', opts: FakeO
   return r;
 }
 
+/** The files sit in the Download menu (UX-05): open it, once, before reaching for one of them. */
+const openDownloads = () => {
+  const toggle = screen.getByTestId('download-menu-toggle');
+  if (toggle.getAttribute('aria-expanded') !== 'true') act(() => toggle.click());
+};
+
 describe('agriculture module', () => {
   it('maps the latest year, keeps zero apart from no data, and credits the boundaries', async () => {
     await agricultureAt('#/agriculture?v=1');
@@ -175,6 +181,7 @@ describe('agriculture module while older years load (R-PERF, newest shard first)
     expect(screen.getByTestId('svg-map')).toBeInTheDocument();
     expect(screen.getByTestId('loading-earlier')).toBeInTheDocument();
     expect(within(screen.getByTestId('trend')).getByRole('status')).toHaveTextContent('Loading the chart');
+    openDownloads();
     expect(screen.getByTestId('download-series')).toBeDisabled();
     expect(screen.getByTestId('download-metadata')).toBeDisabled();
     expect(screen.getByTestId('download-year')).toBeEnabled();
@@ -221,6 +228,7 @@ describe('low-bandwidth mode (P-SH-16)', () => {
     expect(screen.getByRole('radio', { name: 'This period only' })).toBeChecked();
     expect(screen.getByTestId('earlier-held')).toHaveTextContent('the years 2010 to 2019 are not loaded yet');
     expect(screen.getByTestId('earlier-held-trend')).toBeInTheDocument();
+    openDownloads();
     expect(screen.getByTestId('download-series')).toBeDisabled();
     expect(olderRequested()).toBe(false);
     act(() => within(screen.getByTestId('earlier-held')).getByTestId('load-earlier').click());
