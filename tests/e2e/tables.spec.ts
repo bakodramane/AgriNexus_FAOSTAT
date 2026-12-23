@@ -8,6 +8,23 @@ import { expect, REAL_RELEASE_DIR, serveRealRelease, test } from './data';
 
 const CEREALS = './#/agriculture?v=1&i=faostat.qcl.1717.5510';
 
+test('the filter field is a 44 px control, like the header search', async ({ page }) => {
+  await page.goto('./#/agriculture?v=1');
+  const input = page.getByLabel('Filter by name');
+  await expect(input).toBeVisible();
+  const box = await input.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const height = await input.evaluate((el) => parseFloat(getComputedStyle(el).height));
+  expect(height).toBeGreaterThanOrEqual(44);
+  const viewport = page.viewportSize()?.width ?? 0;
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport);
+  // Up to 20 rem on a wide screen; on a narrow one it takes the whole row under its label.
+  if (viewport > 480) expect(box?.width ?? 0).toBeLessThanOrEqual(20 * 16 + 1);
+  await input.focus();
+  const ring = await input.evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(ring).not.toBe('none');
+});
+
 test('on a short table the filter narrows the rows and the count says so, with axe clean in both themes', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -94,6 +111,7 @@ test.describe('on a real release', () => {
 
   test('a filtered row keeps its rank, and "Show all" never renumbers or reorders', async ({ page }) => {
     await ready(page);
+    expect((await page.getByTestId('table-show-all').boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await page.getByTestId('table-show-all').click();
     const rows = page.getByTestId('values-table').locator('tbody tr');
     const before = await rows.evaluateAll((trs) => trs.map((tr) => [tr.getAttribute('data-geo'), tr.querySelector('[data-testid=rank-cell]')?.textContent]));

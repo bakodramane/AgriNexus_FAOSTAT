@@ -5,6 +5,7 @@
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { normaliseSearchText } from '@/core';
 import { formatNumber, useLang } from '@/i18n';
+import { Button } from './Button';
 import { StateMessage } from './StateMessage';
 import './ui.css';
 
@@ -53,17 +54,16 @@ export function TableTools<T>({ win, controls, exportNote = true }: TableToolsPr
   const n = (v: number) => formatNumber(v, lang, { digits: 0 });
   const filtered = win.query.trim() !== '';
   const limited = win.matched.length > win.limit;
-  const count =
-    win.visible.length === 1 ? t('tableTools.showingOne', { total: n(win.total) }) : t('tableTools.showing', { shown: n(win.visible.length), total: n(win.total) });
+  const count = win.visible.length === 1 ? t('tableTools.showingOne', { total: n(win.total) }) : t('tableTools.showing', { shown: n(win.visible.length), total: n(win.total) });
   return (
     <div className="table-tools" data-testid="table-tools">
       <div className="table-tools__row">
         <label htmlFor={`${id}-filter`}>{t('tableTools.filterLabel')}</label>
         <input id={`${id}-filter`} type="search" value={win.query} onChange={(e) => win.setQuery(e.target.value)} autoComplete="off" data-testid="table-filter" />
         {limited && (
-          <button type="button" aria-expanded={win.showAll} aria-controls={controls} onClick={() => win.setShowAll(!win.showAll)} data-testid="table-show-all">
+          <Button aria-expanded={win.showAll} aria-controls={controls} onClick={() => win.setShowAll(!win.showAll)} data-testid="table-show-all">
             {win.showAll ? t('tableTools.showFirst', { limit: n(win.limit) }) : t('tableTools.showAll', { rows: n(win.matched.length) })}
-          </button>
+          </Button>
         )}
       </div>
       <p className="table-tools__count" role="status" aria-live="polite" data-testid="table-count">

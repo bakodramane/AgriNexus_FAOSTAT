@@ -22,7 +22,7 @@ import {
 import { type LoadedRelease, tradeItems, useGeometry, useTradeRows } from '@/data';
 import { areaAnchors, type FlowOverlay, flowLines, GeoMap, type LonLat, type MapFill, PALETTES, useColourScheme } from '@/geo';
 import { formatNumber, formatObservationValue, useLang } from '@/i18n';
-import { buildSeriesCaptionLines, ImageExportButtons, saveDataRequested, TableBar, TableEmpty, TableTools, useTableWindow } from '@/ui';
+import { buildSeriesCaptionLines, Button, ImageExportButtons, saveDataRequested, TableBar, TableEmpty, TableTools, useTableWindow } from '@/ui';
 import { CoveragePanel, MirrorPanel, PartnerDownload, RegionsPanel, useReportedTotal } from './Analysis';
 import { type Direction, type FlowMeasure, flowRows, flowYears, partnerRows, partnerValues, shareText, TOP_CHOICES, type TopChoice, yearOf } from './partners';
 
@@ -333,9 +333,9 @@ function PartnerFlows({ release, series, reporter, year, years, rows, item, dire
       {allRows.length > 0 && (
         <>
           {ranked.top.length > 0 && allRows.length > ranked.top.length && (
-            <button type="button" className="link-button" aria-expanded={showAll} aria-controls="trade-partner-table" onClick={() => setShowAll(!showAll)} data-testid="partners-show-all">
+            <Button aria-expanded={showAll} aria-controls="trade-partner-table" onClick={() => setShowAll(!showAll)} data-testid="partners-show-all">
               {showAll ? t('trade.partners.showTop') : t('trade.partners.showAll', { count: allRows.length })}
-            </button>
+            </Button>
           )}
           <TableTools win={win} controls="trade-partner-table" />
           {filtering && win.matched.length === 0 ? (

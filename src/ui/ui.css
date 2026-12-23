@@ -81,6 +81,34 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
+/* The filter field is a control like the header search: 44 px tall, token padding and border, the focus ring.
+   Full width up to 20 rem, so it stacks under its label on a narrow screen. */
+.table-tools__row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 20rem;
+  min-height: 2.75rem;
+  padding: 0.35rem var(--space-3);
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.table-tools__row input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.table-tools__row label {
+  flex: 0 0 auto;
+}
+@media (max-width: 30rem) {
+  .table-tools__row label,
+  .table-tools__row input {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}
 .table-tools__count,
 .table-tools__note {
   margin: var(--space-1) 0 0;
