@@ -873,8 +873,17 @@ const SPLIT_MAPS_GL_READY = `(() => {
   return root.querySelectorAll('[data-testid="gl-map"][data-ready="true"]').length === 2 ? performance.now() : false;
 })()`;
 
+/** The map-first home (UX-06): the headline cards are done and the cereal production map has drawn. */
+const HOME_READY = `(() => {
+  if (!document.querySelector('[data-testid="headlines"][aria-busy="false"]')) return false;
+  const gl = document.querySelector('[data-testid="home-map-section"] [data-testid="gl-map"][data-ready="true"]');
+  const svg = document.querySelector('[data-testid="home-map-section"] [data-testid="svg-map"] path[data-feature]');
+  return gl || svg ? performance.now() : false;
+})()`;
+
 const PAGES = [
-  { key: 'overview', route: '/#/overview?v=1', ready: '[data-testid="headlines"][aria-busy="false"]' },
+  { key: 'overview', route: '/#/overview?v=1', readyFn: HOME_READY },
+  { key: 'overview-lite', route: '/#/overview?v=1&lite=1', readyFn: HOME_READY },
   ...(profileGeo
     ? [
         { key: 'profile', route: `/#/profile/${profileGeo}?v=1`, readyFn: PROFILE_READY },

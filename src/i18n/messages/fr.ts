@@ -601,6 +601,36 @@ export const fr: Messages = {
       stunting: 'Retard de croissance chez les enfants de moins de 5 ans',
       cereals: 'Céréales, primaires\u202f: production',
     },
+    home: {
+      mapHeading: '{{series}}, {{period}}',
+      mapLabel: 'Carte de {{series}}, {{period}}, par pays et territoire',
+      mapNote: 'Il s’agit de la dernière période où le nombre de zones avec une valeur atteint au moins {{share}} du maximum de toute période des années chargées. Les autres périodes et indicateurs sont dans Agriculture.',
+      noSeries: 'Cette publication ne contient pas la série de production de céréales\u202f: aucune carte n’est affichée ici.',
+      noPeriod: 'Aucune période de la série de production de céréales n’a de valeur chiffrée pour la plupart des zones dans cette publication\u202f: aucune carte n’est affichée ici.',
+      loading: 'Chargement de la carte de production de céréales…',
+      noSelection: 'Sélectionnez une zone sur la carte pour voir sa valeur.',
+      noAreaValue: 'Aucune valeur pour cette zone sur cette période.',
+      openMap: 'Ouvrir cette carte dans Agriculture',
+      cardsHeading: 'Par où commencer',
+      cards: {
+        agriculture: {
+          text: 'Cultures, élevage, utilisation des terres, intrants et structure des exploitations par pays.',
+          link: 'Ouvrir Agriculture\u202f: cartes des cultures et de l’élevage par pays',
+        },
+        'food-security': {
+          text: 'Faim, insécurité alimentaire, coût d’une alimentation saine et nutrition des enfants, chacun avec sa période et sa source.',
+          link: 'Ouvrir Sécurité alimentaire\u202f: indicateurs de faim et de nutrition',
+        },
+        trade: {
+          text: 'Ce que chaque zone importe et exporte, par produit, et avec quels partenaires.',
+          link: 'Ouvrir Commerce\u202f: importations, exportations et partenaires par produit',
+        },
+        climate: {
+          text: 'Variation de température, émissions et ressources agricoles, comparées entre pays et entre années.',
+          link: 'Ouvrir Climat et ressources\u202f: température, émissions et ressources',
+        },
+      },
+    },
     notInRelease: 'Cet indicateur ne figure pas dans cette édition.',
     noWorld: 'Cette édition n’a pas d’agrégat mondial.',
     noWorldValue: 'Aucune valeur mondiale n’est publiée pour cet indicateur dans cette édition.',

@@ -10,6 +10,7 @@ export * from './statistics/scatter';
 export * from './statistics/comparability';
 export * from './statistics/series';
 export * from './statistics/periods';
+export * from './statistics/home-period';
 export * from './statistics/aggregate';
 export * from './statistics/symbols';
 export * from './export/csv';

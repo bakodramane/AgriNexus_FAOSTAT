@@ -1,12 +1,17 @@
-// World headline cards on the Overview (M2-10; P-FS-09, R-PROF-02): each card shows one published World
-// value with its period, unit, status, flags, and source, and opens its series in its module. Cards with
-// different periods stay apart: nothing is combined into one snapshot or score.
+// The map-first home (UX-06, D-150), still the Overview route. The default cereal production map fills the
+// first screen; the five World headline cards (M2-10; P-FS-09, R-PROF-02) sit in its side panel, each with its
+// own period, unit, status, flags, and source, and open their series in their module. Cards with different
+// periods stay apart: nothing is combined into one snapshot or score. Four guided cards and the FAOSTAT API
+// section follow, both visible.
 import type { ViewState } from '@/core';
 import { useLatestValues, useReleaseState } from '@/data';
 import { useLang } from '@/i18n';
 import { ModuleTag, ValueCard, worldGeoId } from '@/ui';
 import ApiSection from './ApiSection';
-import { HEADLINES } from './headlines';
+import HomeCards from './HomeCards';
+import HomeMap from './HomeMap';
+import { HEADLINES, HOME_MAP_SERIES_ID } from './headlines';
+import './home.css';
 
 export interface OverviewProps {
   view: ViewState;
@@ -15,15 +20,15 @@ export interface OverviewProps {
 
 const IDS = HEADLINES.map((h) => h.seriesId);
 
-export default function OverviewModule({ update }: OverviewProps) {
+export default function OverviewModule({ view, update }: OverviewProps) {
   const { release } = useReleaseState();
   const { t, lang } = useLang();
   const world = release ? worldGeoId((id) => release.geoById.has(id)) : null;
   const latest = useLatestValues(IDS, world);
   if (!release) return null; // the shell reports loading and errors
-  return (
-    <>
-    <section
+  const headlines = (
+    <div
+      role="group"
       aria-labelledby="headlines-heading"
       aria-busy={world !== null && HEADLINES.some((h) => release.seriesById.has(h.seriesId) && (latest.get(h.seriesId)?.status ?? 'loading') === 'loading')}
       className="headlines"
@@ -50,11 +55,7 @@ export default function OverviewModule({ update }: OverviewProps) {
                 </article>
               ) : (
                 <ValueCard series={series} release={release} geoId={world} latest={latest.get(h.seriesId)} noValue={t('overview.noWorldValue')} module={h.module}>
-                  <button
-                    type="button"
-                    onClick={() => update({ module: h.module, indicator: series.series_id, period: null, changeFrom: null })}
-                    data-testid="headline-open"
-                  >
+                  <button type="button" onClick={() => update({ module: h.module, indicator: series.series_id, period: null, changeFrom: null })} data-testid="headline-open">
                     {t('overview.open', { module: t(`modules.${h.module}`) })}
                   </button>
                 </ValueCard>
@@ -63,8 +64,28 @@ export default function OverviewModule({ update }: OverviewProps) {
           );
         })}
       </ul>
-    </section>
-    <ApiSection />
-    </>
+    </div>
+  );
+  return (
+    <div className="home" data-testid="home">
+      <div className="home__workspace">
+        <HomeMap
+          release={release}
+          seriesId={HOME_MAP_SERIES_ID}
+          view={view}
+          update={update}
+          panel={({ legend, area, notes }) => (
+            <div className="home__panel" data-testid="home-panel">
+              {legend}
+              {area}
+              {headlines}
+              {notes}
+            </div>
+          )}
+        />
+      </div>
+      <HomeCards view={view} />
+      <ApiSection />
+    </div>
   );
 }

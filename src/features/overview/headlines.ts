@@ -20,3 +20,9 @@ export const HEADLINES: readonly Headline[] = [
   { key: 'stunting', seriesId: 'faostat.fs.21025.6121', module: 'food-security' },
   { key: 'cereals', seriesId: 'faostat.qcl.1717.5510', module: 'agriculture' },
 ];
+
+/**
+ * The series the home map draws (UX-06, D-150): the cereals headline's own series, so one place names it.
+ * The period is never named: it comes from the release (`latestWellCoveredPeriod`, D-153).
+ */
+export const HOME_MAP_SERIES_ID = (HEADLINES.find((h) => h.key === 'cereals') as Headline).seriesId;

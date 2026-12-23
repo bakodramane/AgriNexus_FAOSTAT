@@ -772,3 +772,9 @@ fieldset {
     color: LinkText;
   }
 }
+
+/* While a page's code loads, the space it will fill is held, so what follows (the release panel, the footer)
+   does not jump into view and out again (UX-06). Decorative: hidden from assistive technology. */
+.shell__reserve {
+  min-height: 100vh;
+}
