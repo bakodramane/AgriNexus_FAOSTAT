@@ -22,9 +22,29 @@ describe('no FAO or UN marks (R-BRAND-03)', () => {
     expect(root).toEqual([]);
   });
 
-  it('index.html loads no image or icon file', () => {
+  it('the one tab icon is public/favicon.svg, and nothing else is shipped as an image or icon (D-155)', () => {
+    expect(readdirSync(join(ROOT, 'public')).sort()).toEqual(['favicon.svg']);
     const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-    expect(html).not.toMatch(/<img\b|rel=["'](?:shortcut )?icon["']|apple-touch-icon|og:image/i);
+    expect(html).not.toMatch(/<img\b|apple-touch-icon|og:image|twitter:image|rel=["']manifest["']|rel=["']mask-icon["']|\.(png|jpe?g|gif|webp|avif|ico)\b/i);
+    const links = [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
+    expect(links).toEqual(['<link rel="icon" type="image/svg+xml" href="/favicon.svg" />']);
+  });
+
+  it('the tab icon is the wordmark: same rounded square, same A, same colours, and no text or other motif (D-155, D-148)', () => {
+    const icon = readFileSync(join(ROOT, 'public', 'favicon.svg'), 'utf8');
+    const body = icon.replace(/<!--[\s\S]*?-->/g, '');
+    expect(new Set([...body.matchAll(/<([a-z]+)\b/g)].map((m) => m[1]))).toEqual(new Set(['svg', 'rect', 'path']));
+    expect(body).not.toMatch(/https?:\/\/(?!www\.w3\.org\/2000\/svg)|href=|<(image|use|text|circle|ellipse|polygon|g|style|script)\b|FAO|FAOSTAT|United Nations|\bUN\b/);
+    const wordmark = readFileSync(join(SRC, 'app', 'Wordmark.tsx'), 'utf8');
+    const d = /className="wordmark__stroke"\s+d="([^"]+)"/.exec(wordmark)?.[1];
+    expect(d).toBeTruthy();
+    expect(body).toContain(`d="${d}"`);
+    expect(body).toMatch(/<rect x="1" y="1" width="22" height="22" rx="6" fill="#1a5c38"\/>/);
+    const tokens = readFileSync(join(SRC, 'ui', 'tokens.css'), 'utf8');
+    expect(tokens).toMatch(/^\s*--brand:\s*#1a5c38;/m);
+    expect(tokens).toMatch(/^\s*--on-brand:\s*#ffffff;/m);
+    expect(body).toContain('stroke="#ffffff"');
+    expect(Buffer.byteLength(icon)).toBeLessThan(2048);
   });
 
   it('the wordmark is a drawn A on a rounded square, with the name as text and nothing else', () => {

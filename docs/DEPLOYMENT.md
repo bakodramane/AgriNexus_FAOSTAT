@@ -116,6 +116,8 @@ $env:AGRINEXUS_BASE = '/AgriNexus_FAOSTAT/'; npx vite preview --outDir dist --po
 $env:AGRINEXUS_LIVE_URL = 'http://localhost:4175/AgriNexus_FAOSTAT/'; npm run e2e:live
 ```
 
+CI runs the same spec against a local preview of a Pages build of the fixture release (`npm run e2e:live:preview`, ADR 0009, D-156), with `AGRINEXUS_EXPECT_RELEASE` unset so that only the real-release assertions are skipped; the deploy workflow's smoke job sets it and stays strict.
+
 That is a local preview, not a live site. The figures from the M6-09 dry run are in `docs/PROJECT_STATUS.md`.
 
 ## Not done

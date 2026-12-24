@@ -104,6 +104,21 @@ describe('check:dist', () => {
     expect(run().status).toBe(0);
   });
 
+  it('accepts the one tab icon at the site root, and refuses a missing, foreign, or doubled icon link (D-155)', () => {
+    const page = (links: string) => `<!doctype html><head>${links}</head><script type="module" src="/assets/index-abc.js"></script>`;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24"/></svg>';
+    put('favicon.svg', svg);
+    put('index.html', page('<link rel="icon" type="image/svg+xml" href="/AgriNexus_FAOSTAT/favicon.svg" />'));
+    expect(run().status).toBe(0);
+    put('index.html', page('<link rel="icon" href="https://example.org/icon.png" />'));
+    expect(run().err).toContain('names an icon that is not dist/favicon.svg');
+    put('index.html', page('<link rel="icon" href="/favicon.svg" /><link rel="icon" href="/favicon.svg" />'));
+    expect(run().err).toContain('2 icon links, not one');
+    rmSync(join(dist, 'favicon.svg'));
+    put('index.html', page('<link rel="icon" href="/favicon.svg" />'));
+    expect(run().err).toContain('names an icon that is not dist/favicon.svg');
+  });
+
   it('accepts a cleared, untampered real release', () => {
     release('2026-12');
     const r = run();
