@@ -111,6 +111,20 @@ describe("design tokens: contrast", () => {
     });
   }
 
+  it("the contrast table in docs/ACCESSIBILITY_REVIEW.md lists every pair above with its ratio in both themes (UX-11)", () => {
+    const doc = readFileSync(
+      join(__dirname, "..", "..", "..", "docs", "ACCESSIBILITY_REVIEW.md"),
+      "utf8",
+    );
+    const row = ([fg, bg, min]: readonly [string, string, number]) => {
+      const cell = (theme: Theme) =>
+        `**${contrast(theme[fg] as string, theme[bg] as string).toFixed(2)}:1** (\`${theme[fg]}\` on \`${theme[bg]}\`)`;
+      return `| \`${fg}\` | \`${bg}\` | ${cell(light)} | ${cell(dark)} | ${min === TEXT ? "4.5:1" : "3:1"} |`;
+    };
+    const missing = PAIRS.map(row).filter((line) => !doc.includes(line));
+    expect(missing, "rows to paste into the contrast table").toEqual([]);
+  });
+
   it("the system-preference dark block and the explicit dark block are the same", () => {
     expect(darkSystem).toEqual(darkExplicit);
   });

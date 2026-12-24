@@ -21,18 +21,23 @@ const OUT = 'docs/screenshots';
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 360, height: 740 };
 
+// `fill` types text into a field and `click` presses a control before the capture, as a reader would.
 // `at` names the element the capture starts from (top of page without it); `above` keeps that many
 // pixels of the page before it in view. `through` instead scrolls until that element's bottom edge is in
 // view, so the map and its legend are captured together; the capture fails if the legend is cut off.
 const SHOTS = [
-  { name: 'overview', route: '#/overview?v=1',
-    alt: 'Overview: the navigation, the search box, and the first World headline cards, each with its period, unit, status, and source' },
+  { name: 'home', route: '#/?v=1',
+    alt: 'Home: the world map of cereal production for the latest well-covered year with its legend, and the panel beside it with the selected-area card and the World headline cards, each with its period, unit, status, and source' },
+  { name: 'home-settings', route: '#/?v=1', click: '[data-testid="settings-toggle"]',
+    alt: 'Home with the Settings menu open: language, theme, and low-bandwidth mode, under the module navigation' },
   { name: 'agriculture', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', through: '[data-testid="map-legend"]',
     alt: 'Agriculture: world map of wheat production in 2024, shaded by value class, with its legend: one coloured swatch for each class' },
   { name: 'food-security', route: '#/food-security?v=1&i=faostat.fs.210041.6121', through: '[data-testid="map-legend"]',
     alt: 'Food security: world map of the prevalence of undernourishment, with hatching for values published below a threshold, and its legend with a coloured swatch for each class' },
+  { name: 'agriculture-table', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', fill: ['[data-testid="table-filter"]', 'Fra'], at: '[data-testid="table-tools"]', above: 120,
+    alt: 'Agriculture: the table of wheat production by area with its "Filter by name" field holding "Fra", the count of rows shown, and the proportional bars' },
   { name: 'trade', route: '#/trade/m49:818?v=1&i=faostat.tcl.15.5610', at: 'role=heading[name="Trading partners of Egypt"]', above: 540,
-    alt: 'Trade: the end of the table of national wheat import totals, the downloads, and the notice that bilateral partner data are withheld (owner action 12)' },
+    alt: 'Trade: the end of the table of national wheat import totals, the downloads, and the message that partner data are not in this release' },
   { name: 'climate', route: '#/climate?v=1&i=faostat.et.7020.7271', through: '[data-testid="map-legend"]',
     alt: 'Climate and Resources: world map of temperature change on land in the 2025 meteorological year, with its legend: one coloured swatch for each class' },
   { name: 'compare', route: '#/compare?v=1&cmp=m49:384,m49:288,m49:566&i=faostat.qcl.661.5510', at: '[data-testid="compare-chart"]', above: 90,
@@ -49,12 +54,16 @@ const SHOTS = [
     alt: 'Dark theme: Agriculture map of maize production, with its legend and a coloured swatch for each class' },
   { name: 'phone-agriculture', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', phone: true, through: '[data-testid="map-legend"]',
     alt: 'Phone, 360 px wide: the end of the wheat production map and its legend, with a coloured swatch for each class' },
+  { name: 'phone-home', route: '#/?v=1', phone: true,
+    alt: 'Phone, 360 px wide: the home page, with the header, the Menu button, and the start of the map' },
+  { name: 'phone-filters', route: '#/agriculture?v=1&i=faostat.qcl.15.5510', phone: true, click: '[data-testid="filters-button"]',
+    alt: 'Phone, 360 px wide: the Filters panel open over Agriculture, with the series, show, scale, and map-mode choices and a Done button' },
   { name: 'phone-food-security', route: '#/food-security?v=1&i=faostat.fs.210041.6121', phone: true,
     alt: 'Phone, 360 px wide: the header, navigation, and Food security introduction' },
   { name: 'phone-profile', route: '#/profile/m49:854?v=1', phone: true, at: '[data-testid="profile-area"]', above: 60,
     alt: 'Phone, 360 px wide: the Burkina Faso profile, one value card per row' },
   { name: 'phone-trade', route: '#/trade/m49:818?v=1&i=faostat.tcl.15.5610', phone: true, at: 'role=heading[name="Trading partners of Egypt"]', above: 80,
-    alt: 'Phone, 360 px wide: the notice that bilateral partner data are withheld' },
+    alt: 'Phone, 360 px wide: the message that partner data are not in this release' },
 ];
 
 const { values: args } = parseArgs({ options: { release: { type: 'string' }, port: { type: 'string', default: '4317' } } });
@@ -126,6 +135,14 @@ async function capture(browser, origin, shot) {
       { timeout: 90_000 },
     );
   await settled();
+  if (shot.fill) {
+    await page.locator(shot.fill[0]).first().fill(shot.fill[1]);
+    await page.waitForLoadState('networkidle');
+  }
+  if (shot.click) {
+    await page.locator(shot.click).first().click();
+    await page.waitForLoadState('networkidle');
+  }
   if (shot.at) {
     const target = page.locator(shot.at).first();
     await target.waitFor();
