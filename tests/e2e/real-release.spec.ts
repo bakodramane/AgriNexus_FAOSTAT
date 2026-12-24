@@ -11,9 +11,9 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
-import { expect, inFilters, test } from './data';
+import { expect, filterTable, inFilters, test } from './data';
 import { isFixedDimensionLatestVersion } from '../../src/core/contracts/constants';
-import { openDownloads } from './shell';
+import { openDownloads, openSettings } from './shell';
 
 const RELEASE = process.env.AGRINEXUS_E2E_RELEASE ? resolve(process.env.AGRINEXUS_E2E_RELEASE) : null;
 const NO_BILATERAL = RELEASE !== null && !(JSON.parse(readFileSync(resolve(RELEASE, 'manifest.json'), 'utf8')) as { trade?: unknown[] }).trade?.length;
@@ -74,7 +74,13 @@ test.describe('Food Security on a real release', () => {
     await expect(page.getByTestId('coverage')).toContainText(/^Coverage: a number for [\d,]+ of the [\d,]+ countries and territories this indicator covers\./);
     await expect(page.getByTestId('coverage')).toContainText(/Below a reporting threshold: [\d,]+\./);
     await expect(page.getByTestId('legend-notes')).toContainText(/Each value is a 3-year average \(\d{4}–\d{4}\), not a single year\./);
-    await expect(page.getByTestId('values-table').getByRole('cell', { name: '<2.5' }).first()).toBeVisible();
+    // The table shows 25 rows to start with (UX-08); "Show all" brings in the rows below the reporting threshold, which sort last.
+    await expect(page.getByTestId('table-show-all')).toBeVisible();
+    await page.getByTestId('table-show-all').click();
+    const censored = page.getByTestId('values-table').getByRole('cell', { name: '<2.5', exact: true }).first();
+    await expect(censored).toBeVisible();
+    // The published text is kept verbatim, and a censored value has no bar.
+    await expect(censored.locator('xpath=..').locator('.table-bar')).toHaveCount(0);
     await expect(page.getByTestId('acute-status')).toContainText('No phase is shown, and none is ever inferred');
     await expectNoAxeViolations(page);
   });
@@ -167,6 +173,12 @@ test.describe('Food Security on a real release', () => {
     await expect(card('pou').getByTestId('card-source')).toHaveText('FAO FS, edition 2026-11-23');
     await expect(card('fies').getByTestId('card-value')).toHaveText('26.8%');
     await expect(card('diet').getByTestId('card-period')).toHaveText('2025');
+    // The diet and stunting cards sit in "More headlines", closed to start with (D-154); a reader opens it first.
+    const more = page.getByTestId('headlines-more');
+    await expect(more).toContainText('More headlines');
+    await expect(more).not.toHaveAttribute('open', '');
+    await more.locator(':scope > summary').click();
+    await expect(more).toHaveAttribute('open', '');
     // The stunting card shows FAOSTAT's own prevalence (FS 21025), under FAOSTAT's label.
     await expect(card('stunting').getByRole('heading', { level: 3 })).toHaveText('Stunting among children under 5 (modelled estimates)');
     await expect(card('stunting').getByTestId('card-source')).toHaveText(/^FAO FS, edition /);
@@ -678,6 +690,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await page.goto('./#/climate/m49:276?v=1&p=met-2021&lite=1');
     await expect(page.getByTestId('climate-baseline')).toContainText('1951–1980 (NASA GISS GISTEMP)');
     await expect(page.getByTestId('period-value')).toHaveText('2021 (Dec to Nov)');
+    await filterTable(page, 'Germany');
     const germany = page.getByTestId('values-table').getByRole('row', { name: /Germany/ });
     await expect(germany).toContainText('1.32', { timeout: 30_000 });
     await expect(page.getByTestId('earlier-held')).toContainText('earlier meteorological years');
@@ -738,6 +751,11 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page).toHaveURL(/f=2000.*preset=cropland-forest-change/);
     await expect(page.getByTestId('change-section')).toHaveCount(2);
     await page.getByTestId('split-period-left').selectOption('2021');
+    // Germany sits below the first 25 rows; each section's own filter brings it in. On -21 (shards, m49:276): cropland 12,020 (2000) to
+    // 11,860 (2021) is -1.33 %, and forest land 11,354 to 11,462.2 (imputed) is +0.95 %, which the table rounds to -1.3 and +1.
+    await expect(page.getByTestId('table-filter')).toHaveCount(2);
+    await page.getByTestId('table-filter').first().fill('Germany');
+    await page.getByTestId('table-filter').last().fill('Germany');
     await expect(page.getByTestId('change-table').first().getByRole('row', { name: /Germany/ }).getByRole('cell').nth(2)).toHaveText('-1.3');
     await expect(page.getByTestId('change-table').last().getByRole('row', { name: /Germany/ }).getByRole('cell').nth(2)).toHaveText('+1');
     await expectNoAxeViolations(page);
@@ -1278,6 +1296,8 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
     // Dark mode check on the real Agriculture map view.
     await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'none' });
+    // The theme buttons are in the Settings menu (UX-04).
+    await openSettings(page);
     await page.getByTestId('theme-dark').click();
     await expect(page.getByTestId('theme-dark')).toHaveAttribute('aria-pressed', 'true');
     await expectNoAxeViolations(page);
@@ -1290,6 +1310,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
 
     // Globe toggle on the real Agriculture interactive map.
     await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none' });
+    await openSettings(page);
     await page.getByTestId('theme-system').click();
     await expect(page.getByTestId('gl-map')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
     await page.getByTestId('map-proj-globe').click();

@@ -86,6 +86,11 @@ export const test = base.extend<{ withRelease: null }>({
 export const releaseFile = (rel: string) => join(E2E_RELEASES, rel);
 export { expect } from '@playwright/test';
 
+/** Types a name in the table's "Filter by name" field (UX-08), as a reader would, so the row is in the window. */
+export async function filterTable(page: Page, name: string) {
+  await page.getByTestId('table-filter').first().fill(name);
+}
+
 /**
  * UX-10: below 48 rem the indicator filters (series, show, scale, map mode) are in a bottom sheet behind a
  * "Filters" button. This runs `fn` with the sheet open and closes it afterwards ("Done"); from 48 rem the

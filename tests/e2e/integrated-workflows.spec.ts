@@ -4,7 +4,7 @@
 // AGRINEXUS_E2E_RELEASE is set, on a locally built real release.
 import type { Download, Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
-import { expect, getRealReleaseId, REAL_RELEASE_DIR, serveRealRelease, serveRelease, test } from './data';
+import { expect, filterTable, getRealReleaseId, REAL_RELEASE_DIR, serveRealRelease, serveRelease, test } from './data';
 import { openNav, openDownloads } from './shell';
 
 async function readDownloadBuffer(download: Download): Promise<Buffer> {
@@ -276,6 +276,7 @@ for (const target of TARGETS) {
         `./#/food-security/${target.countryGeo}?v=1&r=${target.releaseId}&i=faostat.fs.210041.6121`,
       );
       await expect(page.getByTestId('values-table')).toBeVisible({ timeout: 25_000 });
+      await filterTable(page, target.countryName);
       await expect(page.getByTestId('values-table')).toContainText(target.countryName);
       await expectNoAxeViolations(page);
 
@@ -464,6 +465,7 @@ for (const target of TARGETS) {
         await page.goto(view.hash);
         await openDownloads(page);
         await expect(page.getByTestId('export-map-svg')).toBeVisible({ timeout: 25_000 });
+        await filterTable(page, target.countryName);
         await expect(page.getByTestId('values-table')).toContainText(target.countryName, { timeout: 25_000 });
 
         const displayedPeriod = ((await page.getByTestId('period-value').textContent()) ?? '').trim();
