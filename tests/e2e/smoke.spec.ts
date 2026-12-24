@@ -53,12 +53,15 @@ test('a malformed link is cleaned, explained, and accessible (R-UX-04)', async (
   await expect(notice).toBeHidden();
 });
 
-test('the FAOSTAT API section on the Overview is accessible in English and French, with its disclaimer beside it', async ({ page }) => {
+test('the FAOSTAT API section on the Overview is accessible in English and French, with the disclaimer in the footer', async ({ page }) => {
   await page.goto('./');
   const section = page.getByTestId('api-section');
   await expect(section.getByRole('heading', { level: 2, name: 'Get the data yourself: the FAOSTAT API' })).toBeVisible();
   await expect(section.getByRole('link', { name: 'FAOSTAT API Developer Portal (fao.org)' })).toHaveAttribute('href', 'https://www.fao.org/faostat/en/#developer-portal');
-  await expect(section.getByTestId('api-disclaimer')).toContainText('independent open-source project');
+  // The section does not repeat the disclaimer (UX-11); the persistent footer carries it, in both languages, on this page.
+  await expect(section.getByTestId('api-disclaimer')).toHaveCount(0);
+  await expect(page.getByTestId('disclaimer-en')).toContainText('independent open-source project');
+  await expect(page.getByTestId('disclaimer-fr')).toBeVisible();
   await expect(section.getByTestId('api-example-data')).toContainText('<YOUR_ACCESS_TOKEN>');
   await expectNoAxeViolations(page);
   await openSettings(page);

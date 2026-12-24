@@ -45,8 +45,3 @@
   outline: 3px solid var(--focus);
   outline-offset: -2px;
 }
-
-.api-promo__disclaimer {
-  margin-top: var(--space-4);
-  font-size: var(--text-sm);
-}

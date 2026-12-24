@@ -1,6 +1,6 @@
 // "Get the data yourself: the FAOSTAT API" (Part C): how to reach the same source, with the independence
 // disclaimer next to it. Plain text and links only; no logo, no token, no request made by the app.
-import { DEVELOPER_NAME, useLang } from '@/i18n';
+import { useLang } from '@/i18n';
 import { COMMUNITY_LIBRARIES, DATA_EXAMPLE, DEVELOPER_PORTAL, SIGN_IN_EXAMPLE, TERMS_OF_USE } from './api-links';
 import './api-section.css';
 
@@ -54,9 +54,6 @@ export default function ApiSection() {
           </li>
         ))}
       </ul>
-      <p className="api-promo__disclaimer" data-testid="api-disclaimer">
-        {t('disclaimer.text', { developer: DEVELOPER_NAME })}
-      </p>
     </section>
   );
 }

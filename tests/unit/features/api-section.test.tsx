@@ -26,9 +26,8 @@ describe('FAOSTAT API section', () => {
     expect(screen.getByTestId('api-example-data').textContent).toContain('<YOUR_ACCESS_TOKEN>');
     expect(section.textContent).toContain('60 minutes');
     expect(section.textContent).toContain('community-driven');
-    const disclaimer = screen.getByTestId('api-disclaimer').textContent ?? '';
-    expect(disclaimer).toMatch(/independent open-source project/);
-    expect(disclaimer).toMatch(/not an official product of the Food and Agriculture Organization/);
+    // The section no longer repeats the disclaimer; the persistent footer carries it, in both languages.
+    expect(screen.queryByTestId('api-disclaimer')).toBeNull();
   });
 
   it('fr: the same section in French, with the French portal and terms links', () => {
@@ -37,7 +36,7 @@ describe('FAOSTAT API section', () => {
     expect(screen.getByTestId('api-portal-link').getAttribute('href')).toBe('https://www.fao.org/faostat/fr/#developer-portal');
     expect(screen.getByTestId('api-terms-link').getAttribute('href')).toBe('https://www.fao.org/contact-us/terms/db-terms-of-use/fr/');
     expect(screen.getByTestId('api-section').textContent).toContain('développées par la communauté');
-    expect(screen.getByTestId('api-disclaimer').textContent).toMatch(/projet open source indépendant|indépendant/);
+    expect(screen.queryByTestId('api-disclaimer')).toBeNull();
   });
 
   it('links to the three community libraries, each marked external, with link text that names it', () => {

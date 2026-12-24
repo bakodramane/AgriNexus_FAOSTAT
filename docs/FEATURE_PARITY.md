@@ -243,3 +243,21 @@ Every parity row targeted at M5 (plus all 85 rows across the matrix) has been au
 - **Scheduled for M6 (3 rows):** `P-PL-06` (release diff and change log), `P-PL-07` (source approval lock), and `P-PL-08` (automated secret-scanning script).
 - **Deferred to M7 (8 rows):** `P-FS-11` (Scenario Lab, D-122), `P-FS-13` (national observatory toolkit), `P-TR-13` (year animation and bar race), `P-TR-14` (video export), `P-TR-17` (national CSV trade adapter), `P-CL-08` (CHIRPS precipitation/SPI, quarantined by `check:dist`), `P-CL-09` (crop-season rainfall, quarantined by `check:dist`), and `P-BU-02` (national data adapters with disclosure control).
 - **Excluded (2 rows):** `P-AG-11` (decorative hex texture) and `P-TR-16` (Streamlit dashboard).
+
+## UI and UX update (UX-01 to UX-11, 24 December 2026)
+
+The interface work changed how existing features look and where their controls sit. It added no upstream feature, no statistic, and no data, and it changed no row's status. This table lists the rows whose presentation changed, with the evidence for what changed. Each claim is a built, tested behaviour; the pull request numbers and full test lists are in `docs/PROJECT_STATUS.md` and the status table of `docs/agent/UI_UX_IMPROVEMENT_PROMPT.md`.
+
+| Row | What the reader sees now | Evidence |
+|---|---|---|
+| `P-FS-09` Headline KPI cards (World) | The Overview route is the map-first home. Three headline cards show in full and two sit under "More headlines (2)", which print opens. Each card leads with the value and unit, then period and status, then a short source line; the full source, release, licence, and flag meanings are in a details block. | `value-card.test.tsx`, `value-card.spec.ts`, `home.spec.ts`, `tests/e2e/real-release.spec.ts` on `-21` |
+| `P-SH-03` Accessible table equivalent for every map | Tables have a sticky header, a filter by name, 25 rows with "Show all", and ranks that survive the filter. Downloads still hold every row. | `tables.spec.ts`, `table-tools.test.tsx`, `tests/e2e/manual-script-automated.spec.ts` (caption and headers) |
+| `P-SH-04` Legend | The legend is the first block of the panel beside the map (below it under 64 rem). Its classes, "No data", and hatching are unchanged. | `layout.spec.ts` |
+| `P-SH-09` Universal search | The search box sits in the header beside Share link and Settings. Its behaviour is unchanged. | `shell.spec.ts`, `catalogue.spec.ts` |
+| `P-SH-10` EN/FR interface | Every new string (navigation, Settings, filter panel, table tools, states, chart labels) is in both languages. | `tests/unit/i18n/messages.test.ts`, `reader-copy.test.ts` |
+| `P-SH-13` Chart and map export | Downloads are one "Download" menu per map. Exported chart images include the line-end labels as drawn. | `download-menu.test.tsx`, `chart-labels.spec.ts` |
+| `P-SH-15` Theme, contrast, reduced motion, 360 px layout | The theme choice moved into the Settings menu. Below 48 rem the filters open in a bottom panel. Colour tokens are tested for contrast in both themes (table in `docs/ACCESSIBILITY_REVIEW.md`). | `tokens.test.ts`, `shell.spec.ts`, `filter-sheet.spec.ts`, `theme-playback-globe.spec.ts` |
+| `P-AG-08` Multi-country comparison | With one to four areas the chart names each line at its last observed point; the tooltip lists every area at the hovered period with value, unit, flags, and "No data" for a gap. | `chart-labels.test.ts`, `chart-labels.spec.ts` |
+| `P-TR-02` to `P-TR-06`, `P-TR-09` Bilateral rows | Unchanged in the code and tested on fixtures. The `-21` release holds no detailed trade matrix, so a reader sees one message, "Partner-level trade is withheld in this release", that names each part and links to the catalogue's TM domain. | `states.test.tsx`, `reader-copy.test.ts`, `states.spec.ts` |
+
+**Not built, and not claimed:** a change indicator on the value cards (the core function exists, no card passes it a comparable earlier value yet), a pointer-hover tooltip for keyboard users beyond the existing focus and Escape behaviour, and the manual screen-reader and phone pass (owner action 15).
