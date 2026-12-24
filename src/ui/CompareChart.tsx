@@ -9,6 +9,11 @@ export interface CompareLine {
   colour: string;
   /** One value per label; null is a gap, never zero. */
   values: readonly (number | null)[];
+  /**
+   * The tooltip text for each period, as the table shows the cell: value or censored text, unit, flag,
+   * and status, or the "no data" wording. Lines without it fall back to the formatted number.
+   */
+  cells?: readonly string[];
 }
 
 export interface CompareChartProps {
@@ -16,6 +21,8 @@ export interface CompareChartProps {
   lines: readonly CompareLine[];
   formatValue: (value: number | null) => string;
   formatAxis: (value: number) => string;
+  /** "No data": what a period without a number reads in the tooltip, never zero. */
+  noData: string;
   scheme: 'light' | 'dark';
 }
 

@@ -897,3 +897,83 @@
     border-color: ButtonBorder;
   }
 }
+
+/* Filter sheet (UX-10): below 48 rem the filters sit in a native modal dialog docked to the bottom. */
+html.sheet-open {
+  overflow: hidden;
+}
+.filter-sheet__button {
+  inline-size: 100%;
+  justify-content: center;
+}
+dialog.filter-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: 90vh;
+  max-block-size: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  color: var(--fg);
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  border-block-end: 0;
+  border-start-start-radius: var(--radius-md);
+  border-start-end-radius: var(--radius-md);
+}
+dialog.filter-sheet::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.filter-sheet__head,
+.filter-sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.filter-sheet__head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.filter-sheet__body {
+  margin-block: var(--space-3);
+}
+.filter-sheet__foot {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--space-4));
+  padding-block: var(--space-3);
+  background: var(--surface);
+  border-block-start: 1px solid var(--border);
+}
+.filter-sheet__foot p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.filter-sheet[open] {
+    animation: filter-sheet-up 0.2s ease-out;
+  }
+  @keyframes filter-sheet-up {
+    from {
+      transform: translateY(1.5rem);
+      opacity: 0;
+    }
+  }
+}
+@media (forced-colors: active) {
+  dialog.filter-sheet {
+    border: 2px solid CanvasText;
+  }
+}
+@media print {
+  dialog.filter-sheet,
+  .filter-sheet__button {
+    display: none;
+  }
+}

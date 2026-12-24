@@ -11,7 +11,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expectNoAxeViolations } from './axe';
-import { expect, test } from './data';
+import { expect, inFilters, test } from './data';
 import { isFixedDimensionLatestVersion } from '../../src/core/contracts/constants';
 import { openDownloads } from './shell';
 
@@ -760,11 +760,13 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await page.goto('./#/climate/m49:818?v=1&i=faostat.sdgb.24027-_T.6121&p=2021&lite=1');
     await expect(page.getByText(/AQUASTAT via FAOSTAT.*exceed 100%/)).toBeVisible();
     await expect(page.getByTestId('values-table').getByRole('row', { name: /Egypt/ })).toContainText('112.9', { timeout: 30_000 });
-    await page.getByTestId('theme-select').selectOption('climate.land_and_irrigation');
-    await page.getByTestId('series-select').selectOption('faostat.rl.6690.5110');
-    await expect(page.getByText('The irrigation data come primarily from FAO AQUASTAT via FAOSTAT.')).toBeVisible();
-    await page.getByTestId('series-select').selectOption('faostat.lc.6974.5007');
-    await expect(page.getByTestId('series-select').locator('option:checked')).toContainText('(experimental)');
+    await inFilters(page, async () => {
+      await page.getByTestId('theme-select').selectOption('climate.land_and_irrigation');
+      await page.getByTestId('series-select').selectOption('faostat.rl.6690.5110');
+      await expect(page.getByText('The irrigation data come primarily from FAO AQUASTAT via FAOSTAT.')).toBeVisible();
+      await page.getByTestId('series-select').selectOption('faostat.lc.6974.5007');
+      await expect(page.getByTestId('series-select').locator('option:checked')).toContainText('(experimental)');
+    });
     await expect(page.getByTestId('climate-experimental')).toBeVisible();
     await openDownloads(page);
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-year').click()]);

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expectNoAxeViolations } from './axe';
-import { expect, test } from './data';
+import { expect, inFilters, test } from './data';
 import { openSettings, openDownloads } from './shell';
 
 test('temperature uses its reporting year, a zero-centred scale, and an absolute change', async ({ page }) => {
@@ -14,7 +14,7 @@ test('temperature uses its reporting year, a zero-centred scale, and an absolute
   await expect(page.getByTestId('map-legend')).toContainText('-');
   await expectNoAxeViolations(page);
 
-  await page.getByRole('radio', { name: 'Change between two periods' }).check();
+  await inFilters(page, () => page.getByRole('radio', { name: 'Change between two periods' }).check());
   await expect(page.getByTestId('change-rule')).toContainText('degrees Celsius');
   await expect(page.getByTestId('change-table').getByRole('row', { name: /Burkina Faso/ })).toContainText('0.5');
   await openDownloads(page);
