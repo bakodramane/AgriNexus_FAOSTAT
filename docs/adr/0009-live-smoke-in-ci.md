@@ -24,5 +24,5 @@ On 24 December 2026 that gap cost a failed smoke job on the live site (run 51583
 
 - **The fixture build served here is not a production build.** It sits under `node_modules/.cache/`, is not uploaded, and `check:dist` is not run on it (it would refuse the synthetic data, correctly). The spec's own origin and console checks still apply.
 - **A UI change that breaks the spec fails the pull request,** not the deployment. A change to the header, navigation, language switch, or icon is covered.
-- **Cost:** a second Pages-base build and about 10 s of tests in the `e2e` job (measured in the pull request that adds it; `docs/PROJECT_STATUS.md`). No new secret, no new host, and the job keeps its read-only token and SHA-pinned actions.
+- **Cost:** a second Pages-base build and 17 tests, **11 s** in the `e2e` job on its first CI run (`docs/PROJECT_STATUS.md`), against a job that takes 9 to 12 minutes. No new secret, no new host, and the job keeps its read-only token and SHA-pinned actions.
 - **What it does not show:** the real release's content (counts, the real withheld wording) and the deployed host. The strict deploy run covers those.
