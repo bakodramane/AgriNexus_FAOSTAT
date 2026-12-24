@@ -42,7 +42,8 @@ test('opens on the first control, traps Tab, closes with Escape, Close, and Done
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(button).toBeFocused();
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden');
+  // The dialog's close event arrives a task after it is hidden; the scroll lock goes with it.
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden');
 
   await button.click();
   await page.getByTestId('filters-close').click();
