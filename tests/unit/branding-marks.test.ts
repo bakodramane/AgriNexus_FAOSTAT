@@ -1,6 +1,7 @@
 // UX-11, R-BRAND-03 and D-148: the product carries no FAO or UN mark. The wordmark is a drawn "A" on a rounded
 // square beside the name as text; the brand colours are green; no image file is shipped in src; and no token
 // is the FAO or UN blue. docs/BRANDING_REVIEW.md section 9 records the same check for a reader.
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +29,18 @@ describe('no FAO or UN marks (R-BRAND-03)', () => {
     expect(html).not.toMatch(/<img\b|apple-touch-icon|og:image|twitter:image|rel=["']manifest["']|rel=["']mask-icon["']|\.(png|jpe?g|gif|webp|avif|ico)\b/i);
     const links = [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
     expect(links).toEqual(['<link rel="icon" type="image/svg+xml" href="/favicon.svg" />']);
+  });
+
+  it('every committed SVG file is well-formed XML that a browser can draw (the tab icon once held a comment with two hyphens in a row)', () => {
+    const listed = spawnSync('git', ['ls-files', '*.svg'], { cwd: ROOT, encoding: 'utf8' });
+    const svgs = listed.stdout.split('\n').filter(Boolean);
+    expect(svgs).toContain('public/favicon.svg');
+    for (const file of svgs) {
+      const doc = new DOMParser().parseFromString(readFileSync(join(ROOT, file), 'utf8'), 'image/svg+xml');
+      expect(doc.getElementsByTagName('parsererror').length, `${file} does not parse as XML`).toBe(0);
+      expect(doc.documentElement.localName, file).toBe('svg');
+      expect(doc.documentElement.namespaceURI, file).toBe('http://www.w3.org/2000/svg');
+    }
   });
 
   it('the tab icon is the wordmark: same rounded square, same A, same colours, and no text or other motif (D-155, D-148)', () => {

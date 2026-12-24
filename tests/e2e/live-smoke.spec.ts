@@ -63,6 +63,25 @@ test.describe('live smoke', () => {
     expect(icon.ok()).toBe(true);
     expect(icon.headers()['content-type']).toContain('image/svg+xml');
     expect(await icon.text()).toContain('<rect');
+    // The file must parse and draw, not only be served: load it into an image and read the pixels. A malformed SVG gives a broken image (naturalWidth 0).
+    const drawn = await page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 32;
+      canvas.height = 32;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('no 2d canvas');
+      ctx.drawImage(img, 0, 0, 32, 32);
+      const pixel = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data);
+      return { width: img.naturalWidth, corner: pixel(0, 0), tile: pixel(16, 27), stroke: pixel(10, 20) };
+    }, resolved.href);
+    expect(drawn.width).toBeGreaterThan(0);
+    expect(drawn.corner[3], 'the corner is outside the rounded square: transparent').toBe(0);
+    expect(drawn.tile, 'the tile below the A is the brand green #1a5c38, opaque').toEqual([0x1a, 0x5c, 0x38, 255]);
+    expect(drawn.stroke[3], 'the A stroke is drawn and opaque').toBe(255);
+    expect(drawn.stroke.slice(0, 3), 'the A stroke is white').toEqual([255, 255, 255]);
     // The host root is not ours to serve (a project site); the page never asks it for an icon.
     expect(log.requests.filter((u) => new URL(u).pathname === '/favicon.ico')).toEqual([]);
   });
