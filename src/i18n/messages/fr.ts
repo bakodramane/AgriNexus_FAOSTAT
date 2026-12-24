@@ -587,6 +587,14 @@ export const fr: Messages = {
     tmReason: 'La FAO indique que la matrice commerciale détaillée (TM) comprend des données d’UNSD (UN Comtrade) et d’Eurostat, qui peuvent être soumises à des conditions de redistribution supplémentaires. Ces conditions tierces ne sont pas encore confirmées\u202f; les éditions publiques laissent donc de côté le commerce par partenaire.',
     licenceLink: 'Source et licence du domaine TM, dans le catalogue',
   },
+  filterSheet: {
+    button: 'Filtres',
+    buttonCount: 'Filtres ({{active}})',
+    heading: 'Filtres',
+    close: 'Fermer',
+    done: 'Terminé',
+    note: 'Les changements s’appliquent au fur et à mesure.',
+  },
   tableTools: {
     filterLabel: 'Filtrer par nom',
     showing: '{{shown}} lignes affichées sur {{total}}',
@@ -778,6 +786,7 @@ export const fr: Messages = {
     tableCaption: '{{series}} ({{unit}}) par période et par zone, avec le statut de chaque valeur',
     notReported: 'Non déclarée',
     noNumber: 'pas de nombre',
+    noData: 'Pas de données',
     error: 'Les valeurs n’ont pas pu être chargées.',
     download: 'Comparaison (CSV)',
     maps: {

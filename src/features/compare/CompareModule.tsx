@@ -4,7 +4,8 @@
 // Ported in idea from Zero Hunger Explorer 57f67c3 `src/features/compare/CompareExplorer.tsx` (trend
 // lines, table, CSV) and AgriWorld ee36c4a `src/components/Compare.tsx`; the scatter plot is not ported.
 import { type ChangeEvent, useMemo, useRef, useState } from 'react';
-import { addToCompare, buildViewMetadataJson, CLIMATE_PRESET_PARAMETERS, climatePresetView, COMPARE_MAX, COMPARE_MIN, comparePicks, fixedDimensions, type Geography, imageFileName, pinnedShareHash, removeFromCompare, serialiseHash, type Series, type ViewState } from '@/core';
+import { addToCompare, type Observation, buildViewMetadataJson, CLIMATE_PRESET_PARAMETERS, climatePresetView, COMPARE_MAX, COMPARE_MIN, comparePicks, fixedDimensions, type Geography, imageFileName, pinnedShareHash, removeFromCompare, serialiseHash, type Series, type ViewState } from '@/core';
+import { tooltipCell } from '@/ui/chartLabels';
 import { type LoadedRelease, useReleaseState, useSeries } from '@/data';
 import { useColourScheme } from '@/geo';
 import { compareNames, DEVELOPER_NAME, formatNumber, formatObservationValue, LANGS, useLang } from '@/i18n';
@@ -276,9 +277,23 @@ function CompareView({ release, series, picks, colour, name, scheme, view, updat
   const unitCode = series.unit.code === '%' ? '%' : '';
   const digits = series.display_precision;
   const labels = useMemo(() => grid?.periods.map((p) => p.label[lang]) ?? [], [grid, lang]);
+  const unitLabel = series.unit.label[lang];
+  // The tooltip writes each cell as the table does, with the unit, flags, and status; a period without a cell reads "No data" (UX-10).
+  const tipCell = useMemo(
+    () => (o: Observation | undefined) => tooltipCell(o, { lang, unitCode, unitLabel, digits, statusText: (st) => t(`status.${st}`), noData: t('compare.noData') }),
+    [t, lang, unitCode, digits, unitLabel],
+  );
   const lines = useMemo(
-    () => (grid ? picks.map((g) => ({ name: name(g), colour: colour(g), values: grid.periods.map((p) => plotted(grid.cells.get(g)?.get(p.period_id))) })) : []),
-    [grid, picks, name, colour],
+    () =>
+      grid
+        ? picks.map((g) => ({
+            name: name(g),
+            colour: colour(g),
+            values: grid.periods.map((p) => plotted(grid.cells.get(g)?.get(p.period_id))),
+            cells: grid.periods.map((p) => tipCell(grid.cells.get(g)?.get(p.period_id))),
+          }))
+        : [],
+    [grid, picks, name, colour, tipCell],
   );
   const formatValue = useMemo(() => (v: number | null) => (v === null ? t('compare.noNumber') : formatNumber(v, lang, { digits })), [t, lang, digits]);
   const formatAxis = useMemo(() => (v: number) => formatNumber(v, lang), [lang]);
@@ -320,7 +335,7 @@ function CompareView({ release, series, picks, colour, name, scheme, view, updat
         {grid.periods.length > 0 && (
           <>
             <div ref={chartBox}>
-              <CompareChart labels={labels} lines={lines} formatValue={formatValue} formatAxis={formatAxis} scheme={scheme} loading={t('data.loading')} />
+              <CompareChart labels={labels} lines={lines} formatValue={formatValue} formatAxis={formatAxis} noData={t('compare.noData')} scheme={scheme} loading={t('data.loading')} />
             </div>
             <ImageExportButtons
               kind="chart"

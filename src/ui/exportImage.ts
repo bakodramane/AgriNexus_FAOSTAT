@@ -22,6 +22,7 @@ export type ImageExportFormat = 'svg' | 'png';
 export function normaliseChartSvgForLightExport(svgXml: string): string {
   const pairs: readonly [string, string][] = [
     ['#b8c0ba', '#4a524d'],
+    ['#ecefea', '#1b1f1d'],
     ['#2c322f', '#e4e6e3'],
     ['#141816', '#fbfbf8'],
     ['#84b9f3', '#2370cd'],

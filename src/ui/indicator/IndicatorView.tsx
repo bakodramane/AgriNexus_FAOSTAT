@@ -31,6 +31,7 @@ import { Badge } from '../Badge';
 import { buildSeriesCaptionLines } from '../captionMeta';
 import { downloadText } from '../download';
 import { DownloadMenu } from '../DownloadMenu';
+import { FilterSheet } from '../FilterSheet';
 import { ImageExportButtons } from '../ImageExportButtons';
 import { lazyModule } from '../lazyModule';
 import { ReproducePanel } from '../ReproducePanel';
@@ -42,6 +43,7 @@ import { TrendChart, type TrendPoint } from '../TrendChart';
 import { offersChange, offersSymbols, rankInfo, symbolRadii, symbolSizes } from './change';
 import { ChangeSection } from './ChangeSection';
 import { csvFor, exportFileName, metadata } from './exports';
+import { activeFilterCount } from './filters';
 import { rangeLabels } from './text';
 import './indicator.css';
 import {
@@ -51,6 +53,7 @@ import {
   choosePeriod,
   type Classes,
   type Coverage,
+  chooseSeries,
   derivedMethod,
   growthOf,
   hasBounds,
@@ -119,6 +122,8 @@ function boundsText(o: Observation, series: Series, lang: Lang, t: T): string {
 export function IndicatorView({ module, release, series, options, view, update, growth = false, bilateralAbsent = false, seriesDetails, periodActions }: IndicatorViewProps) {
   const { t, lang } = useLang();
   const [requestedTheme, setRequestedTheme] = useState<string | null>(null);
+  // The filter sheet's state lives here, above the keyed SeriesView, so it stays open when a new series rebuilds the view (UX-10).
+  const [sheetOpen, setSheetOpen] = useState(false);
   const groups = useMemo(() => themeGroups(options, module, lang, compareNames(lang)), [options, module, lang]);
   const theme = chooseTheme(series, module, requestedTheme);
   const group = groups.find((g) => g.theme.id === theme?.id) ?? groups[0];
@@ -175,6 +180,9 @@ export function IndicatorView({ module, release, series, options, view, update, 
   return (
     <SeriesView
       key={series.series_id}
+      sheetOpen={sheetOpen}
+      onSheetOpenChange={setSheetOpen}
+      defaultSeries={chooseSeries(null, options, module)?.series_id ?? null}
       release={release}
       series={series}
       picker={picker}
@@ -189,6 +197,10 @@ export function IndicatorView({ module, release, series, options, view, update, 
 }
 
 interface SeriesViewProps {
+  /** The series the module opens on, for the filter count. */
+  defaultSeries: string | null;
+  sheetOpen: boolean;
+  onSheetOpenChange: (open: boolean) => void;
   release: LoadedRelease;
   series: Series;
   picker: ReactNode;
@@ -200,7 +212,7 @@ interface SeriesViewProps {
   periodActions?: IndicatorViewProps['periodActions'];
 }
 
-function SeriesView({ release, series, picker, view, update, growth, bilateralAbsent, seriesDetails, periodActions }: SeriesViewProps) {
+function SeriesView({ defaultSeries, sheetOpen, onSheetOpenChange, release, series, picker, view, update, growth, bilateralAbsent, seriesDetails, periodActions }: SeriesViewProps) {
   const { t, lang, fixedT } = useLang();
   const scheme = useColourScheme();
   const reducedMotion = useReducedMotion();
@@ -324,8 +336,11 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
     }
   };
 
+  const filterCount = activeFilterCount(view, series.series_id, { scale: effectiveScale({ scale: null }, lite, releasedClasses !== null), series: defaultSeries });
+
   const controls = (
     <>
+      <FilterSheet count={filterCount} open={sheetOpen} onOpenChange={onSheetOpenChange}>
       <form className="indicator__controls" aria-label={t('indicator.controlsLabel')} onSubmit={(e) => e.preventDefault()}>
         {picker}
         {canChange && (
@@ -410,6 +425,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
           </fieldset>
         )}
       </form>
+      </FilterSheet>
 
       <p className="indicator__provenance" data-testid="series-provenance">
         {series.provenance_class === 'derived' ? t('indicator.provenance.derived', { method: methodName(series, t) }) : t(`indicator.provenance.${series.provenance_class}`)}

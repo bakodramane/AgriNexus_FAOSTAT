@@ -2,7 +2,7 @@
 // R-DATA-10, R-EXP-01, R-UX-06). Runs on desktop and at 360 px (playwright.config.ts projects).
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { expect, releaseFile, test } from './data';
+import { expect, inFilters, releaseFile, test } from './data';
 import { expectNoAxeViolations } from './axe';
 import { openDownloads } from './shell';
 
@@ -38,8 +38,10 @@ test('the map tells a reported zero apart from no data, with no axe violations',
   await expectNoAxeViolations(page);
 
   // Area harvested is its own theme; production series are under Production.
-  await page.getByTestId('theme-select').selectOption('agriculture.production');
-  await page.getByTestId('series-select').selectOption(MILLET);
+  await inFilters(page, async () => {
+    await page.getByTestId('theme-select').selectOption('agriculture.production');
+    await page.getByTestId('series-select').selectOption(MILLET);
+  });
   await expect(page).toHaveURL(new RegExp(`i=${MILLET.replace(/\./g, '\\.')}`));
   // Millet has no number anywhere, so there is no year to map.
   await expect(page.getByTestId('no-values')).toContainText('no values for any country');
@@ -218,7 +220,7 @@ test('a derived series is labelled derived, with its method, and no axe violatio
   await simpleMap(page);
   await expect(page.getByTestId('values-table').getByRole('row').nth(1)).toContainText('Burkina Faso');
   await expectNoAxeViolations(page);
-  await page.getByTestId('series-select').selectOption('faostat.qcl.56.5510');
+  await inFilters(page, () => page.getByTestId('series-select').selectOption('faostat.qcl.56.5510'));
   await expect(page.getByTestId('series-provenance')).toHaveText('Published by FAO in FAOSTAT.');
 });
 
@@ -242,7 +244,7 @@ test('the picker groups indicators by theme and item, and switching theme picks 
     'Maize production',
     'Maize production, share of the world total (derived)',
   ]);
-  await theme.selectOption('agriculture.yield');
+  await inFilters(page, () => theme.selectOption('agriculture.yield'));
   await expect(page).toHaveURL(/i=faostat\.qcl\.56\.5412/);
   await expect(page.getByRole('heading', { level: 2, name: 'Maize yield, 2024' })).toBeVisible();
   await expectNoAxeViolations(page);
@@ -266,7 +268,7 @@ test('the period slider moves between years from the keyboard, and the link roun
   expect(page.url()).toBe(link);
   await expect(page.getByRole('heading', { level: 2, name: 'Maize production, 2023' })).toBeVisible();
   await expect(page.getByTestId('period-slider')).toHaveAttribute('aria-valuetext', '2023');
-  await expect(page.getByRole('radio', { name: 'This period only' })).toBeChecked();
+  await inFilters(page, () => expect(page.getByRole('radio', { name: 'This period only' })).toBeChecked());
   await expect(page.getByRole('heading', { level: 2, name: 'Maize production in Burkina Faso' })).toBeVisible();
   await page.getByTestId('period-latest').click();
   await expect(page).not.toHaveURL(/p=/);
@@ -276,7 +278,7 @@ test('the period slider moves between years from the keyboard, and the link roun
 
 test('change between two years: relative change for amounts, reasons, the link, and no axe violations (P-SH-21)', async ({ page }) => {
   await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2024');
-  await page.getByTestId('show-control').getByLabel('Change').check();
+  await inFilters(page, () => page.getByTestId('show-control').getByLabel('Change').check());
   await expect(page).toHaveURL(/[?&]f=2023/);
   const section = page.getByTestId('change-section');
   await expect(section).toBeVisible();
@@ -320,7 +322,7 @@ test('ranks: competition ranks for countries, with the note (P-SH-20)', async ({
 
 test('proportional circles for amounts, sized by area, with reference circles and no axe violations (P-SH-05)', async ({ page }) => {
   await page.goto('./#/agriculture?v=1&i=faostat.qcl.56.5510&p=2024');
-  await page.getByTestId('map-mode').getByLabel('Circles').check();
+  await inFilters(page, () => page.getByTestId('map-mode').getByLabel('Circles').check());
   await expect(page).toHaveURL(/[?&]mm=symbols/);
   const map = await simpleMap(page);
   const circles = map.getByTestId('map-symbols').locator('circle');

@@ -2,7 +2,7 @@
 // series have one shard each, so holding older shards is checked on the real release
 // (real-release.spec.ts) and in the unit tests. Runs on desktop and at 360 px.
 import { expectNoAxeViolations } from './axe';
-import { expect, test } from './data';
+import { expect, inFilters, test } from './data';
 import { openSettings } from './shell';
 
 test('the switch turns the mode on, the map starts simple, and the link keeps the choice', async ({ page }) => {
@@ -19,7 +19,7 @@ test('the switch turns the mode on, the map starts simple, and the link keeps th
   await expect(page.getByTestId('svg-map').locator('path[data-feature]').first()).toBeVisible();
   // The fixture release carries the series' fixed-scale classes (M3-01), so the mode keeps the fixed
   // scale: it needs no older shard. Without them it colours by the shown period (unit tests).
-  await expect(page.getByRole('radio', { name: 'Same in every period' })).toBeChecked();
+  await inFilters(page, () => expect(page.getByRole('radio', { name: 'Same in every period' })).toBeChecked());
   await expectNoAxeViolations(page);
   await openSettings(page);
   await toggle.click();

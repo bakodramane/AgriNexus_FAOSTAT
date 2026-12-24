@@ -85,3 +85,20 @@ export const test = base.extend<{ withRelease: null }>({
 
 export const releaseFile = (rel: string) => join(E2E_RELEASES, rel);
 export { expect } from '@playwright/test';
+
+/**
+ * UX-10: below 48 rem the indicator filters (series, show, scale, map mode) are in a bottom sheet behind a
+ * "Filters" button. This runs `fn` with the sheet open and closes it afterwards ("Done"); from 48 rem the
+ * filters are on the page and it only runs `fn`.
+ */
+export async function inFilters<T>(page: Page, fn: () => Promise<T>): Promise<T> {
+  if ((page.viewportSize()?.width ?? 1280) >= 768) return fn();
+  await page.getByTestId('filters-button').click();
+  await page.getByTestId('filters-sheet').waitFor({ state: 'visible' });
+  try {
+    return await fn();
+  } finally {
+    await page.getByTestId('filters-done').click();
+    await page.getByTestId('filters-sheet').waitFor({ state: 'hidden' });
+  }
+}

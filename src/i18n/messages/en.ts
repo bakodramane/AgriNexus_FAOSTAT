@@ -587,6 +587,14 @@ export const en = {
     tmReason: 'FAO notes that the detailed trade matrix (TM) includes data from UNSD (UN Comtrade) and Eurostat, which may carry extra redistribution terms. Those third-party terms are not yet confirmed, so public releases leave partner-level trade out.',
     licenceLink: 'Source and licence of the TM domain, in the catalogue',
   },
+  filterSheet: {
+    button: 'Filters',
+    buttonCount: 'Filters ({{active}})',
+    heading: 'Filters',
+    close: 'Close',
+    done: 'Done',
+    note: 'Changes apply as you make them.',
+  },
   tableTools: {
     filterLabel: 'Filter by name',
     showing: 'Showing {{shown}} of {{total}} rows',
@@ -778,6 +786,7 @@ export const en = {
     tableCaption: '{{series}} ({{unit}}) by period and area, with the status of each value',
     notReported: 'Not reported',
     noNumber: 'no number',
+    noData: 'No data',
     error: 'The values could not be loaded.',
     download: 'Comparison (CSV)',
     maps: {

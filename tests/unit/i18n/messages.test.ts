@@ -44,6 +44,7 @@ const REQUIRED_MODULE_NAMESPACES = [
   'climate',
   'valueCard',
   'tableTools',
+  'filterSheet',
   'withheld',
   'overview',
   'profile',
