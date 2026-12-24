@@ -136,6 +136,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests with axe (builds the fixture release first)
         run: npm run e2e
+      # D-156, ADR 0009: the live smoke spec, which `npm run e2e` skips, against a local preview of a Pages build
+      # with the fixture release. A UI change that breaks it fails here, before the deploy workflow's strict run.
+      # Reads and writes only under node_modules/.cache/ and listens on 127.0.0.1; no secret, no other host.
+      - name: Live smoke test against a local preview of the Pages build (fixture release)
+        run: npm run e2e:live:preview
       # The release builder's fixed-scale classes (M3-01) and per-area latest values (M3-02) equal the
       # app's own, series by series and area by area.
       - name: Release legend classes and latest values against the app, on the fixture release just built

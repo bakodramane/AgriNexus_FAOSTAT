@@ -236,6 +236,7 @@ REQUIRED = [
     "npm run check:dist",
     "python3 scripts/security_scan.py --dist dist",
     "npm run e2e",
+    "npm run e2e:live:preview",
     "uv sync --locked --project pipeline",
     "uv run --project pipeline ruff check pipeline",
     "uv run --project pipeline ruff format --check pipeline",
@@ -262,6 +263,7 @@ def test_claude_md_lists_the_checks_ci_runs():
         "lint",
         "schemas:check",
         "e2e",
+        "e2e:live:preview",
         "size",
         "check:dist",
         "build",
@@ -292,6 +294,33 @@ def test_e2e_job_uses_playwrights_own_chromium():
         i for i, line in enumerate(lines) if line.startswith("npm run perf -- --release fixture-0001")
     )
     assert perf > lines.index("npm run e2e")
+
+
+def test_ci_runs_the_live_smoke_spec_against_a_local_preview_of_the_fixture_build():
+    """D-156: the spec that `npm run e2e` skips runs in CI, after e2e, on localhost only."""
+    e2e = load(CI)["jobs"]["e2e"]
+    steps = e2e["steps"]
+    lines = [line.strip() for s in steps for line in str(s.get("run", "")).splitlines()]
+    assert lines.index("npm run e2e:live:preview") > lines.index("npm run e2e")
+    step = next(s for s in steps if s.get("run") == "npm run e2e:live:preview")
+    # No secret, and no AGRINEXUS_EXPECT_RELEASE: the fixture build is not a real release.
+    assert "env" not in step
+    assert "AGRINEXUS_EXPECT_RELEASE" not in str(e2e.get("env", {}))
+    assert "secrets." not in (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    script = (REPO / "scripts" / "live-smoke-preview.mjs").read_text(encoding="utf-8")
+    assert "127.0.0.1" in script and "AGRINEXUS_BASE" in script
+    assert "delete env.AGRINEXUS_EXPECT_RELEASE" in script
+    assert "node_modules/.cache" in script
+    # The package script is the one the workflow and CLAUDE.md name.
+    pkg = json.loads((REPO / "package.json").read_text(encoding="utf-8"))
+    assert pkg["scripts"]["e2e:live:preview"] == "node scripts/live-smoke-preview.mjs"
+
+
+def test_the_deploy_smoke_stays_strict():
+    """D-156: only CI runs the spec without an expected release; the deploy names its release."""
+    text = DEPLOY.read_text(encoding="utf-8")
+    assert 'export AGRINEXUS_EXPECT_RELEASE="${RELEASE_TAG#data-}"' in text
+    assert "e2e:live:preview" not in text
 
 
 def test_dependabot_keeps_actions_and_dependencies_current():

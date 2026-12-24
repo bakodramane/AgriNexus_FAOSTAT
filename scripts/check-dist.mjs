@@ -11,7 +11,8 @@
 // held local-only), cite quarantined climate/IPC sources, carry an experimental series without its
 // experimental status, non-ranking flag, and bilingual experimental labels, or whose files do not match
 // their recorded SHA-256 and size; a current.json that points anywhere else; a missing third-party notices
-// file, or one that does not cover every production package with a permissive licence and its text (D-135).
+// file, or one that does not cover every production package with a permissive licence and its text (D-135);
+// an index.html whose icon link names anything but the one dist/favicon.svg (D-155).
 // A source scope (D-142) limits a build to FAOSTAT and Natural Earth: any other source id, a `unicef_jme.` series,
 // or text or a path naming the UNICEF feed is refused, except the catalogue entry that lists it as not included.
 // Hiding data in the UI does not make it publishable.
@@ -82,6 +83,18 @@ export function checkDist(dist, allowlist, register) {
   const scopeExempt = (scope.excluded_text_exempt_paths ?? []).map(globToRegExp);
   const files = walk(dist).map((p) => relative(dist, p).split(sep).join('/'));
   const json = new Map();
+
+  // The page's tab icon (D-155) is one file at the site root, and the link names a file that is there.
+  if (files.includes('index.html')) {
+    const html = readFileSync(join(dist, 'index.html'), 'utf8');
+    const icons = [...html.matchAll(/<link\b[^>]*\brel=["'](?:shortcut )?icon["'][^>]*>/gi)].map((m) => m[0]);
+    if (icons.length > 1) problems.push(`index.html has ${icons.length} icon links, not one`);
+    for (const tag of icons) {
+      const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1] ?? '';
+      const name = href.split('/').pop() ?? '';
+      if (name !== 'favicon.svg' || !files.includes('favicon.svg')) problems.push(`index.html names an icon that is not dist/favicon.svg: ${href}`);
+    }
+  }
 
   for (const rel of files) {
     if (!patterns.some((re) => re.test(rel))) problems.push(`not in the allowlist: ${rel}`);

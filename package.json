@@ -17,6 +17,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:live": "playwright test --config playwright.live.config.ts",
+    "e2e:live:preview": "node scripts/live-smoke-preview.mjs",
     "size": "node scripts/size.mjs",
     "perf": "node scripts/perf.mjs",
     "recipes:test": "node scripts/test-recipes.mjs",
