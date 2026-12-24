@@ -2,6 +2,36 @@
 
 Budgets of BUILD_BRIEF 9.1, how they are measured, and the latest results. Change a budget only by ADR. Decisions D-27 to D-30, D-74 to D-78, D-81, D-105, D-107, D-121, D-124, D-125, D-127, D-128, D-129, D-130, D-131, and D-132; ADR 0004, ADR 0005, and ADR 0006.
 
+## UX-11: after the interface work, on `-21` (24 December 2026)
+
+`npm run perf -- --release 2026-12-faostat-ne-21 --releases releases --profile mid-tier --runs 3`, from a production build of the branch that closes UX-11 (initial shell 184.6 KiB gzip by this script's count; `npm run size` reports 183.5 KiB). Raw figures: `docs/perf/2026-12-24-ux-11-mid-tier-21.json`. The host is this session's container (4 cores, software WebGL), **not the M6-05 reference laptop**, and each figure is the median of **three** runs; with three runs the p95 is the slowest run.
+
+| Route | Cold, usable map, median | Cold, p95 | Warm, median | Warm, p95 |
+|---|---|---|---|---|
+| **Agriculture** (the budget route, `faostat.qcl.15.5510`) | **4,401 ms** | 4,549 ms | **1,094 ms** | 1,112 ms |
+| **Home** (`#/overview`, map and headline cards) | **4,785 ms** | 4,878 ms | **1,567 ms** | 1,630 ms |
+| Home, low-bandwidth (`lite=1`) | 4,848 ms | 4,850 ms | 1,524 ms | 1,630 ms |
+
+Against the figures in ADR 0008 (23 December 2026, the same release and profile, three runs, this kind of container):
+
+| Figure | ADR 0008 | Now |
+|---|---|---|
+| Agriculture cold, main before UX-06 | p50 4,481 ms, p95 4,775 ms | |
+| Agriculture cold, UX-06 branch | p50 4,634 ms, p95 4,664 ms | p50 4,401 ms, p95 4,549 ms |
+| Agriculture warm, UX-06 branch | p95 1,302 ms | p95 1,112 ms |
+| Home cold, UX-06 branch | p50 4,897 ms, **p95 5,029 ms** | p50 4,785 ms, p95 4,878 ms |
+| Home warm, UX-06 branch | p95 1,638 ms | p95 1,630 ms |
+| Old Overview (cards, no map), main | p50 3,606 ms | not re-measured |
+
+**Budgets (BUILD_BRIEF 9.1), all four pass:** initial shell 184.6 KiB of 500; first map data and geometry 491.2 KiB of 3,072; cold time to a usable map, p95, **4,549 ms of 5,000**; filter response on cached slices, p95, **95 ms of 300**. No budget fails on this run.
+
+**What this does and does not show.**
+- Nothing in UX-07 to UX-10b slowed the Agriculture map: the median is 233 ms lower than the UX-06 figure and 80 ms lower than main's. That is inside this container's own spread (ADR 0008 notes about 300 ms between sessions), so read it as "no regression", not as a gain.
+- The home's p95 is now 4,878 ms, under the 5,000 ms line that it missed by 29 ms in ADR 0008. The same caveat applies, and the budget is defined on the Agriculture route. Follow-up 1 of ADR 0008 stands: **repeat with 10 runs on the reference laptop before launch (owner action).** This session did not.
+- The split-map comparison (two maps, `compare-split-maps`) takes a median of 6,092 ms cold and 8,242 ms with both interactive. No budget covers a two-map page; the figure is recorded, not judged.
+- Layout shift on the home and Agriculture is asserted under 0.1 in `tests/e2e/states.spec.ts`, which passed in this session. The figures themselves are from UX-09 and were not re-measured: home 0.042 at 1280 px and 0.067 at 360 px; Agriculture 0.001 and 0.006 on `-21`.
+- Not measured here: the dense-flow stress passes and the supplier-reduction response, because `-21` holds no bilateral trade data (D-123).
+
 ## M6-05: performance and size on the release candidate
 
 Measured on 16 December 2026 on `2026-12-agri-fs-climate-18` (the M6 candidate: local only, not approved for publication, the same 334 series and 2,823,210 observations as `-17`, no bilateral TM). The comparison column is the M5 exit record on `-17`. No budget was changed and no ADR was written.

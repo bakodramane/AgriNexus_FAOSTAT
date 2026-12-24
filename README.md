@@ -10,7 +10,7 @@ For official statistics, visit [FAOSTAT](https://www.fao.org/faostat/en/).
 
 ## Status
 
-**AgriNexus is not deployed.** There is no live site and no published data release. The figures and screenshots in this repository describe the local release candidate `2026-12-agri-fs-climate-18`, which has not been approved for publication. Open decisions are listed under "Owner actions" in [the project status](docs/PROJECT_STATUS.md).
+AgriNexus is deployed at <https://bakodramane.github.io/AgriNexus_FAOSTAT/> with the data release `2026-12-faostat-ne-21`. The deployed build dates from 21 December 2026, before the interface work shown in the screenshots here (the new home page, navigation and Settings menu, table filters, and phone filter panel). Those changes reach the site when the owner runs the deploy workflow. The screenshots come from the current code on `2026-12-faostat-ne-21`. The manual screen-reader and phone accessibility pass (owner action 15) has not been done. Open decisions are listed under "Owner actions" in [the project status](docs/PROJECT_STATUS.md).
 
 ## What the atlas covers
 
@@ -41,67 +41,79 @@ This is 15 of the 69 FAOSTAT domains in FAO's bulk catalogue of 14 December 2026
 
 ### Overview
 
-The latest published World value of five indicators, each with its own period, unit, status, and source.
+The home page: a world map of cereal production for the latest well-covered year, and beside it the latest published World value of five indicators, each with its own period, unit, status, and source. Three headlines show in full and two sit under "More headlines".
 
-![Overview page: the navigation, the search box, and the first World headline cards, each with its period, unit, status, and source](docs/screenshots/overview--2026-12-agri-fs-climate-18.png)
+![Home: the world map of cereal production with its legend, and the panel with the selected-area card and the World headline cards, each with its period, unit, status, and source](docs/screenshots/home--2026-12-faostat-ne-21.png)
+
+The navigation, search, Share link, and the Settings menu (language, theme, and low-bandwidth mode) are at the top of every page.
+
+![Home with the Settings menu open: language, theme, and low-bandwidth mode](docs/screenshots/home-settings--2026-12-faostat-ne-21.png)
 
 ### Agriculture
 
 Crops, livestock, land use, inputs, and farm structure by country: a map, a ranked table, a trend, and downloads.
 
-![World map of wheat production in 2024, shaded by value class, with its legend: a coloured swatch for each class](docs/screenshots/agriculture--2026-12-agri-fs-climate-18.png)
+![World map of wheat production in 2024, shaded by value class, with its legend: a coloured swatch for each class](docs/screenshots/agriculture--2026-12-faostat-ne-21.png)
+
+Tables have a "Filter by name" field and show the first 25 rows until "Show all" is chosen; downloads hold every row.
+
+![Table of wheat production by area with "Fra" typed in the Filter by name field, the count of rows shown, and proportional bars](docs/screenshots/agriculture-table--2026-12-faostat-ne-21.png)
 
 ### Food security
 
 Undernourishment, food insecurity experience, the cost of a healthy diet, nutrition, and food prices. Measures that mean different things are never combined.
 
-![World map of the prevalence of undernourishment, 2023–2025, with hatching for values published below a threshold, and its legend with a coloured swatch for each class](docs/screenshots/food-security--2026-12-agri-fs-climate-18.png)
+![World map of the prevalence of undernourishment, 2023–2025, with hatching for values published below a threshold, and its legend with a coloured swatch for each class](docs/screenshots/food-security--2026-12-faostat-ne-21.png)
 
 ### Trade
 
 Each area's imports and exports as it reports them, balances, unit values, and food balances. Partner flows are not in this release.
 
-![End of the table of national wheat import totals, the download buttons, and the notice that bilateral partner data for Egypt are withheld](docs/screenshots/trade--2026-12-agri-fs-climate-18.png)
+![End of the table of national wheat import totals, the download buttons, and the message that partner data for Egypt are not in this release](docs/screenshots/trade--2026-12-faostat-ne-21.png)
 
 ### Climate & Resources
 
 Temperature change on land, emissions by scope, water, irrigation, and land cover. Each keeps its baseline, scope, and period.
 
-![World map of temperature change on land in the 2025 meteorological year, with its legend: a coloured swatch for each class](docs/screenshots/climate--2026-12-agri-fs-climate-18.png)
+![World map of temperature change on land in the 2025 meteorological year, with its legend: a coloured swatch for each class](docs/screenshots/climate--2026-12-faostat-ne-21.png)
 
 ### Compare
 
 One indicator across two to five areas, two maps side by side, a scatter plot with stated caveats, and worked story presets.
 
-![Line chart of cocoa bean production in Côte d’Ivoire, Ghana, and Nigeria, 1961 to 2024](docs/screenshots/compare--2026-12-agri-fs-climate-18.png)
+![Line chart of cocoa bean production in Côte d’Ivoire, Ghana, and Nigeria, 1961 to 2024](docs/screenshots/compare--2026-12-faostat-ne-21.png)
 
 ### Country profile
 
 One area across the thematic modules. Each card keeps its own period, unit, status, and source; nothing is combined into a score.
 
-![Country profile of Burkina Faso with download buttons and the first production cards](docs/screenshots/profile--2026-12-agri-fs-climate-18.png)
+![Country profile of Burkina Faso with download buttons and the first production cards](docs/screenshots/profile--2026-12-faostat-ne-21.png)
 
 ### Data catalogue
 
 Every indicator in the release with its definition, licence, and citation, the FAOSTAT domains not yet integrated, and an example gallery.
 
-![Data catalogue with the count of integrated FAOSTAT domains, section buttons, and filters](docs/screenshots/catalogue--2026-12-agri-fs-climate-18.png)
+![Data catalogue with the count of integrated FAOSTAT domains, section buttons, and filters](docs/screenshots/catalogue--2026-12-faostat-ne-21.png)
 
 ### Build with FAOSTAT
 
 A toolkit for developers and analysts: the FAOSTAT bulk-download workflow and standalone [recipes](recipes/) in Python, R, and TypeScript that need no account.
 
-![Build with FAOSTAT page with the independent-project notice and the first bulk-download step](docs/screenshots/build--2026-12-agri-fs-climate-18.png)
+![Build with FAOSTAT page with the independent-project notice and the first bulk-download step](docs/screenshots/build--2026-12-faostat-ne-21.png)
 
 ### French, dark theme, and phones
 
 | French interface | Dark theme |
 |---|---|
-| ![French interface: map of the prevalence of undernourishment, with its legend](docs/screenshots/food-security-fr--2026-12-agri-fs-climate-18.png) | ![Dark theme: map of maize production, with its legend](docs/screenshots/agriculture-dark--2026-12-agri-fs-climate-18.png) |
+| ![French interface: map of the prevalence of undernourishment, with its legend](docs/screenshots/food-security-fr--2026-12-faostat-ne-21.png) | ![Dark theme: map of maize production, with its legend](docs/screenshots/agriculture-dark--2026-12-faostat-ne-21.png) |
 
-| Phone: map | Phone: navigation | Phone: profile | Phone: trade notice |
+| Phone: home | Phone: filters | Phone: map | Phone: navigation |
 |---|---|---|---|
-| ![Phone, 360 px wide: wheat production map and its legend](docs/screenshots/phone-agriculture--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: header, navigation, and Food security introduction](docs/screenshots/phone-food-security--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: Burkina Faso profile with one card per row](docs/screenshots/phone-profile--2026-12-agri-fs-climate-18.png) | ![Phone, 360 px wide: notice that bilateral partner data are withheld](docs/screenshots/phone-trade--2026-12-agri-fs-climate-18.png) |
+| ![Phone, 360 px wide: the home page with the header, the Menu button, and the start of the map](docs/screenshots/phone-home--2026-12-faostat-ne-21.png) | ![Phone, 360 px wide: the Filters panel open over Agriculture, with a Done button](docs/screenshots/phone-filters--2026-12-faostat-ne-21.png) | ![Phone, 360 px wide: wheat production map and its legend](docs/screenshots/phone-agriculture--2026-12-faostat-ne-21.png) | ![Phone, 360 px wide: header, navigation, and Food security introduction](docs/screenshots/phone-food-security--2026-12-faostat-ne-21.png) |
+
+| Phone: profile | Phone: trade message |
+|---|---|
+| ![Phone, 360 px wide: Burkina Faso profile with one card per row](docs/screenshots/phone-profile--2026-12-faostat-ne-21.png) | ![Phone, 360 px wide: message that partner data are not in this release](docs/screenshots/phone-trade--2026-12-faostat-ne-21.png) |
 
 How the images were made: [docs/screenshots](docs/screenshots/README.md). For step-by-step tasks, read the [user guide](docs/user/GUIDE.md).
 
@@ -151,7 +163,7 @@ The sign-in reply returns the access token in the field `AuthenticationResult.Ac
 
 > Dramane Bako. *AgriNexus: Exploring the Power of FAOSTAT Data*. https://github.com/bakodramane/AgriNexus_FAOSTAT. Data release [release id]. Accessed [date].
 
-The app shows the release id on the Overview page. The current candidate, `2026-12-agri-fs-climate-18`, is not published. [CITATION.cff](CITATION.cff) holds the same project details.
+The app shows the release id on the Overview page. The deployed release is `2026-12-faostat-ne-21`. [CITATION.cff](CITATION.cff) holds the same project details.
 
 **The data.** Cite the original source, not AgriNexus. Copy the citation the app shows for the indicator: in the Data catalogue under "Source release, licence, and citation", in "Reproduce this view", or in the "Sources and licences (JSON)" download. For example, for crop production in this release:
 

@@ -1,0 +1,1253 @@
+{
+  "measured_at": "2026-12-24T11:29:08.552Z",
+  "release_id": "2026-12-faostat-ne-21",
+  "synthetic": false,
+  "route": "/#/agriculture?v=1",
+  "entry": true,
+  "host": {
+    "platform": "linux",
+    "os": "6.18.44-fc-v5705",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryGiB": 16,
+    "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "browser": "158.0.8127.88",
+  "budgets": {
+    "shellBytes": 512000,
+    "firstMapBytes": 3145728,
+    "usableMapMs": 5000,
+    "filterMs": 300
+  },
+  "verdicts": [
+    {
+      "budget": "Initial shell JS + CSS (compressed)",
+      "limit": 512000,
+      "value": 189028,
+      "unit": "bytes",
+      "pass": true
+    },
+    {
+      "budget": "First map: data + geometry (compressed)",
+      "limit": 3145728,
+      "value": 503037,
+      "unit": "bytes",
+      "pass": true
+    },
+    {
+      "budget": "Time to usable map, cold p95",
+      "limit": 5000,
+      "value": 4549,
+      "unit": "ms",
+      "pass": true
+    },
+    {
+      "budget": "Filter response on cached slices, p95 (slower of the two maps)",
+      "limit": 300,
+      "value": 95,
+      "unit": "ms",
+      "strict": true,
+      "pass": true
+    }
+  ],
+  "mode": "full",
+  "runs": 3,
+  "notApplicable": [
+    {
+      "measure": "trade-flows: bilateral flow map drawn",
+      "reason": "the release holds no bilateral TM (D-123); the route is timed as national totals with the owner action 12 notice"
+    },
+    {
+      "measure": "trade-dense: bilateral flow map drawn",
+      "reason": "the release holds no bilateral TM (D-123); the route is timed as national totals with the owner action 12 notice"
+    },
+    {
+      "measure": "dense-flow stress pass (top-N, show all partners, rapid filters, heap)",
+      "reason": "needs partner rows, and the release holds no bilateral TM (D-123)"
+    },
+    {
+      "measure": "compare-stories: supplier reduction response",
+      "reason": "the reduction selector needs bilateral TM (D-123); the page is timed without it"
+    }
+  ],
+  "profiles": {
+    "mid-tier": {
+      "profile": {
+        "label": "Mid-tier phone on slow 4G",
+        "latencyMs": 150,
+        "downloadKbps": 1638.4,
+        "uploadKbps": 750,
+        "cpuSlowdown": 4,
+        "viewport": {
+          "width": 412,
+          "height": 823
+        }
+      },
+      "firstRenderer": "simple",
+      "coldInteractiveMs": {
+        "p50": 7200,
+        "p95": 7407,
+        "min": 7124,
+        "max": 7407,
+        "n": 3
+      },
+      "warmInteractiveMs": {
+        "p50": 2238,
+        "p95": 2293,
+        "min": 2129,
+        "max": 2293,
+        "n": 3
+      },
+      "coldMs": {
+        "p50": 4401,
+        "p95": 4549,
+        "min": 4335,
+        "max": 4549,
+        "n": 3
+      },
+      "warmMs": {
+        "p50": 1094,
+        "p95": 1112,
+        "min": 963,
+        "max": 1112,
+        "n": 3
+      },
+      "filterMs": {
+        "p50": 60,
+        "p95": 95,
+        "min": 35,
+        "max": 95,
+        "n": 18
+      },
+      "filterSimpleMs": {
+        "p50": 46,
+        "p95": 90,
+        "min": 38,
+        "max": 90,
+        "n": 18
+      },
+      "playbackStepMs": {
+        "p50": 64,
+        "p95": 84,
+        "min": 47,
+        "max": 84,
+        "n": 18
+      },
+      "coldBytes": {
+        "shell": 189028,
+        "code": 352981,
+        "data": 322507,
+        "geometry": 180530,
+        "other": 157
+      },
+      "warmBytes": {
+        "shell": 239,
+        "code": 0,
+        "data": 254,
+        "geometry": 0,
+        "other": 0
+      },
+      "coldTaskMs": {
+        "p50": 2604,
+        "p95": 2827,
+        "min": 2452,
+        "max": 2827,
+        "n": 3
+      },
+      "coldScriptMs": {
+        "p50": 1166,
+        "p95": 1208,
+        "min": 1138,
+        "max": 1208,
+        "n": 3
+      },
+      "heapAfterUsableBytes": {
+        "p50": 41797092,
+        "p95": 42941984,
+        "min": 41321916,
+        "max": 42941984,
+        "n": 3
+      },
+      "heapAfterFiltersBytes": {
+        "p50": 50612384,
+        "p95": 50930596,
+        "min": 50539260,
+        "max": 50930596,
+        "n": 3
+      },
+      "pageErrors": [],
+      "runs": [
+        {
+          "coldMs": 4549,
+          "warmMs": 1094,
+          "coldInteractiveMs": 7407,
+          "warmInteractiveMs": 2238,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 189028,
+            "code": 352981,
+            "data": 322507,
+            "geometry": 180530,
+            "other": 157
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 963
+            },
+            {
+              "path": "/assets/index-CDP2gmHn.css",
+              "status": 200,
+              "bytes": 6193
+            },
+            {
+              "path": "/assets/index-BcvjKwgo.js",
+              "status": 200,
+              "bytes": 181872
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 517
+            },
+            {
+              "path": "/assets/agriculture-ByjkeLrE.js",
+              "status": 200,
+              "bytes": 740
+            },
+            {
+              "path": "/assets/periods-BZmhvAnQ.js",
+              "status": 200,
+              "bytes": 475
+            },
+            {
+              "path": "/assets/ui-BWAvk0oW.css",
+              "status": 200,
+              "bytes": 2309
+            },
+            {
+              "path": "/favicon.ico",
+              "status": 404,
+              "bytes": 157
+            },
+            {
+              "path": "/assets/ui-Di7Pt6dy.js",
+              "status": 200,
+              "bytes": 40359
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/entry.json",
+              "status": 200,
+              "bytes": 67153
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3371
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/periods.json",
+              "status": 200,
+              "bytes": 9324
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/series.json",
+              "status": 200,
+              "bytes": 37338
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/index/series/faostat.qcl.1717.5510.json",
+              "status": 200,
+              "bytes": 816
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2020-2029.json",
+              "status": 200,
+              "bytes": 16863
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1960-1969.json",
+              "status": 200,
+              "bytes": 23475
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1970-1979.json",
+              "status": 200,
+              "bytes": 26317
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1980-1989.json",
+              "status": 200,
+              "bytes": 26446
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1990-1999.json",
+              "status": 200,
+              "bytes": 30917
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2000-2009.json",
+              "status": 200,
+              "bytes": 31557
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2010-2019.json",
+              "status": 200,
+              "bytes": 32400
+            },
+            {
+              "path": "/assets/MapLibreMap-BPEU1vCJ.js",
+              "status": 200,
+              "bytes": 298704
+            }
+          ],
+          "filterMs": [
+            53,
+            59,
+            51,
+            47,
+            35,
+            95
+          ],
+          "filterSimpleMs": [
+            39,
+            66,
+            82,
+            64,
+            45,
+            44
+          ],
+          "playbackStepMs": [
+            64,
+            54,
+            50,
+            83,
+            67,
+            67
+          ],
+          "coldMetrics": {
+            "taskMs": 2827,
+            "scriptMs": 1208,
+            "heapUsedBytes": 41321916
+          },
+          "warmMetrics": {
+            "taskMs": 3915,
+            "scriptMs": 1673,
+            "heapUsedBytes": 50612384
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 4401,
+          "warmMs": 1112,
+          "coldInteractiveMs": 7200,
+          "warmInteractiveMs": 2293,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 189028,
+            "code": 352981,
+            "data": 322507,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 963
+            },
+            {
+              "path": "/assets/index-CDP2gmHn.css",
+              "status": 200,
+              "bytes": 6193
+            },
+            {
+              "path": "/assets/index-BcvjKwgo.js",
+              "status": 200,
+              "bytes": 181872
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 517
+            },
+            {
+              "path": "/assets/agriculture-ByjkeLrE.js",
+              "status": 200,
+              "bytes": 740
+            },
+            {
+              "path": "/assets/periods-BZmhvAnQ.js",
+              "status": 200,
+              "bytes": 475
+            },
+            {
+              "path": "/assets/ui-BWAvk0oW.css",
+              "status": 200,
+              "bytes": 2309
+            },
+            {
+              "path": "/assets/ui-Di7Pt6dy.js",
+              "status": 200,
+              "bytes": 40359
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/entry.json",
+              "status": 200,
+              "bytes": 67153
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3371
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/periods.json",
+              "status": 200,
+              "bytes": 9324
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/series.json",
+              "status": 200,
+              "bytes": 37338
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/index/series/faostat.qcl.1717.5510.json",
+              "status": 200,
+              "bytes": 816
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2020-2029.json",
+              "status": 200,
+              "bytes": 16863
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1960-1969.json",
+              "status": 200,
+              "bytes": 23475
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1970-1979.json",
+              "status": 200,
+              "bytes": 26317
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1980-1989.json",
+              "status": 200,
+              "bytes": 26446
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1990-1999.json",
+              "status": 200,
+              "bytes": 30917
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2000-2009.json",
+              "status": 200,
+              "bytes": 31557
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2010-2019.json",
+              "status": 200,
+              "bytes": 32400
+            },
+            {
+              "path": "/assets/MapLibreMap-BPEU1vCJ.js",
+              "status": 200,
+              "bytes": 298704
+            }
+          ],
+          "filterMs": [
+            71,
+            86,
+            43,
+            57,
+            87,
+            60
+          ],
+          "filterSimpleMs": [
+            62,
+            90,
+            60,
+            48,
+            42,
+            45
+          ],
+          "playbackStepMs": [
+            47,
+            47,
+            67,
+            68,
+            82,
+            50
+          ],
+          "coldMetrics": {
+            "taskMs": 2604,
+            "scriptMs": 1166,
+            "heapUsedBytes": 41797092
+          },
+          "warmMetrics": {
+            "taskMs": 4013,
+            "scriptMs": 1658,
+            "heapUsedBytes": 50930596
+          },
+          "errors": []
+        },
+        {
+          "coldMs": 4335,
+          "warmMs": 963,
+          "coldInteractiveMs": 7124,
+          "warmInteractiveMs": 2129,
+          "firstRenderer": "simple",
+          "coldBytes": {
+            "shell": 189028,
+            "code": 352981,
+            "data": 322507,
+            "geometry": 180530,
+            "other": 0
+          },
+          "warmBytes": {
+            "shell": 239,
+            "code": 0,
+            "data": 254,
+            "geometry": 0,
+            "other": 0
+          },
+          "coldRequests": [
+            {
+              "path": "/",
+              "status": 200,
+              "bytes": 963
+            },
+            {
+              "path": "/assets/index-CDP2gmHn.css",
+              "status": 200,
+              "bytes": 6193
+            },
+            {
+              "path": "/assets/index-BcvjKwgo.js",
+              "status": 200,
+              "bytes": 181872
+            },
+            {
+              "path": "/data/current.json",
+              "status": 200,
+              "bytes": 517
+            },
+            {
+              "path": "/assets/agriculture-ByjkeLrE.js",
+              "status": 200,
+              "bytes": 740
+            },
+            {
+              "path": "/assets/periods-BZmhvAnQ.js",
+              "status": 200,
+              "bytes": 475
+            },
+            {
+              "path": "/assets/ui-BWAvk0oW.css",
+              "status": 200,
+              "bytes": 2309
+            },
+            {
+              "path": "/assets/ui-Di7Pt6dy.js",
+              "status": 200,
+              "bytes": 40359
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/entry.json",
+              "status": 200,
+              "bytes": 67153
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/source-releases.json",
+              "status": 200,
+              "bytes": 3371
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/periods.json",
+              "status": 200,
+              "bytes": 9324
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/geographies.json",
+              "status": 200,
+              "bytes": 12688
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/series.json",
+              "status": 200,
+              "bytes": 37338
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/index/series/faostat.qcl.1717.5510.json",
+              "status": 200,
+              "bytes": 816
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/catalogue/geometries.json",
+              "status": 200,
+              "bytes": 3325
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2020-2029.json",
+              "status": 200,
+              "bytes": 16863
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/geometry/ne-admin0-50m-v5-1-2.json",
+              "status": 200,
+              "bytes": 180530
+            },
+            {
+              "path": "/assets/MapLibreMap-qvkd0SPb.css",
+              "status": 200,
+              "bytes": 10394
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1960-1969.json",
+              "status": 200,
+              "bytes": 23475
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1970-1979.json",
+              "status": 200,
+              "bytes": 26317
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1980-1989.json",
+              "status": 200,
+              "bytes": 26446
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/1990-1999.json",
+              "status": 200,
+              "bytes": 30917
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2000-2009.json",
+              "status": 200,
+              "bytes": 31557
+            },
+            {
+              "path": "/data/2026-12-faostat-ne-21/shards/faostat.qcl.1717.5510/2010-2019.json",
+              "status": 200,
+              "bytes": 32400
+            },
+            {
+              "path": "/assets/MapLibreMap-BPEU1vCJ.js",
+              "status": 200,
+              "bytes": 298704
+            }
+          ],
+          "filterMs": [
+            64,
+            62,
+            60,
+            72,
+            72,
+            86
+          ],
+          "filterSimpleMs": [
+            38,
+            50,
+            40,
+            47,
+            45,
+            46
+          ],
+          "playbackStepMs": [
+            49,
+            66,
+            50,
+            50,
+            66,
+            84
+          ],
+          "coldMetrics": {
+            "taskMs": 2452,
+            "scriptMs": 1138,
+            "heapUsedBytes": 42941984
+          },
+          "warmMetrics": {
+            "taskMs": 3773,
+            "scriptMs": 1443,
+            "heapUsedBytes": 50539260
+          },
+          "errors": []
+        }
+      ],
+      "pages": {
+        "overview": {
+          "route": "/#/overview?v=1",
+          "coldMs": {
+            "p50": 4785,
+            "p95": 4878,
+            "min": 4700,
+            "max": 4878,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1567,
+            "p95": 1630,
+            "min": 1446,
+            "max": 1630,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 58928,
+            "data": 174791,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 21,
+          "shardRequests": 1,
+          "gtShardRequests": 0
+        },
+        "overview-lite": {
+          "route": "/#/overview?v=1&lite=1",
+          "coldMs": {
+            "p50": 4848,
+            "p95": 4850,
+            "min": 4838,
+            "max": 4850,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1524,
+            "p95": 1630,
+            "min": 1464,
+            "max": 1630,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 48534,
+            "data": 174791,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 20,
+          "shardRequests": 1,
+          "gtShardRequests": 0
+        },
+        "profile": {
+          "route": "/#/profile/m49:854?v=1",
+          "coldMs": {
+            "p50": 3537,
+            "p95": 3607,
+            "min": 3522,
+            "max": 3607,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1172,
+            "p95": 1241,
+            "min": 889,
+            "max": 1241,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 61159,
+            "data": 154008,
+            "geometry": 0,
+            "other": 0
+          },
+          "requestCount": 21,
+          "shardRequests": 0,
+          "gtShardRequests": 0
+        },
+        "profile-lite": {
+          "route": "/#/profile/m49:854?v=1&lite=1",
+          "coldMs": {
+            "p50": 3558,
+            "p95": 3605,
+            "min": 3516,
+            "max": 3605,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 918,
+            "p95": 943,
+            "min": 846,
+            "max": 943,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 61159,
+            "data": 154008,
+            "geometry": 0,
+            "other": 0
+          },
+          "requestCount": 21,
+          "shardRequests": 0,
+          "gtShardRequests": 0
+        },
+        "lite": {
+          "route": "/#/agriculture?v=1&lite=1",
+          "coldMs": {
+            "p50": 4319,
+            "p95": 4320,
+            "min": 4226,
+            "max": 4320,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 993,
+            "p95": 1132,
+            "min": 902,
+            "max": 1132,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 43883,
+            "data": 151395,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 17,
+          "shardRequests": 1,
+          "gtShardRequests": 0
+        },
+        "climate-temperature": {
+          "route": "/#/climate?v=1&i=faostat.et.7020.7271",
+          "coldMs": {
+            "p50": 4338,
+            "p95": 4389,
+            "min": 4311,
+            "max": 4389,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 2007,
+            "p95": 2048,
+            "min": 1989,
+            "max": 2048,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 56132,
+            "data": 152521,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 19,
+          "shardRequests": 1,
+          "gtShardRequests": 0
+        },
+        "compare-split-maps": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271",
+          "coldMs": {
+            "p50": 6092,
+            "p95": 6127,
+            "min": 6066,
+            "max": 6127,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1848,
+            "p95": 1918,
+            "min": 1689,
+            "max": 1918,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 90303,
+            "data": 353245,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 32,
+          "shardRequests": 7,
+          "gtShardRequests": 0
+        },
+        "compare-split-maps-interactive": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271",
+          "coldMs": {
+            "p50": 8242,
+            "p95": 8346,
+            "min": 8133,
+            "max": 8346,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 3135,
+            "p95": 3610,
+            "min": 2678,
+            "max": 3610,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 389007,
+            "data": 353245,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 33,
+          "shardRequests": 7,
+          "gtShardRequests": 0
+        },
+        "compare-split-maps-lite": {
+          "route": "/#/compare?v=1&i=faostat.et.7020.7271&i2=faostat.et.7020.7271&lite=1",
+          "coldMs": {
+            "p50": 5780,
+            "p95": 5990,
+            "min": 5729,
+            "max": 5990,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1535,
+            "p95": 1664,
+            "min": 1368,
+            "max": 1664,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 79909,
+            "data": 353245,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 31,
+          "shardRequests": 7,
+          "gtShardRequests": 0
+        },
+        "climate-emissions": {
+          "route": "/#/climate?v=1&i=faostat.gt.6518.723113.source-3050",
+          "coldMs": {
+            "p50": 4372,
+            "p95": 4403,
+            "min": 4351,
+            "max": 4403,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1038,
+            "p95": 1064,
+            "min": 924,
+            "max": 1064,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 56132,
+            "data": 156175,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 19,
+          "shardRequests": 1,
+          "gtShardRequests": 1
+        },
+        "compare-scatter": {
+          "route": "/#/compare?v=1&sx=faostat.sdgb.24027-_T.6121&sy=faostat.rl.6690.5110",
+          "coldMs": {
+            "p50": 5684,
+            "p95": 5758,
+            "min": 5672,
+            "max": 5758,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1400,
+            "p95": 1691,
+            "min": 1275,
+            "max": 1691,
+            "n": 3
+          },
+          "interactionMs": {
+            "p50": 163,
+            "p95": 226,
+            "min": 104,
+            "max": 226,
+            "n": 18
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 254456,
+            "data": 355543,
+            "geometry": 0,
+            "other": 0
+          },
+          "requestCount": 35,
+          "shardRequests": 10,
+          "gtShardRequests": 0
+        },
+        "compare-stories": {
+          "route": "/#/compare/m49:818?v=1&c=15&story=trade-exposure",
+          "coldMs": {
+            "p50": 3406,
+            "p95": 3408,
+            "min": 3375,
+            "max": 3408,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 633,
+            "p95": 700,
+            "min": 559,
+            "max": 700,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 79909,
+            "data": 154067,
+            "geometry": 0,
+            "other": 0
+          },
+          "requestCount": 23,
+          "shardRequests": 0,
+          "gtShardRequests": 0
+        },
+        "catalogue": {
+          "route": "/#/catalogue?v=1&cv=domains",
+          "coldMs": {
+            "p50": 3043,
+            "p95": 3090,
+            "min": 3022,
+            "max": 3090,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 620,
+            "p95": 686,
+            "min": 618,
+            "max": 686,
+            "n": 3
+          },
+          "interactionMs": {
+            "p50": 17,
+            "p95": 43,
+            "min": 8,
+            "max": 43,
+            "n": 18
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 14639,
+            "data": 154078,
+            "geometry": 0,
+            "other": 0
+          },
+          "requestCount": 15,
+          "shardRequests": 0,
+          "gtShardRequests": 0
+        },
+        "gallery": {
+          "route": "/#/catalogue/examples?v=1",
+          "coldMs": {
+            "p50": 4112,
+            "p95": 4158,
+            "min": 4063,
+            "max": 4158,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1013,
+            "p95": 1044,
+            "min": 1005,
+            "max": 1044,
+            "n": 3
+          },
+          "interactionMs": {
+            "p50": 50,
+            "p95": 100,
+            "min": 26,
+            "max": 100,
+            "n": 18
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 68510,
+            "data": 210795,
+            "geometry": 0,
+            "other": 0
+          },
+          "requestCount": 26,
+          "shardRequests": 2,
+          "gtShardRequests": 0
+        },
+        "build": {
+          "route": "/#/build?v=1",
+          "coldMs": {
+            "p50": 1701,
+            "p95": 1713,
+            "min": 1695,
+            "max": 1713,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 574,
+            "p95": 590,
+            "min": 565,
+            "max": 590,
+            "n": 3
+          },
+          "interactionMs": {
+            "p50": 33,
+            "p95": 40,
+            "min": 29,
+            "max": 40,
+            "n": 18
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 4783,
+            "data": 517,
+            "geometry": 0,
+            "other": 0
+          },
+          "requestCount": 6,
+          "shardRequests": 0,
+          "gtShardRequests": 0
+        },
+        "trade-flows": {
+          "route": "/#/trade/m49:818?v=1&i=faostat.tcl.15.5610",
+          "coldMs": {
+            "p50": 4425,
+            "p95": 4426,
+            "min": 4383,
+            "max": 4426,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 1050,
+            "p95": 1103,
+            "min": 979,
+            "max": 1103,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 65876,
+            "data": 154581,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 21,
+          "shardRequests": 1,
+          "gtShardRequests": 0
+        },
+        "trade-dense": {
+          "route": "/#/trade/m49:056?v=1&i=faostat.tcl.656.5910&p=2024",
+          "coldMs": {
+            "p50": 4422,
+            "p95": 4516,
+            "min": 4392,
+            "max": 4516,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 995,
+            "p95": 1008,
+            "min": 939,
+            "max": 1008,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 65876,
+            "data": 151253,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 21,
+          "shardRequests": 1,
+          "gtShardRequests": 0
+        },
+        "trade-world": {
+          "route": "/#/trade/fao:5000?v=1&i=faostat.tcl.1882.5622",
+          "coldMs": {
+            "p50": 4420,
+            "p95": 4504,
+            "min": 4398,
+            "max": 4504,
+            "n": 3
+          },
+          "warmMs": {
+            "p50": 2062,
+            "p95": 2225,
+            "min": 2035,
+            "max": 2225,
+            "n": 3
+          },
+          "coldBytes": {
+            "shell": 189028,
+            "code": 65876,
+            "data": 155919,
+            "geometry": 180530,
+            "other": 0
+          },
+          "requestCount": 21,
+          "shardRequests": 1,
+          "gtShardRequests": 0
+        }
+      }
+    }
+  }
+}

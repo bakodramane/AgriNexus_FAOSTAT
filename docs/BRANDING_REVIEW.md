@@ -148,7 +148,7 @@ New copy: `overview.api.*` in `src/i18n/messages/{en,fr}.ts` (rendered by `src/f
 | Check | Result | Evidence |
 |---|---|---|
 | `R-BRAND-01` descriptive use of "FAOSTAT" only | Pass | "FAOSTAT API", "FAOSTAT API Developer Portal", and package names are descriptive. The product name stays AgriNexus. Owner action 13 is unchanged. |
-| `R-BRAND-02` disclaimer visible next to the section | Pass | `disclaimer.text` renders inside the section (`data-testid="api-disclaimer"`) and quotes the same text in both READMEs; the persistent footer still shows both languages. `tests/unit/features/api-section.test.tsx`, `tests/e2e/smoke.spec.ts`. |
+| `R-BRAND-02` disclaimer visible next to the section | Pass (changed in UX-11) | The section first repeated `disclaimer.text` as its last line. UX-11 removed the repeat: the Overview already shows the bilingual disclaimer in the persistent footer, on the same page as the section, and the repeat sat directly above it. `api-disclaimer` is gone; both READMEs still quote the text. `tests/unit/features/api-section.test.tsx` (the section has no repeat) and `tests/e2e/smoke.spec.ts` (the footer carries `disclaimer-en` and `disclaimer-fr` on the page that holds the section). |
 | `R-BRAND-03` no logo or FAO visual identity | Pass | The section is text, links, and two code blocks; no image, icon, or colour token was added beyond existing variables. |
 | `R-BRAND-04` links to FAO kept separate and marked | Pass | Portal and Terms of Use links are `www.fao.org` (HTTP 200 for the English portal page and both Terms of Use pages on 21 December 2026); each carries the visible mark "(external site)" / "(site externe)". |
 | `R-BRAND-05` no misrepresented third-party marks | Pass | The libraries are named as community projects that AgriNexus does not maintain or endorse. Link checks: PyPI HTTP 200; `github.com/berba-q/faostat-mcp` and `cran.r-project.org` could not be fetched from this environment (outside its network policy), so those two links are **unverified**. |
@@ -156,3 +156,52 @@ New copy: `overview.api.*` in `src/i18n/messages/{en,fr}.ts` (rendered by `src/f
 | `R-BRAND-07` no endorsement, adoption, or partnership | Pass | A unit test rejects "official", "partner", "powered by", "propulsé", "logo", e-mail addresses, and tokens in `overview.api.*` in both languages (the disclaimer itself, which says "not an official product", sits outside that key). |
 | No real credential in examples | Pass | Examples hold `<YOUR_ACCOUNT_EMAIL>`, `<YOUR_PASSWORD>`, and `<YOUR_ACCESS_TOKEN>` only; tested. |
 | Accessibility | Pass | Headings run h2 then h3; link text names its destination; code blocks are keyboard-focusable regions with labels; axe (WCAG 2.2 AA) passes in English and French at desktop and 360 px (`tests/e2e/smoke.spec.ts`). |
+
+---
+
+## 9. UX-11 review: wordmark, palette, and marks (24 December 2026)
+
+Scope: the interface at the end of UX-01 to UX-10b, `README.md`, `README.fr.md`, `docs/user/GUIDE.md`, `docs/user/GUIDE.fr.md`, and the 19 images in `docs/screenshots/` (release `2026-12-faostat-ne-21`, captured by `npm run screenshots`). Decisions D-146 (palette) and D-148 (wordmark) are unchanged, and nothing here departs from them.
+
+### 9.1 There are no FAO or UN marks
+
+- **No image file is shipped.** `src/` holds no `.svg`, `.png`, `.jpg`, `.gif`, `.webp`, `.avif`, or `.ico` file, there is none at the repository root, and `index.html` loads no image, icon, or social-preview file (`tests/unit/branding-marks.test.ts`, new). Every mark the interface shows is inline SVG drawn for this project: the wordmark, nine module icons, and the status and state icons.
+- **No FAO or UN colour.** Neither of the FAO and UN blues (`#009edb`, `#0071b9`) appears in `src/ui/tokens.css` (same test).
+- **Screenshots.** The images are page captures of this interface, so they can hold only what the interface draws. I viewed `home`, `home-settings`, `agriculture-table`, `agriculture-dark`, `trade`, `profile`, `phone-home`, and `phone-filters` for marks, local paths, host or account names, and browser chrome, and found none. The capture script also fails if a page's text holds the account name, the host name, `localhost`, or a home path. The other 11 images were not viewed again; they come from the same script and the same interface.
+- **Wording.** The docs and the interface say AgriNexus is an independent project, not an FAO or UN product, and not endorsed by either. The only FAO or UN names are descriptive (the data source, its domains, the licence, and the links to `fao.org`, each marked as an external site).
+
+### 9.2 Wordmark (`R-BRAND-03`, D-148)
+
+| Check | Result |
+|---|---|
+| What it is | `src/app/Wordmark.tsx`: a 28 px inline SVG (a rounded square holding an "A" made of two strokes and a crossbar), `aria-hidden`, beside the name "AgriNexus" as live text. Its elements are `svg`, `rect`, and `path` only. |
+| No FAO or UN emblem motif | No wreath, globe, wheat-ear circle, laurel, flag, or crest. The unit test allows no `image`, `use`, `text`, `circle`, `ellipse`, `polygon`, or `g` element, and no "FAO", "FAOSTAT", "United Nations", or "UN" in the component. |
+| No "FAOSTAT" in or beside the mark | Pass. The line below the name, "Exploring the Power of FAOSTAT Data", is the existing descriptive subtitle (`app.subtitle`) and is not part of the mark. |
+| Colour | The brand green (`--brand`, 9.3 below). Forced colours use `CanvasText` and `Canvas`; print is black and white. |
+| Owner approval | Approved by the owner on 22 December 2026 (D-148). |
+
+### 9.3 Palette (D-146, D-147)
+
+Held in `src/ui/tokens.css`. The text and control pairs and their ratios are in the contrast table of `docs/ACCESSIBILITY_REVIEW.md`, which `tests/unit/ui/tokens.test.ts` keeps in step.
+
+| Role | Light | Dark | Where it is used |
+|---|---|---|---|
+| Brand green (`--brand`) | `#1a5c38` | `#7fcf9f` | Wordmark tile and name, pressed toggles, primary buttons, the rule under the Overview title |
+| Brand tint (`--brand-tint`) | `#e6f0e9` | `#1c3326` | The current navigation item |
+| Agriculture accent | `#00826a` | `#00a888` | Module icon, current-nav bar, card top border, beside the name |
+| Food security accent | `#9a6c00` | `#d28e05` | Same |
+| Trade accent | `#1f6fd0` | `#338ced` | Same. A mid blue; it is lighter and more saturated than the FAO and UN blues, owner-approved with the others under D-146, and used only for rules, icons, and borders next to the module's name |
+| Climate accent | `#c0447a` | `#e24d8b` | Same |
+| Page, text, muted text, link | `#fbfbf8`, `#1b1f1d`, `#4a524d`, `#0b5a7a` | `#141816`, `#ecefea`, `#b8c0ba`, `#8fd0ea` | The base of every page |
+| Map class ramp | One blue ramp for every theme (D-147) | Dark variant of the same ramp | Data fills only; validated palettes (D-24, D-136). Not a brand colour. |
+
+Accents never carry meaning alone: each sits beside an icon and the module's name (`tests/unit/theme-identity.test.tsx`; accent CSS lives only in `app/app.css` and `ui/ui.css`, D-152).
+
+### 9.4 Requirements
+
+| Requirement | Result |
+|---|---|
+| `R-BRAND-01` | Pass. The product name is AgriNexus. "FAOSTAT" appears in the subtitle and in the "Build with FAOSTAT" navigation label as a descriptive reference. Owner action 13 (that label) stays open. |
+| `R-BRAND-02` | Pass. Both disclaimers are in the persistent footer of every page. The API section no longer repeats the disclaimer (section 8). |
+| `R-BRAND-03` | Pass, with the evidence in 9.1 and 9.2. |
+| `R-BRAND-04` to `R-BRAND-07` | Not affected by the interface work. The docs make no claim of adoption, partnership, or endorsement, and the new guide text says "not an official product" in its first lines. |

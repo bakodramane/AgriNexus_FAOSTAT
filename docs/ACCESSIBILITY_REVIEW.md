@@ -126,9 +126,101 @@ Not checked: 1.3.2 to 1.3.5, 2.4.4 to 2.4.6 beyond what axe covers (M2 review ab
 
 - **Neighbouring map classes (1.4.11, D-136).** Adjacent fills of the five-class ramps are 1.01:1 to 2.73:1 apart; five classes cannot all be 3:1 from their neighbours. Areas are separated by borders, the legend gives each range, and the table below the map gives every value. The "No data" grey is 1.12:1 (light) and 1.23:1 (dark) against the page.
 
+## UX-11 review: the manual script re-run, and the contrast table (24 December 2026)
+
+**This is not a WCAG 2.2 AA pass.** Every step that needs a person (a real screen reader, a real phone, reading order by ear, cognitive load) is marked **not run: needs a person**. They stay under owner action 15, "Manual results" below. Nothing in this section records a screen-reader or phone step as passed.
+
+### Method
+
+- **What ran:** the steps of [`docs/a11y/MANUAL_REVIEW_SCRIPT.md`](a11y/MANUAL_REVIEW_SCRIPT.md) that a machine can check, as Playwright assertions on the accessibility attributes and the DOM, in Chromium on the desktop (1280 px) and 360 px projects: `tests/e2e/manual-script-automated.spec.ts` (new), `tests/e2e/a11y-m6.spec.ts`, `tests/e2e/reflow.spec.ts`, `tests/e2e/theme-playback-globe.spec.ts`, and `tests/e2e/summary-targets.spec.ts` (new). They ran on the fixture release in CI and on the local real release `2026-12-faostat-ne-21` (counts in `docs/PROJECT_STATUS.md`, "UX-11").
+- **What this proves:** names, roles, states, focus movement, structure, sizes, reflow, and colours are as written. It does not prove that a screen reader says the right thing, in the right order, in the right voice.
+- **Labels:** **Automated** is a Playwright or axe assertion. **Not run: needs a person** is a step that a person must do.
+
+### The script, step by step
+
+| Step | What the step asks | Automated | Not run: needs a person |
+|---|---|---|---|
+| A1 | Landmarks, one level 1 heading, headings in order | Banner, main, footer, a navigation, one `h1`, no skipped level (`manual-script-automated` A1) | What NVDA says for landmarks and the headings list |
+| A2 | Skip link | First Tab stop is "Skip to main content"; Enter moves focus into `main` (`manual-script-automated` A2) | What is read after the jump |
+| A3 | A module change announces the new heading | Focus moves to the page heading (`a11y-m6`, "focus moves to the page heading when the module changes") | The announcement itself |
+| A4 | Table caption, column and row names | Caption with a period, column headers `scope="col"`, a row header per row (`manual-script-automated` A4) | Ctrl+Alt+arrow reading |
+| A5 | Simple map by keyboard | Arrow keys, Page Up and Down, Enter, Escape (`a11y-m6`, keyboard only; map tests) | The spoken area names and values |
+| A6 | Period slider says the year | `aria-valuetext` is the year, not an index; the caption follows (`manual-script-automated` A6) | The spoken year |
+| A7 | Playback: once per step, never by itself | Play is not pressed on arrival; the status region is polite (`manual-script-automated` A7; `theme-playback-globe`, playback) | How often it is spoken |
+| A8, A9 | Compare: control names, remove buttons, chart table | Each pick has a named Remove button; the chart is `aria-hidden`; its table has rows (`manual-script-automated` A8, A9) | Reading by ear |
+| A10 | Country profile reads clearly | Headings and names (`a11y-m6`, profile) | Reading order and sense of each card by ear |
+| A11 | French voice | `lang` follows the switch (`a11y-m6`, French) | The French voice (NVDA "automatic language switching") |
+| A12 | Catalogue filter count | The count is a `role="status"` region and reads 0 for `zzzz` (`manual-script-automated` A12) | The announcement |
+| A13, A14 | Error then Retry | The alert shows with a Retry button, and Retry recovers (`manual-script-automated`, by aborting the request in the browser rather than renaming the file) | The alert's announcement |
+| B1 to B4 | VoiceOver | B1 only as an accessible-name check on five modules (`manual-script-automated` B1) | **All of B1 to B4:** no iPhone or Mac, no VoiceOver |
+| C1 | Nothing cut off at 200 % text on a phone | 320 px reflow, 200 % root text, and text spacing (`a11y-m6`, `reflow`) | A real phone at the largest system text size |
+| C2 | Tap a country | | **Needs a device** (touch) |
+| C3 | Period buttons with one finger | Previous and Next work by keyboard | One-finger use on a phone |
+| C4 | Table scrolls, not the page | The page does not scroll sideways at 320 px (`reflow`) | Touch scrolling |
+| C5 | Download on a phone | CSV downloads in the export specs | A phone's file handling |
+| C6 | Zoom buttons and pinch | The map has buttons that move it (`a11y-m6`, 2.5.7) | Pinch on a touch screen |
+| Zoom, forced colours, reduced motion | The script has no step for these | Reflow and text zoom, forced colours with visible focus (`theme-playback-globe`), reduced motion (`a11y-m6`), and every summary at least 24 px at 1280 and 360 px (`summary-targets`) | Windows High Contrast on a real machine |
+
+The cognitive-load and reading-order judgements in the brief have no automated stand-in and were not attempted.
+
+### Contrast table (both themes)
+
+Source: `tests/unit/ui/tokens.test.ts`, "design tokens: contrast". The test computes each ratio from `src/ui/tokens.css` (WCAG 2.x relative luminance), requires at least the "Needed" figure in both themes, and also checks that **this table lists every pair with its ratio**. If a token changes, that test fails until the table is updated. Text pairs need 4.5:1; focus rings, borders, and theme accents need 3:1 (WCAG 1.4.11).
+
+| Foreground | Background | Light | Dark | Needed |
+|---|---|---|---|---|
+| `--fg` | `--bg` | **16.07:1** (`#1b1f1d` on `#fbfbf8`) | **15.44:1** (`#ecefea` on `#141816`) | 4.5:1 |
+| `--fg` | `--surface` | **16.66:1** (`#1b1f1d` on `#ffffff`) | **14.11:1** (`#ecefea` on `#1b211e`) | 4.5:1 |
+| `--fg` | `--surface-subtle` | **15.08:1** (`#1b1f1d` on `#f3f4f0`) | **13.16:1** (`#ecefea` on `#202723`) | 4.5:1 |
+| `--fg` | `--surface-raised` | **16.66:1** (`#1b1f1d` on `#ffffff`) | **13.16:1** (`#ecefea` on `#202723`) | 4.5:1 |
+| `--muted` | `--bg` | **7.78:1** (`#4a524d` on `#fbfbf8`) | **9.63:1** (`#b8c0ba` on `#141816`) | 4.5:1 |
+| `--muted` | `--surface` | **8.06:1** (`#4a524d` on `#ffffff`) | **8.80:1** (`#b8c0ba` on `#1b211e`) | 4.5:1 |
+| `--muted` | `--surface-subtle` | **7.30:1** (`#4a524d` on `#f3f4f0`) | **8.20:1** (`#b8c0ba` on `#202723`) | 4.5:1 |
+| `--link` | `--bg` | **7.35:1** (`#0b5a7a` on `#fbfbf8`) | **10.56:1** (`#8fd0ea` on `#141816`) | 4.5:1 |
+| `--link` | `--surface` | **7.61:1** (`#0b5a7a` on `#ffffff`) | **9.65:1** (`#8fd0ea` on `#1b211e`) | 4.5:1 |
+| `--fg` | `--zebra` | **15.76:1** (`#1b1f1d` on `#f8f9f5`) | **13.49:1** (`#ecefea` on `#1e2521`) | 4.5:1 |
+| `--muted` | `--zebra` | **7.62:1** (`#4a524d` on `#f8f9f5`) | **8.41:1** (`#b8c0ba` on `#1e2521`) | 4.5:1 |
+| `--link` | `--zebra` | **7.20:1** (`#0b5a7a` on `#f8f9f5`) | **9.23:1** (`#8fd0ea` on `#1e2521`) | 4.5:1 |
+| `--link` | `--surface-subtle` | **6.89:1** (`#0b5a7a` on `#f3f4f0`) | **9.00:1** (`#8fd0ea` on `#202723`) | 4.5:1 |
+| `--link` | `--brand-tint` | **6.53:1** (`#0b5a7a` on `#e6f0e9`) | **7.98:1** (`#8fd0ea` on `#1c3326`) | 4.5:1 |
+| `--muted` | `--brand-tint` | **6.91:1** (`#4a524d` on `#e6f0e9`) | **7.28:1** (`#b8c0ba` on `#1c3326`) | 4.5:1 |
+| `--focus` | `--bg` | **7.35:1** (`#0b5a7a` on `#fbfbf8`) | **10.56:1** (`#8fd0ea` on `#141816`) | 3:1 |
+| `--focus` | `--surface` | **7.61:1** (`#0b5a7a` on `#ffffff`) | **9.65:1** (`#8fd0ea` on `#1b211e`) | 3:1 |
+| `--focus` | `--surface-subtle` | **6.89:1** (`#0b5a7a` on `#f3f4f0`) | **9.00:1** (`#8fd0ea` on `#202723`) | 3:1 |
+| `--focus` | `--brand-tint` | **6.53:1** (`#0b5a7a` on `#e6f0e9`) | **7.98:1** (`#8fd0ea` on `#1c3326`) | 3:1 |
+| `--border-strong` | `--bg` | **4.71:1** (`#6b736e` on `#fbfbf8`) | **4.82:1** (`#7d8781` on `#141816`) | 3:1 |
+| `--border-strong` | `--surface` | **4.88:1** (`#6b736e` on `#ffffff`) | **4.41:1** (`#7d8781` on `#1b211e`) | 3:1 |
+| `--brand` | `--bg` | **7.70:1** (`#1a5c38` on `#fbfbf8`) | **9.67:1** (`#7fcf9f` on `#141816`) | 4.5:1 |
+| `--brand` | `--surface` | **7.98:1** (`#1a5c38` on `#ffffff`) | **8.83:1** (`#7fcf9f` on `#1b211e`) | 4.5:1 |
+| `--on-brand` | `--brand` | **7.98:1** (`#ffffff` on `#1a5c38`) | **9.67:1** (`#141816` on `#7fcf9f`) | 4.5:1 |
+| `--fg` | `--brand-tint` | **14.29:1** (`#1b1f1d` on `#e6f0e9`) | **11.67:1** (`#ecefea` on `#1c3326`) | 4.5:1 |
+| `--brand` | `--brand-tint` | **6.84:1** (`#1a5c38` on `#e6f0e9`) | **7.30:1** (`#7fcf9f` on `#1c3326`) | 4.5:1 |
+| `--theme-agriculture` | `--bg` | **4.60:1** (`#00826a` on `#fbfbf8`) | **5.94:1** (`#00a888` on `#141816`) | 3:1 |
+| `--theme-agriculture` | `--surface` | **4.77:1** (`#00826a` on `#ffffff`) | **5.42:1** (`#00a888` on `#1b211e`) | 3:1 |
+| `--theme-food-security` | `--bg` | **4.48:1** (`#9a6c00` on `#fbfbf8`) | **6.49:1** (`#d28e05` on `#141816`) | 3:1 |
+| `--theme-food-security` | `--surface` | **4.65:1** (`#9a6c00` on `#ffffff`) | **5.93:1** (`#d28e05` on `#1b211e`) | 3:1 |
+| `--theme-trade` | `--bg` | **4.77:1** (`#1f6fd0` on `#fbfbf8`) | **5.22:1** (`#338ced` on `#141816`) | 3:1 |
+| `--theme-trade` | `--surface` | **4.95:1** (`#1f6fd0` on `#ffffff`) | **4.77:1** (`#338ced` on `#1b211e`) | 3:1 |
+| `--theme-climate` | `--bg` | **4.66:1** (`#c0447a` on `#fbfbf8`) | **4.84:1** (`#e24d8b` on `#141816`) | 3:1 |
+| `--theme-climate` | `--surface` | **4.83:1** (`#c0447a` on `#ffffff`) | **4.42:1** (`#e24d8b` on `#1b211e`) | 3:1 |
+| `--theme-agriculture` | `--brand-tint` | **4.09:1** (`#00826a` on `#e6f0e9`) | **4.49:1** (`#00a888` on `#1c3326`) | 3:1 |
+| `--theme-food-security` | `--brand-tint` | **3.98:1** (`#9a6c00` on `#e6f0e9`) | **4.91:1** (`#d28e05` on `#1c3326`) | 3:1 |
+| `--theme-trade` | `--brand-tint` | **4.24:1** (`#1f6fd0` on `#e6f0e9`) | **3.94:1** (`#338ced` on `#1c3326`) | 3:1 |
+| `--theme-climate` | `--brand-tint` | **4.14:1** (`#c0447a` on `#e6f0e9`) | **3.65:1** (`#e24d8b` on `#1c3326`) | 3:1 |
+| `--info` | `--info-tint` | **6.54:1** (`#0b5a7a` on `#e3f0f5`) | **8.19:1** (`#8fd0ea` on `#12303b`) | 4.5:1 |
+| `--success` | `--success-tint` | **5.65:1** (`#1a6b3c` on `#e4f2e8`) | **7.89:1** (`#86d19f` on `#15301f`) | 4.5:1 |
+| `--warning` | `--warning-tint` | **6.25:1** (`#7a5200` on `#fdf3d7`) | **8.03:1** (`#f0c35a` on `#3a2e0c`) | 4.5:1 |
+| `--danger` | `--danger-tint` | **6.25:1** (`#a3271f` on `#fbe9e7`) | **7.77:1** (`#f4a39b` on `#3d1a17`) | 4.5:1 |
+| `--fg` | `--info-tint` | **14.32:1** (`#1b1f1d` on `#e3f0f5`) | **11.97:1** (`#ecefea` on `#12303b`) | 4.5:1 |
+| `--fg` | `--success-tint` | **14.41:1** (`#1b1f1d` on `#e4f2e8`) | **12.28:1** (`#ecefea` on `#15301f`) | 4.5:1 |
+| `--fg` | `--warning-tint` | **15.06:1** (`#1b1f1d` on `#fdf3d7`) | **11.49:1** (`#ecefea` on `#3a2e0c`) | 4.5:1 |
+| `--fg` | `--danger-tint` | **14.21:1** (`#1b1f1d` on `#fbe9e7`) | **13.32:1** (`#ecefea` on `#3d1a17`) | 4.5:1 |
+
+Not in this table: the map class ramps and no-data grey (see "Exception" above, D-136), the data-chart colours (validated by the dataviz palette checks in M2-07 and M2-09), and the colours of the `--on-brand` inner focus ring against `--brand`, which `tokens.test.ts` checks separately in both themes.
+
 ## Manual results
 
-**Pending (owner action 15).** Follow [`docs/a11y/MANUAL_REVIEW_SCRIPT.md`](a11y/MANUAL_REVIEW_SCRIPT.md) and record here the devices, browsers, screen-reader versions, and results.
+**Pending (owner action 15). Nothing has been recorded here by a person.** The automated steps are listed above, and every step that needs a person is marked "not run". Follow [`docs/a11y/MANUAL_REVIEW_SCRIPT.md`](a11y/MANUAL_REVIEW_SCRIPT.md) and record here the devices, browsers, screen-reader versions, and results.
 
 ## Open items
 
