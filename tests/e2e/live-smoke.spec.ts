@@ -7,6 +7,7 @@
 // Every request of every test is recorded and none may leave the site's own origin (R-SEC-04).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { openSettings } from './shell';
 
 const LIVE = process.env.AGRINEXUS_LIVE_URL ?? '';
 const EXPECTED = process.env.AGRINEXUS_EXPECT_RELEASE ?? '';
@@ -77,12 +78,15 @@ test.describe('live smoke', () => {
   test('English to French and back, with the language in the link', async ({ page }) => {
     await page.goto(url('overview?v=1'));
     await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible({ timeout: 30_000 });
+    // The language buttons are in the Settings menu (UX-03).
+    await openSettings(page);
     await page.getByRole('button', { name: 'Français' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
     await expect(page).toHaveURL(/lang=fr/);
     await expect(page.getByTestId('disclaimer-fr')).toContainText('Dramane Bako');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await openSettings(page);
     await page.getByRole('button', { name: 'English' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
