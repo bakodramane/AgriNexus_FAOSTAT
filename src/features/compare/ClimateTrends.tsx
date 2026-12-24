@@ -3,7 +3,7 @@ import { africaIncludes, numericOrNull, type Observation, type Series } from '@/
 import { type LoadedRelease, useSeries } from '@/data';
 import { useColourScheme } from '@/geo';
 import { compareNames, formatCompact, formatObservationValue, useLang } from '@/i18n';
-import { ClimateMethod, isAreaType, periodText, TrendChart } from '@/ui';
+import { ClimateMethod, isAreaType, periodText, TrendChart, StateMessage } from '@/ui';
 import type { CompareProps } from './CompareModule';
 import { temperatureYieldRows } from './model';
 
@@ -45,7 +45,7 @@ export function ClimateTrends({ release, view, update, yieldSeries, temperature,
       </div>
       {area && <p>{t('climate.presets.alignment')} {t('climate.presets.nonCausal')}</p>}
       {loading && <p role="status">{t('data.loading')}</p>}
-      {failed && <p role="alert">{t('compare.error')}</p>}
+      {failed && <StateMessage kind="error" role="alert">{t('compare.error')}</StateMessage>}
       {area && !loading && !failed && rows.length === 0 && <p>{t('climate.presets.noAreaPairs')}</p>}
       {rows.length > 0 && (
         <>

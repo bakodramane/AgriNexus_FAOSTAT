@@ -276,7 +276,7 @@ for (const target of TARGETS) {
         await expect(expCard).toContainText(/Derived/i);
         await expect(page.getByTestId('story-facts-table')).toContainText('static_supplier_exposure');
       } else {
-        await expect(page.getByTestId('story-statement-observed-suppliers')).toContainText('not available in this release');
+        await expect(page.getByTestId('story-statement-observed-suppliers')).toContainText('withheld in this release');
         await expect(expCard).toHaveCount(0);
       }
       await expectNoAxeViolations(page);
@@ -337,7 +337,7 @@ test('[FS-02-NO-TM] bilateral gallery example shows explicit owner action 12 not
   await expect(page.getByTestId('gallery-module')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
   const notice = page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration');
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText('owner action 12');
+  await expect(notice).toContainText('third-party terms');
   await expectNoAxeViolations(page);
 });
 

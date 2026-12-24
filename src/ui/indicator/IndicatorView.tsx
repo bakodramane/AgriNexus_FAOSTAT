@@ -35,6 +35,7 @@ import { ImageExportButtons } from '../ImageExportButtons';
 import { lazyModule } from '../lazyModule';
 import { ReproducePanel } from '../ReproducePanel';
 import { Select } from '../Select';
+import { LoadingRegion, Skeleton } from '../Skeleton';
 import { StateMessage } from '../StateMessage';
 import { TableBar, TableEmpty, TableTools, useTableWindow } from '../TableTools';
 import { TrendChart, type TrendPoint } from '../TrendChart';
@@ -244,6 +245,8 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
   // period asked for in the link may still be on its way: wait rather than report it unavailable.
   const waiting = !complete && (needsAll || periods.length === 0 || (view.period !== null && !periods.some((p) => p.period_id === view.period)));
   const requested = latestPerArea ? null : view.period;
+  // The page keeps the boxes its content will fill while the values load (UX-09), so nothing below moves.
+  const loadingData = data.status === 'loading' || data.status === 'idle' || (data.status === 'partial' && waiting);
   const { period, unavailable } = useMemo(() => (waiting ? { period: null, unavailable: null } : choosePeriod(requested, periods)), [waiting, requested, periods]);
   const shown = useMemo(() => (observations && period ? shownObservations(observations, period.period_id, series, release.periodById) : []), [observations, period, series, release]);
   const periodLabel = period?.label[lang] ?? '';
@@ -515,15 +518,14 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
       )}
       {period && periodActions?.(period)}
 
-      {data.status === 'error' && <p role="status">{t(`data.errors.${data.error}`)}</p>}
-      {(data.status === 'loading' || data.status === 'idle' || (data.status === 'partial' && waiting)) && <p role="status">{t('indicator.loading')}</p>}
+      {data.status === 'error' && <StateMessage kind="error" role="status" data-testid="series-error">{t(`data.errors.${data.error}`)}</StateMessage>}
       {data.status === 'partial' && !waiting && held && olderShards && <EarlierHeld earlier={olderShards} onLoad={loadEarlier} meteorological={meteorological} />}
       {data.status === 'partial' && !waiting && !held && (
         <p role="status" data-testid="loading-earlier">
           {t('indicator.loadingEarlier')}
         </p>
       )}
-      {complete && observations && !period && <p data-testid="no-values">{t('indicator.noValues')}</p>}
+      {complete && observations && !period && <StateMessage kind="empty" data-testid="no-values">{t('indicator.noValues')}</StateMessage>}
       {changeOn && !changeValid && complete && period && (
         <StateMessage kind="empty" role="status" data-testid="change-unavailable">
           {t('indicator.change.fromUnavailable', { period: view.changeFrom ?? '', to: periodLabel })}
@@ -576,6 +578,7 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
               slotBottom={slotBottom}
             />
           )}
+          {loadingData && <LoadingRegion shape="map" label={t('indicator.loading')} data-testid="stage-loading" />}
           {observations && period && changeValid && (
             <ChangeSection
               release={release}
@@ -595,11 +598,23 @@ function SeriesView({ release, series, picker, view, update, growth, bilateralAb
           )}
         </div>
         <div className="indicator__panel" role="group" aria-label={t('indicator.panelLabel')}>
+          {loadingData && (
+            <>
+              <Skeleton shape="legend" />
+              {view.geography && <Skeleton shape="area" />}
+            </>
+          )}
           <div ref={setSlotTop} className="indicator__slot" />
           {controls}
           <div ref={setSlotBottom} className="indicator__slot" />
         </div>
       </div>
+      {loadingData && (
+        <>
+          {view.geography && <Skeleton shape="chart" />}
+          <Skeleton shape="table" />
+        </>
+      )}
       {observations && period && files && (
         <>
           {view.geography && release.geoById.has(view.geography) && (
@@ -810,7 +825,7 @@ function MapSection(props: MapSectionProps) {
       <section aria-labelledby="ind-map" className="indicator__map">
         <h2 id="ind-map">{heading}</h2>
         <CoverageNote cover={cover} complete={complete} />
-        {geometryError && <p role="status">{t(`data.errors.${geometryError as 'invalid'}`)}</p>}
+        {geometryError && <StateMessage kind="error" role="status">{t(`data.errors.${geometryError as 'invalid'}`)}</StateMessage>}
         {geometry && (
           <GeoMap
             collection={geometry.collection}
@@ -1135,9 +1150,11 @@ function TrendSection({ release, series, observations, complete, held, geography
       {!complete && held ? (
         <EarlierHeld earlier={held.earlier} onLoad={held.onLoad} place="trend" meteorological={isTemperatureAnomaly(series)} />
       ) : !complete ? (
-        <p role="status">{t('indicator.trendLoading')}</p>
+        <LoadingRegion shape="chart" label={t('indicator.trendLoading')} data-testid="trend-loading" />
       ) : rows.length === 0 ? (
-        <p>{t('indicator.trendEmpty', { area })}</p>
+        <StateMessage kind="empty" data-testid="trend-empty">
+          {t('indicator.trendEmpty', { area })}
+        </StateMessage>
       ) : (
         <>
           {points.some((p) => p.value !== null) && (

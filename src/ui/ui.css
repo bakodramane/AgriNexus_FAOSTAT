@@ -175,6 +175,11 @@
   height: 100%;
   box-sizing: border-box;
 }
+/* While its value loads the card keeps the height a loaded card has (215 px at 16 px text), so the row does not
+   grow when the value arrives (UX-09). A card with a change row or a long title is taller, and grows. */
+.value-card--loading {
+  min-block-size: 13.44rem;
+}
 /* A card that names its module (data-module): the accent as a top border, with the module's icon and
    name above the title in the same card. Without data-module the border is the plain one. */
 .value-card[data-module] {
@@ -706,8 +711,93 @@
   }
 }
 
+/* Block shapes (UX-09): the box that the content will fill, at its final height. The map's chrome (heading,
+   coverage note, controls, credits) is 18.3rem on a wide page and 26.1rem on a narrow one, where the note and the
+   controls wrap; the canvas is the 16 to 30rem the map itself uses. The map's heading has a top margin of 1.25rem
+   inside the stage, which the skeleton repeats, so the stage is as tall loading as loaded. */
+.skeleton--page,
+.skeleton--map,
+.skeleton--chart,
+.skeleton--card,
+.skeleton--legend,
+.skeleton--area,
+.skeleton--table {
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  inline-size: 100%;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--surface-subtle) 25%, var(--border) 50%, var(--surface-subtle) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  outline: 1px dashed transparent;
+  outline-offset: -1px;
+}
+
+.skeleton--page {
+  min-block-size: 100vh;
+}
+
+.skeleton--map {
+  margin-block-start: 1.25rem;
+  min-block-size: calc(18.31rem + clamp(16rem, 55vw, 30rem));
+}
+
+.skeleton--chart {
+  min-block-size: 16rem;
+}
+
+.skeleton--card {
+  min-block-size: 13.44rem;
+}
+
+.skeleton--legend {
+  min-block-size: 10.88rem;
+}
+
+.skeleton--area {
+  min-block-size: 8.69rem;
+}
+
+.skeleton--table {
+  block-size: min(36rem, 75vh);
+}
+
+@media (max-width: 40rem) {
+  .skeleton--map {
+    min-block-size: calc(26.06rem + clamp(16rem, 55vw, 30rem));
+  }
+}
+
+.loading-region {
+  position: relative;
+}
+
+/* The message is a chip near the top of the box, where it is seen on load: its own background keeps its
+   contrast, and it adds no height. */
+.loading-region__label {
+  position: absolute;
+  inset-block-start: var(--space-6);
+  inset-inline: 0;
+  margin: 0 auto;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - var(--space-4));
+  padding: var(--space-1) var(--space-3);
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .skeleton__line {
+  .skeleton__line,
+  .skeleton--page,
+  .skeleton--map,
+  .skeleton--chart,
+  .skeleton--card,
+  .skeleton--legend,
+  .skeleton--area,
+  .skeleton--table {
     animation: none;
   }
 }
@@ -745,10 +835,28 @@
     background: none;
     border: 1px dashed GrayText;
   }
+
+  .skeleton--page,
+  .skeleton--map,
+  .skeleton--chart,
+  .skeleton--card,
+  .skeleton--legend,
+  .skeleton--area,
+  .skeleton--table {
+    background: none;
+    outline-color: GrayText;
+  }
+
+  .loading-region__label {
+    color: CanvasText;
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
 }
 
 @media print {
-  .skeleton {
+  .skeleton,
+  .loading-region {
     display: none;
   }
 }

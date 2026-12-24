@@ -22,7 +22,7 @@ import {
 import { type LoadedRelease, tradeItems, useGeometry, useTradeRows } from '@/data';
 import { areaAnchors, type FlowOverlay, flowLines, GeoMap, type LonLat, type MapFill, PALETTES, useColourScheme } from '@/geo';
 import { formatNumber, formatObservationValue, useLang } from '@/i18n';
-import { buildSeriesCaptionLines, Button, ImageExportButtons, saveDataRequested, TableBar, TableEmpty, TableTools, useTableWindow } from '@/ui';
+import { buildSeriesCaptionLines, Button, ImageExportButtons, saveDataRequested, TableBar, TradeMatrixReason, TableEmpty, TableTools, useTableWindow, StateMessage } from '@/ui';
 import { CoveragePanel, MirrorPanel, PartnerDownload, RegionsPanel, useReportedTotal } from './Analysis';
 import { type Direction, type FlowMeasure, flowRows, flowYears, partnerRows, partnerValues, shareText, TOP_CHOICES, type TopChoice, yearOf } from './partners';
 
@@ -52,16 +52,20 @@ export function Partners({ release, series, item, direction, measure, view, upda
   // Aggregates and other items outside the trade scope have no partner data in any release.
   if (tradeItems(release).size === 0 && TRADE_SCOPE_ITEMS.includes(item))
     body = (
-      <div role="note" data-testid="partners-bilateral-absent">
-        <p data-testid="partners-flow-map-absent">{t('trade.partners.flowMapAbsent')}</p>
-        <p data-testid="partners-table-absent">{t('trade.partners.tableAbsent')}</p>
-        <p data-testid="partners-regions-absent">{t('trade.partners.regionsAbsent')}</p>
-        <p data-testid="partners-csv-absent">{t('trade.partners.csvAbsent')}</p>
-      </div>
+      <StateMessage kind="withheld" role="note" title={t('trade.partners.withheldTitle')} data-testid="partners-bilateral-absent">
+        <p>{t('trade.partners.withheldLead')}</p>
+        <ul>
+          <li data-testid="partners-flow-map-absent">{t('trade.partners.flowMapAbsent')}</li>
+          <li data-testid="partners-table-absent">{t('trade.partners.tableAbsent')}</li>
+          <li data-testid="partners-regions-absent">{t('trade.partners.regionsAbsent')}</li>
+          <li data-testid="partners-csv-absent">{t('trade.partners.csvAbsent')}</li>
+        </ul>
+        <TradeMatrixReason />
+      </StateMessage>
     );
-  else if (!hasTrade) body = <p data-testid="partners-none">{t('trade.partners.notInRelease')}</p>;
+  else if (!hasTrade) body = <StateMessage kind="empty" data-testid="partners-none">{t('trade.partners.notInRelease')}</StateMessage>;
   else if (!reporter) body = <p data-testid="partners-choose">{t('trade.partners.choose')}</p>;
-  else if (result.status === 'error') body = <p role="status">{t(`data.errors.${result.error}`)}</p>;
+  else if (result.status === 'error') body = <StateMessage kind="error" role="status">{t(`data.errors.${result.error}`)}</StateMessage>;
   else if (result.status !== 'ready') body = <p role="status">{t('trade.partners.loading')}</p>;
   else {
     const rows = result.trade.rows;

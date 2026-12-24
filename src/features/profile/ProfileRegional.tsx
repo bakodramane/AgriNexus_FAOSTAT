@@ -8,7 +8,7 @@ import { useId } from 'react';
 import type { Geography, Observation, Series } from '@/core';
 import type { LatestValue, LoadedRelease } from '@/data';
 import { formatObservationValue, useLang } from '@/i18n';
-import { periodText, sourceText } from '@/ui';
+import { periodText, sourceText, StateMessage } from '@/ui';
 
 interface ProfileRegionalProps {
   release: LoadedRelease;
@@ -104,7 +104,7 @@ export function ProfileRegional({
       </div>
 
       {selectedRegion && loading && <p role="status">{t('data.loading')}</p>}
-      {selectedRegion && allRegionError && <p role="alert" data-testid="profile-regional-error">{t('valueCard.error')}</p>}
+      {selectedRegion && allRegionError && <StateMessage kind="error" role="alert" data-testid="profile-regional-error">{t('valueCard.error')}</StateMessage>}
       {selectedRegion && !loading && !allRegionError && rows.length === 0 && (
         <p data-testid="profile-regional-empty">
           {t('profile.regional.empty', { area: subject.label[lang], region: selectedRegion.label[lang] })}

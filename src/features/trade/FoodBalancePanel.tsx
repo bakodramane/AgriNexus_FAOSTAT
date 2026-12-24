@@ -12,6 +12,7 @@ import { formatObservationValue, useLang } from '@/i18n';
 import { Menu } from '@/ui/Menu';
 import { FOOD_BALANCE_ROLES, type FoodBalanceRole, isRatio, type LinkFor, pickYear, RATIO_ROLES, rolesOf } from './foodBalance';
 import { yearOf } from './partners';
+import { StateMessage } from '@/ui';
 
 export interface FoodBalanceProps {
   release: LoadedRelease;
@@ -118,7 +119,7 @@ function FoodBalanceTable({ release, link, area, areaName, groupName, period }: 
   const { t, lang } = useLang();
   const roles = rolesOf(link);
   const loaded = useRoleSeries(link.series as Partial<Record<FoodBalanceRole, string>>);
-  if (loaded.some((l) => l.result.status === 'error')) return <p role="status">{t('trade.foodBalance.error')}</p>;
+  if (loaded.some((l) => l.result.status === 'error')) return <StateMessage kind="error" role="status">{t('trade.foodBalance.error')}</StateMessage>;
   if (loaded.some((l) => l.result.status === 'loading')) return <p role="status">{t('trade.foodBalance.loading')}</p>;
   const byRole = new Map<FoodBalanceRole, Map<number, Observation>>();
   const years = new Set<number>();

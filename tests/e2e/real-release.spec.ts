@@ -388,7 +388,7 @@ test.describe('Food Security on a real release', () => {
     await expect(cards.nth(5)).toContainText('63.6%');
     // Suppliers come from the bilateral matrix; without it the section says so and draws no table.
     if (NO_BILATERAL) {
-      await expect(trade.getByTestId('profile-suppliers-bilateral-absent')).toContainText('owner action 12');
+      await expect(trade.getByTestId('profile-suppliers-bilateral-absent')).toContainText('third-party terms');
       await expect(trade.getByTestId('profile-suppliers-table')).toHaveCount(0);
       await expectNoAxeViolations(page);
       return;
@@ -585,13 +585,14 @@ test.describe('M6-01 real release without bilateral TM', () => {
 
   for (const lang of ['en', 'fr'] as const) {
     const locale = lang === 'fr' ? '&lang=fr' : '';
-    const ownerNotice = lang === 'fr' ? 'action propriétaire 12' : 'owner action 12';
+    const ownerNotice = lang === 'fr' ? 'conditions tierces' : 'third-party terms';
 
     test(`Trade, profile, Compare, and Catalogue retain honest data states (${lang})`, async ({ page }) => {
       await page.goto(`./#/trade/m49:818?v=1&i=faostat.tcl.15.5622&p=2024${locale}`);
       await expect(page.getByTestId('values-table')).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId('partners-bilateral-absent')).toContainText(ownerNotice);
       for (const id of ['partners-flow-map-absent', 'partners-table-absent', 'partners-regions-absent', 'partners-csv-absent']) {
-        await expect(page.getByTestId(id)).toContainText(ownerNotice);
+        await expect(page.getByTestId(id)).toBeVisible();
       }
       await expect(page.getByTestId('partner-table')).toHaveCount(0);
       await expect(page.getByTestId('flow-layer')).toHaveCount(0);
@@ -993,7 +994,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     await expect(page.getByTestId('story-statement-cereal-yield')).toContainText('2024');
     await expect(page.getByTestId('story-statement-import-dependency')).toContainText('63.6%');
     if (!manifest.trade?.length) {
-      await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('owner action 12');
+      await expect(page.getByTestId('story-statement-main-suppliers')).toContainText('third-party terms');
     }
     await expect(page.getByTestId('story-statement-pou')).toContainText('8.4%');
     await expect(page.getByTestId('story-statement-pou')).toContainText('2023–2025');
@@ -1115,7 +1116,7 @@ test.describe('Climate & Resources on the integrated release (M4-04)', () => {
     if (manifest.trade?.length) {
       await expect(page.getByTestId('gallery-live-hhi')).toContainText('0–1 scale');
     } else {
-      await expect(page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration')).toContainText('owner action 12');
+      await expect(page.getByTestId('gallery-bilateral-absent-bilateral-trade-supplier-concentration')).toContainText('third-party terms');
       await expect(page.getByTestId('gallery-live-hhi')).toHaveCount(0);
     }
     await expect(page.getByTestId('gallery-live-d117-strict')).toContainText('calendar_vs_meteorological');

@@ -604,12 +604,6 @@ export function CatalogueModule({ view, update }: CatalogueModuleProps) {
                       {d.reason && (
                         <p className="catalogue__reason" data-testid={`domain-reason-${d.code}`}>
                           {d.reason[lang]}
-                          {d.owner_actions.length > 0 && (
-                            <> ({t('catalogue.domainMeta.ownerActions', { list: d.owner_actions.join(', ') })})</>
-                          )}
-                          {d.decisions.length > 0 && (
-                            <> [{t('catalogue.domainMeta.decisions', { list: d.decisions.join(', ') })}]</>
-                          )}
                         </p>
                       )}
 

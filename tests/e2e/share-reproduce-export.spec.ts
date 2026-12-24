@@ -260,12 +260,12 @@ test('Trade Reproduce panel displays bilateral-absent notice when bilateral shar
   await expect(page.getByTestId('reproduce-toggle')).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('reproduce-toggle').click();
   await expect(page.getByTestId('reproduce-bilateral-absent')).toBeVisible();
-  await expect(page.getByTestId('reproduce-bilateral-absent')).toContainText('owner action 12');
+  await expect(page.getByTestId('reproduce-bilateral-absent')).toContainText('third-party terms');
   await expect(page.getByTestId('reproduce-dl-period-csv')).toBeEnabled();
   await expectNoAxeViolations(page);
 
   await page.goto('./#/trade?v=1&lang=fr&i=faostat.tcl.15.5610');
   await expect(page.getByTestId('reproduce-bilateral-absent')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId('reproduce-bilateral-absent')).toContainText('action propriétaire 12');
+  await expect(page.getByTestId('reproduce-bilateral-absent')).toContainText('conditions tierces');
   await expectNoAxeViolations(page);
 });

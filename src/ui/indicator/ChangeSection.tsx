@@ -38,6 +38,7 @@ import {
 import { exportFileName } from "./exports";
 import { type AreaFilter, isAreaType } from "./model";
 import { rangeLabels, type T } from "./text";
+import { StateMessage } from "../StateMessage";
 
 export interface ChangeSectionProps {
   release: LoadedRelease;
@@ -296,7 +297,7 @@ export function ChangeSection(props: ChangeSectionProps) {
           })}
         </p>
         {geometryError && (
-          <p role="status">{t(`data.errors.${geometryError as "invalid"}`)}</p>
+          <StateMessage kind="error" role="status">{t(`data.errors.${geometryError as "invalid"}`)}</StateMessage>
         )}
         {geometry && (
           <>

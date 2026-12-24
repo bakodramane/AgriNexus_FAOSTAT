@@ -3,7 +3,7 @@ import { africaIncludes, type AvailablePreset, type BoundaryFeature, buildViewMe
 import { type LoadedGeometry, type LoadedRelease, useGeometry, useSeries } from '@/data';
 import { CameraSync, classColours, type ColourScheme, divergingColours, GeoMap, Legend, type MapCamera, type MapSide, MAX_CLASSES, PALETTES, useColourScheme } from '@/geo';
 import { compareNames, DEVELOPER_NAME, formatObservationValue, LANGS, useLang } from '@/i18n';
-import { buildSeriesCaptionLines, ChangeSection, choosePeriod, ClimateMethod, downloadText, ImageExportButtons, isTemperatureAnomaly, mapClasses, mapFills, moduleSeries, periodText, periodsWithValues, rangeLabels, releaseFixedClasses, ReproducePanel, resolveSeriesSources, saveDataRequested, TableSection, unmappedAreas } from '@/ui';
+import { buildSeriesCaptionLines, ChangeSection, choosePeriod, ClimateMethod, downloadText, ImageExportButtons, isTemperatureAnomaly, mapClasses, mapFills, moduleSeries, periodText, periodsWithValues, rangeLabels, releaseFixedClasses, ReproducePanel, resolveSeriesSources, saveDataRequested, TableSection, unmappedAreas, StateMessage } from '@/ui';
 import type { CompareProps } from './CompareModule';
 import { commonMapPeriods, splitMapComparison, temperatureYieldPeriods } from './model';
 import './split-maps.css';
@@ -124,7 +124,7 @@ export function SplitMaps({ release, view, update, split, left, right, groups, p
       {!choice.period && !linked && <p>{choice.unavailable && preset?.kind === 'two-years'
         ? t('climate.presets.unavailablePeriod', { year: choice.unavailable }) : t('compare.maps.noPeriods')}</p>}
       {choice.period && choice.unavailable && (
-        <p role="status">{t('indicator.periodUnavailable', { period: release.periodById.get(choice.unavailable)?.label[lang] ?? choice.unavailable, shown: choice.period.label[lang] })}</p>
+        <StateMessage kind="empty" role="status">{t('indicator.periodUnavailable', { period: release.periodById.get(choice.unavailable)?.label[lang] ?? choice.unavailable, shown: choice.period.label[lang] })}</StateMessage>
       )}
     </div>
   );
@@ -160,11 +160,11 @@ export function SplitMaps({ release, view, update, split, left, right, groups, p
       </div>
       <p role="status">{t(linked ? 'compare.maps.linked' : 'compare.maps.unlinked')}</p>
       {blocked && <p role="alert" data-testid="split-blocked">{t(`compare.maps.blocked.${comparison.reason}`)}</p>}
-      {failed && <p role="alert">{t('compare.error')}</p>}
-      {geometry.status === 'error' && <p role="status">{t(`data.errors.${geometry.error}`)}</p>}
+      {failed && <StateMessage kind="error" role="alert">{t('compare.error')}</StateMessage>}
+      {geometry.status === 'error' && <StateMessage kind="error" role="status">{t(`data.errors.${geometry.error}`)}</StateMessage>}
       {!ready && !blocked && !failed && <p role="status">{t('data.loading')}</p>}
       {byYear && <p>{t('climate.presets.alignment')}</p>}
-      {loaded && linked && selectableLeft.length === 0 && <p role="status">{t('compare.maps.noCommon')}</p>}
+      {loaded && linked && selectableLeft.length === 0 && <StateMessage kind="empty" role="status">{t('compare.maps.noCommon')}</StateMessage>}
       {loaded && !shared && !from && (!linked || selectableLeft.length > 0) && <p>{t('compare.maps.independent')}</p>}
       <div className="split-maps__panes">
         {(['left', 'right'] as const).map((side) => {
@@ -185,7 +185,7 @@ export function SplitMaps({ release, view, update, split, left, right, groups, p
               <ClimateMethod series={series} />
               {series.status === 'experimental' && <p>{t('climate.experimental')}</p>}
               {loaded && timeframe(side, first ? selectableLeft : selectableRight, choice)}
-              {loaded && showChange && !hasStart && fromId && <p role="status">{t('climate.presets.unavailableStart', { year: fromId })}</p>}
+              {loaded && showChange && !hasStart && fromId && <StateMessage kind="empty" role="status">{t('climate.presets.unavailableStart', { year: fromId })}</StateMessage>}
               {loaded && showChange && choice.period && from && hasStart && (
                 <ChangeSection release={release} series={series} observations={observations} from={from} to={choice.period}
                   fromText={periodText(from, lang, t)} toText={periodText(choice.period, lang, t)} geometry={loadedGeometry}

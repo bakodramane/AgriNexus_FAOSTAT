@@ -16,6 +16,7 @@ import { ModuleIcon } from './icons';
 import { offersChange, seriesChangeRule } from './indicator/change';
 import { Skeleton } from './Skeleton';
 import './ui.css';
+import { StateMessage } from './StateMessage';
 
 export interface ValueCardProps {
   series: Series;
@@ -95,12 +96,19 @@ export function ValueCard({ series, release, geoId, latest, noValue, level = 3, 
   const periodLabel = o ? (release.periodById.get(o.period_id)?.label[lang] ?? o.period_id) : '';
   const licence = o ? release.manifest.licences.find((l) => l.licence_id === series.licence_id) : undefined;
   const delta = o ? comparableChange(series, release, o, earlier) : null;
+  const loading = latest?.status !== 'error' && (!latest || latest.status === 'loading');
   return (
-    <article className="value-card" data-testid={`card-${series.series_id}`} data-module={module}>
+    <article
+      className={loading ? 'value-card value-card--loading' : 'value-card'}
+      data-testid={`card-${series.series_id}`}
+      data-module={module}
+      aria-busy={loading || undefined}
+      data-skeleton={loading ? 'card' : undefined}
+    >
       {module && <ModuleTag module={module} />}
       <Heading className="value-card__title">{series.label[lang]}</Heading>
       {latest?.status === 'error' ? (
-        <p role="alert">{t('valueCard.error')}</p>
+        <StateMessage kind="error" role="alert">{t('valueCard.error')}</StateMessage>
       ) : !latest || latest.status === 'loading' ? (
         <>
           <p role="status">{t('data.loading')}</p>

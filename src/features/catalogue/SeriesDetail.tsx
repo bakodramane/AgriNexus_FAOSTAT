@@ -98,9 +98,6 @@ export function SeriesDetail({ release, ctx, series, view, update }: SeriesDetai
             <dt>{t('catalogue.detail.caveats')}</dt>
             <dd data-testid="detail-caveat">
               {domainEntry.reason[lang]}
-              {domainEntry.owner_actions.length > 0 && (
-                <> ({t('catalogue.domainMeta.ownerActions', { list: domainEntry.owner_actions.join(', ') })})</>
-              )}
             </dd>
           </>
         )}
